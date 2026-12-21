@@ -163,6 +163,12 @@ fn combo_core(
                 }
                 ui.separator();
             }
+            // Keep the list at its unfiltered height. egui remembers a popup's size, so without
+            // this, typing a search and clearing it left the list cut down to the few rows the
+            // search had matched.
+            let rows = table.iter().filter(|e| keep(e)).count() as f32;
+            let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+            ui.set_min_height((rows * row_h).min(360.0));
             let q = filter.to_lowercase();
             for e in table.iter().filter(|e| keep(e) && (q.is_empty() || e.name.to_lowercase().contains(&q))) {
                 let selected = e.matches_memory(mem);
@@ -173,7 +179,11 @@ fn combo_core(
         });
     if r.inner.is_none() {
         let key = id.with("search_focused");
-        ui.data_mut(|d| d.remove::<bool>(key));
+        // The search box is shared by the combos on a tab: when this list closes, drop its
+        // search so the next list (or this one, reopened) starts unfiltered.
+        if ui.data_mut(|d| d.remove_temp::<bool>(key)).is_some() {
+            filter.clear();
+        }
     }
     r.response.on_hover_text(tip);
     if picked.is_some() {
