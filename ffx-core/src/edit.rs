@@ -216,7 +216,11 @@ pub fn inventory(save: &Save) -> Result<Vec<InventorySlot>, String> {
     (0..INVENTORY_SLOTS).map(|i| inventory_slot(save, i)).collect()
 }
 
-/// Put an item from `tables::ITEMS` into a slot (the quantity is left alone).
+/// The bytes an empty slot holds: item index 0xFF, item type 0 (the "Nothing" entry).
+pub const EMPTY_SLOT: [u8; 2] = [0xFF, 0];
+
+/// Put an item from `tables::ITEMS` into a slot. The quantity is left alone, except that
+/// emptying a slot (picking "Nothing") also sets its quantity to 0, as the game stores it.
 pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), String> {
     if slot >= INVENTORY_SLOTS {
         return Err(format!("inventory slot {slot} is out of range"));
@@ -224,14 +228,21 @@ pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), S
     if item.code.len() != 2 {
         return Err(format!("{} is not an inventory item", item.name));
     }
-    save.set(ITEM_CODES_OFFSET + 2 * slot, &item.memory_bytes())
+    let mem = item.memory_bytes();
+    save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)?;
+    if mem[..] == EMPTY_SLOT {
+        save.set(ITEM_QUANTITIES_OFFSET + slot, &[0])?;
+    }
+    Ok(())
 }
 
+/// Set a slot's quantity (capped at 99). An empty slot always keeps 0: giving one a quantity
+/// would write an item with no ID into the save.
 pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, String> {
     if slot >= INVENTORY_SLOTS {
         return Err(format!("inventory slot {slot} is out of range"));
     }
-    let q = qty.min(MAX_QUANTITY);
+    let q = if inventory_slot(save, slot)?.is_empty() { 0 } else { qty.min(MAX_QUANTITY) };
     save.set(ITEM_QUANTITIES_OFFSET + slot, &[q])?;
     Ok(q)
 }
@@ -254,6 +265,20 @@ pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String>
     set_slot_item(save, i, item)?;
     set_slot_quantity(save, i, qty)?;
     Ok(i)
+}
+
+/// Set the quantity of every empty slot that has one back to 0, so no item without an ID is
+/// written. Returns the slots (0-based) that were changed. Run before every write.
+pub fn clear_empty_slot_quantities(save: &mut Save) -> Result<Vec<usize>, String> {
+    let mut fixed = vec![];
+    for i in 0..INVENTORY_SLOTS {
+        let s = inventory_slot(save, i)?;
+        if s.is_empty() && s.quantity != 0 {
+            save.set(ITEM_QUANTITIES_OFFSET + i, &[0])?;
+            fixed.push(i);
+        }
+    }
+    Ok(fixed)
 }
 
 /// Set every occupied slot to 99 (a cautious "Get 99 of Every Item": it does not add new items).
@@ -279,6 +304,25 @@ mod tests {
     }
     fn stat_named(n: &str) -> &'static Stat {
         CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
+    }
+
+    #[test]
+    fn empty_slots_never_keep_a_quantity() {
+        let mut s = later();
+        let nothing = tables::ITEMS.iter().find(|e| e.memory_bytes() == EMPTY_SLOT).unwrap();
+        let empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
+        // Typing a quantity into an empty slot is refused.
+        assert_eq!(set_slot_quantity(&mut s, empty, 40).unwrap(), 0);
+        assert_eq!(inventory_slot(&s, empty).unwrap().quantity, 0);
+        // Emptying an occupied slot clears its quantity too.
+        assert!(inventory_slot(&s, 0).unwrap().quantity > 0);
+        set_slot_item(&mut s, 0, nothing).unwrap();
+        assert_eq!(inventory_slot(&s, 0).unwrap(), InventorySlot { index: 0xFF, kind: 0, quantity: 0 });
+        // A stray quantity already in the bytes is cleared before a write.
+        s.buf[ITEM_QUANTITIES_OFFSET + empty] = 7;
+        assert_eq!(clear_empty_slot_quantities(&mut s).unwrap(), vec![empty]);
+        assert_eq!(inventory_slot(&s, empty).unwrap().quantity, 0);
+        assert!(clear_empty_slot_quantities(&mut s).unwrap().is_empty());
     }
 
     #[test]
