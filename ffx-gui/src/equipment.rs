@@ -12,6 +12,7 @@ pub struct State {
     selected: usize,
     search: String,
     hide_empty: bool,
+    show_special: bool,
     clipboard: Option<(String, Record)>,
     combo_filter: String,
     all_abilities: bool,
@@ -19,7 +20,7 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, clipboard: None, combo_filter: String::new(), all_abilities: false }
+        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false }
     }
 }
 
@@ -59,6 +60,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             ui.checkbox(&mut st.hide_empty, "Hide empty slots");
             ui.label(RichText::new(format!("{used} / {party_slots} used")).small().color(MUTED));
         });
+        ui.checkbox(&mut st.show_special, "Show special/aeon entries")
+            .on_hover_text("List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots.");
         ui.separator();
         let q = st.search.to_lowercase();
         let mut add_copy = false;
@@ -76,6 +79,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                         // The Add row closes the party slots; the fixed records follow.
                         add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save);
                         ui.end_row();
+                        if !st.show_special {
+                            break;
+                        }
                         ui.label("");
                         ui.label(RichText::new("Seymour, aeons & Magus Sisters").small().color(MUTED));
                         ui.end_row();
