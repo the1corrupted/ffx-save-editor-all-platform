@@ -91,7 +91,9 @@ is a save.
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
   overdrive gauge, AP, kills, abilities, overdrive modes and their counters, and the party order.
   The list always shows each character's original name; a renamed character's save name appears
-  beside it.
+  beside it. A small yellow ⚠ next to a stat means that, with the sphere grid nodes the character
+  has activated, it adds up to more than the game allows (255, or the HP/MP limit). Your value is
+  kept as it is; hover the ⚠ for the numbers.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an

@@ -7,6 +7,7 @@ pub mod edit;
 pub mod equipment;
 pub mod session;
 pub mod sphere;
+pub mod stat_caps;
 pub mod fields;
 pub mod flags;
 pub mod format;

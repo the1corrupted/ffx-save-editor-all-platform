@@ -151,6 +151,12 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; the slot's last 3 bytes are never written; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
   abilities, the 20 overdrive modes with their counters, and the 18-slot party order.
+  The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
+  in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
+  In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
+  yellow warning triangle appeared next to a stat whose base plus activated nodes went over 255
+  (Strength..Accuracy), 9999 HP / 999 MP, or 99999 HP / 9999 MP with Break HP/MP Limit armor
+  equipped. The value itself was never changed.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and

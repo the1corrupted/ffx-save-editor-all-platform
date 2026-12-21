@@ -3,6 +3,7 @@
 use crate::widgets::{self, card, card_fill, number, offset_tip, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
+use ffx_core::stat_caps;
 use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::{actions, fields, misc, tables};
@@ -173,9 +174,19 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             let off = edit::char_offset(s.offset, ch);
                             if let Ok(v) = edit::read_stat(save, s, ch) {
                                 ui.label(s.label);
-                                if let Some(n) = number(ui, v, s.max, off, s.size) {
-                                    dirty |= edit::write_stat(save, s, ch, n).is_ok();
-                                }
+                                ui.horizontal(|ui| {
+                                    if let Some(n) = number(ui, v, s.max, off, s.size) {
+                                        dirty |= edit::write_stat(save, s, ch, n).is_ok();
+                                    }
+                                    // The game adds the activated sphere grid nodes to the stored
+                                    // stat; flag a total over the cap. The value is kept as it is.
+                                    if let Some(o) = stat_caps::overflow(save, ch, s) {
+                                        widgets::caution(ui, &format!(
+                                            "{} {} + sphere grid {} = {}, which is over the cap of {} ({}). The game will likely cap it at {}.",
+                                            s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
+                                        ));
+                                    }
+                                });
                                 ui.end_row();
                             }
                         }
