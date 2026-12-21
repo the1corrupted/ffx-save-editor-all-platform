@@ -297,3 +297,9 @@ when a non-PS2 save uses the Original grid.
 
 Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Import dialog (26-30,
 40, 41, 45, 54, 58, 59).
+
+## README screenshots
+
+`docs/screenshots/` holds the README pictures: the four tabs and the sphere grid window at
+1280 x 800, taken from a release build with the `ffx-core/tests/fixtures/ffx_012` test save open.
+Retake them the same way when the UI changes.
