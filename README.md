@@ -8,8 +8,8 @@ Rust port of the FFXED save-editing core plus platform detection and cross-platf
     ffx-save-editor export  ffx_001 --to switch          # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
 
-Files that only look right by size are caught too: if the save data is blank, or its checksum
-doesn't match (for PS2, if the checksum fields aren't zero), the app asks before opening it ("Open
+This port added a check for files that only look right by size; it is not taken from the Java
+source. If the save data is blank, or its checksum doesn't match (for PS2, if the checksum fields aren't zero), the app asks before opening it ("Open
 anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
 
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
@@ -175,9 +175,9 @@ Rules the GUI follows so it only ever writes what you changed:
   field, it is shown in amber and left as it is until you change it; it is never clamped just by
   being drawn. A test draws every tab against both real saves and checks that no byte changes.
 * Fields are read in the format the game stores them in. "Gil donated to O'aka" is a 32-bit float
-  (700 is stored as `00 00 2F 44`), as in the Java editor, which switches that one field to float
-  mode. An early version of this port read it as an integer, which showed an impossible
-  1,176,257,536.
+  (700 is stored as `00 00 2F 44`). The Java source switches that one field to float mode
+  (`NumericInputField`). An early version of this port read it as an integer, which showed an
+  impossible 1,176,257,536, and was corrected to match the Java source.
 * Codes that aren't in a table show as `Unknown (xx yy)` and are kept.
 * Java checkboxes that drive several bits write all of them together. If those bits disagree in the
   save, the box shows a mixed state.
@@ -198,8 +198,8 @@ Rules the GUI follows so it only ever writes what you changed:
   grid ability nodes, as Java does), Get All Overdrive Modes, and the all-character versions plus
   Max All Stats, Remove Everyone From Party and Set Activation (everyone): Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
-  ComboActionButtonPanel "Set Activation" does. Max Stats now matches Java exactly (it also sets
-  current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
+  ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
+  exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
   use it also keeps its type, and its owner when +3 is set).
 * Items: Get All Key Items, Get 99 of Every Item (replaces the inventory, asks first), and the
@@ -256,8 +256,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
     in that character's starting area.
   * Positions are scaled so the closest two nodes still have a gap of more than 4 px between their
     icons at zoom 1.
-* The traced maps used before (from the pictures in `assets/source/` by `build_maps.py`) are no
-  longer embedded; the pictures and scripts are kept only for reference.
+* The maps were first traced from the pictures in `assets/source/` by `build_maps.py`, and were
+  then replaced by the game's own layouts above. The pictures and scripts were kept only for
+  reference. Neither the traced nor the game layouts come from the Java source.
 * Saved versus pending (Catppuccin Mocha colours): a solid green ring is unlocked in the save; a
   dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
   but will lock on Apply. The node list and the node editor's checkboxes use the same colours
@@ -281,7 +282,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 
 ### Edition detection
 
-`info` and the app's Details now report the grid as evidence of which release wrote the save. The
+This port added edition detection; it is not taken from the Java source. `info` and the app's
+Details report the grid as evidence of which release wrote the save. The
 Original grid only exists in the first PS2 release; Standard and Expert only in International and
 HD. The 8 International-only ability nodes (Full Break, the 4 Extracts, Pilfer Gil, Nab Gil, Quick
 Pockets) are counted too, and a save is flagged when the grid flag and the nodes disagree, or
