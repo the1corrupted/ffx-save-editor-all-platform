@@ -12,6 +12,49 @@ Detection order: file size, then the embedded CRC (tells Steam from Switch), the
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
 If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
 
+## Where are my saves?
+
+The Steam version keeps its saves in the Windows Documents folder, under
+`SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`. The game's settings file, `GameSetting.ini`, is
+in the same place. The save files have no extension: `ffx_000`, `ffx_001`... for FFX and
+`ffx2_...` for FFX-2. The editor reads only the FFX ones. Saves may sit in a subfolder or two
+below that folder. If you don't see them, open the subfolders.
+
+| Setup | Folder |
+|-------|--------|
+| Windows | `%USERPROFILE%\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
+| Windows, Documents moved to OneDrive | `%USERPROFILE%\OneDrive\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
+| Linux / Steam Deck (Proton) | `~/.local/share/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
+| Linux, Flatpak Steam | `~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
+
+Notes for Linux and Steam Deck:
+
+* There is no native Linux build. Proton runs the Windows game inside its own Windows-style
+  folder (a "prefix"), and `359870` is the game's Steam app ID. `steamuser` is the literal folder
+  name Proton uses, not your login.
+* If the game is installed in another Steam library (a second drive, or the Deck's SD card), the
+  `compatdata/359870` folder is usually under that library's `steamapps` folder instead. In Steam,
+  *Properties › Installed Files › Browse* opens the game's `steamapps/common/...` folder; go up two
+  levels to `steamapps` from there.
+* `pfx`, `.local` and `.var` are hidden folders. Press Ctrl+H in most Linux file managers to show
+  them, or type the path into the app's Open dialog.
+* `~/.steam/steam` is normally a link to `~/.local/share/Steam`, so either path works.
+
+Before editing:
+
+* Close the game first, and keep a copy of the original file.
+* Steam Cloud syncs this folder. If Steam reports a cloud conflict after you edit, keep the
+  local files.
+* The Xbox app / PC Game Pass version stores saves in a different container format, under
+  `%LOCALAPPDATA%\Packages\`. This editor does not read that format.
+
+Sources: [SteamDB cloud-save entry for app 359870](https://steamdb.info/app/359870/ufs) (Documents
+root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
+[Protagonist Labs save-location guide](https://protagonistlabs.app/guides/final-fantasy-x-x-2-hd-remaster-save-location/)
+(Proton, OneDrive and Game Pass paths) and
+[GamingOnLinux on Proton prefixes](https://www.gamingonlinux.com/guides/view/how-to-find-where-steam-stores-proton-game-files/)
+(compatdata layout, Flatpak path).
+
 ## CRC
 
 CRC-16/CCITT (poly 0x1021, init 0xFFFF, final XOR 0xFFFF) over bytes 64..=25847, MSB-first, with
