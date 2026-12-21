@@ -402,19 +402,33 @@ impl eframe::App for App {
         }
 
         if self.show_about {
-            // The Windows release is a single .exe, so the licence texts travel inside it.
-            egui::Window::new("About FFX Save Editor").open(&mut self.show_about).resizable(true).default_size([620.0, 480.0]).show(ctx, |ui| {
-                ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong());
-                ui.hyperlink("https://github.com/the1corrupted/ffx-save-editor-all-platform");
-                ui.separator();
-                egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                    ui.label(RichText::new("Third-party notices").strong());
-                    ui.label(RichText::new(include_str!("../../THIRD_PARTY_NOTICES.md")).monospace().size(11.0));
-                    ui.separator();
-                    ui.label(RichText::new("Licence").strong());
-                    ui.label(RichText::new(include_str!("../../LICENSE")).monospace().size(11.0));
-                });
-            });
+            // Its own OS window, like the sphere grid editor. The Windows release is a single .exe,
+            // so the licence texts travel inside it.
+            let mut close = false;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("about"),
+                egui::ViewportBuilder::default().with_title("About FFX Save Editor").with_inner_size([680.0, 560.0]).with_min_inner_size([400.0, 300.0]),
+                |ctx, _class| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong());
+                        ui.hyperlink("https://github.com/the1corrupted/ffx-save-editor-all-platform");
+                        ui.separator();
+                        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                            ui.label(RichText::new("Third-party notices").strong());
+                            ui.label(RichText::new(include_str!("../../THIRD_PARTY_NOTICES.md")).monospace().size(11.0));
+                            ui.separator();
+                            ui.label(RichText::new("Licence").strong());
+                            ui.label(RichText::new(include_str!("../../LICENSE")).monospace().size(11.0));
+                        });
+                    });
+                    if ctx.input(|i| i.viewport().close_requested()) {
+                        close = true;
+                    }
+                },
+            );
+            if close {
+                self.show_about = false;
+            }
         }
 
         if self.show_details {
