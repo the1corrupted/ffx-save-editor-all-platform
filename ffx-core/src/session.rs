@@ -10,6 +10,8 @@ pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
     pub dirty: bool,
+    /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
+    pub cleared: Vec<usize>,
 }
 
 impl Session {
@@ -17,11 +19,14 @@ impl Session {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let opened = detect::open(raw, name, forced)?;
-        Ok(Session { path: path.to_path_buf(), opened, dirty: false })
+        Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![] })
     }
 
-    /// Apply the Java stamp (+ CRC where the layout has one) and render the file bytes.
+    /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC where the
+    /// layout has one) and render the file bytes. Every write (Save, Save As, export) goes
+    /// through here, so a slot with no item ID is never written with a quantity.
     pub fn render(&mut self) -> Vec<u8> {
+        self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
         let has_crc = self.opened.container.format.has_crc();
         self.opened.save.finalize(has_crc);
         self.opened.container.render_in_place(&self.opened.save)
@@ -41,20 +46,35 @@ impl Session {
         std::fs::write(&self.path, bytes).map_err(|e| format!("{}: {e}", self.path.display()))?;
         self.dirty = false;
         msgs.push(format!("Saved {}", self.path.display()));
+        msgs.extend(self.cleared_note());
         Ok(msgs)
     }
 
-    pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
+    pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
         let bytes = self.render();
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
         self.dirty = false;
-        Ok(())
+        let mut msgs = vec![format!("Saved {}", path.display())];
+        msgs.extend(self.cleared_note());
+        Ok(msgs)
+    }
+
+    /// A status line naming the empty slots the last `render` cleared, if any.
+    pub fn cleared_note(&self) -> Option<String> {
+        if self.cleared.is_empty() {
+            return None;
+        }
+        let list: Vec<String> = self.cleared.iter().map(|i| (i + 1).to_string()).collect();
+        Some(format!("Cleared a quantity on empty inventory slot(s) {}", list.join(", ")))
     }
 
     /// Build (but do not write) an export for another platform.
+    /// Empty inventory slots have their quantity cleared in the exported copy, as on Save.
     pub fn export(&self, target: Platform) -> Result<Export, String> {
-        self.opened.container.export(&self.opened.save, target, None)
+        let mut save = self.opened.save.clone();
+        let _ = crate::edit::clear_empty_slot_quantities(&mut save);
+        self.opened.container.export(&save, target, None)
     }
 }
 
@@ -115,5 +135,26 @@ mod tests {
         s.save_as(&q).unwrap();
         assert_eq!(s.path, q);
         assert!(Session::open(&q, None).is_ok());
+    }
+
+    #[test]
+    fn save_as_never_writes_a_quantity_on_an_empty_slot() {
+        use crate::edit::{inventory, inventory_slot, ITEM_QUANTITIES_OFFSET};
+        let dir = temp("d");
+        let p = dir.join("x");
+        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        let mut s = Session::open(&p, None).unwrap();
+        let empty = inventory(&s.opened.save).unwrap().iter().position(|x| x.is_empty()).unwrap();
+        s.opened.save.buf[ITEM_QUANTITIES_OFFSET + empty] = 99;
+        let q = dir.join("y");
+        // Export clears it in its copy too.
+        let ex = s.export(Platform::Switch).unwrap();
+        let reopened = detect::open(ex.bytes, ex.file_name, Some(Platform::Switch)).unwrap();
+        assert_eq!(inventory_slot(&reopened.save, empty).unwrap().quantity, 0);
+        let msgs = s.save_as(&q).unwrap();
+        assert!(msgs.iter().any(|m| m.contains(&format!("slot(s) {}", empty + 1))), "{msgs:?}");
+        let back = Session::open(&q, None).unwrap();
+        assert_eq!(inventory_slot(&back.opened.save, empty).unwrap().quantity, 0);
+        assert!(matches!(back.opened.save.stored_crc(), (a, b) if a == b && a == back.opened.save.computed_crc()));
     }
 }

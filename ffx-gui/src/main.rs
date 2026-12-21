@@ -128,7 +128,7 @@ impl App {
         }
         if let Some(p) = d.save_file() {
             self.status = match s.save_as(&p) {
-                Ok(()) => format!("Saved {}", p.display()),
+                Ok(m) => m.join(" · "),
                 Err(e) => format!("Save failed: {e}"),
             };
         }
