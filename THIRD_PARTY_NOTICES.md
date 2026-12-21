@@ -36,7 +36,7 @@ are the strongest candidates for the project's own Apache-2.0 license.
 | Steam save layout (26,880-byte file, save data at offset 0) | `ffx-core/src/format.rs`, `detect.rs` | Measured on two real Steam saves; the decompiled build did not handle this layout correctly. |
 | Text encoding fix (digits at 48..=57, `A`..`~` at 80..=141) and fixed 20-byte name slots | `ffx-core/src/text.rs`, `misc.rs` | Checked against the names stored in a real save ("Tidus", "Yuna"). |
 | Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against two real Steam saves and the game's grid layouts. |
-| Sphere grid map tools | `ffx-gui/assets/source/game_layout_to_map.py`, `detect_nodes.py`, `ffx-gui/assets/build_maps.py` | Original scripts written for this project (the data they read is covered in sections 2 and 3). |
+| Sphere grid map tool | `ffx-gui/assets/source/game_layout_to_map.py` | Original script written for this project (the data it reads is covered in section 2). |
 | GUI (egui front end, sphere grid window, layouts) | `ffx-gui/src/` | Original code written for this project. |
 
 Items in this table still interoperate with the game's save format. Facts about a
@@ -123,36 +123,17 @@ owner.
 
 | File(s) | What it is | Owner / source |
 |---|---|---|
-| `ffx-gui/assets/source/original_grid.png` | Original sphere grid drawing | anna.chimp.ca/ffx (site author) |
-| `ffx-gui/assets/source/expert_grid.png` | Expert sphere grid, scanned from a printed strategy guide | The guide's publisher |
-| `ffx-gui/assets/source/standard_grid.png` | Standard (PAL/International) sphere grid drawing | Zomgmeister (its author) |
-| `ffx-gui/assets/source/*_circles.txt` | Node circles traced from the three images (no longer used by the app) | Derived from those images |
 | `ffx-core/tests/fixtures/ffx_000.work`, `ffx_012` | Real Steam save files used as test fixtures | One from the project owner's playthrough, one from a Nexus Mods upload (its uploader) |
 
-**Until permission is confirmed, leave these out of public releases.** The app
-builds and runs without the three source images and the traced circle files: its maps now come
-from the game's layout tables (section 2), not from the images. The save fixtures are compiled into the tests, so the tests
-that use them would need to be gated before a release that leaves them out.
+The save fixtures are compiled into the tests only, not into the app.
 
-### `ffx-gui/assets/source/original_grid.png`
-Original (first PS2 release) sphere grid drawing from **anna.chimp.ca/ffx**.
-Copyright belongs to that site's author. Used here only as the source for tracing
-node positions. Not embedded in the app binary.
+### Community sphere grid maps (reference only)
 
-### `ffx-gui/assets/source/expert_grid.png`
-Expert sphere grid, **scanned from a printed strategy guide**. Copyright belongs
-to the guide's publisher. Used here only as the source for tracing node positions.
-Not embedded in the app binary.
-
-### `ffx-gui/assets/source/standard_grid.png`
-Standard (PAL/International) sphere grid drawing by **Zomgmeister**. Copyright
-belongs to its author. Used here only as the source for tracing node positions and
-links. Not embedded in the app binary.
-
-### `ffx-gui/assets/source/*_circles.txt`, `build_maps.py`, `detect_nodes.py`
-Node circles and links traced automatically from the three images above, for the maps the app
-used before it switched to the game's own layouts. They are no longer embedded in the app and can
-be deleted along with the images.
+While the sphere grid view was being built, three community sphere grid pictures were consulted
+for reference only: the Original grid drawing from anna.chimp.ca/ffx, Zomgmeister's Standard grid
+drawing, and a printed strategy guide's Expert grid. They are owned by their respective authors.
+None of them is included in this repository or in the app. The app's maps are built from the
+MIT-licensed game layout tables credited in section 2.
 
 ### `ffx-core/tests/fixtures/ffx_000.work`, `ffx-core/tests/fixtures/ffx_012`
 Real Steam save files used as test fixtures. One comes from the project owner's

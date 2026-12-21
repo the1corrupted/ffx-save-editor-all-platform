@@ -1,16 +1,10 @@
 //! Sphere grid editor, opened as its own window from the top bar.
 //!
-//! Every grid with a map is drawn the same way, by the app itself: one background, one link style
-//! and one set of node icons. The maps come from `assets/<grid>_map.txt`, which
-//! `assets/build_maps.py` traced from a source picture (in `assets/source/`):
-//!
-//! * Original grid (first PS2 release): a web drawing (anna.chimp.ca/ffx).
-//! * Expert grid (International PS2 release and HD Remaster): a scanned guide page.
-//! * Standard grid (International / HD): no map yet, so the node editor works without one.
-//!
-//! The save stores nodes as a numbered list with no positions, so which map node is which save node
-//! number is assigned here by clicking, and kept per grid in a small text file in the user's
-//! config folder, together with any nodes or links the user added or removed by hand.
+//! Every grid is drawn the same way, by the app itself: one background, one link style and one set
+//! of node icons. The maps come from `assets/<grid>_map.txt`, which
+//! `assets/source/game_layout_to_map.py` builds from the game's own layout tables (see
+//! `assets/source/game_layout/`). They are "indexed": map node i is save node i, so no node needs
+//! to be placed or assigned by hand.
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, epaint::QuadraticBezierShape, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
@@ -89,7 +83,7 @@ static ORIGINAL_MAP: &str = include_str!("../assets/original_map.txt");
 static EXPERT_MAP: &str = include_str!("../assets/expert_map.txt");
 static STANDARD_MAP: &str = include_str!("../assets/standard_map.txt");
 
-/// The traced map for a grid, if there is one.
+/// The built-in map for a grid (from the game's layout tables), if there is one.
 pub fn map_text(grid: Grid) -> Option<&'static str> {
     match grid {
         Grid::Original => Some(ORIGINAL_MAP),
@@ -180,7 +174,7 @@ impl Kind {
     }
 }
 
-/// A grid's map: the traced one plus the user's own changes.
+/// A grid's map: the built-in one, plus the user's own changes for maps that aren't indexed.
 #[derive(Default)]
 struct Map {
     size: Vec2,
@@ -604,9 +598,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.centered_and_justified(|ui| {
                 ui.label(
                     RichText::new(format!(
-                        "No map image for the {} grid yet.\nEdit nodes from the list on the right. \
-                         A {} grid picture can be traced into a map the same way as the Original and Expert ones.",
-                        grid.name(),
+                        "No map for the {} grid.\nEdit nodes from the list on the right.",
                         grid.name()
                     ))
                     .color(MUTED),
@@ -934,7 +926,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         let to_screen = |q: Pos2| rect.min + q.to_vec2() * z;
         let m = &st.grid_map;
         let link_stroke = Stroke::new((2.2 * z).max(1.0), LINK);
-        // Links: the traced ones, then the user's.
+        // Links: the built-in ones, then the user's.
         let draw_link = |a: usize, b: usize, bend: f32| {
             let (Some(&(pa, _)), Some(&(pb, _))) = (m.nodes.get(a), m.nodes.get(b)) else { return };
             let (sa, sb) = (to_screen(pa), to_screen(pb));

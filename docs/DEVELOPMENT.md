@@ -47,10 +47,10 @@ editor's checkboxes use the same colours.
 ## Sphere grid maps
 
 `ffx-gui/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the
-layout tables in `ffx-gui/assets/source/game_layout/`. The maps were first traced from the pictures
-in `ffx-gui/assets/source/` by `ffx-gui/assets/build_maps.py`, then replaced by the game's own layouts. The
-pictures and that script are kept only for reference. Neither the traced nor the game layouts come
-from the Java source.
+layout tables in `ffx-gui/assets/source/game_layout/`. The maps were first traced from community
+sphere grid pictures, then replaced by the game's own layouts; the pictures and tracing scripts
+were removed from the repository (see `THIRD_PARTY_NOTICES.md`). Neither the traced nor the game
+layouts come from the Java source.
 
 The map reads raw mouse-wheel events, so line-based wheels (X11, Wayland, Windows) and pixel-based
 touchpads zoom the same way. The Zoom label's tooltip counts the wheel events the map has seen,
