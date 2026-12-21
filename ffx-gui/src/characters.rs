@@ -34,6 +34,30 @@ fn activation_color(v: u8) -> egui::Color32 {
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
+    // ---------------------------------------------------------------- party order
+    // The party order is one list for the whole save (18 bytes from PARTY_ORDER_OFFSET), not
+    // per character, so it sits in its own strip above the character list. It scrolls sideways
+    // when the window is too narrow for all 18 slots.
+    egui::TopBottomPanel::top("party_strip").show_inside(ui, |ui| {
+        ui.add_space(4.0);
+        ui.label(RichText::new("PARTY ORDER").small().color(MUTED));
+        egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                for slot in 0..18 {
+                    let Ok(cur) = edit::party_member(save, slot) else { continue };
+                    ui.label(RichText::new(format!("{}", slot + 1)).color(MUTED));
+                    let off = edit::PARTY_ORDER_OFFSET + slot;
+                    if let Some(e) = widgets::table_combo(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                        // The Java Character dialog's Apply also refreshes the party bytes 5-11.
+                        dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
+                    }
+                    ui.add_space(6.0);
+                }
+            });
+            ui.add_space(6.0);
+        });
+    });
+
     egui::SidePanel::left("char_list").resizable(false).exact_width(170.0).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("CHARACTERS").small().color(MUTED));
@@ -163,9 +187,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats + Party Order take about 440 px; the abilities card fits beside them when at
-            // least two ability columns do.
-            let beside_w = ui.available_width() - 440.0;
+            // Stats take about 260 px; the abilities card fits beside them when at least two
+            // ability columns do.
+            let beside_w = ui.available_width() - 260.0;
             let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 card(ui, "Stats", |ui| {
@@ -202,27 +226,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     });
                 });
 
-                card(ui, "Party Order", |ui| {
-                    egui::Grid::new("party").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
-                        for slot in 0..18 {
-                            let Ok(cur) = edit::party_member(save, slot) else { continue };
-                            ui.label(RichText::new(format!("{}", slot + 1)).color(MUTED));
-                            let off = edit::PARTY_ORDER_OFFSET + slot;
-                            if let Some(e) = widgets::table_combo(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 110.0, &mut st.combo_filter, offset_tip(off, 1)) {
-                                // The Java Character dialog's Apply also refreshes the party bytes 5-11.
-                                dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
-                            }
-                            ui.end_row();
-                        }
-                    });
-                });
                 if abilities_beside {
                     dirty |= abilities_card(ui, st, save, ch);
                 }
             });
             ui.add_space(10.0);
 
-            // Abilities go beside Stats and Party Order when there is room, otherwise below.
+            // Abilities go beside Stats when there is room, otherwise below.
             if !abilities_beside {
                 dirty |= abilities_card(ui, st, save, ch);
                 ui.add_space(10.0);
