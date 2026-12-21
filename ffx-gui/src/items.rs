@@ -20,7 +20,7 @@ pub struct State {
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
-    egui::SidePanel::right("key_items").resizable(true).default_width(300.0).show_inside(ui, |ui| {
+    egui::SidePanel::right("key_items").resizable(true).default_width(300.0).width_range(220.0..=420.0).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("Key Items").strong().size(15.0).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text("Filter…").desired_width(f32::INFINITY));
@@ -57,22 +57,26 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        ui.horizontal(|ui| {
+        // Filter bar first, the inventory buttons on their own row underneath. Both rows wrap, so
+        // nothing is cut off at the window's minimum size.
+        ui.horizontal_wrapped(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Find item…").desired_width(200.0));
             ui.checkbox(&mut st.hide_empty, "Hide empty slots");
+            let used = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map(|s| !s.is_empty()).unwrap_or(false)).count();
+            ui.label(RichText::new(format!("{used} / {INVENTORY_SLOTS} slots used")).color(MUTED));
+        });
+        ui.horizontal_wrapped(|ui| {
             if ui.button("Set owned items to 99").on_hover_text("Only raises the quantity of slots that already hold something").clicked() {
                 dirty |= edit::max_owned_quantities(save).is_ok();
             }
             if ui.button("Get 99 of Every Item").on_hover_text("Java \"Get 99 of Every Item\": replaces the whole inventory with items 1-112 in order, 99 each").clicked() {
                 st.confirm_fill = true;
             }
-            let used = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map(|s| !s.is_empty()).unwrap_or(false)).count();
-            ui.label(RichText::new(format!("{used} / {INVENTORY_SLOTS} slots used")).color(MUTED));
         });
         ui.add_space(6.0);
         card(ui, "Inventory", |ui| {
             let q = st.search.to_lowercase();
-            egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+            egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
                     ui.label(RichText::new("Slot").color(MUTED));
                     ui.label(RichText::new("Item").color(MUTED));
