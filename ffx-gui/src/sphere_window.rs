@@ -352,6 +352,8 @@ pub struct State {
     /// save node number -> map node index
     map: BTreeMap<usize, usize>,
     msg: String,
+    /// Save node to pan the map to on the next frame (set when a character is picked).
+    center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
 }
@@ -374,6 +376,7 @@ impl Default for State {
             map: BTreeMap::new(),
             msg: String::new(),
             wheel_events: 0,
+            center_on: None,
         }
     }
 }
@@ -521,7 +524,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.separator();
             ui.label("Character");
             for (i, n) in NAMES.iter().enumerate() {
-                ui.selectable_value(&mut st.ch, i, RichText::new(*n).color(CHAR_COLORS[i]));
+                let r = ui
+                    .selectable_value(&mut st.ch, i, RichText::new(*n).color(CHAR_COLORS[i]))
+                    .on_hover_text("Select, and centre the map on the node this character stands on");
+                if r.clicked() {
+                    st.center_on = st.pending.position(save, i).map(|n| n as usize);
+                }
             }
             ui.separator();
             ui.menu_button("Actions", |ui| dirty |= actions_menu(ui, st, save, grid));
@@ -905,6 +913,13 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
             ui.ctx().request_repaint();
         }
     }
+    // Centre on a character's node after they were picked at the top (zoomed in enough to see it).
+    if let Some(n) = st.center_on.take() {
+        if let Some(&(pos, _)) = st.circle_of(n).and_then(|ci| st.grid_map.nodes.get(ci)) {
+            st.zoom = st.zoom.max(1.0);
+            st.pan = view.size() / 2.0 - pos.to_vec2() * st.zoom;
+        }
+    }
     // Keep at least a corner of the map on screen.
     let z = st.zoom;
     let keep = 120.0;
@@ -1029,12 +1044,32 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 p.circle_stroke(c, r + 5.0 * z, Stroke::new(2.0_f32, ACCENT));
             }
         }
-        // Character markers.
+        // Character markers: a pin with the character's initial above the node they stand on
+        // (pins side by side when several share a node), and for the selected character a thick
+        // ring in their colour plus a name tag, so it's obvious where they are.
+        let mut pins: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for ch in 0..PARTY {
-            if let Some(n) = st.pending.position(save, ch) {
-                if let Some(&(pos, _)) = st.circle_of(n as usize).and_then(|ci| m.nodes.get(ci)) {
-                    let c = to_screen(pos) + Vec2::new((ch as f32 - 3.0) * 4.0 * z, -(NODE_R + 7.0) * z);
-                    p.circle_filled(c, (3.5 * z).max(2.5), CHAR_COLORS[ch]);
+            if let Some(ci) = st.pending.position(save, ch).and_then(|n| st.circle_of(n as usize)) {
+                pins.entry(ci).or_default().push(ch);
+            }
+        }
+        for (&ci, chars) in &pins {
+            let Some(&(pos, _)) = m.nodes.get(ci) else { continue };
+            let c = to_screen(pos);
+            let pr = (6.0 * z).max(6.0);
+            for (k, &ch) in chars.iter().enumerate() {
+                let dx = (k as f32 - (chars.len() as f32 - 1.0) / 2.0) * (pr * 2.0 + 2.0);
+                let pc = c + Vec2::new(dx, -(NODE_R * z + pr + 4.0));
+                p.line_segment([pc + Vec2::new(0.0, pr), c - Vec2::new(0.0, NODE_R * z)], Stroke::new(1.5_f32, CHAR_COLORS[ch]));
+                p.circle(pc, pr, CHAR_COLORS[ch], Stroke::new(1.5_f32, cat::CRUST));
+                let initial: String = NAMES[ch].chars().take(1).collect();
+                p.text(pc, egui::Align2::CENTER_CENTER, initial, FontId::proportional(pr * 1.3), cat::CRUST);
+                if ch == st.ch {
+                    p.circle_stroke(c, NODE_R * z + 6.0, Stroke::new(3.5_f32, CHAR_COLORS[ch]));
+                    let tag = p.layout_no_wrap(format!("{} is here", NAMES[ch]), FontId::proportional(13.0), cat::CRUST);
+                    let at = c + Vec2::new(NODE_R * z + 10.0, -tag.size().y / 2.0);
+                    p.rect_filled(egui::Rect::from_min_size(at - Vec2::new(4.0, 2.0), tag.size() + Vec2::new(8.0, 4.0)), 4.0, CHAR_COLORS[ch]);
+                    p.galley(at, tag, cat::CRUST);
                 }
             }
         }

@@ -232,6 +232,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   at the bottom; "Discard" drops them. The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
+* Picking a character at the top centres the map on the node they stand on (zooming in to at
+  least 1x), rings that node in their colour and labels it "<name> is here". Every party member
+  has a pin with their initial above their node.
 * Map navigation: mouse wheel (or touchpad scroll / pinch) zooms toward the cursor, the + and -
   keys and buttons zoom too, right- or middle-drag pans, "Fit" shows the whole grid. Hovering any
   node shows its ID straight away. The wheel is read from the raw wheel events, so it works the

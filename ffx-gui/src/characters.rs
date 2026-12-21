@@ -75,7 +75,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        // Full width, so the scrollbar sits on the window's right edge.
+        egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
             // ---------------------------------------------------------------- header
             ui.horizontal(|ui| {
                 ui.heading(RichText::new(fields::CHARACTERS[ch]).strong());
@@ -159,6 +160,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
+            // Stats + Party Order take about 440 px; the abilities card fits beside them when at
+            // least two ability columns do.
+            let beside_w = ui.available_width() - 440.0;
+            let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 card(ui, "Stats", |ui| {
                     egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
@@ -198,34 +203,22 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                     });
                 });
+                if abilities_beside {
+                    dirty |= abilities_card(ui, st, save, ch, grid_cols(ui.available_width(), ABILITY_CELL));
+                }
             });
             ui.add_space(10.0);
 
-            // ---------------------------------------------------------------- abilities
-            card(ui, "Abilities", |ui| {
-                ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
-                    let known = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(save, f, ch).unwrap_or(false)).count();
-                    ui.label(RichText::new(format!("{known} / {} learned", CHARACTER_ABILITIES.len())).color(MUTED));
-                });
-                ui.add_space(4.0);
-                let q = st.ability_filter.to_lowercase();
-                let list: Vec<_> = CHARACTER_ABILITIES.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)).collect();
-                widgets::columns_grid(ui, "abilities", &list, 5, |ui, f| {
-                    if let Ok(on) = edit::character_flag(save, f, ch) {
-                        let off = f.offset + CHARACTER_STRIDE * ch;
-                        if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
-                            dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
-                        }
-                    }
-                });
-            });
-            ui.add_space(10.0);
+            // Abilities go beside Stats and Party Order when there is room, otherwise below.
+            if !abilities_beside {
+                dirty |= abilities_card(ui, st, save, ch, grid_cols(ui.available_width(), ABILITY_CELL));
+                ui.add_space(10.0);
+            }
 
             // ---------------------------------------------------------------- overdrive modes
             card(ui, "Overdrive Modes", |ui| {
                 let rows: Vec<usize> = (0..OVERDRIVE_MODE_FLAGS.len()).collect();
-                widgets::columns_grid(ui, "odmodes", &rows, 4, |ui, &i| {
+                widgets::columns_grid(ui, "odmodes", &rows, grid_cols(ui.available_width(), OD_CELL), |ui, &i| {
                     let f = &OVERDRIVE_MODE_FLAGS[i];
                     let c = &OVERDRIVE_MODE_COUNTERS[i];
                     ui.horizontal(|ui| {
@@ -247,6 +240,38 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             });
             ui.add_space(6.0);
             ui.label(RichText::new("Hover any control to see the exact save offset it writes.").small().color(ACCENT));
+        });
+    });
+    dirty
+}
+
+/// Width of one cell in the abilities grid and the overdrive modes grid (label + checkbox, and
+/// label + counter), used to fit as many columns as the window allows.
+const ABILITY_CELL: f32 = 175.0;
+const OD_CELL: f32 = 250.0;
+
+fn grid_cols(width: f32, cell: f32) -> usize {
+    (((width - 40.0) / cell).floor() as usize).clamp(1, 8)
+}
+
+fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize, cols: usize) -> bool {
+    let mut dirty = false;
+    card(ui, "Abilities", |ui| {
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
+            let known = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(save, f, ch).unwrap_or(false)).count();
+            ui.label(RichText::new(format!("{known} / {} learned", CHARACTER_ABILITIES.len())).color(MUTED));
+        });
+        ui.add_space(4.0);
+        let q = st.ability_filter.to_lowercase();
+        let list: Vec<_> = CHARACTER_ABILITIES.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)).collect();
+        widgets::columns_grid(ui, "abilities", &list, cols, |ui, f| {
+            if let Ok(on) = edit::character_flag(save, f, ch) {
+                let off = f.offset + CHARACTER_STRIDE * ch;
+                if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                    dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+                }
+            }
         });
     });
     dirty
