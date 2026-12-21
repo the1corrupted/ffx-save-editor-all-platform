@@ -419,7 +419,7 @@ pub struct State {
     wheel_events: u32,
     /// Set by the main window each frame: the save has edits not yet written to disk.
     pub unsaved: bool,
-    /// Set here when Apply and save (or Ctrl+S) wants the main window to save the file.
+    /// Set here when Save all (or Ctrl+S) wants the main window to save the file.
     pub save_requested: bool,
     /// The main window's report of the last save, shown in the bottom bar.
     pub save_msg: String,
@@ -620,22 +620,25 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.horizontal(|ui| {
             let n = st.pending.len();
             let has = n > 0;
-            let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
-            let click = ui
-                .add_enabled(has || st.unsaved, egui::Button::new(RichText::new("Apply and save").strong()))
-                .on_hover_text("Ctrl+S. Write the pending changes into the save, then save the whole file to disk, the same as Save in the main window (so edits from the other tabs are saved too). A .bak of the original is kept the first time.");
-            if click.clicked() || ctrl_s && (has || st.unsaved) {
+            if ui.add_enabled(has, egui::Button::new(RichText::new("Apply changes").strong())).on_hover_text("Write the pending changes into the loaded save. The file on disk changes only when you save.").clicked() {
                 match st.pending.apply(save) {
-                    Ok(changed) => {
-                        dirty |= changed;
-                        st.save_requested = true;
-                    }
-                    Err(e) => st.msg = format!("Apply failed, nothing saved: {e}"),
+                    Ok(changed) => dirty |= changed,
+                    Err(e) => st.msg = format!("Apply failed: {e}"),
                 }
             }
             if ui.add_enabled(has, egui::Button::new("Discard")).clicked() {
                 st.pending = Pending::default();
             }
+            let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
+            let save_tip = if has {
+                "Ctrl+S. Save the whole file to disk, the same as Save in the main window. Pending grid changes aren't included until you click Apply changes."
+            } else {
+                "Ctrl+S. Save the whole file to disk, the same as Save in the main window, including edits from the other tabs. A .bak of the original is kept the first time."
+            };
+            if ui.add_enabled(st.unsaved, egui::Button::new("Save all")).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
+                st.save_requested = true;
+            }
+            ui.separator();
             if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Apply. Links are left alone.").clicked() {
                 let n = st.pending.clean_empty(save);
                 st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared on Apply.") };
