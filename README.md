@@ -96,6 +96,9 @@ is a save.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
+  The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
+  **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
+  ability on a weapon, is kept as it is and marked with a small yellow ⚠.
 * **Items**: all 112 inventory slots, and the key items.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball

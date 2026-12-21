@@ -1,7 +1,8 @@
 //! Equipment tab: the Java equipment list (200 fixed records) and a record editor.
 
-use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED, WARN};
+use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
+use ffx_core::ability_types;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -13,11 +14,12 @@ pub struct State {
     only_occupied: bool,
     clipboard: Option<(String, Record)>,
     combo_filter: String,
+    all_abilities: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), only_occupied: false, clipboard: None, combo_filter: String::new() }
+        State { list: eq::list(), selected: 0, search: String::new(), only_occupied: false, clipboard: None, combo_filter: String::new(), all_abilities: false }
     }
 }
 
@@ -225,12 +227,10 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                 if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
                     dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
                 }
+                ui.label(RichText::new(format!("{} used, {} empty", filled, cap.saturating_sub(filled))).color(MUTED))
+                    .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
                 if filled > cap {
-                    ui.label(RichText::new(format!("{filled} abilities, only {cap} slots")).color(WARN))
-                        .on_hover_text("Loaded this way from the file. Editing Capacity or an ability brings Capacity up to the number of abilities.");
-                } else {
-                    ui.label(RichText::new(format!("{filled} used, {} empty", cap - filled)).color(MUTED))
-                        .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
+                    widgets::caution(ui, "This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities.");
                 }
             });
             ui.end_row();
@@ -242,12 +242,26 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                     ui.label(RichText::new(label).color(egui::Color32::from_gray(85))).on_hover_text("Past this item's capacity");
                 }
                 let off = base + eq::AUTO_ABILITY + 2 * i;
-                if let Some(e) = widgets::table_combo(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2)) {
-                    dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
-                }
+                ui.horizontal(|ui| {
+                    // Lists only abilities for this item's type unless "Show all" is ticked;
+                    // Seymour's, the aeons' and the Magus Sisters' gear always lists all.
+                    let armor = r.is_armor();
+                    let filter = !st.all_abilities && r.owner() < 7;
+                    let keep = |e: &Entry| !filter || ability_types::fits(ability_types::kind_of_entry(e), armor);
+                    if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
+                        dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
+                    }
+                    if r.ability_mismatch(i) {
+                        widgets::caution(ui, if armor { "This is a weapon ability on armor." } else { "This is an armor ability on a weapon." });
+                    } else if tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
+                        widgets::caution(ui, "The code isn't in the ability list.");
+                    }
+                });
                 ui.end_row();
             }
         });
+        ui.checkbox(&mut st.all_abilities, "Show all abilities")
+            .on_hover_text("List weapon and armor abilities on every item, not just the ones for this item's type.");
     });
     dirty
 }

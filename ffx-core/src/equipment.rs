@@ -138,6 +138,13 @@ impl Record {
             .count()
     }
 
+    /// Slot `i` holds an ability that doesn't belong on this item's type (a weapon ability on
+    /// armor or the reverse). Gear of Seymour, the aeons and the Magus Sisters (owner 7 and up)
+    /// is never flagged, since it doesn't follow the party's rules.
+    pub fn ability_mismatch(&self, i: usize) -> bool {
+        self.owner() < 7 && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
+    }
+
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
     pub fn name_table(&self) -> Option<&'static [Entry]> {
         tables::EQUIPMENT_BY_CHARACTER.get(self.owner() as usize).copied()
@@ -301,6 +308,18 @@ mod tests {
         // Clearing an ability leaves the slot empty; capacity stays.
         set_auto_ability(&mut s, rec, 1, empty).unwrap();
         assert_eq!(Record::read(&s, rec).unwrap().capacity(), 4);
+    }
+
+    #[test]
+    fn fixture_gear_matches_its_type() {
+        for s in [later(), Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()] {
+            for rec in 0..RECORDS {
+                let r = Record::read(&s, rec).unwrap();
+                for i in 0..AUTO_ABILITY_SLOTS {
+                    assert!(!r.occupied() || !r.ability_mismatch(i), "record {rec} slot {i}: {:?}", r.auto_ability_code(i));
+                }
+            }
+        }
     }
 
     #[test]

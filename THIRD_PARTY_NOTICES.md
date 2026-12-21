@@ -116,6 +116,15 @@ CSV form from [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FF
 underlying layout data is Square Enix's game data, the same as the item and ability tables in
 section 2. The `*_map.txt` files embedded in the app are derived from these tables.
 
+### Weapon and armor auto-ability split (`ffx-core/src/ability_types/data.rs`)
+
+Which item type each auto-ability belongs on was worked out from the monster drop pools in
+`ffx_mon_data.csv` (the game's monster data in hex) and the equipment naming rules in
+[Grayfox96/FFX-RNG-tracker](https://github.com/Grayfox96/FFX-RNG-tracker) (commit 27e1864, MIT
+License, copyright 2021 Grayfox96; the licence text is in `ffx-core/tools/LICENSE-FFX-RNG-tracker`).
+Only the resulting table is bundled, made by `ffx-core/tools/gen_ability_types.py`. As with the
+sphere grid layouts, the underlying data is Square Enix's game data.
+
 ## 3. Bundled assets with their own copyright
 
 These files are **not** covered by the Apache-2.0 grant above. Each has its own
