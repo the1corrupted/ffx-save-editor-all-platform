@@ -133,7 +133,7 @@ exporting one of them.
 ### Java stamp (platform marker)
 
 Both `export` and edits (`set`, `bit`, `setname`) follow the original Java editor's save rules:
-byte 16,384 is set to 0xFE, the 16 bytes at offset 32 get the editor's key block, then the CRC is
+byte 16,384 is set to 0xFE, the 16 bytes at offset 32 get the editor's description text, then the CRC is
 stored for layouts that carry one. Byte 16,384 is inside the checksummed range, so the stamp changes
 the CRC.
 
@@ -142,6 +142,12 @@ Steam saves have 0xFF and other data there. This stamp is kept exactly as the Ja
 it: it is understood to be the Java editor's platform-differentiation flag, a check value that
 tells the Switch, PS2, PS3 and other layouts apart, so it is not "cleaned up" in this rebuild. Its
 exact meaning on each platform is inferred from the Java code, not confirmed on real saves.
+
+The 16 bytes at offset 32 turned out to be text, not a check value: decoded with the game's text
+encoding, the Java block reads "Edited by FFXED" (zero terminated), and nothing in the Java editor
+or this port reads it back. In reference to Java source, the port wrote "Edited by FFXSE" there
+instead (same length, so the terminator and the 16-byte block are unchanged in size). The 0xFE
+marker at 16,384 was kept exactly as Java wrote it.
 
 ### Desktop app: fields and write rules
 
