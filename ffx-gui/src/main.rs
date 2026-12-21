@@ -142,6 +142,23 @@ impl App {
         Ok(())
     }
 
+    /// Act on the answer to "quit with unsaved edits?".
+    fn close_choice(&mut self, ctx: &egui::Context, choice: CloseChoice) {
+        let close = match choice {
+            CloseChoice::Save => {
+                self.save();
+                // Quit only if the save went through; otherwise stay, with the error in the status bar.
+                !self.unsaved()
+            }
+            CloseChoice::Discard => true,
+            CloseChoice::Cancel => false,
+        };
+        if close {
+            self.allow_close = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
     fn save(&mut self) {
         if let Err(e) = self.commit_staged() {
             self.status = format!("Save failed, nothing written: {e}");
@@ -399,10 +416,15 @@ impl eframe::App for App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
             self.save();
         }
-        // Closing the main window with unsaved edits (staged ones included) asks first.
+        // Closing the main window with unsaved edits (staged ones included) asks first, in the
+        // system's own alert dialog.
         if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.unsaved() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.confirm_close = true;
+            match ask_close() {
+                Some(choice) => self.close_choice(ctx, choice),
+                // No system dialog available (on Linux it needs zenity): ask in the window instead.
+                None => self.confirm_close = true,
+            }
         }
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
@@ -567,32 +589,25 @@ impl eframe::App for App {
         }
 
         if self.confirm_close {
-            let mut close = false;
+            let mut choice = None;
             egui::Window::new("Unsaved changes").id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.set_min_width(380.0);
-                ui.label("You have edits that aren't saved. Are you sure you want to quit?");
+                ui.label(CLOSE_QUESTION);
                 ui.horizontal(|ui| {
-                    if ui.button("Save and quit").clicked() {
-                        self.save();
-                        // Quit only if the save went through; otherwise stay with the error showing.
-                        if !self.unsaved() {
-                            close = true;
-                        } else {
-                            self.confirm_close = false;
-                        }
+                    if ui.button(SAVE_AND_QUIT).clicked() {
+                        choice = Some(CloseChoice::Save);
                     }
-                    if ui.button("Quit without saving").clicked() {
-                        close = true;
+                    if ui.button(QUIT_WITHOUT_SAVING).clicked() {
+                        choice = Some(CloseChoice::Discard);
                     }
                     if ui.button("Cancel").clicked() {
-                        self.confirm_close = false;
+                        choice = Some(CloseChoice::Cancel);
                     }
                 });
             });
-            if close {
+            if let Some(c) = choice {
                 self.confirm_close = false;
-                self.allow_close = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                self.close_choice(ctx, c);
             }
         }
 
@@ -624,6 +639,54 @@ fn log_error(msg: &str) {
         let _ = writeln!(f, "[{}] {msg}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     }
     eprintln!("{msg}");
+}
+
+#[derive(Clone, Copy)]
+enum CloseChoice {
+    Save,
+    Discard,
+    Cancel,
+}
+
+const CLOSE_QUESTION: &str = "You have edits that aren't saved. Are you sure you want to quit?";
+const SAVE_AND_QUIT: &str = "Save and quit";
+const QUIT_WITHOUT_SAVING: &str = "Quit without saving";
+
+/// Ask in the system's alert dialog. `None` when no dialog could be shown.
+///
+/// Windows: a standard message box. Without the common-controls v6 manifest rfd can't relabel its
+/// buttons, so the question is worded for Yes / No / Cancel, like Notepad's.
+#[cfg(windows)]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description("You have edits that aren't saved. Save them before quitting?\n\nYes: save and quit\nNo: quit without saving\nCancel: keep editing")
+        .set_buttons(rfd::MessageButtons::YesNoCancel)
+        .show();
+    Some(match r {
+        rfd::MessageDialogResult::Yes => CloseChoice::Save,
+        rfd::MessageDialogResult::No => CloseChoice::Discard,
+        _ => CloseChoice::Cancel,
+    })
+}
+
+/// Linux: zenity's question dialog with our own button labels. If zenity isn't installed rfd
+/// answers a bare Cancel instead of one of the custom buttons, and the window asks instead.
+#[cfg(not(windows))]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description(CLOSE_QUESTION)
+        .set_buttons(rfd::MessageButtons::YesNoCancelCustom(SAVE_AND_QUIT.into(), QUIT_WITHOUT_SAVING.into(), "Cancel".into()))
+        .show();
+    match r {
+        rfd::MessageDialogResult::Custom(b) if b == SAVE_AND_QUIT => Some(CloseChoice::Save),
+        rfd::MessageDialogResult::Custom(b) if b == QUIT_WITHOUT_SAVING => Some(CloseChoice::Discard),
+        rfd::MessageDialogResult::Custom(_) => Some(CloseChoice::Cancel),
+        _ => None,
+    }
 }
 
 fn show_error(msg: &str) {
