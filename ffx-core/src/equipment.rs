@@ -185,8 +185,11 @@ pub fn set_attack_power(save: &mut Save, record: usize, v: u8) -> Result<(), Str
 pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     set_byte(save, record, CRITICAL, v)
 }
+/// Set the capacity (0..=4). Rule added in the port (Java let it go below the abilities): it
+/// never goes below the number of filled ability slots.
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
-    set_byte(save, record, CAPACITY, v.min(4))
+    let filled = Record::read(save, record)?.filled_abilities() as u8;
+    set_byte(save, record, CAPACITY, v.min(4).max(filled))
 }
 
 /// Write a two-byte table code (Java order `[high, low]`) at a field, low byte first.
@@ -208,7 +211,14 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
     if slot >= AUTO_ABILITY_SLOTS {
         return Err(format!("auto-ability slot {slot} is out of range"));
     }
-    set_code(save, record, AUTO_ABILITY + 2 * slot, e)
+    set_code(save, record, AUTO_ABILITY + 2 * slot, e)?;
+    // Rule added in the port: capacity is raised to cover the filled slots. It's never lowered
+    // here, so clearing an ability leaves an empty slot, as in the game.
+    let r = Record::read(save, record)?;
+    if r.filled_abilities() > r.capacity() as usize {
+        set_byte(save, record, CAPACITY, r.filled_abilities() as u8)?;
+    }
+    Ok(())
 }
 
 /// Java "Slot Occupied" checkbox (handler 8): it can only be changed when byte +3 is 0 and the
@@ -269,6 +279,31 @@ mod tests {
     }
 
     #[test]
+    fn capacity_covers_the_filled_abilities() {
+        let mut s = later();
+        let ribbon = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Ribbon").unwrap();
+        let empty = &tables::AUTO_ABILITIES[0];
+        let rec = (0..RECORDS).find(|&r| Record::read(&s, r).unwrap().filled_abilities() == 0).unwrap();
+        for i in 0..AUTO_ABILITY_SLOTS {
+            set_auto_ability(&mut s, rec, i, empty).unwrap();
+        }
+        set_capacity(&mut s, rec, 0).unwrap();
+        assert_eq!(Record::read(&s, rec).unwrap().capacity(), 0);
+        // Adding an ability raises capacity to match.
+        set_auto_ability(&mut s, rec, 0, ribbon).unwrap();
+        set_auto_ability(&mut s, rec, 1, ribbon).unwrap();
+        assert_eq!(Record::read(&s, rec).unwrap().capacity(), 2);
+        // Capacity can't go below the filled count, but can go above it.
+        set_capacity(&mut s, rec, 1).unwrap();
+        assert_eq!(Record::read(&s, rec).unwrap().capacity(), 2);
+        set_capacity(&mut s, rec, 4).unwrap();
+        assert_eq!(Record::read(&s, rec).unwrap().capacity(), 4);
+        // Clearing an ability leaves the slot empty; capacity stays.
+        set_auto_ability(&mut s, rec, 1, empty).unwrap();
+        assert_eq!(Record::read(&s, rec).unwrap().capacity(), 4);
+    }
+
+    #[test]
     fn list_matches_the_java_order() {
         let l = list();
         assert_eq!(l.len(), 200);
@@ -320,7 +355,7 @@ mod tests {
         set_attack_power(&mut s, 5, 99).unwrap();
         let o = record_offset(5);
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-        assert!(changed.iter().all(|&i| i == o + ATTACK_POWER || i == o + 20 || i == o + 21), "{changed:?}");
+        assert!(changed.iter().all(|&i| [o + ATTACK_POWER, o + CAPACITY, o + 20, o + 21].contains(&i)), "{changed:?}");
         let r = Record::read(&s, 5).unwrap();
         assert_eq!(r.auto_ability_code(3), [0x80, 0x80]);
         assert_eq!(r.raw[ATTACK_POWER], 99);

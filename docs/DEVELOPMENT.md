@@ -152,7 +152,11 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
-  Paste of a whole record. Bytes +3 and +7 are never written, as in Java.
+  Paste of a whole record. Bytes +3 and +7 are never written, as in Java. Capacity (+11, offset
+  17639) is a stored byte, not derived from the abilities. In reference to Java source, which let
+  it be set below the abilities, the port kept it at least the number of filled ability slots:
+  setting an ability raised it, and lowering it stopped at the filled count. A file loaded with
+  fewer slots than abilities was shown as it was, with a warning, until edited.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
   16652), and the key items.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional

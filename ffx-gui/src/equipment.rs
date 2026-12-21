@@ -227,7 +227,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                 }
                 if filled > cap {
                     ui.label(RichText::new(format!("{filled} abilities, only {cap} slots")).color(WARN))
-                        .on_hover_text("The game expects Capacity to be at least the number of abilities. Raise Capacity or clear an ability.");
+                        .on_hover_text("Loaded this way from the file. Editing Capacity or an ability brings Capacity up to the number of abilities.");
                 } else {
                     ui.label(RichText::new(format!("{filled} used, {} empty", cap - filled)).color(MUTED))
                         .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
