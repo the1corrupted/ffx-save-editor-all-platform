@@ -38,13 +38,23 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.label(RichText::new("CHARACTERS").small().color(MUTED));
         egui::ScrollArea::vertical().show(ui, |ui| {
             for i in 0..CHARACTER_COUNT {
-                let name = misc::character_name(save, i).unwrap_or_else(|_| fields::CHARACTERS[i].to_string());
+                // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
+                let original = fields::CHARACTERS[i];
+                let saved = misc::character_name(save, i).unwrap_or_default();
                 let act = edit::activation(save, i).unwrap_or(0);
                 ui.horizontal(|ui| {
                     widgets::dot(ui, activation_color(act));
-                    let label = if name.is_empty() { fields::CHARACTERS[i].to_string() } else { name };
-                    if ui.selectable_label(st.ch == i, label).clicked() {
+                    let r = ui.selectable_label(st.ch == i, original);
+                    let r = if !saved.is_empty() && saved != original {
+                        r.on_hover_text(format!("Named \"{saved}\" in the save"))
+                    } else {
+                        r
+                    };
+                    if r.clicked() {
                         st.ch = i;
+                    }
+                    if !saved.is_empty() && saved != original && saved != "????" {
+                        ui.label(RichText::new(&saved).small().color(MUTED));
                     }
                 });
             }
