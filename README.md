@@ -5,6 +5,8 @@ equipment, items, story and sidequest flags and the sphere grid, and it converts
 platforms. It is a Rust port of the FFXED Java editor and keeps that editor's rules for what it
 writes.
 
+![The Characters tab, showing Tidus's stats, party order and abilities](docs/screenshots/characters.png)
+
 ## Download
 
 Get the latest version from the
@@ -88,6 +90,10 @@ is a save.
 
 ## What you can edit
 
+| Equipment | Items | Misc / Flags |
+| --- | --- | --- |
+| [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
+
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
   overdrive gauge, AP, kills, abilities, overdrive modes and their counters, and the party order.
   The list always shows each character's original name; a renamed character's save name appears
@@ -122,6 +128,8 @@ Checkboxes marked `+` change related flags too; hover the `+` to see which.
   glitch, Get All Overdrives, and New Game+.
 
 ## Sphere grid
+
+![The Standard sphere grid with Tidus's unlocked nodes ringed in green](docs/screenshots/sphere_grid.png)
 
 The **Sphere Grid** button in the top bar is named after the grid your save uses (Original,
 Standard or Expert) and opens the grid in its own window. Every bubble on the map is the real node
