@@ -134,12 +134,15 @@ pub static GROUPS: &[Group] = &[
 // ------------------------------------------------------------------ character names
 
 /// Character names: one fixed 20-byte slot per character from 25484 (Java `TextWithFontField`
-/// "Name:" with 19 characters). Bytes after the terminator are leftovers and are not touched.
+/// "Name:" allowed 19 characters). Bytes after the terminator are leftovers and are not touched.
+/// The last 2 bytes of every slot are 01 01 in both real saves (purpose unknown). Names are
+/// capped at 16 characters: one byte each in this single-byte encoding, plus the terminator, so
+/// a rename writes at most bytes 0..=16 of the slot and leaves room before those 2 bytes.
 /// Verified on both real saves: "Tidus" at 25484, "Yuna" at 25504, ... "Mindy" at 25824, which
 /// ends right before the second CRC slot at 25844.
 pub const NAMES_OFFSET: usize = 25484;
 pub const NAME_SLOT: usize = 20;
-pub const NAME_MAX_CHARS: usize = 19;
+pub const NAME_MAX_CHARS: usize = 16;
 
 pub fn name_offset(ch: usize) -> usize {
     NAMES_OFFSET + NAME_SLOT * ch
@@ -151,7 +154,8 @@ pub fn character_name(save: &Save, ch: usize) -> Result<String, String> {
     Ok(s)
 }
 
-/// Write a name (at most 19 characters, plus the terminator), like `SaveDataManager.a(int, String)`.
+/// Write a name (at most 16 characters, plus the terminator), like `SaveDataManager.a(int, String)`
+/// but with the editor's own 16-character cap.
 pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), String> {
     if ch >= crate::edit::CHARACTER_COUNT {
         return Err(format!("character {ch} is out of range"));
@@ -199,11 +203,12 @@ mod tests {
     fn renaming_stays_inside_its_slot() {
         let mut s = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap();
         let before = s.buf.clone();
-        set_character_name(&mut s, 17, "Abcdefghijklmnopqrs").unwrap();
-        assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopqrst").is_err());
+        set_character_name(&mut s, 17, "Abcdefghijklmnop").unwrap();
+        assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopq").is_err(), "17 characters are refused");
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-        assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + NAME_SLOT).contains(&i)));
-        assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnopqrs");
+        // 16 characters + terminator: bytes 0..=16 at most, never the slot's last 3 bytes.
+        assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + 17).contains(&i)));
+        assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnop");
         assert_eq!(character_name(&s, 16).unwrap(), "Sandy");
     }
 
