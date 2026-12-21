@@ -228,6 +228,142 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
     Ok(())
 }
 
+// --- Keeping character, type, look and name in step (added in the port) ---------------------
+//
+// Every party weapon and armor piece belongs to one character, and the save's records agree on
+// it: the look (appearance) codes are grouped by character and type, and the name index is the
+// same slot in every character's table, weapons first (0..=74), then armor (75..). Checked against
+// the fixture saves (see `fixture_looks_match_their_owner`). The `*_linked` setters below change
+// one field and then move the others to the first value that fits, so a Tidus sword can't quietly
+// sit on Wakka. Only the seven party members are linked; Seymour, the aeons and the Magus Sisters
+// keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
+
+/// First name index of the armor half of each character's equipment table.
+pub const FIRST_ARMOR_NAME: u8 = 75;
+
+/// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
+const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); 7] = [
+    (1..=8, 66..=70),   // Tidus: longswords (and Buster Sword), shields
+    (11..=16, 71..=75), // Yuna: staffs, rings
+    (21..=25, 76..=79), // Auron: katanas, bracers
+    (31..=36, 80..=84), // Kimahri: spears, armlets
+    (41..=46, 85..=89), // Wakka: blitzballs, armguards
+    (51..=56, 90..=94), // Lulu: dolls, bangles
+    (61..=65, 95..=98), // Rikku: claws, targes
+];
+
+/// The party member and type (true for armor) a look belongs to, if it is a party look.
+pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
+    let [lo, hi] = code;
+    if hi != 0x40 {
+        return None;
+    }
+    PARTY_LOOKS.iter().enumerate().find_map(|(c, (w, a))| {
+        if w.contains(&lo) {
+            Some((c as u8, false))
+        } else if a.contains(&lo) {
+            Some((c as u8, true))
+        } else {
+            None
+        }
+    })
+}
+
+/// The first look in the appearance list for a party member's weapons or armor.
+pub fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
+}
+
+/// Whether the name is an armor name, or None for "-" and anything outside the party tables.
+pub fn name_is_armor(r: &Record) -> Option<bool> {
+    let t = r.name_table()?;
+    if r.raw[NAME + 1] == 0 || r.raw[NAME] as usize >= t.len() {
+        return None;
+    }
+    Some(r.raw[NAME] >= FIRST_ARMOR_NAME)
+}
+
+/// The party member and type a look-table entry belongs to (see `look_owner`).
+pub fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
+    let m = e.memory_bytes();
+    (m.len() == 2).then(|| look_owner([m[0], m[1]])).flatten()
+}
+
+/// Whether an entry of a character's equipment table is armor (the second half of the table),
+/// or None for the "-" (no name) entry at the end.
+pub fn name_entry_is_armor(e: &Entry) -> Option<bool> {
+    match e.code {
+        [0x50, i] => Some(*i >= FIRST_ARMOR_NAME),
+        _ => None,
+    }
+}
+
+/// After a change, bring the look and the name in line with the record's character and type.
+/// Returns true if anything was changed.
+fn fix_look_and_name(save: &mut Save, record: usize) -> Result<bool, String> {
+    let r = Record::read(save, record)?;
+    let (owner, armor) = (r.owner(), r.is_armor());
+    if owner >= 7 {
+        return Ok(false);
+    }
+    let mut changed = false;
+    if look_owner(r.appearance_code()).is_some_and(|l| l != (owner, armor)) {
+        if let Some(e) = first_look(owner, armor) {
+            set_appearance(save, record, e)?;
+            changed = true;
+        }
+    }
+    if name_is_armor(&r).is_some_and(|a| a != armor) {
+        let t = r.name_table().expect("name_is_armor needs a table");
+        set_name(save, record, &t[if armor { FIRST_ARMOR_NAME as usize } else { 0 }])?;
+        changed = true;
+    }
+    Ok(changed)
+}
+
+/// Set the character; a look or name of the wrong character or type moves to the first that fits.
+pub fn set_owner_linked(save: &mut Save, record: usize, character: u8) -> Result<bool, String> {
+    set_owner(save, record, character)?;
+    fix_look_and_name(save, record)
+}
+
+/// Set weapon or armor; a look or name of the other type moves to the first that fits.
+pub fn set_armor_linked(save: &mut Save, record: usize, armor: bool) -> Result<bool, String> {
+    set_armor(save, record, armor)?;
+    fix_look_and_name(save, record)
+}
+
+/// Set the look. A party look on party gear also sets the character and type it belongs to
+/// (and the name moves to the right half of the table if it has to).
+pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
+    set_appearance(save, record, e)?;
+    let r = Record::read(save, record)?;
+    let m = e.memory_bytes();
+    let Some((owner, armor)) = look_owner([m[0], m[1]]) else { return Ok(false) };
+    if r.owner() >= 7 || (r.owner(), r.is_armor()) == (owner, armor) {
+        return Ok(false);
+    }
+    set_owner(save, record, owner)?;
+    set_armor(save, record, armor)?;
+    fix_look_and_name(save, record)?;
+    Ok(true)
+}
+
+/// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
+/// follows.
+pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
+    set_name(save, record, e)?;
+    let r = Record::read(save, record)?;
+    match name_is_armor(&r) {
+        Some(a) if r.owner() < 7 && a != r.is_armor() => {
+            set_armor(save, record, a)?;
+            fix_look_and_name(save, record)?;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
+
 /// Java "Slot Occupied" checkbox (handler 8): it can only be changed when byte +3 is 0 and the
 /// item is equipped on nobody.
 pub fn can_toggle_occupied(r: &Record) -> bool {
@@ -304,6 +440,83 @@ mod tests {
 
     fn later() -> Save {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+
+    #[test]
+    fn fixture_looks_match_their_owner() {
+        for s in [later(), Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()] {
+            for rec in 0..RECORDS {
+                let r = Record::read(&s, rec).unwrap();
+                if !r.occupied() || r.owner() >= 7 {
+                    continue;
+                }
+                assert_eq!(look_owner(r.appearance_code()), Some((r.owner(), r.is_armor())), "record {rec}: {:?}", r.raw);
+                assert_eq!(name_is_armor(&r), Some(r.is_armor()), "record {rec}: {}", r.name());
+            }
+        }
+        for c in 0..7 {
+            for armor in [false, true] {
+                let e = first_look(c, armor).unwrap();
+                let m = e.memory_bytes();
+                assert_eq!(look_owner([m[0], m[1]]), Some((c, armor)), "{}", e.name);
+            }
+        }
+        assert_eq!(first_look(4, false).unwrap().name, "Ball Standard");
+        // Every character's table splits into 75 weapons and then armor.
+        for t in tables::EQUIPMENT_BY_CHARACTER {
+            assert_eq!(t.iter().filter(|e| name_entry_is_armor(e) == Some(false)).count(), FIRST_ARMOR_NAME as usize);
+            let last = t.len() - 1;
+            assert_eq!((t[last].name, name_entry_is_armor(&t[last])), ("-", None));
+            assert!(t[..last].iter().enumerate().all(|(i, e)| name_entry_is_armor(e) == Some(i >= FIRST_ARMOR_NAME as usize)));
+        }
+    }
+
+    #[test]
+    fn linked_edits_keep_character_type_and_look_together() {
+        let mut s = later();
+        let rec = (0..RECORDS).find(|&r| {
+            let r = Record::read(&s, r).unwrap();
+            r.occupied() && r.owner() == 0 && !r.is_armor()
+        }).unwrap();
+        let name_before = Record::read(&s, rec).unwrap().raw[NAME];
+
+        // Character first: Tidus's sword becomes a Wakka weapon with a blitzball look.
+        assert!(set_owner_linked(&mut s, rec, 4).unwrap());
+        let r = Record::read(&s, rec).unwrap();
+        assert_eq!((r.owner(), r.is_armor()), (4, false));
+        assert_eq!(look_owner(r.appearance_code()), Some((4, false)));
+        assert_eq!(r.raw[NAME], name_before, "the same slot of Wakka's table");
+
+        // Type: armor gets an armor look and an armor name.
+        assert!(set_armor_linked(&mut s, rec, true).unwrap());
+        let r = Record::read(&s, rec).unwrap();
+        assert_eq!(look_owner(r.appearance_code()), Some((4, true)));
+        assert_eq!(r.raw[NAME], FIRST_ARMOR_NAME);
+
+        // Look: a Lulu doll makes it Lulu's weapon, with a weapon name.
+        let doll = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Moomba").unwrap();
+        assert!(set_appearance_linked(&mut s, rec, doll).unwrap());
+        let r = Record::read(&s, rec).unwrap();
+        assert_eq!((r.owner(), r.is_armor(), r.appearance_code()), (5, false, [53, 0x40]));
+        assert_eq!(name_is_armor(&r), Some(false));
+
+        // Name: an armor name switches the type and the look.
+        let bangle = &tables::EQUIPMENT_LULU[80];
+        assert!(set_name_linked(&mut s, rec, bangle).unwrap());
+        let r = Record::read(&s, rec).unwrap();
+        assert!(r.is_armor());
+        assert_eq!(look_owner(r.appearance_code()), Some((5, true)));
+
+        // A special look is left alone and changes nobody.
+        let rifle = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Rifle").unwrap();
+        assert!(!set_appearance_linked(&mut s, rec, rifle).unwrap());
+        assert!(!set_owner_linked(&mut s, rec, 6).unwrap());
+        assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [101, 0x40]);
+
+        // Aeon gear is never moved to a party member.
+        let sword = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Brotherhood").unwrap();
+        assert!(!set_appearance_linked(&mut s, 12, sword).unwrap());
+        assert_eq!(Record::read(&s, 12).unwrap().owner(), 8);
     }
 
     #[test]

@@ -80,11 +80,22 @@ pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Opti
     (r.changed() && v != value).then(|| v.min(max))
 }
 
+/// An entry's name in a list. When another entry of the same table has the same name (the
+/// equipment tables repeat Longsword, Buckler and the like), its code is added in hex, high byte
+/// first, so the two can be told apart: "Buckler (0x5050)".
+pub fn entry_name(table: &[Entry], e: &Entry) -> String {
+    if table.iter().filter(|o| o.name == e.name).nth(1).is_none() {
+        return e.name.to_string();
+    }
+    let hex: String = e.code.iter().map(|b| format!("{b:02X}")).collect();
+    format!("{} (0x{hex})", e.name)
+}
+
 /// Label for a code that may not be in the table.
 pub fn entry_label(table: &'static [Entry], mem: &[u8]) -> String {
     let found = if mem.len() == 1 { tables::find_id(table, mem[0]) } else { tables::find_memory(table, mem) };
     match found {
-        Some(e) => e.name.to_string(),
+        Some(e) => entry_name(table, e),
         None => format!("Unknown ({})", mem.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")),
     }
 }
@@ -170,9 +181,13 @@ fn combo_core(
             let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
             ui.set_min_height((rows * row_h).min(360.0));
             let q = filter.to_lowercase();
-            for e in table.iter().filter(|e| keep(e) && (q.is_empty() || e.name.to_lowercase().contains(&q))) {
+            for e in table.iter().filter(|e| keep(e)) {
+                let label = entry_name(table, e);
+                if !q.is_empty() && !label.to_lowercase().contains(&q) {
+                    continue;
+                }
                 let selected = e.matches_memory(mem);
-                if ui.selectable_label(selected, e.name).clicked() {
+                if ui.selectable_label(selected, label).clicked() {
                     picked = Some(e);
                 }
             }

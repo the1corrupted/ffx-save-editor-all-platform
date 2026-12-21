@@ -16,11 +16,13 @@ pub struct State {
     clipboard: Option<(String, Record)>,
     combo_filter: String,
     all_abilities: bool,
+    /// Keep character, type, look and name in step (on by default; not a hard lock).
+    linked: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false }
+        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false, linked: true }
     }
 }
 
@@ -28,7 +30,7 @@ impl Default for State {
 /// selected one, into the first free slot (Java Paste rules; the copy isn't worn by anyone).
 fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Save) -> bool {
     let free = eq::first_free_slot(save).is_some();
-    let sel = Record::read(save, selected.record).ok().filter(|r| r.occupied()).map(|r| r.name());
+    let sel = Record::read(save, selected.record).ok().filter(|r| r.occupied()).map(|r| label(&r));
     let what = clip.map(str::to_owned).or(sel);
     let tip = match &what {
         Some(n) => format!("Copies {n} into the first free slot. Then edit it.\n(The clipboard item if there is one, otherwise the selected item.)"),
@@ -38,6 +40,18 @@ fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Sav
     let r = r.on_hover_text(tip);
     let r = if free { r } else { r.on_disabled_hover_text("Every equipment slot is in use.") };
     r.clicked()
+}
+
+/// The record's name as the lists show it: a name that repeats in its table (Buckler, Longsword…)
+/// gets its hex code, like the Name list.
+fn label(r: &Record) -> String {
+    match (r.name_table(), r.raw[eq::NAME + 1]) {
+        (Some(t), hi) if hi != 0 => match tables::find_memory(t, &r.name_code()) {
+            Some(e) => widgets::entry_name(t, e),
+            None => r.name(),
+        },
+        _ => r.name(),
+    }
 }
 
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
@@ -107,7 +121,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     if st.hide_empty && !r.occupied() {
                         continue;
                     }
-                    let name = if e.fixed { e.label.clone() } else if r.occupied() { r.name() } else { "Empty".into() };
+                    let name = if e.fixed { e.label.clone() } else if r.occupied() { label(&r) } else { "Empty".into() };
                     if !q.is_empty() && !name.to_lowercase().contains(&q) && !e.label.to_lowercase().contains(&q) {
                         continue;
                     }
@@ -154,13 +168,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
         let base = eq::record_offset(rec);
         egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.heading(RichText::new(r.name()).strong());
+                ui.heading(RichText::new(label(&r)).strong());
                 ui.label(RichText::new(format!("{} · record {rec} · offset {base}", entry.label)).color(MUTED));
             });
             ui.horizontal(|ui| {
                 if ui.button("Copy").on_hover_text("Copy all 22 bytes of this record").clicked() {
-                    st.clipboard = Some((r.name(), r));
-                    *status = format!("Copied {}", r.name());
+                    st.clipboard = Some((label(&r), r));
+                    *status = format!("Copied {}", label(&r));
                 }
                 let paste_label = match &st.clipboard {
                     Some((n, _)) => format!("Paste \"{n}\""),
@@ -185,7 +199,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             if side_by_side {
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
-                        dirty |= record_card(ui, st, save, rec, &r, base, left_w);
+                        dirty |= record_card(ui, st, save, rec, &r, base, left_w, status);
                         ui.add_space(8.0);
                         dirty |= combat_card(ui, st, save, rec, &r, base, left_w);
                     });
@@ -194,7 +208,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                 });
             } else {
                 let w = (ui.available_width() - 40.0).clamp(240.0, left_w);
-                dirty |= record_card(ui, st, save, rec, &r, base, w);
+                dirty |= record_card(ui, st, save, rec, &r, base, w, status);
                 ui.add_space(8.0);
                 dirty |= combat_card(ui, st, save, rec, &r, base, w);
                 ui.add_space(8.0);
@@ -211,8 +225,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
     dirty
 }
 
-fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
+#[allow(clippy::too_many_arguments)]
+fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32, status: &mut String) -> bool {
     let mut dirty = false;
+    let linked = st.linked;
+    // With linking on, party gear lists only names and looks of its own type (Weapon or Armor).
+    // Looks of every party member stay listed, so picking one can switch the character.
+    let (filter, armor) = (linked && r.owner() < 7, r.is_armor());
     card(ui, "Record", |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
@@ -233,21 +252,24 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
 
             ui.label("Equip Character");
             if let Some(e) = widgets::table_combo(ui, "owner", owners(), &[r.owner()], 160.0, &mut st.combo_filter, offset_tip(base + eq::OWNER, 1)) {
-                dirty |= eq::set_owner(save, rec, e.id()).is_ok();
+                let res = if linked { eq::set_owner_linked(save, rec, e.id()) } else { eq::set_owner(save, rec, e.id()).map(|_| false) };
+                dirty |= apply(save, rec, res, status);
             }
             ui.end_row();
 
             ui.label("Type");
             if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
-                dirty |= eq::set_armor(save, rec, e.id() == 1).is_ok();
+                let res = if linked { eq::set_armor_linked(save, rec, e.id() == 1) } else { eq::set_armor(save, rec, e.id() == 1).map(|_| false) };
+                dirty |= apply(save, rec, res, status);
             }
             ui.end_row();
 
             ui.label("Name");
             match r.name_table() {
                 Some(t) => {
-                    if let Some(e) = widgets::table_combo(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2)) {
-                        dirty |= eq::set_name(save, rec, e).is_ok();
+                    if let Some(e) = widgets::table_combo_where(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2), |e| !filter || eq::name_entry_is_armor(e).is_none_or(|a| a == armor)) {
+                        let res = if linked { eq::set_name_linked(save, rec, e) } else { eq::set_name(save, rec, e).map(|_| false) };
+                        dirty |= apply(save, rec, res, status);
                     }
                 }
                 None => {
@@ -258,8 +280,9 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.end_row();
 
             ui.label("Appearance");
-            if let Some(e) = widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2)) {
-                dirty |= eq::set_appearance(save, rec, e).is_ok();
+            if let Some(e) = widgets::table_combo_where(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2), |e| !filter || eq::look_entry_owner(e).is_some_and(|(_, a)| a == armor)) {
+                let res = if linked { eq::set_appearance_linked(save, rec, e) } else { eq::set_appearance(save, rec, e).map(|_| false) };
+                dirty |= apply(save, rec, res, status);
             }
             ui.end_row();
 
@@ -269,8 +292,34 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             }
             ui.end_row();
         });
+        ui.checkbox(&mut st.linked, "Keep character, type and look in step").on_hover_text(
+            "Picking a character or Weapon/Armor moves a look or name that doesn't fit to the first one that does.\n\
+             Picking a look (Ball, Doll, Shield…) switches to the character and type it belongs to,\n\
+             The Name and Appearance lists show only this item's type (weapons or armor).\n\
+             Only the seven party members; special looks like Rifle are left alone. Untick to edit freely.",
+        );
     });
     dirty
+}
+
+/// Report a linked edit: true when it was written. When it also moved other fields, the status
+/// line says what the item is now.
+fn apply(save: &Save, rec: usize, res: Result<bool, String>, status: &mut String) -> bool {
+    match res {
+        Ok(moved) => {
+            if let (true, Ok(n)) = (moved, Record::read(save, rec)) {
+                let who = tables::find_id(tables::PARTY_MEMBERS, n.owner()).map_or("?", |e| e.name);
+                let kind = if n.is_armor() { "armor" } else { "weapon" };
+                let look = widgets::entry_label(tables::EQUIPMENT_APPEARANCE, &n.appearance_code());
+                *status = format!("Kept in step: {} is now {who}'s {kind}, look {look}", label(&n));
+            }
+            true
+        }
+        Err(e) => {
+            *status = e;
+            false
+        }
+    }
 }
 
 fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
