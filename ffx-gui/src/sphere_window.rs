@@ -772,7 +772,9 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
     card(ui, "Nodes", |ui| {
         ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Filter by number or type…").desired_width(f32::INFINITY));
         let q = st.filter.to_lowercase();
-        egui::ScrollArea::vertical().id_salt("sg_list").max_height(380.0).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("sg_list").max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
+            // Fill the card so the scrollbar sits on its right edge.
+            ui.set_min_width(ui.available_width());
             for i in 0..grid.node_count() {
                 let Ok(t) = sphere::node_type(save, i) else { continue };
                 let name = node_name(t);
