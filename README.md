@@ -21,15 +21,16 @@ If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
 The Steam version keeps its saves in the Windows Documents folder, under
 `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`. The game's settings file, `GameSetting.ini`, is
 in the same place. The save files have no extension: `ffx_000`, `ffx_001`... for FFX and
-`ffx2_...` for FFX-2. The editor reads only the FFX ones. Saves may sit in a subfolder or two
-below that folder. If you don't see them, open the subfolders.
+`ffx2_...` for FFX-2. The editor reads only the FFX ones. The FFX saves are in the
+`FINAL FANTASY X` subfolder (confirmed on a Linux / Proton install; Proton keeps the same
+Documents layout as Windows).
 
 | Setup | Folder |
 |-------|--------|
-| Windows | `%USERPROFILE%\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
-| Windows, Documents moved to OneDrive | `%USERPROFILE%\OneDrive\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
-| Linux / Steam Deck (Proton) | `~/.local/share/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
-| Linux, Flatpak Steam | `~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
+| Windows | `%USERPROFILE%\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster\FINAL FANTASY X` |
+| Windows, Documents moved to OneDrive | `%USERPROFILE%\OneDrive\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster\FINAL FANTASY X` |
+| Linux / Steam Deck (Proton) | `~/.local/share/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster/FINAL FANTASY X` |
+| Linux, Flatpak Steam | `~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster/FINAL FANTASY X` |
 
 Notes for Linux and Steam Deck:
 
