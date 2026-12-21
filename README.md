@@ -113,6 +113,22 @@ This is a Cargo workspace with two crates:
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 Windows and macOS need nothing extra.
 
+### Prebuilt binaries
+
+GitHub Actions (`.github/workflows/rust.yml`) runs the tests on every push to `main` and every pull
+request, then builds release binaries for Windows (x86_64, `.zip`) and Linux (x86_64, `.tar.gz`).
+Each archive holds `ffx-gui`, the `ffx-save-editor` command-line tool, this README, `LICENSE` and
+`THIRD_PARTY_NOTICES.md`. You can download them from the "Artifacts" section of a workflow run.
+
+To publish a release, push a version tag:
+
+    git tag v0.1.0
+    git push origin v0.1.0
+
+The workflow then builds both archives and creates a GitHub release for the tag with them
+attached. The Linux build runs on Ubuntu 22.04, so it needs glibc 2.35 or newer. The Windows build
+links the C runtime statically, so it needs no Visual C++ Redistributable.
+
 ## Desktop app
 
 Four tabs, plus Open / Save / Save As / Export / Revert in the top bar (drag a save onto the window

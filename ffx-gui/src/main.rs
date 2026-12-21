@@ -1,3 +1,6 @@
+// Release builds on Windows are GUI programs: no console window opens behind the app.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 //! FFX Save Editor desktop app. All save logic lives in `ffx-core`; this crate only draws.
 //!
 //!     cargo run --release -p ffx-gui -- [save-file]
