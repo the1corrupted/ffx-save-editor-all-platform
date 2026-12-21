@@ -263,9 +263,44 @@ pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String
     save.set(record_offset(record), &out)
 }
 
+/// The first free party slot in the Java list order (Slot 1 onwards, never the fixed aeon /
+/// Seymour / Magus Sisters records): not occupied, byte +3 clear and worn by nobody.
+/// Returns its position in `list()`.
+pub fn first_free_slot(save: &Save) -> Option<usize> {
+    list().iter().position(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| !r.occupied() && can_toggle_occupied(&r)))
+}
+
+/// Added in the port: copy an item into the first free slot with the Java Paste rules, so the new
+/// record starts from real, valid game data. It isn't worn by anyone. Returns its position in
+/// `list()`, or an error when every party slot is in use.
+pub fn add_copy(save: &mut Save, clip: &Record) -> Result<usize, String> {
+    let i = first_free_slot(save).ok_or("every equipment slot is in use")?;
+    paste(save, list()[i].record, clip)?;
+    Ok(i)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn add_copy_fills_the_first_free_slot() {
+        let mut s = later();
+        let src = Record::read(&s, 4).unwrap(); // equipped on Yuna
+        let i = first_free_slot(&s).unwrap();
+        let rec = list()[i].record;
+        let before = s.buf.clone();
+        assert_eq!(add_copy(&mut s, &src).unwrap(), i);
+        let r = Record::read(&s, rec).unwrap();
+        assert!(r.occupied());
+        assert_eq!(r.equipped_on(), 0xFF, "the copy isn't worn");
+        assert_eq!(r.name_code(), src.name_code());
+        assert_eq!(r.raw[AUTO_ABILITY..], src.raw[AUTO_ABILITY..]);
+        let o = record_offset(rec);
+        assert!((0..s.buf.len()).filter(|&b| s.buf[b] != before[b]).all(|b| (o..o + RECORD_LEN).contains(&b)));
+        // The next free slot is further on.
+        assert!(first_free_slot(&s).unwrap() > i);
+    }
 
     fn later() -> Save {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()

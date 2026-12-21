@@ -11,7 +11,7 @@ pub struct State {
     list: Vec<eq::ListEntry>,
     selected: usize,
     search: String,
-    only_occupied: bool,
+    hide_empty: bool,
     clipboard: Option<(String, Record)>,
     combo_filter: String,
     all_abilities: bool,
@@ -19,8 +19,26 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), only_occupied: false, clipboard: None, combo_filter: String::new(), all_abilities: false }
+        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, clipboard: None, combo_filter: String::new(), all_abilities: false }
     }
+}
+
+/// The "+ Add a copy" row at the end of the party slots. It copies the clipboard item, or else the
+/// selected one, into the first free slot (Java Paste rules; the copy isn't worn by anyone).
+fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Save) -> bool {
+    let free = eq::first_free_slot(save).is_some();
+    let sel = Record::read(save, selected.record).ok().filter(|r| r.occupied()).map(|r| r.name());
+    let what = clip.map(str::to_owned).or(sel);
+    ui.label(RichText::new("  +").monospace().color(ACCENT));
+    let label = match &what {
+        Some(n) => format!("Add a copy of {n}"),
+        None => "Add a copy (select an item first)".into(),
+    };
+    let r = ui.add_enabled(free && what.is_some(), egui::Button::new(label));
+    let r = r.on_hover_text("Copies the clipboard item, or the selected one, into the first free slot. Then edit it.");
+    let r = if free { r } else { r.on_disabled_hover_text("Every equipment slot is in use.") };
+    let clicked = r.clicked();
+    clicked
 }
 
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
@@ -32,35 +50,73 @@ fn owners() -> &'static [Entry] {
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
 
-    egui::SidePanel::left("equip_list").resizable(true).default_width(270.0).show_inside(ui, |ui| {
+    egui::SidePanel::left("equip_list").resizable(true).default_width(290.0).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Search equipment…").desired_width(f32::INFINITY));
-        ui.checkbox(&mut st.only_occupied, "Only occupied slots");
+        let used = st.list.iter().filter(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| r.occupied())).count();
+        let party_slots = st.list.iter().filter(|e| !e.fixed).count();
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut st.hide_empty, "Hide empty slots");
+            ui.label(RichText::new(format!("{used} / {party_slots} used")).small().color(MUTED));
+        });
         ui.separator();
         let q = st.search.to_lowercase();
+        let mut add_copy = false;
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            for (i, e) in st.list.iter().enumerate() {
-                let Ok(r) = Record::read(save, e.record) else { continue };
-                if st.only_occupied && !r.occupied() {
-                    continue;
+            // A "Slot | Item" table like the Items inventory, but a click-to-select list: the
+            // record opens in the editor on the right.
+            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([14.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
+                ui.label(RichText::new("Slot").color(MUTED));
+                ui.label(RichText::new("Item").color(MUTED));
+                ui.end_row();
+                let mut fixed_header = false;
+                for (i, e) in st.list.iter().enumerate() {
+                    let Ok(r) = Record::read(save, e.record) else { continue };
+                    if e.fixed && !fixed_header {
+                        // The Add row closes the party slots; the fixed records follow.
+                        add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save);
+                        ui.end_row();
+                        ui.label("");
+                        ui.label(RichText::new("Seymour, aeons & Magus Sisters").small().color(MUTED));
+                        ui.end_row();
+                        fixed_header = true;
+                    }
+                    if st.hide_empty && !r.occupied() {
+                        continue;
+                    }
+                    let name = if e.fixed { e.label.clone() } else if r.occupied() { r.name() } else { "Empty".into() };
+                    if !q.is_empty() && !name.to_lowercase().contains(&q) && !e.label.to_lowercase().contains(&q) {
+                        continue;
+                    }
+                    let num = if e.fixed { String::new() } else { format!("{:>3}", e.label.trim_start_matches("Slot ")) };
+                    ui.label(RichText::new(num).monospace().color(MUTED));
+                    let mut rt = RichText::new(&name);
+                    if !r.occupied() {
+                        rt = rt.color(MUTED).italics();
+                    }
+                    if r.equipped_on() != 0xFF {
+                        rt = rt.strong();
+                    }
+                    if ui.selectable_label(st.selected == i, rt).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN)).clicked() {
+                        st.selected = i;
+                    }
+                    ui.end_row();
                 }
-                let name = if e.fixed { String::new() } else { r.name() };
-                if !q.is_empty() && !e.label.to_lowercase().contains(&q) && !name.to_lowercase().contains(&q) {
-                    continue;
-                }
-                let text = if e.fixed { e.label.clone() } else { format!("{}: {}", e.label, name) };
-                let mut rt = RichText::new(text);
-                if !r.occupied() {
-                    rt = rt.color(MUTED);
-                }
-                if r.equipped_on() != 0xFF {
-                    rt = rt.strong();
-                }
-                if ui.selectable_label(st.selected == i, rt).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN)).clicked() {
-                    st.selected = i;
+            });
+        });
+        if add_copy {
+            let src = st.clipboard.as_ref().map(|c| c.1).or_else(|| Record::read(save, st.list[st.selected].record).ok());
+            if let Some(src) = src {
+                match eq::add_copy(save, &src) {
+                    Ok(i) => {
+                        st.selected = i;
+                        dirty = true;
+                        *status = format!("Added a copy in {}", st.list[i].label);
+                    }
+                    Err(e) => *status = e,
                 }
             }
-        });
+        }
     });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {

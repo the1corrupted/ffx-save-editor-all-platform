@@ -103,7 +103,10 @@ is a save.
   beside it. A small yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, or the HP/MP limit). Your value is
   kept as it is; hover the ⚠ for the numbers.
-* **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear.
+* **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
+  in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**). Click an item
+  to edit it. **Add a copy of …** at the end of the slots copies the clipboard item, or the
+  selected one, into the first free slot.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
