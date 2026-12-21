@@ -113,6 +113,9 @@ pub fn set_position(s: &mut Save, ch: usize, node: u32) -> Result<(), String> {
 /// Pilfer Gil, Full Break, Extract Power/Mana/Speed/Ability, Nab Gil, Quick Pockets.
 pub const INTERNATIONAL_ONLY: [u8; 8] = [119, 120, 121, 122, 123, 124, 125, 126];
 
+/// Node type of an empty node ("Empty" in the Java node list).
+pub const EMPTY_NODE: u8 = 1;
+
 /// Java treats the type byte as signed; these predicates copy its tests exactly.
 fn signed(t: u8) -> i8 {
     t as i8
@@ -310,8 +313,14 @@ pub fn activate_all(s: &mut Save, ch: usize) -> Result<(), String> {
     Ok(())
 }
 /// Java 23 (one character, "Deactivate", All Nodes): clear the character's bit on every node.
+/// In reference to Java source, empty nodes are skipped: their bits stay as saved.
 pub fn deactivate_all(s: &mut Save, ch: usize) -> Result<(), String> {
-    (0..NODE_SLOTS).try_for_each(|i| set_activated(s, i, ch, false))
+    for i in 0..NODE_SLOTS {
+        if node_type(s, i)? != EMPTY_NODE {
+            set_activated(s, i, ch, false)?;
+        }
+    }
+    Ok(())
 }
 /// Java 15 (all characters, "Activate", All Nodes): activation byte 127 on every stat and ability node.
 pub fn activate_all_everyone(s: &mut Save) -> Result<(), String> {
@@ -324,8 +333,14 @@ pub fn activate_all_everyone(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 /// Java 16 (all characters, "Deactivate", All Nodes): activation byte 0 everywhere.
+/// In reference to Java source, empty nodes are skipped: their bytes stay as saved.
 pub fn deactivate_all_everyone(s: &mut Save) -> Result<(), String> {
-    (0..NODE_SLOTS).try_for_each(|i| s.set(node_offset(i) + 1, &[0]))
+    for i in 0..NODE_SLOTS {
+        if node_type(s, i)? != EMPTY_NODE {
+            s.set(node_offset(i) + 1, &[0])?;
+        }
+    }
+    Ok(())
 }
 
 /// `FFXSaveEditor.a(ch, range, on)`: (de)activate nodes whose type is in `lo..=hi`, for one
@@ -415,6 +430,30 @@ mod tests {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
     }
 
+
+    #[test]
+    fn bulk_actions_leave_empty_nodes_alone() {
+        let mut s = later();
+        let empties: Vec<usize> = (0..NODE_SLOTS).filter(|&i| node_type(&s, i).unwrap() == EMPTY_NODE).collect();
+        assert!(!empties.is_empty());
+        // Give the empty nodes some bits, as a save might have.
+        for &i in &empties {
+            s.set(node_offset(i) + 1, &[0x55]).unwrap();
+        }
+        let before: Vec<u8> = empties.iter().map(|&i| s.buf[node_offset(i) + 1]).collect();
+        activate_all(&mut s, 0).unwrap();
+        deactivate_all(&mut s, 1).unwrap();
+        activate_all_everyone(&mut s).unwrap();
+        deactivate_all_everyone(&mut s).unwrap();
+        for (lo, hi) in CATEGORIES.iter().map(|c| (c.1, c.2)) {
+            set_category(&mut s, Some(2), lo, hi, true).unwrap();
+            set_category(&mut s, None, lo, hi, false).unwrap();
+        }
+        let after: Vec<u8> = empties.iter().map(|&i| s.buf[node_offset(i) + 1]).collect();
+        assert_eq!(before, after);
+        // Other nodes were still cleared.
+        assert!((0..NODE_SLOTS).filter(|i| !empties.contains(i)).all(|i| s.buf[node_offset(i) + 1] == 0));
+    }
 
     #[test]
     fn scramble_shuffles_only_matching_type_bytes() {

@@ -8,8 +8,13 @@ pub const CRC_FIELD_A: usize = 26;
 pub const CRC_FIELD_B: usize = 25844;
 pub const MARKER_OFFSET: usize = 16384;
 pub const KEY_OFFSET: usize = 32;
-/// 16-byte block the original editor writes at offset 32 on every save.
-pub const KEY: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58, 85, 85, 103, 84, 83, 0];
+/// 16-byte block written at offset 32 on every save: the save's description text, zero
+/// terminated, in the game's encoding. The Java editor wrote "Edited by FFXED"
+/// (`SaveDataManager` line 58, written by `c(32, e)` next to the 0xFE marker); in reference to
+/// Java source, this port wrote "Edited by FFXSE" instead, the same length. Nothing reads it back.
+pub const KEY: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58, 85, 85, 103, 98, 84, 0];
+/// The Java editor's original block, for reference.
+pub const KEY_FFXED: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58, 85, 85, 103, 84, 83, 0];
 
 /// Result of checking the two stored CRC slots against a fresh computation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,7 +154,7 @@ impl Save {
     }
 
     /// Mirrors what the original does before every write: clear the CRC slots, set the
-    /// marker byte and key block, then (PC/Switch/Vita only) store the fresh CRC.
+    /// marker byte and description text, then (PC/Switch/Vita only) store the fresh CRC.
     pub fn finalize(&mut self, with_crc: bool) {
         for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
             self.buf[o] = 0;
@@ -167,6 +172,15 @@ impl Save {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stamp_text_decodes() {
+        assert_eq!(text::decode(&KEY, 0), "Edited by FFXSE");
+        assert_eq!(text::decode(&KEY_FFXED, 0), "Edited by FFXED");
+        let mut want = text::encode("Edited by FFXSE");
+        want.resize(16, 0);
+        assert_eq!(KEY.to_vec(), want);
+    }
 
     #[test]
     fn bits_and_ints_roundtrip() {

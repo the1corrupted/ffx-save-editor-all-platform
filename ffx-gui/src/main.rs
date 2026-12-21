@@ -358,7 +358,7 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&self.status).small());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, key block at 32, fresh CRC").small().color(MUTED));
+                    ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
                 });
             });
         });
