@@ -38,6 +38,12 @@ Tests worth knowing about:
 * `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
   Steam saves.
 
+## App theming
+
+The sphere grid's saved-versus-pending markers use Catppuccin Mocha colours: green for unlocked in
+the save, teal for will unlock on Apply, red for will lock on Apply. The node list and the node
+editor's checkboxes use the same colours.
+
 ## Sphere grid maps
 
 `ffx-gui/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the

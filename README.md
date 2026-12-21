@@ -219,7 +219,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
     in that character's starting area.
   * Positions are scaled so the closest two nodes still have a gap of more than 4 px between their
     icons at zoom 1.
-* Saved versus pending (Catppuccin Mocha colours): a solid green ring is unlocked in the save; a
+* Saved versus pending: a solid green ring is unlocked in the save; a
   dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
   but will lock on Apply. The node list and the node editor's checkboxes use the same colours
   (pending locks are also struck through), and the bottom bar counts each kind.
