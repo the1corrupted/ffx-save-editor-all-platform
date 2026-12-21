@@ -74,8 +74,8 @@ downloaded from the "Artifacts" section of the workflow run.
 To publish a release, bump `version` in both crates' `Cargo.toml`, then push a version tag:
 
 ```
-git tag v0.1.3
-git push origin v0.1.3
+git tag v0.1.4
+git push origin v0.1.4
 ```
 
 Creating the release (with a new tag) on GitHub's website works too. The workflow builds both
