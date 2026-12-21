@@ -78,8 +78,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 1. Close the game, and copy your save file somewhere safe.
 2. Open the app and drag the save onto the window, or use **Open…**.
 3. Make your changes. Hover over any field to see where it lives in the save.
-4. **Save** (Ctrl+S) writes the file back. The first time, the original is kept next to it as a
-   `.bak` copy. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
+4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
+   changes not yet applied and a name still being typed. The first time, the original is kept
+   next to it as a `.bak` copy. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
 
 The app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -166,10 +167,11 @@ from your save.
   and are left as they are.
 * **Move a character:** type the node number in "Standing on node". The mouse never moves
   characters.
-* **Nothing changes until you click Apply changes** in the bar at the bottom; **Discard** drops
-  them. Apply puts your grid changes into the loaded save. **Save all** next to it (or Ctrl+S in
-  the grid window) then writes the file to disk, the same as **Save** in the main window, so edits
-  from the other tabs are saved too. The sphere grid is part of the one save file, which has a
+* **Grid changes wait in the window until you apply or save them.** **Apply changes** in the bar at
+  the bottom puts them into the loaded save; **Discard** drops them. **Save all** next to it (or
+  Ctrl+S in the grid window) writes the file to disk, the same as **Save** in the main window.
+  Every save (Save, Save As, Save all, Ctrl+S, and Export) applies waiting grid changes first, so
+  edits from every tab end up in the one file. The sphere grid is part of that file, which has a
   single checksum, so it can't be saved on its own. A solid green ring is unlocked in the save, a dashed teal ring with "+" will unlock, and a
   dashed red ring with "-" will lock.
 * **Grid-wide actions:** activate or deactivate everything (or by node type, for one character or

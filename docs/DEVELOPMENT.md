@@ -289,7 +289,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   The mouse never moves a character: change where a character stands only by typing the node
   number in "Standing on node". Nothing is written until "Apply changes" in the bar at the
   bottom, which puts the staged changes into the loaded save; "Save all" (or Ctrl+S) next to it
-  runs the main window's Save. "Discard" drops the staged changes. The node editor's checkboxes and the "Standing on node"
+  runs the main window's Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first
+  applies the staged grid changes and a character name still being typed (`App::commit_staged`),
+  so nothing staged is left out of a write. "Discard" drops the staged changes. The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
 * Picking a character at the top centres the map on the node they stand on (zooming in to at

@@ -417,7 +417,7 @@ pub struct State {
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
-    /// Set by the main window each frame: the save has edits not yet written to disk.
+    /// Set by the main window each frame: there are edits (in the save or staged) not yet on disk.
     pub unsaved: bool,
     /// Set here when Save all (or Ctrl+S) wants the main window to save the file.
     pub save_requested: bool,
@@ -630,11 +630,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 st.pending = Pending::default();
             }
             let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
-            let save_tip = if has {
-                "Ctrl+S. Save the whole file to disk, the same as Save in the main window. Pending grid changes aren't included until you click Apply changes."
-            } else {
-                "Ctrl+S. Save the whole file to disk, the same as Save in the main window, including edits from the other tabs. A .bak of the original is kept the first time."
-            };
+            let save_tip = "Ctrl+S. Save the whole file to disk, the same as Save in the main window: edits from the other tabs and any grid changes not yet applied are all included. A .bak of the original is kept the first time.";
             if ui.add_enabled(st.unsaved, egui::Button::new("Save all")).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
                 st.save_requested = true;
             }

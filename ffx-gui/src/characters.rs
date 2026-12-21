@@ -327,3 +327,17 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize) -> bo
     });
     dirty
 }
+
+/// A name typed into the Name box but not yet applied (it applies on Enter or when the box loses
+/// focus, so Ctrl+S while typing would otherwise miss it).
+pub fn name_pending(st: &State, save: &Save) -> bool {
+    st.name_for.is_some_and(|ch| st.name_buf != misc::character_name(save, ch).unwrap_or_default())
+}
+
+/// Write a typed-but-unapplied name into the save. Returns whether the save changed.
+pub fn commit_name(st: &State, save: &mut Save) -> bool {
+    match st.name_for {
+        Some(ch) if name_pending(st, save) => misc::set_character_name(save, ch, &st.name_buf).is_ok(),
+        _ => false,
+    }
+}

@@ -80,7 +80,7 @@ impl App {
     }
 
     fn request_open(&mut self, p: PathBuf) {
-        if self.session.as_ref().is_some_and(|s| s.dirty) {
+        if self.unsaved() {
             self.pending_open = Some(p);
         } else {
             self.open(&p);
@@ -111,7 +111,36 @@ impl App {
         self.sphere.open = open;
     }
 
+    /// Edits held outside the save until something applies them: the sphere grid's staged
+    /// changes and a character name still being typed.
+    fn has_staged(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| !self.sphere.pending.is_empty() || characters::name_pending(&self.chars, &s.opened.save))
+    }
+
+    /// Anything not yet on disk: edits in the save, or staged edits that a save would apply.
+    fn unsaved(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.dirty) || self.has_staged()
+    }
+
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it.
+    /// On failure nothing is written and the reason is returned.
+    fn commit_staged(&mut self) -> Result<(), String> {
+        let Some(s) = self.session.as_mut() else { return Ok(()) };
+        if characters::commit_name(&self.chars, &mut s.opened.save) {
+            s.dirty = true;
+        }
+        match self.sphere.pending.apply(&mut s.opened.save) {
+            Ok(changed) => s.dirty |= changed,
+            Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
+        }
+        Ok(())
+    }
+
     fn save(&mut self) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Save failed, nothing written: {e}");
+            return;
+        }
         if let Some(s) = self.session.as_mut() {
             self.status = match s.save() {
                 Ok(m) => m.join(" · "),
@@ -121,6 +150,10 @@ impl App {
     }
 
     fn save_as(&mut self) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Save failed, nothing written: {e}");
+            return;
+        }
         let Some(s) = self.session.as_mut() else { return };
         let mut d = rfd::FileDialog::new().set_title("Save as");
         if let Some(dir) = s.path.parent() {
@@ -138,6 +171,10 @@ impl App {
     }
 
     fn export(&mut self, target: Platform) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Export failed, nothing written: {e}");
+            return;
+        }
         let Some(s) = self.session.as_mut() else { return };
         if target == s.opened.platform {
             self.status = "That is the platform this save is already in. Use Save instead.".into();
@@ -225,8 +262,8 @@ impl App {
             }
         }
         let has = self.session.is_some();
-        let dirty = self.session.as_ref().is_some_and(|s| s.dirty);
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. A .bak of the original is kept the first time.").clicked() {
+        let dirty = self.unsaved();
+        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including sphere grid changes not yet applied. A .bak of the original is kept the first time.").clicked() {
             self.save();
         }
         if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
@@ -271,6 +308,7 @@ impl App {
 
     /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
     fn bar_status(&mut self, ui: &mut egui::Ui, rtl: bool) {
+        let unsaved = self.unsaved();
         let Some(s) = self.session.as_ref() else { return };
         let mut items: Vec<Box<dyn FnOnce(&mut egui::Ui) -> bool>> = Vec::new();
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
@@ -279,7 +317,7 @@ impl App {
             ui.label(RichText::new(name).color(MUTED)).on_hover_text(full);
             false
         }));
-        if s.dirty {
+        if unsaved {
             items.push(Box::new(|ui| {
                 pill(ui, "unsaved", WARN);
                 false
@@ -384,10 +422,11 @@ impl eframe::App for App {
         });
 
         if self.sphere.open {
+            let unsaved = self.unsaved();
             if let Some(s) = self.session.as_mut() {
                 let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
                 let st = &mut self.sphere;
-                st.unsaved = s.dirty;
+                st.unsaved = unsaved;
                 ctx.show_viewport_immediate(
                     egui::ViewportId::from_hash_of("sphere_grid"),
                     egui::ViewportBuilder::default().with_title(format!("Sphere Grid ({})", grid.name())).with_inner_size([1300.0, 900.0]),
