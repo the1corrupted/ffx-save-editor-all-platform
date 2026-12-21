@@ -80,51 +80,41 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     });
 
-    // Size the list to its widest row (dot, name, and a renamed character's save name) plus the
-    // scrollbar, so the scrollbar sits right beside the names instead of across a gap.
-    let list_w = {
-        let style = ui.style().clone();
-        let body = egui::TextStyle::Body.resolve(&style);
-        let small = egui::TextStyle::Small.resolve(&style);
-        let sp = style.spacing.item_spacing.x;
-        let pad = 2.0 * style.spacing.button_padding.x;
-        let text_w = |t: &str, f: &egui::FontId| ui.fonts(|fs| fs.layout_no_wrap(t.to_owned(), f.clone(), egui::Color32::WHITE).size().x);
-        let widest = (0..CHARACTER_COUNT)
-            .map(|i| {
-                let original = fields::CHARACTERS[i];
-                let saved = misc::character_name(save, i).unwrap_or_default();
-                let extra = if !saved.is_empty() && saved != original && saved != "????" { sp + text_w(&saved, &small) } else { 0.0 };
-                10.0 + sp + pad + text_w(original, &body) + extra
-            })
-            .fold(text_w("CHARACTERS", &small), f32::max);
-        let bar = style.spacing.scroll.bar_width + style.spacing.scroll.bar_inner_margin + style.spacing.scroll.bar_outer_margin;
-        (widest + bar + 2.0 * style.spacing.window_margin.left as f32).clamp(110.0, 280.0)
-    };
-    egui::SidePanel::left("char_list").resizable(false).exact_width(list_w).show_inside(ui, |ui| {
+    // A fixed-width striped list, like the Equipment list.
+    egui::SidePanel::left("char_list").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("CHARACTERS").small().color(MUTED));
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            for i in 0..CHARACTER_COUNT {
-                // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
-                let original = fields::CHARACTERS[i];
-                let saved = misc::character_name(save, i).unwrap_or_default();
-                let act = edit::activation(save, i).unwrap_or(0);
-                ui.horizontal(|ui| {
+        ui.separator();
+        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+            ui.spacing_mut().button_padding.x = 6.0;
+            // The name column is a fixed width (the panel's), so every stripe runs full width.
+            let name_w = (ui.available_width() - 12.0 - 8.0).max(100.0);
+            egui::Grid::new("char_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(12.0).show(ui, |ui| {
+                for i in 0..CHARACTER_COUNT {
+                    // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
+                    let original = fields::CHARACTERS[i];
+                    let saved = misc::character_name(save, i).unwrap_or_default();
+                    let act = edit::activation(save, i).unwrap_or(0);
                     widgets::dot(ui, activation_color(act));
-                    let r = ui.selectable_label(st.ch == i, original);
-                    let r = if !saved.is_empty() && saved != original {
-                        r.on_hover_text(format!("Named \"{saved}\" in the save"))
-                    } else {
-                        r
-                    };
-                    if r.clicked() {
-                        st.ch = i;
-                    }
-                    if !saved.is_empty() && saved != original && saved != "????" {
-                        ui.label(RichText::new(&saved).small().color(MUTED));
-                    }
-                });
-            }
+                    ui.horizontal(|ui| {
+                        ui.set_min_width(name_w);
+                        ui.set_max_width(name_w);
+                        let r = ui.selectable_label(st.ch == i, original);
+                        let r = if !saved.is_empty() && saved != original {
+                            r.on_hover_text(format!("Named \"{saved}\" in the save"))
+                        } else {
+                            r
+                        };
+                        if r.clicked() {
+                            st.ch = i;
+                        }
+                        if !saved.is_empty() && saved != original && saved != "????" {
+                            ui.add(egui::Label::new(RichText::new(&saved).small().color(MUTED)).truncate());
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
             ui.add_space(8.0);
             for (c, t) in [(OK, "enabled"), (WARN, "disabled"), (MUTED, "inactive")] {
                 ui.horizontal(|ui| {

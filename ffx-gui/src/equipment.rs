@@ -47,7 +47,7 @@ fn owners() -> &'static [Entry] {
 }
 
 /// Width of the equipment list panel, in points.
-const LIST_W: f32 = 200.0;
+pub const LIST_W: f32 = 200.0;
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
