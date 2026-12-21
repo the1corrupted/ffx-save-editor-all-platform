@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Turn a sphere grid picture into the vector map the app draws: `<kind>_map.txt`.
+"""SUPERSEDED: the app's maps now come from source/game_layout_to_map.py (the game's own
+layouts). Running this script overwrites them with the old traced maps.
+
+Turn a sphere grid picture into the vector map the app draws: `<kind>_map.txt`.
 
     pip install opencv-python-headless numpy scipy
     python3 build_maps.py original     # reads source/original_grid.png + source/original_grid_circles.txt

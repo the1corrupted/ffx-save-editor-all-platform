@@ -199,21 +199,27 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Nodes" (types 42-126) shuffles those types among the nodes that already hold them, over all 860
   slots. Only node type bytes change; unlocks, links and positions stay, and the set of types is
   the same afterwards. Like Java, it uses a fresh random order each time.
-* Both mapped grids are drawn by the app in one style: the same background, link lines and node
+* All three grids are drawn by the app in one style: the same background, link lines and node
   icons, at the same node size. The icons follow the guides' colour code (red = Strength / Magic,
   blue = Defense / Magic Def., yellow = Agility / Accuracy / Evasion / Luck, green = HP / MP,
-  pink = abilities, red-rimmed = locks, slate = empty). A node placed on the map shows its exact
-  type from the save (St, Ma, Df, MD, Ag, Lk, Ev, Ac, H, M, lock level, ability diamond and name).
-* The maps are `ffx-gui/assets/<grid>_map.txt` (nodes, their colour class, and links), traced by
-  `assets/build_maps.py` from the pictures in `assets/source/`:
-  * Original grid (first PS2 release): a drawing from anna.chimp.ca/ffx. 834 nodes found (828
-    expected), 807 links.
-  * Expert grid (International PS2 release and HD Remaster): a scanned guide page. 817 nodes found
-    (814 expected), 843 links.
-* The save has no node positions, so which map node is which save node is set in the window.
-  "Place nodes": click map nodes in order, and it moves on to the next unplaced save node; a click
-  on an empty spot adds a node there. "Edit links": click two nodes to add or remove a link the
-  tracing got wrong. All of this is kept per grid in `<config>/ffx-save-editor/sphere_map_<grid>.txt`.
+  pink = abilities, red-rimmed = locks, slate = empty), and every node shows its exact type from
+  the save (St, Ma, Df, MD, Ag, Lk, Ev, Ac, H, M, lock level, ability diamond and name).
+* The maps are the game's own grid layouts, so every bubble is a fixed save node ID: map node i is
+  save node i (type at 8748 + 2 x i), with nothing to place by hand. `ffx-gui/assets/<grid>_map.txt`
+  is built by `assets/source/game_layout_to_map.py` from the layout tables in
+  `assets/source/game_layout/` (the game's `dat01`-`dat03.dat` node positions and links, and
+  `dat09`-`dat11.dat` default node contents, as published by
+  [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer), MIT):
+  * Original: 828 nodes, 848 links. Standard: 860 nodes, 881 links (the save's 881 link bytes).
+    Expert: 805 nodes in use out of 828 slots, 834 links.
+  * Curved links are drawn as arcs around the centre node the game names for them.
+  * Checked against both real saves (Standard grid): their 860 node types match the Standard
+    default contents table on 858 and 860 nodes, and each character's unlocked nodes sit together
+    in that character's starting area.
+  * Positions are scaled so the closest two nodes still have a gap of more than 4 px between their
+    icons at zoom 1.
+* The traced maps used before (from the pictures in `assets/source/` by `build_maps.py`) are no
+  longer embedded; the pictures and scripts are kept only for reference.
 * Saved versus pending (Catppuccin Mocha colours): a solid green ring is unlocked in the save; a
   dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
   but will lock on Apply. The node list and the node editor's checkboxes use the same colours
@@ -225,15 +231,12 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   number in "Standing on node". Nothing is written until "Apply changes" in the bar
   at the bottom; "Discard" drops them. The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
-  the node is reachable. On the map, only nodes linked to a save node can be clicked; every row of
-  the node list also has a switch, so any node can be toggled whether it is placed or not.
-  * Standard grid (International PS2 release and HD Remaster): a drawing by Zomgmeister marked
-    PAL/International. 848 nodes found (860 expected), 747 links. Its stat colours are an
-    end-game custom fill, so only positions, links and ability nodes are taken from it; other
-    nodes show as plain nodes until linked to a save node.
-* Map navigation: mouse wheel zooms toward the cursor, right- or middle-drag pans, "Fit" shows the
-  whole grid. Hovering any node shows its ID straight away (save node number once linked, plus the
-  map node number).
+  the node is reachable. Every row of the node list also has a switch.
+* Map navigation: mouse wheel (or touchpad scroll / pinch) zooms toward the cursor, the + and -
+  keys and buttons zoom too, right- or middle-drag pans, "Fit" shows the whole grid. Hovering any
+  node shows its ID straight away. The wheel is read from the raw wheel events, so it works the
+  same with line-based wheels (X11, Wayland, Windows) and pixel-based touchpads; the Zoom label's
+  tooltip counts the wheel events the map has seen, to help if a mouse still doesn't zoom.
 
 ### Edition detection
 
