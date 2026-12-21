@@ -118,7 +118,10 @@ is a save.
   Weapon/Armor moves a look or name that doesn't fit to one that does, picking a party look
   switches to its character and type, and picking a celestial or starting weapon name sets its
   look. Untick it to set each field on its own. Names that appear more than once in the game's
-  list (Buckler, Longsword...) show their hex code so you can tell them apart. Adding an
+  list (Buckler, Longsword...) show their hex code so you can tell them apart. On party gear the
+  **Appearance** list puts the looks for the item's character and type first, then the other party
+  looks, then special models (Knight Sword, Buster Sword, Rifle and the like) marked with a ⚠:
+  those can freeze or crash a battle, and the Appearance box shows a ⚠ while one is set. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
