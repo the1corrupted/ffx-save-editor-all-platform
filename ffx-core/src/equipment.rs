@@ -178,10 +178,75 @@ pub fn set_owner(save: &mut Save, record: usize, character: u8) -> Result<(), St
     set_byte(save, record, OWNER, character)
 }
 pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), String> {
+    check_type_change(save, record, armor)?;
     set_byte(save, record, KIND, armor as u8)
 }
+
+/// `equipped_on` when nobody wears the item, and the character's index byte for an empty slot.
+pub const NOBODY: u8 = 0xFF;
+/// Tidus's equipped weapon and armor: one byte each holding a record index. Add 148 per character.
+const WORN_WEAPON: usize = 22073;
+
+/// Where a character's block stores the record index of the weapon or armor they wear.
+pub fn worn_offset(character: usize, armor: bool) -> usize {
+    WORN_WEAPON + crate::flags::CHARACTER_STRIDE * character + armor as usize
+}
+
+/// The character whose block points at this record as worn gear of its type, if any.
+fn worn_by(save: &Save, record: usize) -> Result<Option<usize>, String> {
+    let armor = Record::read(save, record)?.is_armor();
+    for c in 0..crate::edit::CHARACTER_COUNT {
+        if save.u8(worn_offset(c, armor))? as usize == record {
+            return Ok(Some(c));
+        }
+    }
+    Ok(None)
+}
+
+/// Equip an item on a character, or on `NOBODY`. The game stores this twice: in the item's
+/// `EQUIPPED_ON` byte and as a record index in the character's block. The two agree for every
+/// character in the real saves, so both are written here, and the item the character wore before
+/// is taken off (Java wrote only the item's byte).
+///
+/// Fails without writing anything if it would leave a character without a weapon: every
+/// character in the real saves has one, while an empty armor slot (index 0xFF) is normal.
 pub fn set_equipped_on(save: &mut Save, record: usize, character: u8) -> Result<(), String> {
+    let r = Record::read(save, record)?;
+    if character != NOBODY {
+        if character as usize >= crate::edit::CHARACTER_COUNT {
+            return Err(format!("character {character} is out of range"));
+        }
+        if !r.occupied() {
+            return Err("an empty slot can't be equipped".into());
+        }
+    }
+    let armor = r.is_armor();
+    if let Some(old) = worn_by(save, record)?.filter(|&c| c != character as usize) {
+        if !armor {
+            let who = crate::fields::CHARACTERS[old];
+            return Err(format!("{who} needs a weapon: equip another one on {who} first"));
+        }
+        save.set(worn_offset(old, armor), &[NOBODY])?;
+    }
+    if character != NOBODY {
+        for other in 0..RECORDS {
+            let o = Record::read(save, other)?;
+            if other != record && o.is_armor() == armor && o.equipped_on() == character {
+                set_byte(save, other, EQUIPPED_ON, NOBODY)?;
+            }
+        }
+        save.set(worn_offset(character as usize, armor), &[record as u8])?;
+    }
     set_byte(save, record, EQUIPPED_ON, character)
+}
+
+/// Worn gear can't switch between weapon and armor: the character's block would then point at
+/// an item of the wrong type.
+fn check_type_change(save: &Save, record: usize, armor: bool) -> Result<(), String> {
+    if Record::read(save, record)?.is_armor() != armor && worn_by(save, record)?.is_some() {
+        return Err("this item is equipped: take it off before switching between weapon and armor".into());
+    }
+    Ok(())
 }
 pub fn set_damage_formula(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     set_byte(save, record, DAMAGE_FORMULA, v)
@@ -372,6 +437,9 @@ pub fn set_armor_linked(save: &mut Save, record: usize, armor: bool) -> Result<b
 /// Set the look. A party look on party gear also sets the character and type it belongs to
 /// (and the name moves to the right half of the table if it has to).
 pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
+    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+        check_type_change(save, record, armor)?;
+    }
     set_appearance(save, record, e)?;
     let r = Record::read(save, record)?;
     let m = e.memory_bytes();
@@ -406,6 +474,9 @@ fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
 /// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
 /// follows; a celestial or starting weapon gets its own look (see `look_for_name`).
 pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
+    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+        check_type_change(save, record, armor)?;
+    }
     set_name(save, record, e)?;
     let r = Record::read(save, record)?;
     if r.owner() >= 7 {
@@ -505,6 +576,96 @@ mod tests {
 
     fn later() -> Save {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+
+    /// The item bytes and the characters' record indexes tell the same story.
+    fn assert_worn_gear_agrees(s: &Save) {
+        for c in 0..crate::edit::CHARACTER_COUNT {
+            for armor in [false, true] {
+                let worn: Vec<u8> = (0..RECORDS)
+                    .filter(|&i| {
+                        let r = Record::read(s, i).unwrap();
+                        r.occupied() && r.is_armor() == armor && r.equipped_on() as usize == c
+                    })
+                    .map(|i| i as u8)
+                    .collect();
+                let index = s.u8(worn_offset(c, armor)).unwrap();
+                let expected = if index == NOBODY { vec![] } else { vec![index] };
+                assert_eq!(worn, expected, "character {c}, armor {armor}");
+            }
+        }
+    }
+
+    fn free_item(s: &Save, owner: u8, armor: bool) -> usize {
+        (0..RECORDS)
+            .find(|&i| {
+                let r = Record::read(s, i).unwrap();
+                r.occupied() && r.owner() == owner && r.is_armor() == armor && r.equipped_on() == NOBODY
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn real_saves_store_worn_gear_twice() {
+        for f in [
+            &include_bytes!("../tests/fixtures/ffx_000.work")[..25848],
+            &include_bytes!("../tests/fixtures/ffx_012")[..25848],
+            &include_bytes!("../tests/fixtures/keysphere_before")[..25848],
+            &include_bytes!("../tests/fixtures/keysphere_after")[..25848],
+        ] {
+            assert_worn_gear_agrees(&Save::from_bytes(f).unwrap());
+        }
+    }
+
+    #[test]
+    fn equipping_updates_the_item_and_the_character() {
+        for armor in [false, true] {
+            let mut s = later();
+            let before = s.buf.clone();
+            let old = s.u8(worn_offset(0, armor)).unwrap() as usize;
+            let new = free_item(&s, 0, armor);
+            set_equipped_on(&mut s, new, 0).unwrap();
+            assert_eq!(s.u8(worn_offset(0, armor)).unwrap() as usize, new);
+            assert_eq!(Record::read(&s, new).unwrap().equipped_on(), 0);
+            assert_eq!(Record::read(&s, old).unwrap().equipped_on(), NOBODY);
+            assert_worn_gear_agrees(&s);
+            let changed = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).count();
+            assert_eq!(changed, 3, "only the two items and the character's index");
+            set_equipped_on(&mut s, old, 0).unwrap();
+            assert!(s.buf == before, "putting the old item back restores the save");
+        }
+    }
+
+    #[test]
+    fn armor_comes_off_but_a_weapon_must_be_replaced() {
+        let mut s = later();
+        let armor = s.u8(worn_offset(0, true)).unwrap() as usize;
+        set_equipped_on(&mut s, armor, NOBODY).unwrap();
+        assert_eq!(s.u8(worn_offset(0, true)).unwrap(), NOBODY);
+        assert_worn_gear_agrees(&s);
+
+        let before = s.buf.clone();
+        let weapon = s.u8(worn_offset(0, false)).unwrap() as usize;
+        assert!(set_equipped_on(&mut s, weapon, NOBODY).is_err());
+        assert!(set_equipped_on(&mut s, weapon, 4).is_err());
+        assert!(set_equipped_on(&mut s, armor, 18).is_err());
+        let empty = list()[first_free_slot(&s).unwrap()].record;
+        assert!(set_equipped_on(&mut s, empty, 0).is_err());
+        // Worn gear can't change type, by any of the three ways to do it.
+        assert!(set_armor_linked(&mut s, weapon, true).is_err());
+        assert!(set_appearance_linked(&mut s, weapon, first_look(0, true).unwrap()).is_err());
+        assert!(set_name_linked(&mut s, weapon, &tables::EQUIPMENT_TIDUS[FIRST_ARMOR_NAME as usize]).is_err());
+        assert!(s.buf == before, "a refused edit writes nothing");
+    }
+
+    #[test]
+    fn equipping_repairs_a_save_with_only_the_item_byte_set() {
+        let mut s = later();
+        // What the editor used to write: the item's byte alone.
+        let new = free_item(&s, 0, false);
+        set_byte(&mut s, new, EQUIPPED_ON, 0).unwrap();
+        set_equipped_on(&mut s, new, 0).unwrap();
+        assert_worn_gear_agrees(&s);
     }
 
     #[test]

@@ -156,7 +156,7 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; the slot's last 3 bytes are never written; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
-  abilities, the 20 overdrive modes with their counters, and the 18-slot party order.
+  abilities, the 20 overdrive modes with their counters (times left until learned, falling to 0), and the 18-slot party order.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
@@ -166,7 +166,12 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
-  Paste of a whole record. Bytes +3 and +7 are never written, as in Java. Capacity (+11, offset
+  Paste of a whole record. Bytes +3 and +7 are never written, as in Java. Worn gear is stored
+  twice: on the item (+6, a character) and in the character's block (22073 weapon, 22074 armor,
+  + 148 per character: a record index, 255 = none). The two agree for all 18 characters in the
+  real saves. In reference to Java source, which wrote only +6, the port writes both and takes off
+  the item worn before. It refuses to leave a character without a weapon, or to switch a worn item
+  between weapon and armor. Capacity (+11, offset
   17639) is a stored byte, not derived from the abilities. In reference to Java source, which let
   it be set below the abilities, the port kept it at least the number of filled ability slots:
   setting an ability raised it, and lowering it stopped at the filled count. A file loaded with

@@ -316,7 +316,8 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
 
             ui.label("Equipped On");
             if let Some(e) = widgets::table_combo(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1)) {
-                dirty |= eq::set_equipped_on(save, rec, e.id()).is_ok();
+                let res = eq::set_equipped_on(save, rec, e.id()).map(|_| false);
+                dirty |= apply(save, rec, res, status);
             }
             ui.end_row();
         });

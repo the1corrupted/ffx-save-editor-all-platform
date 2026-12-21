@@ -99,7 +99,7 @@ is a save.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge, AP, kills, abilities, overdrive modes and their counters. The party order is
+  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned. The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
   the aeons. Anyone unusual already in your party order is kept and marked with a ⚠.
@@ -123,6 +123,8 @@ is a save.
   looks, then special models (Knight Sword, Buster Sword, Rifle and the like) marked with a ⚠:
   those can freeze or crash a battle, and the Appearance box shows a ⚠ while one is set. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
+  Changing who an item is equipped on also takes off what that character wore before. A worn
+  weapon can't be set to Nobody; equip another weapon on that character instead.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.

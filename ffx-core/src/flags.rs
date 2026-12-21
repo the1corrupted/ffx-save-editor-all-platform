@@ -15,7 +15,8 @@ impl Flag {
     }
 }
 
-/// A counter stored next to a flag (used by overdrive modes: how often it was earned).
+/// A counter stored next to a flag (used by overdrive modes: how many more times
+/// the mode's action is needed to learn it, 0 once learned).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Counter {
     pub offset: usize,
