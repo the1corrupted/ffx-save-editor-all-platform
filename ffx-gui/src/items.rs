@@ -36,7 +36,8 @@ impl Default for State {
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
-    egui::SidePanel::right("key_items").resizable(true).default_width(300.0).width_range(220.0..=420.0).show_inside(ui, |ui| {
+    // A fixed width that fits the longest key item (Al Bhed Primer XXIV) and the scroll bar.
+    egui::SidePanel::right("key_items").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("Key Items").strong().size(15.0).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text("Filter…").desired_width(f32::INFINITY));

@@ -30,16 +30,14 @@ fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Sav
     let free = eq::first_free_slot(save).is_some();
     let sel = Record::read(save, selected.record).ok().filter(|r| r.occupied()).map(|r| r.name());
     let what = clip.map(str::to_owned).or(sel);
-    ui.label(RichText::new("  +").monospace().color(ACCENT));
-    let label = match &what {
-        Some(n) => format!("Add a copy of {n}"),
-        None => "Add a copy (select an item first)".into(),
+    let tip = match &what {
+        Some(n) => format!("Copies {n} into the first free slot. Then edit it.\n(The clipboard item if there is one, otherwise the selected item.)"),
+        None => "Select an item (or Copy one) first.".into(),
     };
-    let r = ui.add_enabled(free && what.is_some(), egui::Button::new(label));
-    let r = r.on_hover_text("Copies the clipboard item, or the selected one, into the first free slot. Then edit it.");
+    let r = ui.add_enabled(free && what.is_some(), egui::Button::new("Add a copy"));
+    let r = r.on_hover_text(tip);
     let r = if free { r } else { r.on_disabled_hover_text("Every equipment slot is in use.") };
-    let clicked = r.clicked();
-    clicked
+    r.clicked()
 }
 
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
@@ -48,42 +46,61 @@ fn owners() -> &'static [Entry] {
     &tables::PARTY_MEMBERS[..18]
 }
 
+/// Width of the equipment list panel, in points.
+pub const LIST_W: f32 = 200.0;
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
 
-    egui::SidePanel::left("equip_list").resizable(true).default_width(290.0).show_inside(ui, |ui| {
+    // A fixed width: the longest name (Elemental Armguard) plus the slot number fits.
+    egui::SidePanel::left("equip_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Search equipment…").desired_width(f32::INFINITY));
         let used = st.list.iter().filter(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| r.occupied())).count();
         let party_slots = st.list.iter().filter(|e| !e.fixed).count();
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut st.hide_empty, "Hide empty slots");
-            ui.label(RichText::new(format!("{used} / {party_slots} used")).small().color(MUTED));
-        });
+        ui.checkbox(&mut st.hide_empty, "Hide empty slots");
         ui.checkbox(&mut st.show_special, "Show special/aeon entries")
             .on_hover_text("List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots.");
+        ui.label(RichText::new(format!("{used} / {party_slots} slots used")).small().color(MUTED));
         ui.separator();
         let q = st.search.to_lowercase();
         let mut add_copy = false;
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             // A "Slot | Item" table like the Items inventory, but a click-to-select list: the
             // record opens in the editor on the right.
-            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([14.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
+            // The Item column is a fixed width (the panel's), so the stripes don't change size as
+            // the selection, the bold "worn" rows or the Add row's text change.
+            let mut clicked: Option<usize> = None;
+            ui.spacing_mut().button_padding.x = 6.0;
+            let item_w = (ui.available_width() - 28.0 - 8.0).max(120.0);
+            let cell = |ui: &mut Ui, add: &mut dyn FnMut(&mut Ui)| {
+                ui.horizontal(|ui| {
+                    ui.set_min_width(item_w);
+                    ui.set_max_width(item_w);
+                    add(ui);
+                });
+            };
+            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
                 ui.label(RichText::new("Slot").color(MUTED));
-                ui.label(RichText::new("Item").color(MUTED));
+                cell(ui, &mut |ui| {
+                    ui.label(RichText::new("Item").color(MUTED));
+                });
                 ui.end_row();
                 let mut fixed_header = false;
                 for (i, e) in st.list.iter().enumerate() {
                     let Ok(r) = Record::read(save, e.record) else { continue };
                     if e.fixed && !fixed_header {
                         // The Add row closes the party slots; the fixed records follow.
-                        add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save);
+                        ui.label(RichText::new("  +").monospace().color(ACCENT));
+                        cell(ui, &mut |ui| add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save));
                         ui.end_row();
                         if !st.show_special {
                             break;
                         }
                         ui.label("");
-                        ui.label(RichText::new("Seymour, aeons & Magus Sisters").small().color(MUTED));
+                        cell(ui, &mut |ui| {
+                            ui.label(RichText::new("Seymour, aeons & Magus Sisters").small().color(MUTED));
+                        });
                         ui.end_row();
                         fixed_header = true;
                     }
@@ -103,12 +120,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     if r.equipped_on() != 0xFF {
                         rt = rt.strong();
                     }
-                    if ui.selectable_label(st.selected == i, rt).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN)).clicked() {
-                        st.selected = i;
-                    }
+                    cell(ui, &mut |ui| {
+                        if ui.selectable_label(st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN)).clicked() {
+                            clicked = Some(i);
+                        }
+                    });
                     ui.end_row();
                 }
             });
+            if let Some(i) = clicked {
+                st.selected = i;
+            }
         });
         if add_copy {
             let src = st.clipboard.as_ref().map(|c| c.1).or_else(|| Record::read(save, st.list[st.selected].record).ok());
