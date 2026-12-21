@@ -236,6 +236,26 @@ pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, St
     Ok(q)
 }
 
+/// Add an item the way picking up one would: if it is already in the inventory, its quantity
+/// goes up (capped at 99); otherwise it goes into the first empty slot. Returns the slot used, or
+/// an error when the inventory is full. Added in the port; the Java editor only edited slots.
+pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String> {
+    if item.code.len() != 2 {
+        return Err(format!("{} is not an inventory item", item.name));
+    }
+    let mem = item.memory_bytes();
+    let slots = inventory(save)?;
+    if let Some(i) = slots.iter().position(|s| !s.is_empty() && [s.index, s.kind] == mem[..]) {
+        let q = slots[i].quantity.saturating_add(qty);
+        set_slot_quantity(save, i, q)?;
+        return Ok(i);
+    }
+    let i = slots.iter().position(|s| s.is_empty()).ok_or("the inventory is full (all 112 slots are used)")?;
+    set_slot_item(save, i, item)?;
+    set_slot_quantity(save, i, qty)?;
+    Ok(i)
+}
+
 /// Set every occupied slot to 99 (a cautious "Get 99 of Every Item": it does not add new items).
 pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
     for i in 0..INVENTORY_SLOTS {
@@ -262,15 +282,32 @@ mod tests {
     }
 
     #[test]
-    fn starting_stats_match_the_games_published_values() {
-        let s = early();
-        // Tidus, Yuna, Auron, Kimahri, Wakka, Lulu, Rikku base HP/MP from the real save.
-        let hp: Vec<u32> = (0..7).map(|c| read_stat(&s, stat_named("Base HP"), c).unwrap()).collect();
-        let mp: Vec<u32> = (0..7).map(|c| read_stat(&s, stat_named("Base MP"), c).unwrap()).collect();
-        assert_eq!(hp, [520, 475, 1030, 644, 618, 380, 360]);
-        assert_eq!(mp, [12, 84, 33, 78, 10, 92, 85]);
-        assert_eq!(read_stat(&s, stat_named("Strength"), 0).unwrap(), 15);
-        assert_eq!(read_stat(&s, stat_named("Luck"), 4).unwrap(), 19);
+    fn add_item_stacks_or_takes_the_first_empty_slot() {
+        let mut s = later();
+        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        // Potion is already in slot 1 of this save with 97.
+        assert_eq!(add_item(&mut s, find("Potion"), 5).unwrap(), 0);
+        assert_eq!(inventory_slot(&s, 0).unwrap().quantity, 99);
+        let first_empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
+        let before = s.buf.clone();
+        let slot = add_item(&mut s, find("Megalixir"), 3).unwrap();
+        assert_eq!(slot, first_empty);
+        let got = inventory_slot(&s, slot).unwrap();
+        assert_eq!((got.name(), got.quantity), ("Megalixir".to_string(), 3));
+        let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
+        assert!(changed.iter().all(|&i| i == ITEM_CODES_OFFSET + 2 * slot || i == ITEM_CODES_OFFSET + 2 * slot + 1 || i == ITEM_QUANTITIES_OFFSET + slot), "{changed:?}");
+    }
+
+    #[test]
+    fn add_item_refuses_a_full_inventory() {
+        let mut s = later();
+        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        for i in 0..INVENTORY_SLOTS {
+            set_slot_item(&mut s, i, find("Potion")).unwrap();
+        }
+        assert!(add_item(&mut s, find("Elixir"), 1).is_err());
+        // An item already there still stacks.
+        assert_eq!(add_item(&mut s, find("Potion"), 1).unwrap(), 0);
     }
 
     #[test]

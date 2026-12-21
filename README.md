@@ -110,7 +110,9 @@ is a save.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
-* **Items**: all 112 inventory slots, and the key items.
+* **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
+  key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
+  you already have it, otherwise into the first empty slot.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.

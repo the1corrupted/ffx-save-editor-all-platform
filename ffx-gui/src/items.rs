@@ -8,13 +8,29 @@ use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
 
-#[derive(Default)]
 pub struct State {
     hide_empty: bool,
     search: String,
     key_filter: String,
     combo_filter: String,
     confirm_fill: bool,
+    /// Quantity for the "Add item" row.
+    add_qty: u8,
+    add_msg: String,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            hide_empty: true,
+            search: String::new(),
+            key_filter: String::new(),
+            combo_filter: String::new(),
+            confirm_fill: false,
+            add_qty: 1,
+            add_msg: String::new(),
+        }
+    }
 }
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
@@ -104,6 +120,38 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         ui.end_row();
                     }
+
+                    // The "Add item" row: picks an item (type 0x20, the real inventory items) and
+                    // adds it like a pickup: onto its own stack if it's there, else into the
+                    // first empty slot.
+                    let free = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map_or(false, |s| s.is_empty())).count();
+                    ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
+                    ui.add_enabled_ui(free > 0, |ui| {
+                        let tip = "Adds to the item's stack if you already have it, otherwise fills the first empty slot.".to_string();
+                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, "Add item…", 240.0, &mut st.combo_filter, tip, |e| e.code.first() == Some(&0x20)) {
+                            match edit::add_item(save, e, st.add_qty) {
+                                Ok(i) => {
+                                    dirty = true;
+                                    st.add_msg = format!("{} \u{00d7}{} in slot {}", e.name, st.add_qty, i + 1);
+                                }
+                                Err(err) => st.add_msg = err,
+                            }
+                        }
+                    })
+                    .response
+                    .on_disabled_hover_text("All 112 slots are used. Clear a slot first.");
+                    ui.horizontal(|ui| {
+                        let mut q = st.add_qty as u32;
+                        if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text("Quantity to add").changed() {
+                            st.add_qty = q as u8;
+                        }
+                        if free == 0 {
+                            ui.label(RichText::new("Inventory full").small().color(MUTED));
+                        } else if !st.add_msg.is_empty() {
+                            ui.label(RichText::new(&st.add_msg).small().color(MUTED));
+                        }
+                    });
+                    ui.end_row();
                 });
             });
         });
