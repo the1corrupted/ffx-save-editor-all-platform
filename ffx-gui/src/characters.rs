@@ -285,10 +285,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         let coff = edit::char_offset(c.offset, ch);
                         if let Ok(n) = save.uint(coff, c.size) {
-                            ui.label(RichText::new("count").small().color(MUTED));
                             if let Some(v) = number(ui, n, 65535, coff, c.size) {
                                 dirty |= save.set_uint(coff, c.size, v).is_ok();
                             }
+                            // The game counts down to 0 and then the mode is learned. 65535 is
+                            // stored for modes a character can't learn by using them.
+                            let (text, tip) = match n {
+                                0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
+                                65535 => ("not used", "The game stores 65535 where this mode can't be learned this way."),
+                                1 => ("more time to learn", TO_LEARN_TIP),
+                                _ => ("more times to learn", TO_LEARN_TIP),
+                            };
+                            ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
                         }
                     });
                 });
@@ -303,7 +311,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 /// Minimum width of one cell in the abilities grid and the overdrive modes grid (label + checkbox,
 /// and label + counter). The cards fill the window and the columns stretch to fill the cards.
 const ABILITY_CELL: f32 = 160.0;
-const OD_CELL: f32 = 240.0;
+const OD_CELL: f32 = 270.0;
+const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
 fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize) -> bool {
     let mut dirty = false;
