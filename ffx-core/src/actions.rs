@@ -221,12 +221,13 @@ pub fn fix_dark_valefor(s: &mut Save) -> R {
 /// spawn point 0 and storyline progress 0, then on Apply clears a set of story bytes and bits.
 ///
 /// Bit 1073.3 is set from `ap.h >= 1315`, where `ap` is the Storyline Progress field (3116, 2
-/// bytes; `FFXSaveEditor.java`). The confirm dialog has already set `ap` to "0" by then, and
-/// `NumericInputField` (which owns `h`) was not uploaded, so whether `h` is the old value is
-/// unknown. This port uses the value from before the reset, since with 0 the test could never be
-/// true; that reading is an assumption.
+/// bytes). The confirm dialog puts "0" in that field's text box (`a("0", false)`, which leaves
+/// `h` alone). On Apply, the Misc dialog runs its panels' `b()` in order, and the coordinates
+/// (inside the first container) come before the New Game+ button (in the second). So
+/// `NumericInputField.b()` writes 0 to 3116 and sets `h = 0` before the button reads `ap.h`.
+/// The bit therefore follows the storyline value being written, which after the reset is 0, so
+/// Java always clears it. This port does the same, by reading 3116 after the reset.
 pub fn new_game_plus(s: &mut Save) -> R {
-    let story_before = s.uint(3116, 2)?;
     s.set_uint(250, 2, 132)?;
     byte(s, 248, 0)?;
     s.set_uint(3116, 2, 0)?;
@@ -241,7 +242,8 @@ pub fn new_game_plus(s: &mut Save) -> R {
     byte(s, 917, 0)?;
     byte(s, 3387, 0)?;
     byte(s, 692, 0)?;
-    s.set_bit(1073, 3, story_before >= 1315)?;
+    let story_now = s.uint(3116, 2)?; // 0 after the reset, as `ap.h` is in Java
+    s.set_bit(1073, 3, story_now >= 1315)?;
     s.set_bit(568, 0, false)?;
     s.set_bit(561, 5, false)?;
     sync_misc_header(s)
@@ -422,6 +424,16 @@ mod tests {
         new_game_plus(&mut s).unwrap();
         assert_eq!((s.uint(250, 2).unwrap(), s.u8(248).unwrap(), s.uint(3116, 2).unwrap()), (132, 0, 0));
         assert!(!s.bit(1073, 3).unwrap(), "storyline was 583, below 1315");
+    }
+
+    #[test]
+    fn new_game_plus_clears_1073_3_even_late_in_the_story() {
+        // Java reads ap.h after the coordinates field has applied 0, so the bit is cleared.
+        let mut s = later();
+        s.set_uint(3116, 2, 3000).unwrap();
+        s.set_bit(1073, 3, true).unwrap();
+        new_game_plus(&mut s).unwrap();
+        assert!(!s.bit(1073, 3).unwrap());
     }
 
     #[test]

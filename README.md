@@ -137,8 +137,9 @@ Rules the GUI follows so it only ever writes what you changed:
   field, it is shown in amber and left as it is until you change it; it is never clamped just by
   being drawn. A test draws every tab against both real saves and checks that no byte changes.
 * Fields are read in the format the game stores them in. "Gil donated to O'aka" is a 32-bit float
-  (700 is stored as `00 00 2F 44`), not an integer as the Java editor read it; the integer reading
-  is where an impossible 1,176,257,536 came from.
+  (700 is stored as `00 00 2F 44`), as in the Java editor, which switches that one field to float
+  mode. An early version of this port read it as an integer, which showed an impossible
+  1,176,257,536.
 * Codes that aren't in a table show as `Unknown (xx yy)` and are kept.
 * Java checkboxes that drive several bits write all of them together. If those bits disagree in the
   save, the box shows a mixed state.
@@ -168,12 +169,12 @@ Rules the GUI follows so it only ever writes what you changed:
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
   New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
-  Java list of story bytes and bits, and sets bit 1073.3 when Storyline Progress was 1315 or more.
-  Java reads that from `ap.h`, and `ap` is the Storyline Progress field (`FFXSaveEditor.java`).
-  Java's confirm dialog sets `ap` to 0 before the Apply step reads `ap.h`. `ap.h`'s class,
-  `NumericInputField`, wasn't uploaded, so it is not known whether `h` still holds the old value at
-  that point. This port uses the value from before the reset, because with 0 the test could never
-  be true. That reading is still an assumption.
+  Java list of story bytes and bits, and clears bit 1073.3. Java computes that bit as
+  `ap.h >= 1315`, where `ap` is the Storyline Progress field. `NumericInputField` shows that `h`
+  is updated when the field itself applies, and on Apply the coordinate fields run before the New
+  Game+ button. So `ap.h` is already 0 when the button reads it, and Java always clears the bit.
+  The port matches that. (This relies on `ContainerPanel` applying its children in order. That
+  class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
 
 ## Lookup tables and generators
 
