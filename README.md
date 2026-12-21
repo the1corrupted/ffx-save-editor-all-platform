@@ -118,7 +118,7 @@ Windows and macOS need nothing extra.
 Four tabs, plus Open / Save / Save As / Export / Revert in the top bar (drag a save onto the window
 to open it; Ctrl+S saves). Hover any control to see the exact offset and size it writes.
 
-* **Characters**: name (up to 18 characters, fixed 20-byte slot from 25484; the slot's last byte is never written; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
+* **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; the slot's last 3 bytes are never written; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
   abilities, the 20 overdrive modes with their counters, and the 18-slot party order.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
