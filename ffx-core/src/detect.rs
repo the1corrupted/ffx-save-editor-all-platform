@@ -29,6 +29,9 @@ pub struct Detection {
     pub warnings: Vec<String>,
     /// A weak guess used only to suggest a `--from` value when `format` is `None`.
     pub guess: Option<Platform>,
+    /// Set by [`open`] when the save data doesn't look like a Final Fantasy X save at all (blank,
+    /// or a checksum that doesn't match). Front ends should confirm before showing or writing it.
+    pub suspect: Option<String>,
 }
 
 pub struct Opened {
@@ -115,7 +118,7 @@ fn detect_ps_decrypted(raw: &[u8], file_name: &str, ext: &str, d: &mut Detection
 /// Inspect `raw` (a whole save file named `file_name`) and report what it is.
 pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
     let ext = Path::new(file_name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    let mut d = Detection { format: None, platforms: vec![], checks: vec![], warnings: vec![], guess: None };
+    let mut d = Detection { format: None, platforms: vec![], checks: vec![], warnings: vec![], guess: None, suspect: None };
     d.checks.push(Check { name: "file size", ok: true, detail: format!("{} bytes", raw.len()) });
 
     match raw.len() {
@@ -161,8 +164,33 @@ pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<O
     let mut detection = detect(&raw, file_name)?;
     let (format, platform) = detection.resolve(forced)?;
     let (container, save) = Container::open(raw, format, platform)?;
+    detection.suspect = plausibility(&save, format.has_crc());
     add_edition_checks(&mut detection, &save, platform);
     Ok(Opened { container, save, detection, platform })
+}
+
+/// The right size alone doesn't make a file a save: random data or a blank file of 25,848 or
+/// 26,872 bytes passes the size test. Real saves are never uniform, and a CRC that is present must
+/// match (PS2 saves leave both CRC fields at zero, which proves nothing either way).
+fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
+    let b = &save.buf;
+    if b.iter().all(|&x| x == b[0]) {
+        return Some(format!("Every byte of the save data is {:#04x}, so the file is blank, not a Final Fantasy X save.", b[0]));
+    }
+    match crc_status(b) {
+        CrcStatus::Mismatch { stored, .. } if !has_crc => Some(format!(
+            "PS2 saves leave both checksum fields at zero, but this file has {:#06x}/{:#06x} there. \
+             It may not be a Final Fantasy X save, or it is damaged.",
+            stored.0, stored.1
+        )),
+        CrcStatus::Mismatch { stored, computed } => Some(format!(
+            "The save's checksum doesn't match (stored {:#06x}/{:#06x}, computed {computed:#06x}). \
+             This may not be a Final Fantasy X save, or it is damaged or was edited by a tool that \
+             didn't update the checksum.",
+            stored.0, stored.1
+        )),
+        _ => None,
+    }
 }
 
 /// Extra evidence from the save contents: which sphere grid it uses tells the original PS2 release
@@ -208,6 +236,37 @@ mod tests {
         r.push(0xFF);
         r.extend_from_slice(&[0u8; 1023]);
         r
+    }
+
+    #[test]
+    fn junk_of_the_right_size_is_flagged() {
+        // Random-looking bytes: the size passes, the checksum doesn't.
+        let mut x: u32 = 0x1234_5678;
+        let noise: Vec<u8> = (0..SAVE_LEN)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                x as u8
+            })
+            .collect();
+        let op = open(noise, "ffx_001", None).unwrap();
+        assert!(op.detection.suspect.as_deref().unwrap().contains("checksum fields"));
+        // A blank file.
+        let op = open(vec![0u8; SAVE_LEN], "ffx_001", None).unwrap();
+        assert!(op.detection.suspect.as_deref().unwrap().contains("blank"));
+        // A real save, and a PS2-style buffer with both CRC fields left at zero, are fine.
+        let s = finalized();
+        assert!(open(steam_file(&s), "ffx_001", None).unwrap().detection.suspect.is_none());
+        let mut ps2 = s.buf.clone();
+        for o in [26, 27, 25844, 25845] {
+            ps2[o] = 0;
+        }
+        assert!(open(ps2, "ffx_001", None).unwrap().detection.suspect.is_none());
+        // The real saves in the test fixtures.
+        for (raw, name) in [(&include_bytes!("../tests/fixtures/ffx_012")[..], "ffx_012"), (&include_bytes!("../tests/fixtures/ffx_000.work")[..], "ffx_000")] {
+            assert_eq!(open(raw.to_vec(), name, None).unwrap().detection.suspect, None, "{name}");
+        }
     }
 
     #[test]

@@ -39,9 +39,12 @@ struct App {
     tab: Tab,
     status: String,
     show_details: bool,
+    show_about: bool,
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
+    /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
+    suspect: Option<(Session, String)>,
     chars: characters::State,
     equip: equipment::State,
     items: items::State,
@@ -57,8 +60,10 @@ impl App {
             tab: Tab::Characters,
             status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
             show_details: false,
+            show_about: false,
             export_result: None,
             pending_open: None,
+            suspect: None,
             chars: Default::default(),
             equip: Default::default(),
             items: Default::default(),
@@ -81,18 +86,26 @@ impl App {
 
     fn open(&mut self, p: &Path) {
         match Session::open(p, None) {
-            Ok(s) => {
-                self.status = format!("Opened {} as {}", p.display(), s.opened.platform.name());
-                self.session = Some(s);
-                self.chars = Default::default();
-                self.equip = Default::default();
-                self.items = Default::default();
-                let open = self.sphere.open;
-                self.sphere = Default::default();
-                self.sphere.open = open;
-            }
+            Ok(s) => match s.opened.detection.suspect.clone() {
+                Some(why) => {
+                    self.status = format!("{} doesn't look like a Final Fantasy X save", p.display());
+                    self.suspect = Some((s, why));
+                }
+                None => self.show_session(s),
+            },
             Err(e) => self.status = format!("Could not open {}: {e}", p.display()),
         }
+    }
+
+    fn show_session(&mut self, s: Session) {
+        self.status = format!("Opened {} as {}", s.path.display(), s.opened.platform.name());
+        self.session = Some(s);
+        self.chars = Default::default();
+        self.equip = Default::default();
+        self.items = Default::default();
+        let open = self.sphere.open;
+        self.sphere = Default::default();
+        self.sphere.open = open;
     }
 
     fn save(&mut self) {
@@ -248,6 +261,9 @@ impl App {
                 self.open(&p);
             }
         }
+        if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
+            self.show_about = !self.show_about;
+        }
     }
 
     /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
@@ -385,6 +401,22 @@ impl eframe::App for App {
             }
         }
 
+        if self.show_about {
+            // The Windows release is a single .exe, so the licence texts travel inside it.
+            egui::Window::new("About FFX Save Editor").open(&mut self.show_about).resizable(true).default_size([620.0, 480.0]).show(ctx, |ui| {
+                ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong());
+                ui.hyperlink("https://github.com/the1corrupted/ffx-save-editor-all-platform");
+                ui.separator();
+                egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                    ui.label(RichText::new("Third-party notices").strong());
+                    ui.label(RichText::new(include_str!("../../THIRD_PARTY_NOTICES.md")).monospace().size(11.0));
+                    ui.separator();
+                    ui.label(RichText::new("Licence").strong());
+                    ui.label(RichText::new(include_str!("../../LICENSE")).monospace().size(11.0));
+                });
+            });
+        }
+
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
                 let o = &s.opened;
@@ -424,6 +456,36 @@ impl eframe::App for App {
             }
         }
 
+        if let Some((s, why)) = self.suspect.as_ref() {
+            let name = s.path.display().to_string();
+            let mut choice = None;
+            egui::Window::new("This doesn't look like a Final Fantasy X save").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_max_width(460.0);
+                ui.label(RichText::new(&name).strong());
+                ui.label(why);
+                ui.label(RichText::new("Nothing has been changed. If you open it anyway, the editor may show nonsense values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.horizontal(|ui| {
+                    if ui.button("Cancel").clicked() {
+                        choice = Some(false);
+                    }
+                    if ui.button("Open anyway").clicked() {
+                        choice = Some(true);
+                    }
+                });
+            });
+            match choice {
+                Some(true) => {
+                    let (s, _) = self.suspect.take().unwrap();
+                    self.show_session(s);
+                }
+                Some(false) => {
+                    self.suspect = None;
+                    self.status = format!("Didn't open {name}");
+                }
+                None => {}
+            }
+        }
+
         if let Some(p) = self.pending_open.clone() {
             egui::Window::new("Unsaved changes").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.label(format!("Discard your edits and open {}?", p.display()));
@@ -441,13 +503,101 @@ impl eframe::App for App {
     }
 }
 
-fn main() -> eframe::Result<()> {
+/// Startup problems go here, because release builds on Windows have no console to print to.
+fn error_log_path() -> PathBuf {
+    std::env::temp_dir().join("ffx-save-editor-error.log")
+}
+
+fn log_error(msg: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(error_log_path()) {
+        let _ = writeln!(f, "[{}] {msg}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+    }
+    eprintln!("{msg}");
+}
+
+fn show_error(msg: &str) {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("FFX Save Editor could not start")
+        .set_description(format!("{msg}\n\nThis was also written to {}", error_log_path().display()))
+        .show();
+}
+
+/// Environment variable naming the renderer: `wgpu` (Direct3D 12 / Vulkan / Metal) or `glow` (OpenGL).
+const RENDERER_VAR: &str = "FFX_RENDERER";
+/// Set on the relaunched copy so a second failure is reported instead of retried forever.
+const FALLBACK_VAR: &str = "FFX_RENDERER_FALLBACK";
+
+fn renderer_name(r: eframe::Renderer) -> &'static str {
+    match r {
+        eframe::Renderer::Glow => "glow",
+        eframe::Renderer::Wgpu => "wgpu",
+    }
+}
+
+/// Windows defaults to wgpu (Direct3D 12): OpenGL drivers are often missing there (virtual machines,
+/// Remote Desktop, the basic display driver). Elsewhere OpenGL is the well-tested default.
+fn pick_renderer() -> eframe::Renderer {
+    match std::env::var(RENDERER_VAR).as_deref() {
+        Ok("glow") => eframe::Renderer::Glow,
+        Ok("wgpu") => eframe::Renderer::Wgpu,
+        _ if cfg!(windows) => eframe::Renderer::Wgpu,
+        _ => eframe::Renderer::Glow,
+    }
+}
+
+/// Set once the window is up, so a later crash is reported rather than retried with another renderer.
+static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn main() {
+    std::panic::set_hook(Box::new(|info| log_error(&format!("The editor crashed: {info}"))));
+
     let arg = std::env::args().nth(1);
+    let renderer = pick_renderer();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1180.0, 800.0]).with_min_inner_size([900.0, 600.0]).with_title("FFX Save Editor"),
+        renderer,
         ..Default::default()
     };
-    eframe::run_native("FFX Save Editor", opts, Box::new(move |cc| Ok(Box::new(App::new(cc, arg.clone())))))
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        eframe::run_native(
+            "FFX Save Editor",
+            opts,
+            Box::new(move |cc| {
+                STARTED.store(true, std::sync::atomic::Ordering::SeqCst);
+                Ok(Box::new(App::new(cc, arg.clone())))
+            }),
+        )
+    }));
+    let e = match run {
+        Ok(Ok(())) => return,
+        Ok(Err(e)) => e.to_string(),
+        Err(p) => {
+            let what = p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
+            if STARTED.load(std::sync::atomic::Ordering::SeqCst) {
+                show_error(&format!("The editor crashed: {what}"));
+                std::process::exit(1);
+            }
+            format!("crashed during start-up: {what}")
+        }
+    };
+    let first = format!("Could not open the window with the {} renderer: {e}", renderer_name(renderer));
+    log_error(&first);
+
+    // A window system can only be set up once per process, so try the other renderer in a fresh copy.
+    if std::env::var_os(FALLBACK_VAR).is_none() {
+        let other = if renderer == eframe::Renderer::Wgpu { "glow" } else { "wgpu" };
+        if let Ok(exe) = std::env::current_exe() {
+            match std::process::Command::new(exe).args(std::env::args_os().skip(1)).env(RENDERER_VAR, other).env(FALLBACK_VAR, "1").status() {
+                Ok(st) if st.success() => return,
+                Ok(_) => std::process::exit(1), // the copy already reported its own failure
+                Err(e2) => log_error(&format!("Could not relaunch with the {other} renderer: {e2}")),
+            }
+        }
+    }
+    show_error(&format!("{first}\n\nYour graphics driver may not support Direct3D 12, Vulkan or OpenGL 2. Updating the graphics driver usually fixes this."));
+    std::process::exit(1);
 }
 
 #[cfg(test)]

@@ -22,7 +22,8 @@ options:
   --from <platform>        override detection (needed when a 26,880-byte file can't be verified)
   --to <platform>          export target
   -o <path>                output file (edits write in place with a .bak unless given)
-  --force                  let export overwrite an existing file
+  --force                  let export overwrite an existing file, and let edits and exports
+                           write a file that doesn't look like a Final Fantasy X save
   --switch-header <h>      Switch header for export: ffxed, converter, or 16 hex digits
 
 platforms: ps2, steam (pc), switch, ps3, vita, ps4 (source only)
@@ -150,6 +151,13 @@ fn run() -> Result<(), String> {
         print_detection(&detect::detect(&raw, name)?);
     }
     let mut op = detect::open(raw, name, o.from)?;
+    if let Some(why) = &op.detection.suspect {
+        let writes = matches!(cmd.as_str(), "export" | "convert" | "set" | "bit" | "setname");
+        if writes && !o.force {
+            return Err(format!("{why}\nRefusing to write it. Pass --force to go ahead anyway."));
+        }
+        eprintln!("warning: {why}");
+    }
 
     match cmd.as_str() {
         "info" => {

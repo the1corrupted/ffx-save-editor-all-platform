@@ -8,6 +8,10 @@ Rust port of the FFXED save-editing core plus platform detection and cross-platf
     ffx-save-editor export  ffx_001 --to switch          # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
 
+Files that only look right by size are caught too: if the save data is blank, or its checksum
+doesn't match (for PS2, if the checksum fields aren't zero), the app asks before opening it ("Open
+anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
+
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
 If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
@@ -116,18 +120,33 @@ Windows and macOS need nothing extra.
 ### Prebuilt binaries
 
 GitHub Actions (`.github/workflows/rust.yml`) runs the tests on every push to `main` and every pull
-request, then builds release binaries for Windows (x86_64, `.zip`) and Linux (x86_64, `.tar.gz`).
-Each archive holds `ffx-gui`, the `ffx-save-editor` command-line tool, this README, `LICENSE` and
-`THIRD_PARTY_NOTICES.md`. You can download them from the "Artifacts" section of a workflow run.
+request, then builds release binaries:
 
-To publish a release, push a version tag:
+* **Windows (x86_64):** one file, `ffx-save-editor-<version>-windows-x86_64.exe`. It is the desktop
+  app only. The licence and third-party notices are in its **About** box.
+* **Linux (x86_64):** a `.tar.gz` holding `ffx-gui`, the `ffx-save-editor` command-line tool, this
+  README, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+You can download them from the "Artifacts" section of a workflow run.
+
+To publish a release, push a version tag, or create the release (with a new tag) on GitHub:
 
     git tag v0.1.0
     git push origin v0.1.0
 
-The workflow then builds both archives and creates a GitHub release for the tag with them
-attached. The Linux build runs on Ubuntu 22.04, so it needs glibc 2.35 or newer. The Windows build
-links the C runtime statically, so it needs no Visual C++ Redistributable.
+The workflow then builds both and attaches them to the release, creating the release if it doesn't
+exist yet. The Linux build runs on Ubuntu 22.04, so it needs glibc 2.35 or newer. The Windows build
+links the C runtime statically, so it needs no Visual C++ Redistributable. The binaries aren't
+code-signed, so Windows shows "Windows protected your PC" the first time: choose **More info**,
+then **Run anyway**.
+
+### If the app doesn't open
+
+On Windows the app draws with Direct3D 12 (through wgpu). If that fails it restarts itself once
+with OpenGL; elsewhere the order is OpenGL first, then wgpu. Set `FFX_RENDERER=glow` or
+`FFX_RENDERER=wgpu` to choose one. If neither works, an error box explains why, and the error is
+also written to `ffx-save-editor-error.log` in the temp folder (`%TEMP%` on Windows, usually `/tmp`
+elsewhere).
 
 ## Desktop app
 
