@@ -10,6 +10,14 @@ use ffx_core::save::Save;
 
 /// Space between cards.
 const GAP: f32 = 10.0;
+
+/// Game time in seconds (u32 at 252).
+const GAME_TIME_OFFSET: usize = 252;
+
+/// Seconds as h:mm:ss, the way the game's save screen shows play time.
+fn clock(secs: u32) -> String {
+    format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
+}
 /// Narrowest a card column may get before the layout drops a column.
 const MIN_COL: f32 = 330.0;
 
@@ -31,9 +39,14 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
             ui.label(f.label);
             match f.kind {
                 Kind::Number { size } => {
-                    if let Some(n) = number(ui, v, f.max(), f.offset, size) {
-                        dirty |= f.write(save, n).is_ok();
-                    }
+                    ui.horizontal(|ui| {
+                        if let Some(n) = number(ui, v, f.max(), f.offset, size) {
+                            dirty |= f.write(save, n).is_ok();
+                        }
+                        if f.offset == GAME_TIME_OFFSET {
+                            ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text("Hours:minutes:seconds");
+                        }
+                    });
                 }
                 Kind::Float32 => {
                     // Stored as a float; shown and edited as whole gil.

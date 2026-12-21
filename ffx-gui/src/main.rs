@@ -5,6 +5,7 @@
 //!
 //!     cargo run --release -p ffx-gui -- [save-file]
 
+mod about;
 mod characters;
 mod equipment;
 mod items;
@@ -40,6 +41,7 @@ struct App {
     status: String,
     show_details: bool,
     show_about: bool,
+    about: about::State,
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
@@ -61,6 +63,7 @@ impl App {
             status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
             show_details: false,
             show_about: false,
+            about: Default::default(),
             export_result: None,
             pending_open: None,
             suspect: None,
@@ -405,22 +408,12 @@ impl eframe::App for App {
             // Its own OS window, like the sphere grid editor. The Windows release is a single .exe,
             // so the licence texts travel inside it.
             let mut close = false;
+            let about = &mut self.about;
             ctx.show_viewport_immediate(
                 egui::ViewportId::from_hash_of("about"),
                 egui::ViewportBuilder::default().with_title("About FFX Save Editor").with_inner_size([680.0, 560.0]).with_min_inner_size([400.0, 300.0]),
                 |ctx, _class| {
-                    egui::CentralPanel::default().show(ctx, |ui| {
-                        ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong());
-                        ui.hyperlink("https://github.com/the1corrupted/ffx-save-editor-all-platform");
-                        ui.separator();
-                        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                            ui.label(RichText::new("Third-party notices").strong());
-                            ui.label(RichText::new(include_str!("../../THIRD_PARTY_NOTICES.md")).monospace().size(11.0));
-                            ui.separator();
-                            ui.label(RichText::new("Licence").strong());
-                            ui.label(RichText::new(include_str!("../../LICENSE")).monospace().size(11.0));
-                        });
-                    });
+                    egui::CentralPanel::default().show(ctx, |ui| about::show(ui, about));
                     if ctx.input(|i| i.viewport().close_requested()) {
                         close = true;
                     }
@@ -433,26 +426,44 @@ impl eframe::App for App {
 
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
+                // Its own OS window, like About and the sphere grid editor.
                 let o = &s.opened;
-                egui::Window::new("File details").open(&mut self.show_details).resizable(true).show(ctx, |ui| {
-                    ui.label(format!("Platform: {}", o.platform.name()));
-                    ui.label(format!("Layout: {:?}", o.container.format));
-                    if !o.platform.verified() {
-                        ui.colored_label(WARN, o.platform.verification_note());
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("Detection checks").strong());
-                    for c in &o.detection.checks {
-                        let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
-                        ui.horizontal(|ui| {
-                            ui.colored_label(col, m);
-                            ui.label(format!("{}: {}", c.name, c.detail));
+                let mut close = false;
+                ctx.show_viewport_immediate(
+                    egui::ViewportId::from_hash_of("details"),
+                    egui::ViewportBuilder::default().with_title(format!("File details: {}", s.path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())).with_inner_size([560.0, 420.0]).with_min_inner_size([320.0, 200.0]),
+                    |ctx, _class| {
+                        egui::CentralPanel::default().show(ctx, |ui| {
+                            egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                                ui.label(format!("Platform: {}", o.platform.name()));
+                                ui.label(format!("Layout: {:?}", o.container.format));
+                                if !o.platform.verified() {
+                                    ui.colored_label(WARN, o.platform.verification_note());
+                                }
+                                ui.separator();
+                                ui.label(RichText::new("Detection checks").strong());
+                                for c in &o.detection.checks {
+                                    let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.colored_label(col, m);
+                                        ui.label(format!("{}: {}", c.name, c.detail));
+                                    });
+                                }
+                                for w in &o.detection.warnings {
+                                    ui.colored_label(WARN, w);
+                                }
+                            });
                         });
-                    }
-                    for w in &o.detection.warnings {
-                        ui.colored_label(WARN, w);
-                    }
-                });
+                        if ctx.input(|i| i.viewport().close_requested()) {
+                            close = true;
+                        }
+                    },
+                );
+                if close {
+                    self.show_details = false;
+                }
+            } else {
+                self.show_details = false;
             }
         }
 
