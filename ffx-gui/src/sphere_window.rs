@@ -1308,6 +1308,22 @@ mod tests {
     }
 
     #[test]
+    fn key_sphere_matches_the_game() {
+        // The same save before and after Tidus used a Lv. 1 Key Sphere on node 1 in the game.
+        let before = include_bytes!("../../ffx-core/tests/fixtures/keysphere_before");
+        let after = include_bytes!("../../ffx-core/tests/fixtures/keysphere_after");
+        let mut save = Save::from_bytes(&before[..25848]).unwrap();
+        let game = Save::from_bytes(&after[..25848]).unwrap();
+        assert_eq!(sphere::node_type(&save, 1).unwrap(), 39, "Lv. 1 Lock before");
+        let mut p = Pending::default();
+        assert!(p.toggle_lock(&save, 1));
+        p.apply(&mut save).unwrap();
+        // Every node's type and activation byte now matches the game's save.
+        let nodes = sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS;
+        assert_eq!(save.buf[nodes.clone()], game.buf[nodes]);
+    }
+
+    #[test]
     fn link_edits_round_trip() {
         let mut m = Map::parse("size 100 100\nnode 10 10 10 empty\nnode 50 10 10 red\nnode 90 10 10 blue\nlink 0 1 0\n");
         assert!(m.has_link(1, 0));
