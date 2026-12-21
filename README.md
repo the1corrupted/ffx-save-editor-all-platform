@@ -8,6 +8,10 @@ Rust port of the FFXED save-editing core plus platform detection and cross-platf
     ffx-save-editor export  ffx_001 --to switch          # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
 
+Files that only look right by size are caught too: if the save data is blank, or its checksum
+doesn't match (for PS2, if the checksum fields aren't zero), the app asks before opening it ("Open
+anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
+
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
 If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.

@@ -43,6 +43,8 @@ struct App {
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
+    /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
+    suspect: Option<(Session, String)>,
     chars: characters::State,
     equip: equipment::State,
     items: items::State,
@@ -61,6 +63,7 @@ impl App {
             show_about: false,
             export_result: None,
             pending_open: None,
+            suspect: None,
             chars: Default::default(),
             equip: Default::default(),
             items: Default::default(),
@@ -83,18 +86,26 @@ impl App {
 
     fn open(&mut self, p: &Path) {
         match Session::open(p, None) {
-            Ok(s) => {
-                self.status = format!("Opened {} as {}", p.display(), s.opened.platform.name());
-                self.session = Some(s);
-                self.chars = Default::default();
-                self.equip = Default::default();
-                self.items = Default::default();
-                let open = self.sphere.open;
-                self.sphere = Default::default();
-                self.sphere.open = open;
-            }
+            Ok(s) => match s.opened.detection.suspect.clone() {
+                Some(why) => {
+                    self.status = format!("{} doesn't look like a Final Fantasy X save", p.display());
+                    self.suspect = Some((s, why));
+                }
+                None => self.show_session(s),
+            },
             Err(e) => self.status = format!("Could not open {}: {e}", p.display()),
         }
+    }
+
+    fn show_session(&mut self, s: Session) {
+        self.status = format!("Opened {} as {}", s.path.display(), s.opened.platform.name());
+        self.session = Some(s);
+        self.chars = Default::default();
+        self.equip = Default::default();
+        self.items = Default::default();
+        let open = self.sphere.open;
+        self.sphere = Default::default();
+        self.sphere.open = open;
     }
 
     fn save(&mut self) {
@@ -442,6 +453,36 @@ impl eframe::App for App {
             });
             if !open {
                 self.export_result = None;
+            }
+        }
+
+        if let Some((s, why)) = self.suspect.as_ref() {
+            let name = s.path.display().to_string();
+            let mut choice = None;
+            egui::Window::new("This doesn't look like a Final Fantasy X save").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_max_width(460.0);
+                ui.label(RichText::new(&name).strong());
+                ui.label(why);
+                ui.label(RichText::new("Nothing has been changed. If you open it anyway, the editor may show nonsense values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.horizontal(|ui| {
+                    if ui.button("Cancel").clicked() {
+                        choice = Some(false);
+                    }
+                    if ui.button("Open anyway").clicked() {
+                        choice = Some(true);
+                    }
+                });
+            });
+            match choice {
+                Some(true) => {
+                    let (s, _) = self.suspect.take().unwrap();
+                    self.show_session(s);
+                }
+                Some(false) => {
+                    self.suspect = None;
+                    self.status = format!("Didn't open {name}");
+                }
+                None => {}
             }
         }
 
