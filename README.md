@@ -14,7 +14,7 @@ Get the latest version from the
 
 * **Windows (x86_64):** `ffx-save-editor-<version>-windows-x86_64.exe`, the desktop app as a single
   file. No installer and no Visual C++ Redistributable needed. The licence and third-party notices
-  are in its **About** box. The file isn't code-signed, so the first time Windows shows "Windows
+  are in its **About** window. The file isn't code-signed, so the first time Windows shows "Windows
   protected your PC": choose **More info**, then **Run anyway**.
 * **Linux (x86_64):** a `.tar.gz` with the desktop app `ffx-gui`, the `ffx-save-editor`
   command-line tool, this README and the licence files. It needs glibc 2.35 or newer (Ubuntu 22.04,
@@ -109,14 +109,20 @@ is a save.
   to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
   selected one, into the first free slot.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
-  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
+  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. With
+  **Keep character, type and look in step** ticked (the default), picking a character or
+  Weapon/Armor moves a look or name that doesn't fit to one that does, picking a party look
+  switches to its character and type, and picking a celestial or starting weapon name sets its
+  look. Untick it to set each field on its own. Names that appear more than once in the game's
+  list (Buckler, Longsword...) show their hex code so you can tell them apart. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
   key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
-  you already have it, otherwise into the first empty slot.
+  you already have it, otherwise into the first empty slot. Picking **Nothing** sets the quantity
+  to 0, and saving clears any count left on an empty slot (the status bar names those slots).
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
