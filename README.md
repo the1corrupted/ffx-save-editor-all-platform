@@ -119,8 +119,10 @@ Windows and macOS need nothing extra.
 
 ### Prebuilt binaries
 
-GitHub Actions (`.github/workflows/rust.yml`) runs the tests on every push to `main` and every pull
-request, then builds release binaries:
+GitHub Actions (`.github/workflows/rust.yml`) runs the tests and builds release binaries for pushes
+to `main` and pull requests that change code: `ffx-core/`, `ffx-gui/`, `Cargo.toml`, `Cargo.lock` or
+the workflow itself. Changes to only the README, licence files or other docs skip it. Version tags
+always build, and *Run workflow* on the Actions tab builds on demand.
 
 * **Windows (x86_64):** one file, `ffx-save-editor-<version>-windows-x86_64.exe`. It is the desktop
   app only. The licence and third-party notices are in its **About** box.
