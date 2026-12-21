@@ -2,19 +2,41 @@
 
 Rust port of the FFXED save-editing core plus platform detection and cross-platform export.
 
-    cargo test
     ffx-save-editor info    ffx_001                      # what is this file, and why?
     ffx-save-editor verify  ffx_001                      # CRC check
     ffx-save-editor export  ffx_001 --to switch          # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
 
 This port added a check for files that only look right by size; it is not taken from the Java
-source. If the save data is blank, or its checksum doesn't match (for PS2, if the checksum fields aren't zero), the app asks before opening it ("Open
-anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
+source. If the save data is blank, or its checksum doesn't match (for PS2, if the checksum fields
+aren't zero), the app asks before opening it ("Open anyway" / "Cancel"), and the command-line tool
+refuses to write it unless you pass `--force`.
 
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
 If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
+
+## Download
+
+Get the latest version from the
+[Releases page](https://github.com/the1corrupted/ffx-save-editor-all-platform/releases):
+
+* **Windows (x86_64):** `ffx-save-editor-<version>-windows-x86_64.exe`, the desktop app as a single
+  file. No installer and no Visual C++ Redistributable needed. The licence and third-party notices
+  are in its **About** box. The file isn't code-signed, so the first time Windows shows "Windows
+  protected your PC": choose **More info**, then **Run anyway**.
+* **Linux (x86_64):** a `.tar.gz` with the desktop app `ffx-gui`, the `ffx-save-editor`
+  command-line tool, this README and the licence files. It needs glibc 2.35 or newer (Ubuntu 22.04,
+  Fedora 36 or later) and the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`,
+  `libgl1`).
+
+### If the app doesn't open
+
+On Windows the app draws with Direct3D 12 (through wgpu). If that fails it restarts itself once
+with OpenGL; elsewhere the order is OpenGL first, then wgpu. Set `FFX_RENDERER=glow` or
+`FFX_RENDERER=wgpu` to choose one. If neither works, an error box explains why, and the error is
+also written to `ffx-save-editor-error.log` in the temp folder (`%TEMP%` on Windows, usually `/tmp`
+elsewhere).
 
 ## Where are my saves?
 
@@ -79,8 +101,8 @@ consistent, not that it is uncorrupted.
 | Switch, Vita, PS3, PS2, PSU | unverified, carried over from the Java editor / converter script |
 | PS4      | source only; decrypted size unknown |
 
-`info` and `export` print a note whenever an unverified platform is involved. Send a real save from
-any of them and flip `Platform::verified` once its layout and CRC check out.
+`info` and `export` print a note whenever an unverified platform is involved. If you have a real
+save from one of them, sharing it would let that layout be verified.
 
 **Caveat: Switch, Vita and PS3 saves have not been validated in this rebuild.** Only Steam saves
 have been tested end to end. The other layouts should work, because at heart this is a binary
@@ -95,61 +117,13 @@ exporting one of them.
 Both `export` and edits (`set`, `bit`, `setname`) follow the original Java editor's save rules:
 byte 16,384 is set to 0xFE, the 16 bytes at offset 32 get the editor's key block, then the CRC is
 stored for layouts that carry one. Byte 16,384 is inside the checksummed range, so the stamp changes
-the CRC. (`Save::refresh_crc` recomputes the CRC alone, like the Python converter, but is unused.)
+the CRC.
 
 On every save the editor sets byte 16,384 to 0xFE and overwrites the 16 bytes at offset 32. Real
 Steam saves have 0xFF and other data there. This stamp is kept exactly as the Java editor writes
 it: it is understood to be the Java editor's platform-differentiation flag, a check value that
 tells the Switch, PS2, PS3 and other layouts apart, so it is not "cleaned up" in this rebuild. Its
 exact meaning on each platform is inferred from the Java code, not confirmed on real saves.
-
-## Layout
-
-This is a Cargo workspace with two crates:
-
-* `ffx-core`: everything that touches bytes. Formats, CRC, detection, export, lookup tables and the
-  typed edit layer, plus the `ffx-save-editor` command-line tool. No UI code.
-* `ffx-gui`: the egui desktop app. It only draws widgets and calls `ffx-core`.
-
-    cargo test                                     # both crates
-    cargo run --release -p ffx-gui -- [save-file]  # desktop app
-    cargo run --release -p ffx-core -- info ffx_001
-
-On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
-Windows and macOS need nothing extra.
-
-### Prebuilt binaries
-
-GitHub Actions (`.github/workflows/rust.yml`) runs the tests and builds release binaries for pushes
-to `main` and pull requests that change code: `ffx-core/`, `ffx-gui/`, `Cargo.toml`, `Cargo.lock` or
-the workflow itself. Changes to only the README, licence files or other docs skip it. Version tags
-always build, and *Run workflow* on the Actions tab builds on demand.
-
-* **Windows (x86_64):** one file, `ffx-save-editor-<version>-windows-x86_64.exe`. It is the desktop
-  app only. The licence and third-party notices are in its **About** box.
-* **Linux (x86_64):** a `.tar.gz` holding `ffx-gui`, the `ffx-save-editor` command-line tool, this
-  README, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
-
-You can download them from the "Artifacts" section of a workflow run.
-
-To publish a release, push a version tag, or create the release (with a new tag) on GitHub:
-
-    git tag v0.1.0
-    git push origin v0.1.0
-
-The workflow then builds both and attaches them to the release, creating the release if it doesn't
-exist yet. The Linux build runs on Ubuntu 22.04, so it needs glibc 2.35 or newer. The Windows build
-links the C runtime statically, so it needs no Visual C++ Redistributable. The binaries aren't
-code-signed, so Windows shows "Windows protected your PC" the first time: choose **More info**,
-then **Run anyway**.
-
-### If the app doesn't open
-
-On Windows the app draws with Direct3D 12 (through wgpu). If that fails it restarts itself once
-with OpenGL; elsewhere the order is OpenGL first, then wgpu. Set `FFX_RENDERER=glow` or
-`FFX_RENDERER=wgpu` to choose one. If neither works, an error box explains why, and the error is
-also written to `ffx-save-editor-error.log` in the temp folder (`%TEMP%` on Windows, usually `/tmp`
-elsewhere).
 
 ## Desktop app
 
@@ -173,7 +147,7 @@ Rules the GUI follows so it only ever writes what you changed:
 
 * Drawing a tab never writes anything. If a stored value is above the editor's limit for that
   field, it is shown in amber and left as it is until you change it; it is never clamped just by
-  being drawn. A test draws every tab against both real saves and checks that no byte changes.
+  being drawn.
 * Fields are read in the format the game stores them in. "Gil donated to O'aka" is a 32-bit float
   (700 is stored as `00 00 2F 44`). The Java source switches that one field to float mode
   (`NumericInputField`). An early version of this port read it as an integer, which showed an
@@ -192,7 +166,7 @@ Rules the GUI follows so it only ever writes what you changed:
   time copy already match both real saves. The party rule writes all seven slots, though the early
   real save shows the game filling only the first three.
 
-## Bulk actions (`ffx-core/src/actions.rs`, from `ActionButtonPanel`)
+## Bulk actions
 
 * Characters › More: Get All Abilities, Remove All Abilities (also clears the character's sphere
   grid ability nodes, as Java does), Get All Overdrive Modes, and the all-character versions plus
@@ -214,16 +188,7 @@ Rules the GUI follows so it only ever writes what you changed:
   The port matches that. (This relies on `ContainerPanel` applying its children in order. That
   class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
 
-## Lookup tables and generators
-
-* `ffx-core/src/tables.rs` (`tools/gen_tables.py`): items, auto-abilities, equipment per character,
-  appearances, damage formulas, party members, blitzball data and more.
-* `ffx-core/src/flags.rs` (`tools/gen_flags.py`): ability and overdrive bits.
-* `ffx-core/src/misc_flags.rs` (`tools/gen_misc.py`): key items, bosses, sidequest and story flags.
-* `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
-  Steam saves.
-
-## Sphere grid (`ffx-core/src/sphere.rs`, `ffx-gui/src/sphere_window.rs`)
+## Sphere grid
 
 The top bar shows a "Sphere Grid" button named after the grid the save uses (byte 15693: bit 6
 Standard, bit 7 Expert, neither Original). It opens the editor in its own window.
@@ -243,11 +208,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   pink = abilities, red-rimmed = locks, slate = empty), and every node shows its exact type from
   the save (St, Ma, Df, MD, Ag, Lk, Ev, Ac, H, M, lock level, ability diamond and name).
 * The maps are the game's own grid layouts, so every bubble is a fixed save node ID: map node i is
-  save node i (type at 8748 + 2 x i), with nothing to place by hand. `ffx-gui/assets/<grid>_map.txt`
-  is built by `assets/source/game_layout_to_map.py` from the layout tables in
-  `assets/source/game_layout/` (the game's `dat01`-`dat03.dat` node positions and links, and
-  `dat09`-`dat11.dat` default node contents, as published by
-  [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer), MIT):
+  save node i (type at 8748 + 2 x i), with nothing to place by hand. The layouts are the game's
+  `dat01`-`dat03.dat` node positions and links and `dat09`-`dat11.dat` default node contents, as
+  published by [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer) (MIT):
   * Original: 828 nodes, 848 links. Standard: 860 nodes, 881 links (the save's 881 link bytes).
     Expert: 805 nodes in use out of 828 slots, 834 links.
   * Curved links are drawn as arcs around the centre node the game names for them.
@@ -256,9 +219,6 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
     in that character's starting area.
   * Positions are scaled so the closest two nodes still have a gap of more than 4 px between their
     icons at zoom 1.
-* The maps were first traced from the pictures in `assets/source/` by `build_maps.py`, and were
-  then replaced by the game's own layouts above. The pictures and scripts were kept only for
-  reference. Neither the traced nor the game layouts come from the Java source.
 * Saved versus pending (Catppuccin Mocha colours): a solid green ring is unlocked in the save; a
   dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
   but will lock on Apply. The node list and the node editor's checkboxes use the same colours
@@ -276,9 +236,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   has a pin with their initial above their node.
 * Map navigation: mouse wheel (or touchpad scroll / pinch) zooms toward the cursor, the + and -
   keys and buttons zoom too, right- or middle-drag pans, "Fit" shows the whole grid. Hovering any
-  node shows its ID straight away. The wheel is read from the raw wheel events, so it works the
-  same with line-based wheels (X11, Wayland, Windows) and pixel-based touchpads; the Zoom label's
-  tooltip counts the wheel events the map has seen, to help if a mouse still doesn't zoom.
+  node shows its ID straight away.
 
 ### Edition detection
 
@@ -293,6 +251,11 @@ when a non-PS2 save uses the Original grid.
 
 Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Import dialog (26-30,
 40, 41, 45, 54, 58, 59).
+
+## Building from source
+
+See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for building, tests, the table generators, CI and
+releases.
 
 ## License
 
