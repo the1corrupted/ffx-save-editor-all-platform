@@ -35,8 +35,8 @@ are the strongest candidates for the project's own Apache-2.0 license.
 | O'aka donation total stored as a 32-bit little-endian float | `ffx-core/src/misc.rs` (`Kind::Float32`) | Confirmed by checking offset 3168 in two real saves: `00 00 2F 44` = 700.0 and `00 44 1C 46` = 10001.0. The decompiled build also reads it as a float (`NumericInputField` float mode); an early version of this port missed that and read it as an integer. |
 | Steam save layout (26,880-byte file, save data at offset 0) | `ffx-core/src/format.rs`, `detect.rs` | Measured on two real Steam saves; the decompiled build did not handle this layout correctly. |
 | Text encoding fix (digits at 48..=57, `A`..`~` at 80..=141) and fixed 20-byte name slots | `ffx-core/src/text.rs`, `misc.rs` | Checked against the names stored in a real save ("Tidus", "Yuna"). |
-| Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against a real Steam save and the traced grid maps. |
-| Sphere grid map tools | `ffx-gui/assets/source/detect_nodes.py`, `ffx-gui/assets/build_maps.py` | Original scripts written for this project. |
+| Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against two real Steam saves and the game's grid layouts. |
+| Sphere grid map tools | `ffx-gui/assets/source/game_layout_to_map.py`, `detect_nodes.py`, `ffx-gui/assets/build_maps.py` | Original scripts written for this project (the data they read is covered in sections 2 and 3). |
 | GUI (egui front end, sphere grid window, layouts) | `ffx-gui/src/` | Original code written for this project. |
 
 Items in this table still interoperate with the game's save format. Facts about a
@@ -106,6 +106,16 @@ drafting time:
   independently verified/clean-room implementations, record that in this file
   (move the part to section 1).
 
+### Sphere grid layouts (`ffx-gui/assets/source/game_layout/`, `ffx-gui/assets/*_map.txt`)
+
+The node positions, links and default node contents of the three sphere grids are tables from
+the game's own data files (`dat01`-`dat03.dat`, `dat09`-`dat11.dat` in `FFX_Data.vbf`), taken in
+CSV form from [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer)
+(commit c191aa6, MIT License, copyright 2024 Grayfox96; the licence text is in
+`game_layout/LICENSE-FFX-Sphere-Grid-viewer`). The MIT licence covers that project's work; the
+underlying layout data is Square Enix's game data, the same as the item and ability tables in
+section 2. The `*_map.txt` files embedded in the app are derived from these tables.
+
 ## 3. Bundled assets with their own copyright
 
 These files are **not** covered by the Apache-2.0 grant above. Each has its own
@@ -116,14 +126,13 @@ owner.
 | `ffx-gui/assets/source/original_grid.png` | Original sphere grid drawing | anna.chimp.ca/ffx (site author) |
 | `ffx-gui/assets/source/expert_grid.png` | Expert sphere grid, scanned from a printed strategy guide | The guide's publisher |
 | `ffx-gui/assets/source/standard_grid.png` | Standard (PAL/International) sphere grid drawing | Zomgmeister (its author) |
-| `ffx-gui/assets/*_map.txt`, `ffx-gui/assets/source/*_circles.txt` | Node positions and links traced from the three images | Derived from those images |
+| `ffx-gui/assets/source/*_circles.txt` | Node circles traced from the three images (no longer used by the app) | Derived from those images |
 | `ffx-core/tests/fixtures/ffx_000.work`, `ffx_012` | Real Steam save files used as test fixtures | One from the project owner's playthrough, one from a Nexus Mods upload (its uploader) |
 
 **Until permission is confirmed, leave these out of public releases.** The app
-builds and runs without the three source images (it embeds only the traced
-`*_map.txt` files). The save fixtures are compiled into the tests, so the tests
-that use them would need to be gated before a release that leaves them out. The traced map
-files are derived from the images, so they carry the same question.
+builds and runs without the three source images and the traced circle files: its maps now come
+from the game's layout tables (section 2), not from the images. The save fixtures are compiled into the tests, so the tests
+that use them would need to be gated before a release that leaves them out.
 
 ### `ffx-gui/assets/source/original_grid.png`
 Original (first PS2 release) sphere grid drawing from **anna.chimp.ca/ffx**.
@@ -140,12 +149,10 @@ Standard (PAL/International) sphere grid drawing by **Zomgmeister**. Copyright
 belongs to its author. Used here only as the source for tracing node positions and
 links. Not embedded in the app binary.
 
-### `ffx-gui/assets/original_map.txt`, `expert_map.txt`, `standard_map.txt`, `source/*_circles.txt`
-Node positions, colour classes and links traced automatically from the three images
-above. They contain no image data, but they are derived from those images, so the
-same permission question applies to them. These **are** embedded in the app
-binary. A release that cannot use them can ship without a map; the sphere grid
-editor still works from its node list.
+### `ffx-gui/assets/source/*_circles.txt`, `build_maps.py`, `detect_nodes.py`
+Node circles and links traced automatically from the three images above, for the maps the app
+used before it switched to the game's own layouts. They are no longer embedded in the app and can
+be deleted along with the images.
 
 ### `ffx-core/tests/fixtures/ffx_000.work`, `ffx-core/tests/fixtures/ffx_012`
 Real Steam save files used as test fixtures. One comes from the project owner's

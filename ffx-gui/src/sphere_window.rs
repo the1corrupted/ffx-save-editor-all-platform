@@ -115,6 +115,8 @@ pub enum Kind {
     Green,
     /// Detected circle the tracer couldn't read (often not a node at all).
     Unknown,
+    /// A slot the grid doesn't use (no node in the game's layout): not drawn.
+    None,
 }
 
 impl Kind {
@@ -127,6 +129,7 @@ impl Kind {
             "blue" => Kind::Blue,
             "yellow" => Kind::Yellow,
             "green" => Kind::Green,
+            "none" => Kind::None,
             _ => Kind::Unknown,
         }
     }
@@ -164,7 +167,7 @@ impl Kind {
             Kind::Blue => Color32::from_rgb(52, 104, 230),
             Kind::Yellow => Color32::from_rgb(234, 196, 40),
             Kind::Green => Color32::from_rgb(52, 186, 104),
-            Kind::Unknown => Color32::TRANSPARENT,
+            Kind::Unknown | Kind::None => Color32::TRANSPARENT,
         }
     }
 
@@ -189,6 +192,12 @@ struct Map {
     added: usize,
     /// (a, b, bend) with a < b
     links: Vec<(usize, usize, f32)>,
+    /// Curved links from the game's layout: (a, b, centre node). The link is an arc of the
+    /// circle around the centre node.
+    arcs: Vec<(usize, usize, usize)>,
+    /// The map comes from the game's layout data: map node i is save node i, so nothing has to
+    /// be placed by hand.
+    indexed: bool,
     /// User's link edits, kept apart so they survive a rebuilt map.
     user_links: BTreeSet<(usize, usize)>,
     removed_links: BTreeSet<(usize, usize)>,
@@ -208,6 +217,8 @@ impl Map {
                 }
                 Some("node") => m.nodes.push((Pos2::new(f(1), f(2)), Kind::parse(v.get(4).copied().unwrap_or("")))),
                 Some("link") => m.links.push((f(1) as usize, f(2) as usize, f(3))),
+                Some("arc") => m.arcs.push((f(1) as usize, f(2) as usize, f(3) as usize)),
+                Some("indexed") => m.indexed = true,
                 _ => {}
             }
         }
@@ -216,7 +227,10 @@ impl Map {
 
     fn has_link(&self, a: usize, b: usize) -> bool {
         let k = (a.min(b), a.max(b));
-        !self.removed_links.contains(&k) && (self.user_links.contains(&k) || self.links.iter().any(|l| (l.0, l.1) == k))
+        !self.removed_links.contains(&k)
+            && (self.user_links.contains(&k)
+                || self.links.iter().any(|l| (l.0.min(l.1), l.0.max(l.1)) == k)
+                || self.arcs.iter().any(|l| (l.0.min(l.1), l.0.max(l.1)) == k))
     }
 
     fn toggle_link(&mut self, a: usize, b: usize) {
@@ -338,6 +352,8 @@ pub struct State {
     /// save node number -> map node index
     map: BTreeMap<usize, usize>,
     msg: String,
+    /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
+    wheel_events: u32,
 }
 
 impl Default for State {
@@ -357,6 +373,7 @@ impl Default for State {
             grid_map: Map::default(),
             map: BTreeMap::new(),
             msg: String::new(),
+            wheel_events: 0,
         }
     }
 }
@@ -389,6 +406,16 @@ impl State {
             return;
         };
         self.grid_map = Map::parse(text);
+        if self.grid_map.indexed {
+            // Exact layout from the game: map node i is save node i. No user file is needed.
+            self.mode = Mode::Unlock;
+            for (i, (_, k)) in self.grid_map.nodes.iter().enumerate().take(NODE_SLOTS) {
+                if *k != Kind::None {
+                    self.map.insert(i, i);
+                }
+            }
+            return;
+        }
         let Ok(t) = std::fs::read_to_string(map_path(grid)) else { return };
         let m = &mut self.grid_map;
         // Added nodes first, so the assignment lines can refer to them. "add" lines are from the
@@ -678,6 +705,9 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         if map_text(grid).is_some() {
             ui.separator();
             match st.circle_of(i) {
+                Some(_) if st.grid_map.indexed => {
+                    ui.label(RichText::new("On the map at its place in the game's grid").color(OK));
+                }
                 Some(c) => {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("On the map (map node {c})")).color(OK));
@@ -687,9 +717,20 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                         }
                     });
                 }
+                None if st.grid_map.indexed => {
+                    ui.label(RichText::new("Not a node on this grid (unused slot)").color(MUTED));
+                }
                 None => {
                     ui.label(RichText::new("Not placed on the map yet").color(MUTED));
                 }
+            }
+            if st.grid_map.indexed {
+                ui.label(
+                    RichText::new("Node positions and links come from the game's own grid data, so every node is already in place.")
+                        .small()
+                        .color(MUTED),
+                );
+                return;
             }
             ui.label(RichText::new("Map clicks").small().color(MUTED));
             ui.horizontal_wrapped(|ui| {
@@ -765,7 +806,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 });
             }
         });
-        if map_text(grid).is_some() {
+        if map_text(grid).is_some() && !st.grid_map.indexed {
             ui.label(RichText::new(format!("{} of {} nodes placed on the map (italic = not placed). The boxes unlock / lock any node, placed or not.", st.map.len(), grid.node_count())).small().color(MUTED));
         }
     });
@@ -774,8 +815,26 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
 fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
     let before = st.zoom;
     ui.horizontal(|ui| {
-        ui.label("Zoom");
+        ui.label("Zoom").on_hover_text(format!(
+            "Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too.\nWheel events seen by the map: {}",
+            st.wheel_events
+        ));
+        if ui.small_button("-").on_hover_text("Zoom out (- key)").clicked() {
+            st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+        }
         ui.add(egui::Slider::new(&mut st.zoom, MIN_ZOOM..=MAX_ZOOM).step_by(0.05));
+        if ui.small_button("+").on_hover_text("Zoom in (+ key)").clicked() {
+            st.zoom = (st.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+        }
+        if !ui.ctx().wants_keyboard_input() {
+            let (zin, zout) = ui.input(|i| (i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals), i.key_pressed(egui::Key::Minus)));
+            if zin {
+                st.zoom = (st.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+            }
+            if zout {
+                st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+            }
+        }
         if ui.button("Fit").on_hover_text("Fit the whole grid in the view").clicked() {
             st.zoom = 0.0; // fitted below, once the view size is known
         }
@@ -802,15 +861,46 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
     if resp.dragged_by(egui::PointerButton::Secondary) || resp.dragged_by(egui::PointerButton::Middle) {
         st.pan += resp.drag_delta();
     }
-    // Wheel: zoom toward the cursor.
-    if let Some(h) = resp.hover_pos() {
-        let wheel = ui.input(|i| i.smooth_scroll_delta.y + i.zoom_delta().ln() * 400.0);
-        if wheel != 0.0 {
+    // Wheel: zoom toward the cursor. Read the raw wheel events instead of egui's smoothed scroll
+    // delta: they arrive whatever the platform sends (lines from a wheel on X11/Wayland/Windows,
+    // points from a touchpad), with no smoothing that needs extra repaints, and Shift or Ctrl
+    // don't divert them. The pointer is tested against the view directly, so a tooltip or the
+    // hover label can't swallow the wheel.
+    let pointer = ui.input(|i| i.pointer.latest_pos()).filter(|p| view.contains(*p));
+    if let Some(h) = pointer {
+        let (steps, pinch) = ui.input(|i| {
+            let mut steps = 0.0f32;
+            let mut pinch = 1.0f32;
+            for e in &i.events {
+                match e {
+                    egui::Event::MouseWheel { unit, delta, .. } => {
+                        // Vertical wheel, or horizontal when Shift turned it sideways.
+                        let d = if delta.y != 0.0 { delta.y } else { delta.x };
+                        steps += match unit {
+                            egui::MouseWheelUnit::Point => d / 50.0,
+                            egui::MouseWheelUnit::Line => d,
+                            egui::MouseWheelUnit::Page => d * 3.0,
+                        };
+                    }
+                    egui::Event::Zoom(f) => pinch *= *f,
+                    _ => {}
+                }
+            }
+            (steps, pinch)
+        });
+        if steps != 0.0 || pinch != 1.0 {
+            st.wheel_events += 1;
             let old = st.zoom;
-            let new = (old * (wheel * 0.0025).exp()).clamp(MIN_ZOOM, MAX_ZOOM);
+            let new = (old * 1.15f32.powf(steps) * pinch).clamp(MIN_ZOOM, MAX_ZOOM);
             let at = h - view.min;
             st.pan = at - (at - st.pan) * (new / old);
             st.zoom = new;
+            // Keep the map view from also scrolling anything else, and draw the result now.
+            ui.input_mut(|i| {
+                i.smooth_scroll_delta = Vec2::ZERO;
+                i.raw_scroll_delta = Vec2::ZERO;
+            });
+            ui.ctx().request_repaint();
         }
     }
     // Keep at least a corner of the map on screen.
@@ -844,6 +934,28 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         for &(a, b) in &m.user_links {
             draw_link(a, b, 0.0);
         }
+        // Arcs: part of the circle around the centre node, the short way round.
+        for &(a, b, c) in &m.arcs {
+            let (Some(&(pa, _)), Some(&(pb, _)), Some(&(pc, _))) = (m.nodes.get(a), m.nodes.get(b), m.nodes.get(c)) else { continue };
+            let (va, vb) = (pa - pc, pb - pc);
+            let radius = (va.length() + vb.length()) / 2.0;
+            let a0 = va.y.atan2(va.x);
+            let mut sweep = vb.y.atan2(vb.x) - a0;
+            while sweep > std::f32::consts::PI {
+                sweep -= std::f32::consts::TAU;
+            }
+            while sweep < -std::f32::consts::PI {
+                sweep += std::f32::consts::TAU;
+            }
+            let steps = ((sweep.abs() * radius * z / 6.0).ceil() as usize).clamp(2, 64);
+            let pts: Vec<Pos2> = (0..=steps)
+                .map(|k| {
+                    let t = a0 + sweep * k as f32 / steps as f32;
+                    to_screen(pc + Vec2::new(t.cos(), t.sin()) * radius)
+                })
+                .collect();
+            p.add(egui::Shape::line(pts, link_stroke));
+        }
 
         // Nodes, all at one size and in one style.
         let hover = resp.hover_pos();
@@ -851,6 +963,9 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         let r = NODE_R * z;
         let show_glyph = r >= 6.0;
         for (ci, &(pos, traced)) in m.nodes.iter().enumerate() {
+            if traced == Kind::None {
+                continue;
+            }
             let c = to_screen(pos);
             if !view.expand(r * 3.0).contains(c) {
                 continue;
@@ -985,16 +1100,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn traced_maps_parse_and_share_one_scale() {
-        for g in [Grid::Original, Grid::Expert, Grid::Standard] {
+    fn maps_are_the_games_own_layouts() {
+        // (grid, layout rows, links incl. arcs, used nodes)
+        for (g, rows, links, used) in [(Grid::Original, 828, 848, 828), (Grid::Standard, 860, 881, 860), (Grid::Expert, 828, 834, 805)] {
             let m = Map::parse(map_text(g).unwrap());
-            // Tracing finds nearly every node; the few it misses can be added by hand.
-            assert!(m.nodes.len() + 15 >= g.node_count(), "{g:?}: {} map nodes", m.nodes.len());
-            assert!(m.links.len() > m.nodes.len() * 8 / 10);
-            assert!(m.links.iter().all(|&(a, b, _)| a < b && b < m.nodes.len()));
-            assert!(m.nodes.iter().all(|(p, _)| p.x > 0.0 && p.y > 0.0 && p.x < m.size.x && p.y < m.size.y));
-            assert!(m.scale > 0.0);
+            assert!(m.indexed, "{g:?}");
+            assert_eq!(m.nodes.len(), rows, "{g:?}");
+            assert_eq!(m.links.len() + m.arcs.len(), links, "{g:?}");
+            assert!(m.links.iter().all(|&(a, b, _)| a < rows && b < rows));
+            assert!(m.arcs.iter().all(|&(a, b, c)| a < rows && b < rows && c < rows));
+            let pts: Vec<Pos2> = m.nodes.iter().filter(|(_, k)| *k != Kind::None).map(|(p, _)| *p).collect();
+            assert_eq!(pts.len(), used, "{g:?}");
+            assert!(pts.iter().all(|p| p.x > 0.0 && p.y > 0.0 && p.x < m.size.x && p.y < m.size.y));
+            // Icons never touch: at least 4 map units (4 px at zoom 1) between any two.
+            for (a, pa) in pts.iter().enumerate() {
+                for pb in &pts[a + 1..] {
+                    assert!(pa.distance(*pb) >= 2.0 * NODE_R + 4.0, "{g:?}: nodes too close");
+                }
+            }
+            // Every used slot is on the map as itself.
+            let mut st = State::default();
+            st.ensure_map(g);
+            assert_eq!(st.map.len(), used);
+            assert!(st.map.iter().all(|(n, c)| n == c));
         }
+        // The Standard grid has as many links as the save has link bytes.
+        assert_eq!(881, sphere::LINK_COUNT);
     }
 
     #[test]
