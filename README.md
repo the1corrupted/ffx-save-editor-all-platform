@@ -80,7 +80,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 3. Make your changes. Hover over any field to see where it lives in the save.
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept
-   next to it as a `.bak` copy. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
+   next to it as a `.bak` copy. Closing the app with unsaved edits asks first: **Save and quit**,
+   **Quit without saving** or **Cancel**. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
 
 The app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.

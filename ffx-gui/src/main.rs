@@ -45,6 +45,10 @@ struct App {
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
+    /// The main window's close was held back because of unsaved edits; asking what to do.
+    confirm_close: bool,
+    /// The user chose to close anyway (or saved first), so let the next close through.
+    allow_close: bool,
     /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
     suspect: Option<(Session, String)>,
     chars: characters::State,
@@ -66,6 +70,8 @@ impl App {
             about: Default::default(),
             export_result: None,
             pending_open: None,
+            confirm_close: false,
+            allow_close: false,
             suspect: None,
             chars: Default::default(),
             equip: Default::default(),
@@ -393,6 +399,11 @@ impl eframe::App for App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
             self.save();
         }
+        // Closing the main window with unsaved edits (staged ones included) asks first.
+        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.unsaved() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.confirm_close = true;
+        }
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -552,6 +563,36 @@ impl eframe::App for App {
                     self.status = format!("Didn't open {name}");
                 }
                 None => {}
+            }
+        }
+
+        if self.confirm_close {
+            let mut close = false;
+            egui::Window::new("Unsaved changes").id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_min_width(380.0);
+                ui.label("You have edits that aren't saved. Are you sure you want to quit?");
+                ui.horizontal(|ui| {
+                    if ui.button("Save and quit").clicked() {
+                        self.save();
+                        // Quit only if the save went through; otherwise stay with the error showing.
+                        if !self.unsaved() {
+                            close = true;
+                        } else {
+                            self.confirm_close = false;
+                        }
+                    }
+                    if ui.button("Quit without saving").clicked() {
+                        close = true;
+                    }
+                    if ui.button("Cancel").clicked() {
+                        self.confirm_close = false;
+                    }
+                });
+            });
+            if close {
+                self.confirm_close = false;
+                self.allow_close = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
 
