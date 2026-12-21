@@ -266,8 +266,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 * Empty nodes (type 1): the game needs no unlock for them, though it still draws the bit as a glow.
   In reference to Java source, which toggled any node, the port stopped the map click, the node
   list switch and the node editor's checkboxes from changing an empty node's bits; the saved bits
-  were still shown as they were. The Java bulk actions (Deactivate All and so on) were left as Java
-  wrote them.
+  were still shown as they were. The bulk actions skipped them too: Java's Activate All and the
+  category actions already only touched stat and ability nodes, and the port changed Deactivate All
+  (one character and everyone) to leave empty nodes' bits as saved.
 * Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.

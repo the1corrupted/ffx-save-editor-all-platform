@@ -134,7 +134,8 @@ from your save.
   labels it. Every party member has a pin with their initial.
 * **Unlock or lock nodes:** with a character picked, click a node to toggle it for them. Small dots
   show which other characters have a node too. Every row in the node list also has a switch.
-  Empty nodes can't be unlocked or locked; if your save has one marked, it's shown as it is.
+  Empty nodes can't be unlocked or locked, by clicking or by the bulk actions; if your save has one
+  marked, it's shown and kept as it is.
 * **Move a character:** type the node number in "Standing on node". The mouse never moves
   characters.
 * **Nothing is saved until you click Apply changes** in the bar at the bottom; **Discard** drops
