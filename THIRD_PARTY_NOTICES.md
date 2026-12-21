@@ -1,11 +1,27 @@
-# Third-Party Notices and Provenance
+# Licensing and Third-Party Notices
 
-This file records where each part of the project came from, so that a release can
-include the right notices or leave out what it may not redistribute. See
-[`LICENSE.md`](LICENSE.md) for the overall position and the root [`LICENSE`](LICENSE)
-for the Apache-2.0 text.
+This project is a Rust port of a *Final Fantasy X / X-2 HD Remaster* multiplatform
+save editor and format-conversion utility. This file states the project's license
+position and records where each part of the project came from, so that a release can
+include the right notices or leave out what it may not redistribute. The verbatim
+Apache-2.0 text is in the root [`LICENSE`](LICENSE) file.
 
-> **Disclaimer:** This is a project record, not legal advice.
+> **Disclaimer:** This document is a project notice and record, not legal advice.
+> Verify all upstream repository licenses and terms before distributing source or
+> compiled releases (including on Nexus Mods).
+
+## Project license (draft: Apache-2.0)
+
+Original code written for this repository is intended to be licensed under the
+Apache License, Version 2.0 (the "License"); except where noted below, you may
+not use these files except in compliance with the License.
+
+- Full Apache-2.0 text: <https://www.apache.org/licenses/LICENSE-2.0>
+- The verbatim Apache-2.0 license text is in the root [`LICENSE`](LICENSE) file so
+  tools and hosting platforms recognize it cleanly.
+- Section 1 below lists the parts that were independently verified or written from
+  scratch for this port. Sections 2 to 5 cover everything in this repository that is
+  *not* original code.
 
 ## 1. Independently verified or original work
 
@@ -19,7 +35,7 @@ are the strongest candidates for the project's own Apache-2.0 license.
 | O'aka donation total stored as a 32-bit little-endian float | `ffx-core/src/misc.rs` (`Kind::Float32`) | Found by checking offset 3168 in two real saves: `00 00 2F 44` = 700.0 and `00 44 1C 46` = 10001.0. The decompiled build read this field as an integer, which was wrong. |
 | Steam save layout (26,880-byte file, save data at offset 0) | `ffx-core/src/format.rs`, `detect.rs` | Measured on two real Steam saves; the decompiled build did not handle this layout correctly. |
 | Text encoding fix (digits at 48..=57, `A`..`~` at 80..=141) and fixed 20-byte name slots | `ffx-core/src/text.rs`, `misc.rs` | Checked against the names stored in a real save ("Tidus", "Yuna"). |
-| Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against a real Steam save and the two grid maps. |
+| Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against a real Steam save and the traced grid maps. |
 | Sphere grid map tools | `ffx-gui/assets/source/detect_nodes.py`, `ffx-gui/assets/build_maps.py` | Original scripts written for this project. |
 | GUI (egui front end, sphere grid window, layouts) | `ffx-gui/src/` | Original code written for this project. |
 
@@ -29,9 +45,25 @@ own jurisdiction.
 
 ## 2. Derived from the decompiled Java build (license unverified)
 
-The port was made from a **decompiled, obfuscated Java build** of the editor (see
-`LICENSE.md`). The following were transcribed or translated from it and should be
-treated as upstream-derived until the original author's terms are known:
+### How this port was made
+
+The Rust code was ported from a **decompiled, obfuscated Java build** of the
+editor, not from readable upstream source code. Class, field and method names in
+that build were machine-generated (for example `saveData.b(...)`, `FFXSaveEditor.aw`),
+and the port reconstructs behaviour, save offsets and lookup tables from it.
+
+This is the largest licensing risk in the project:
+
+- Decompiling a program does not change who owns it. Offsets, tables and logic
+  ported from the decompiled build may still be covered by the original author's
+  copyright and terms, whatever license this repository uses.
+- Item, ability, equipment and node tables in `ffx-core/src/tables.rs` and the
+  checkbox definitions in `ffx-core/src/misc_flags.rs` were transcribed from that
+  build and are the parts most directly derived from it.
+- Until the original author's terms are known, treat those parts as
+  "upstream-derived, license unverified" (listed below), not as Apache-2.0 original work.
+
+### What was taken from it
 
 - Lookup tables: items, abilities, equipment names, auto-abilities, sphere grid
   node types (`ffx-core/src/tables.rs`).
@@ -46,17 +78,52 @@ treated as upstream-derived until the original author's terms are known:
   per-platform container rules for Switch, Vita, PS3 and PS2, which have not been
   verified against real saves.
 
-Upstream projects associated with this material, per `LICENSE.md`:
+### Upstream basis
 
-- FFXED — https://github.com/gabacode/FFXED (license unverified)
-- Final Fantasy X HD Cross-platform Save Converter —
-  https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter
-  (license unverified)
+This editor builds on concepts, layouts, and workflows associated with two
+community projects whose licensing was not confirmed as clear/permissive at
+drafting time:
+
+- **FFXED** — `https://github.com/gabacode/FFXED`
+  - Role in this port: Save-editing conventions, character/field references,
+    CRC/table observations, and default Switch header context.
+  - Status: Licensing unverified; check the repository root, history, and any
+    author notes before redistributing ported code or tables.
+- **Final Fantasy X HD Cross-platform Save Converter** —
+  `https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter`
+  - Role in this port: Multiplatform container layout knowledge, conversion
+    workflows, and Switch header reference context.
+  - Status: Licensing unverified; check the repository root, scripts, and README
+    before redistributing ported code or scripts.
+
+### Distribution rules until verified
+
+- Do not treat an unlicensed or ambiguously licensed upstream repository as
+  automatically relicensable under Apache-2.0.
+- If either project has a copyleft license (such as GPL), follow that license's
+  terms for any derivative portions rather than Apache-2.0 alone.
+- If you obtain written permission or replace borrowed tables/code with
+  independently verified/clean-room implementations, record that in this file
+  (move the part to section 1).
 
 ## 3. Bundled assets with their own copyright
 
-Not covered by this project's license. Leave them out of public releases unless
-the owner's permission is confirmed.
+These files are **not** covered by the Apache-2.0 grant above. Each has its own
+owner.
+
+| File(s) | What it is | Owner / source |
+|---|---|---|
+| `ffx-gui/assets/source/original_grid.png` | Original sphere grid drawing | anna.chimp.ca/ffx (site author) |
+| `ffx-gui/assets/source/expert_grid.png` | Expert sphere grid, scanned from a printed strategy guide | The guide's publisher |
+| `ffx-gui/assets/source/standard_grid.png` | Standard (PAL/International) sphere grid drawing | Zomgmeister (its author) |
+| `ffx-gui/assets/*_map.txt`, `ffx-gui/assets/source/*_circles.txt` | Node positions and links traced from the three images | Derived from those images |
+| `ffx-core/tests/fixtures/ffx_000.work`, `ffx_012` | Real Steam save files used as test fixtures | One from the project owner's playthrough, one from a Nexus Mods upload (its uploader) |
+
+**Until permission is confirmed, leave these out of public releases.** The app
+builds and runs without the three source images (it embeds only the traced
+`*_map.txt` files). The save fixtures are compiled into the tests, so the tests
+that use them would need to be gated before a release that leaves them out. The traced map
+files are derived from the images, so they carry the same question.
 
 ### `ffx-gui/assets/source/original_grid.png`
 Original (first PS2 release) sphere grid drawing from **anna.chimp.ca/ffx**.

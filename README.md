@@ -200,5 +200,4 @@ Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Imp
 
 Original code is intended to be under Apache-2.0 (see [`LICENSE`](LICENSE)). The port comes from a
 decompiled Java build, and the grid images and save fixtures have their own owners, so read
-[`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing
-anything. Not legal advice.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing anything. Not legal advice.
