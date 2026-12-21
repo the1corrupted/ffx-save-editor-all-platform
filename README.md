@@ -103,14 +103,20 @@ is a save.
   beside it. A small yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, or the HP/MP limit). Your value is
   kept as it is; hover the ⚠ for the numbers.
-* **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear.
+* **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
+  in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
+  and aeon gear appears when you tick **Show special/aeon entries**). Click an item
+  to edit it. **Add a copy of …** at the end of the slots copies the clipboard item, or the
+  selected one, into the first free slot.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
-* **Items**: all 112 inventory slots, and the key items.
+* **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
+  key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
+  you already have it, otherwise into the first empty slot.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.

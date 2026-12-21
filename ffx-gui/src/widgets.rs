@@ -116,8 +116,37 @@ pub fn table_combo_where(
     tip: String,
     keep: impl Fn(&Entry) -> bool,
 ) -> Option<&'static Entry> {
+    combo_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, keep)
+}
+
+/// A combo that shows `placeholder` instead of a current value, for picking something to add.
+#[allow(clippy::too_many_arguments)]
+pub fn table_picker(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    table: &'static [Entry],
+    placeholder: &str,
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    keep: impl Fn(&Entry) -> bool,
+) -> Option<&'static Entry> {
+    combo_core(ui, id, table, &[], placeholder.to_owned(), width, filter, tip, keep)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn combo_core(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    table: &'static [Entry],
+    mem: &[u8],
+    current: String,
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    keep: impl Fn(&Entry) -> bool,
+) -> Option<&'static Entry> {
     let mut picked = None;
-    let current = entry_label(table, mem);
     let id = ui.make_persistent_id(id);
     let r = egui::ComboBox::from_id_salt(id)
         .width(width)

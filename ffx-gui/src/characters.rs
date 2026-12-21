@@ -80,7 +80,27 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     });
 
-    egui::SidePanel::left("char_list").resizable(false).exact_width(170.0).show_inside(ui, |ui| {
+    // Size the list to its widest row (dot, name, and a renamed character's save name) plus the
+    // scrollbar, so the scrollbar sits right beside the names instead of across a gap.
+    let list_w = {
+        let style = ui.style().clone();
+        let body = egui::TextStyle::Body.resolve(&style);
+        let small = egui::TextStyle::Small.resolve(&style);
+        let sp = style.spacing.item_spacing.x;
+        let pad = 2.0 * style.spacing.button_padding.x;
+        let text_w = |t: &str, f: &egui::FontId| ui.fonts(|fs| fs.layout_no_wrap(t.to_owned(), f.clone(), egui::Color32::WHITE).size().x);
+        let widest = (0..CHARACTER_COUNT)
+            .map(|i| {
+                let original = fields::CHARACTERS[i];
+                let saved = misc::character_name(save, i).unwrap_or_default();
+                let extra = if !saved.is_empty() && saved != original && saved != "????" { sp + text_w(&saved, &small) } else { 0.0 };
+                10.0 + sp + pad + text_w(original, &body) + extra
+            })
+            .fold(text_w("CHARACTERS", &small), f32::max);
+        let bar = style.spacing.scroll.bar_width + style.spacing.scroll.bar_inner_margin + style.spacing.scroll.bar_outer_margin;
+        (widest + bar + 2.0 * style.spacing.window_margin.left as f32).clamp(110.0, 280.0)
+    };
+    egui::SidePanel::left("char_list").resizable(false).exact_width(list_w).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("CHARACTERS").small().color(MUTED));
         egui::ScrollArea::vertical().show(ui, |ui| {

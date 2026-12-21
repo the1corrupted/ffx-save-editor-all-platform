@@ -1064,11 +1064,11 @@ dependencies = [
 
 [[package]]
 name = "ffx-core"
-version = "0.1.0"
+version = "0.1.2"
 
 [[package]]
 name = "ffx-gui"
-version = "0.1.0"
+version = "0.1.2"
 dependencies = [
  "eframe",
  "ffx-core",
