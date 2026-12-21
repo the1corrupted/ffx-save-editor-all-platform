@@ -187,6 +187,24 @@ pub fn columns_grid<T>(ui: &mut Ui, id: &str, items: &[T], cols: usize, mut cell
     });
 }
 
+/// Lay items out in as many columns as fit the available width (each at least `min_cell` wide),
+/// stretching the columns so the grid fills the width instead of leaving a gap on the right.
+pub fn columns_grid_fill<T>(ui: &mut Ui, id: &str, items: &[T], min_cell: f32, cell: impl FnMut(&mut Ui, &T)) {
+    const GAP: f32 = 18.0;
+    let w = ui.available_width();
+    let cols = (((w + GAP) / (min_cell + GAP)).floor() as usize).clamp(1, 8);
+    let col_w = ((w - GAP * (cols as f32 - 1.0)) / cols as f32).max(0.0);
+    egui::Grid::new(id).num_columns(cols).spacing([GAP, 4.0]).min_col_width(col_w).show(ui, |ui| {
+        let mut cell = cell;
+        for row in items.chunks(cols) {
+            for it in row {
+                cell(ui, it);
+            }
+            ui.end_row();
+        }
+    });
+}
+
 /// A small filled status dot.
 pub fn dot(ui: &mut Ui, c: Color32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
