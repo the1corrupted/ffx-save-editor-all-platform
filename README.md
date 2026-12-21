@@ -106,7 +106,7 @@ is a save.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
-  to edit it. **Add a copy of …** at the end of the slots copies the clipboard item, or the
+  to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
   selected one, into the first free slot.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
