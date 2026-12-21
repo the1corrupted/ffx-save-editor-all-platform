@@ -12,6 +12,49 @@ Detection order: file size, then the embedded CRC (tells Steam from Switch), the
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
 If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
 
+## Where are my saves?
+
+The Steam version keeps its saves in the Windows Documents folder, under
+`SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`. The game's settings file, `GameSetting.ini`, is
+in the same place. The save files have no extension: `ffx_000`, `ffx_001`... for FFX and
+`ffx2_...` for FFX-2. The editor reads only the FFX ones. Saves may sit in a subfolder or two
+below that folder. If you don't see them, open the subfolders.
+
+| Setup | Folder |
+|-------|--------|
+| Windows | `%USERPROFILE%\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
+| Windows, Documents moved to OneDrive | `%USERPROFILE%\OneDrive\Documents\SQUARE ENIX\FINAL FANTASY X&X-2 HD Remaster` |
+| Linux / Steam Deck (Proton) | `~/.local/share/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
+| Linux, Flatpak Steam | `~/.var/app/com.valvesoftware.Steam/data/Steam/steamapps/compatdata/359870/pfx/drive_c/users/steamuser/Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster` |
+
+Notes for Linux and Steam Deck:
+
+* There is no native Linux build. Proton runs the Windows game inside its own Windows-style
+  folder (a "prefix"), and `359870` is the game's Steam app ID. `steamuser` is the literal folder
+  name Proton uses, not your login.
+* If the game is installed in another Steam library (a second drive, or the Deck's SD card), the
+  `compatdata/359870` folder is usually under that library's `steamapps` folder instead. In Steam,
+  *Properties › Installed Files › Browse* opens the game's `steamapps/common/...` folder; go up two
+  levels to `steamapps` from there.
+* `pfx`, `.local` and `.var` are hidden folders. Press Ctrl+H in most Linux file managers to show
+  them, or type the path into the app's Open dialog.
+* `~/.steam/steam` is normally a link to `~/.local/share/Steam`, so either path works.
+
+Before editing:
+
+* Close the game first, and keep a copy of the original file.
+* Steam Cloud syncs this folder. If Steam reports a cloud conflict after you edit, keep the
+  local files.
+* The Xbox app / PC Game Pass version stores saves in a different container format, under
+  `%LOCALAPPDATA%\Packages\`. This editor does not read that format.
+
+Sources: [SteamDB cloud-save entry for app 359870](https://steamdb.info/app/359870/ufs) (Documents
+root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
+[Protagonist Labs save-location guide](https://protagonistlabs.app/guides/final-fantasy-x-x-2-hd-remaster-save-location/)
+(Proton, OneDrive and Game Pass paths) and
+[GamingOnLinux on Proton prefixes](https://www.gamingonlinux.com/guides/view/how-to-find-where-steam-stores-proton-game-files/)
+(compatdata layout, Flatpak path).
+
 ## CRC
 
 CRC-16/CCITT (poly 0x1021, init 0xFFFF, final XOR 0xFFFF) over bytes 64..=25847, MSB-first, with
@@ -90,9 +133,13 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 
 Rules the GUI follows so it only ever writes what you changed:
 
-* Drawing a tab never writes anything. A stored value above the editor's limit (the real save has
-  1,176,257,536 gil donated to O'aka, above the 999,999,999 limit) is shown in amber and left as it
-  is. A test draws every tab against both real saves and checks that no byte changes.
+* Drawing a tab never writes anything. If a stored value is above the editor's limit for that
+  field, it is shown in amber and left as it is until you change it; it is never clamped just by
+  being drawn. A test draws every tab against both real saves and checks that no byte changes.
+* Fields are read in the format the game stores them in. "Gil donated to O'aka" is a 32-bit float
+  (700 is stored as `00 00 2F 44`), as in the Java editor, which switches that one field to float
+  mode. An early version of this port read it as an integer, which showed an impossible
+  1,176,257,536.
 * Codes that aren't in a table show as `Unknown (xx yy)` and are kept.
 * Java checkboxes that drive several bits write all of them together. If those bits disagree in the
   save, the box shows a mixed state.
@@ -121,8 +168,13 @@ Rules the GUI follows so it only ever writes what you changed:
   gentler "Set owned items to 99".
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
-  New Game+ sets bit 1073.3 from the storyline value before the reset; the Java field it read
-  (`ap.h`) wasn't in the uploaded source, so that reading is an assumption.
+  New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
+  Java list of story bytes and bits, and clears bit 1073.3. Java computes that bit as
+  `ap.h >= 1315`, where `ap` is the Storyline Progress field. `NumericInputField` shows that `h`
+  is updated when the field itself applies, and on Apply the coordinate fields run before the New
+  Game+ button. So `ap.h` is already 0 when the button reads it, and Java always clears the bit.
+  The port matches that. (This relies on `ContainerPanel` applying its children in order. That
+  class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
 
 ## Lookup tables and generators
 
@@ -200,5 +252,4 @@ Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Imp
 
 Original code is intended to be under Apache-2.0 (see [`LICENSE`](LICENSE)). The port comes from a
 decompiled Java build, and the grid images and save fixtures have their own owners, so read
-[`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing
-anything. Not legal advice.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing anything. Not legal advice.

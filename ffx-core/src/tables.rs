@@ -149,7 +149,7 @@ pub static AUTO_ABILITIES: &[Entry] = &[
     Entry::new("Master Thief", &[128, 22]), Entry::new("MP +5%", &[128, 118]), Entry::new("MP +10%", &[128, 119]),
     Entry::new("MP +20%", &[128, 120]), Entry::new("MP +30%", &[128, 121]), Entry::new("MP Stroll", &[128, 28]),
     Entry::new("No AP", &[128, 20]), Entry::new("No Encounters", &[128, 29]), Entry::new("One MP Cost", &[128, 13]),
-    Entry::new("Overdrive \\u2192 AP", &[128, 17]), Entry::new("Pickpocket", &[128, 21]), Entry::new("Piercing", &[128, 11]),
+    Entry::new("Overdrive -> AP", &[128, 17]), Entry::new("Pickpocket", &[128, 21]), Entry::new("Piercing", &[128, 11]),
     Entry::new("Poison Ward", &[128, 61]), Entry::new("Poisonproof", &[128, 60]), Entry::new("Poisonstrike", &[128, 58]),
     Entry::new("Poisontouch", &[128, 59]), Entry::new("Ribbon", &[128, 128]), Entry::new("Sensor", &[128, 0]),
     Entry::new("Silence Ward", &[128, 69]), Entry::new("Silenceproof", &[128, 68]), Entry::new("Silencestrike", &[128, 66]),

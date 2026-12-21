@@ -13,7 +13,8 @@ pub enum Kind {
     /// Single byte chosen from a table.
     Choice(&'static [Entry]),
     /// 32-bit little-endian IEEE float holding a whole number (the game keeps the O'aka total
-    /// this way: 700 gil is stored as 00 00 2F 44). The Java editor read it as an integer.
+    /// this way: 700 gil is stored as 00 00 2F 44). The Java editor also reads it as a float
+    /// (`NumericInputField.a(true)`).
     Float32,
 }
 
