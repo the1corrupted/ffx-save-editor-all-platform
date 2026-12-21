@@ -153,6 +153,10 @@ from your save.
   show which other characters have a node too. Every row in the node list also has a switch.
   Empty nodes can't be unlocked or locked, by clicking or by the bulk actions; if your save has one
   marked, it's shown and kept as it is.
+* **Remove a lock:** click a Lv. 1 to 4 Lock (or tick its box in the node list, or use **Remove
+  lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
+  click Apply changes. Click it again to keep the lock. A lock's unlock bits aren't used for this
+  and are left as they are.
 * **Move a character:** type the node number in "Standing on node". The mouse never moves
   characters.
 * **Nothing is saved until you click Apply changes** in the bar at the bottom; **Discard** drops

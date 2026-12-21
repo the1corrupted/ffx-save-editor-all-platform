@@ -247,15 +247,41 @@ pub struct Pending {
     act: BTreeMap<(usize, usize), bool>,
     /// character -> node they stand on
     pos: BTreeMap<usize, u32>,
+    /// save node -> new node type (a lock removed with a Key Sphere becomes an empty node)
+    types: BTreeMap<usize, u8>,
 }
 
 impl Pending {
     pub fn is_empty(&self) -> bool {
-        self.act.is_empty() && self.pos.is_empty()
+        self.act.is_empty() && self.pos.is_empty() && self.types.is_empty()
     }
 
     pub fn len(&self) -> usize {
-        self.act.len() + self.pos.len()
+        self.act.len() + self.pos.len() + self.types.len()
+    }
+
+    /// Node type as it will be after Apply.
+    pub fn node_type(&self, save: &Save, node: usize) -> Option<u8> {
+        self.types.get(&node).copied().or_else(|| sphere::node_type(save, node).ok())
+    }
+
+    /// True if this lock node is staged to be removed.
+    pub fn unlocking(&self, node: usize) -> bool {
+        self.types.get(&node) == Some(&sphere::EMPTY_NODE)
+    }
+
+    /// A Key Sphere on a lock node: in the game the lock is removed and an empty node is left in
+    /// its place. Only the node type changes; the activation bits are left as saved. Calling it
+    /// again on a staged node puts the lock back.
+    pub fn toggle_lock(&mut self, save: &Save, node: usize) -> bool {
+        if self.types.remove(&node).is_some() {
+            return true;
+        }
+        if sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
+            self.types.insert(node, sphere::EMPTY_NODE);
+            return true;
+        }
+        false
     }
 
     /// Activation as it will be after Apply.
@@ -275,9 +301,10 @@ impl Pending {
     }
 
     /// Empty nodes (type 1) give nothing when unlocked, so their bits can't be toggled here.
-    /// Whatever the save holds for them is still shown as it is.
+    /// Lock nodes are opened by a Key Sphere, which changes the node type (see `toggle_lock`),
+    /// not by their activation bits. Whatever the save holds for either is still shown as it is.
     pub fn can_toggle(save: &Save, node: usize) -> bool {
-        sphere::node_type(save, node).map_or(false, |t| t != sphere::EMPTY_NODE)
+        sphere::node_type(save, node).map_or(false, |t| t != sphere::EMPTY_NODE && !sphere::is_lock(t))
     }
 
     pub fn set_active(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
@@ -312,6 +339,8 @@ impl Pending {
     pub fn prune(&mut self, save: &Save) {
         self.act.retain(|&(n, c), v| sphere::activated(save, n, c).ok() != Some(*v));
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
+        // A staged lock removal is dropped once the node is no longer a lock.
+        self.types.retain(|&n, _| sphere::node_type(save, n).is_ok_and(sphere::is_lock));
     }
 
     /// Write everything to the save. Returns true if anything changed.
@@ -323,8 +352,12 @@ impl Pending {
         for (&c, &n) in &self.pos {
             sphere::set_position(save, c, n)?;
         }
+        for (&n, &t) in &self.types {
+            sphere::set_node_type(save, n, t)?;
+        }
         self.act.clear();
         self.pos.clear();
+        self.types.clear();
         Ok(any)
     }
 }
@@ -682,6 +715,15 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> boo
     dirty
 }
 
+/// Why a node's activation can't be toggled here.
+fn no_toggle_why(t: u8) -> &'static str {
+    if sphere::is_lock(t) {
+        "Locks are removed with a Key Sphere, which turns them into empty nodes, not by unlocking them."
+    } else {
+        "Empty nodes can't be unlocked or locked."
+    }
+}
+
 fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool {
     let mut dirty = false;
     let i = st.node;
@@ -694,6 +736,18 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                 dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
             }
         });
+        if sphere::is_lock(t) {
+            ui.horizontal(|ui| {
+                let staged = st.pending.unlocking(i);
+                let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
+                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. Waits for Apply. The activation bits stay as saved.").clicked() {
+                    st.pending.toggle_lock(save, i);
+                }
+                if staged {
+                    ui.label(RichText::new("Becomes an empty node on Apply").small().color(Unlock::TurningOn.color()));
+                }
+            });
+        }
         ui.label(RichText::new("Unlocked by (green = saved, teal = will unlock, red = will lock)").small().color(MUTED));
         ui.horizontal_wrapped(|ui| {
             for c in 0..PARTY {
@@ -704,8 +758,8 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                 let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
                 let tip = format!("{}: {}. {} bit {}", NAMES[c], u.label(), offset_tip(off + 1, 1), c);
                 let can = Pending::can_toggle(save, i);
-                let tip = if can { tip } else { format!("{tip}\nEmpty nodes can't be unlocked or locked.") };
-                if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text("Empty nodes can't be unlocked or locked.").changed() {
+                let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
+                if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
                     st.pending.set_active(save, i, c, v);
                 }
             }
@@ -795,8 +849,11 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 let on = st.pending.active(save, i, st.ch);
                 let placed = map_text(grid).is_none() || st.circle_of(i).is_some();
                 let u = st.pending.state(save, i, st.ch);
-                let mut rt = RichText::new(format!("{i:>3}  {name}"));
-                if u != Unlock::Off {
+                let unlocking = st.pending.unlocking(i);
+                let mut rt = RichText::new(if unlocking { format!("{i:>3}  {name} → {}", node_name(sphere::EMPTY_NODE)) } else { format!("{i:>3}  {name}") });
+                if unlocking {
+                    rt = rt.color(Unlock::TurningOn.color());
+                } else if u != Unlock::Off {
                     rt = rt.color(u.color());
                 }
                 if u == Unlock::TurningOff {
@@ -810,7 +867,13 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // map or not, with no check of position or reachability.
                     let mut v = on;
                     let tip = format!("Unlock / lock for {} (waits for Apply)", NAMES[st.ch]);
-                    if ui.add_enabled(Pending::can_toggle(save, i), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text("Empty nodes can't be unlocked or locked.").changed() {
+                    if sphere::is_lock(t) {
+                        // For a lock the box is the Key Sphere: ticked = the lock will be removed.
+                        let mut key = st.pending.unlocking(i);
+                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere (waits for Apply). It becomes an empty node.").changed() {
+                            st.pending.toggle_lock(save, i);
+                        }
+                    } else if ui.add_enabled(Pending::can_toggle(save, i), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
                         st.pending.set_active(save, i, st.ch, v);
                     }
                     if ui.selectable_label(st.node == i, rt).clicked() {
@@ -994,7 +1057,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 hovered = Some(ci);
             }
             let save_node = st.node_of(ci);
-            let (kind, glyph) = match save_node.and_then(|n| sphere::node_type(save, n).ok()) {
+            let (kind, glyph) = match save_node.and_then(|n| st.pending.node_type(save, n)) {
                 Some(t) => Kind::of_type(t),
                 None => (traced, String::new()),
             };
@@ -1011,7 +1074,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
             }
             if let Some(n) = save_node {
                 // Saved state: solid ring. Pending change: dashed ring plus a +/- badge.
-                let u = st.pending.state(save, n, st.ch);
+                let u = if st.pending.unlocking(n) { Unlock::TurningOn } else { st.pending.state(save, n, st.ch) };
                 let w = (2.4 * z).max(1.5);
                 match u {
                     Unlock::Off => {}
@@ -1125,10 +1188,12 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 (Mode::Unlock, Some(ci)) => match st.node_of(ci) {
                     Some(n) => {
                         st.node = n;
-                        if Pending::can_toggle(save, n) {
+                        if st.pending.toggle_lock(save, n) {
+                            st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node on Apply." } else { "Lock put back." }.into();
+                        } else if Pending::can_toggle(save, n) {
                             st.pending.toggle(save, n, st.ch);
                         } else {
-                            st.msg = "Empty nodes can't be unlocked or locked.".into();
+                            st.msg = no_toggle_why(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
                         }
                     }
                     None => st.msg = "That map node isn't linked to a save node yet: use Place nodes first.".into(),
@@ -1214,6 +1279,32 @@ mod tests {
         p.set_active(&save, n, 1, !sphere::activated(&save, n, 1).unwrap());
         assert!(p.is_empty());
         assert_eq!(p.active(&save, n, 0), sphere::activated(&save, n, 0).unwrap(), "shows the saved bit");
+    }
+
+    #[test]
+    fn key_sphere_turns_a_lock_into_an_empty_node() {
+        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
+        let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let before = save.buf.clone();
+        let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == 39).expect("a Lv. 1 Lock");
+        let mut p = Pending::default();
+        // The activation bits of a lock aren't the lock: they can't be toggled.
+        p.toggle(&save, n, 0);
+        assert!(p.is_empty());
+        assert!(p.toggle_lock(&save, n));
+        assert!(p.unlocking(n));
+        assert_eq!(p.node_type(&save, n), Some(sphere::EMPTY_NODE));
+        assert!(save.buf == before, "staging must not touch the save");
+        p.toggle_lock(&save, n);
+        assert!(p.is_empty(), "clicking again keeps the lock");
+        p.toggle_lock(&save, n);
+        assert!(p.apply(&mut save).unwrap());
+        assert_eq!(sphere::node_type(&save, n).unwrap(), sphere::EMPTY_NODE);
+        // Only the type byte changed; the activation byte is as saved.
+        let diff: Vec<usize> = (0..save.buf.len()).filter(|&i| save.buf[i] != before[i]).collect();
+        assert_eq!(diff, vec![sphere::node_offset(n)]);
+        // Not a lock any more: nothing to convert.
+        assert!(!p.toggle_lock(&save, n));
     }
 
     #[test]

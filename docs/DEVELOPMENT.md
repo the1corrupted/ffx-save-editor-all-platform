@@ -242,6 +242,11 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Nodes" (types 42-126) shuffles those types among the nodes that already hold them, over all 860
   slots. Only node type bytes change; unlocks, links and positions stay, and the set of types is
   the same afterwards. Like Java, it uses a fresh random order each time.
+* Lock nodes (types 39, 40, 0, 41, and the extra level-3 codes 127 and 0x81) are opened in the
+  game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
+  showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
+  source, clicking a lock no longer toggles its activation bits: it stages a node type change to
+  Empty (type 1), written on Apply. The activation byte is left as saved.
 * All three grids are drawn by the app in one style: the same background, link lines and node
   icons, at the same node size. The icons follow the guides' colour code (red = Strength / Magic,
   blue = Defense / Magic Def., yellow = Agility / Accuracy / Evasion / Luck, green = HP / MP,
