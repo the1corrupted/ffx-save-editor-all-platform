@@ -300,15 +300,22 @@ impl Pending {
         }
     }
 
-    /// Empty nodes (type 1) give nothing when unlocked, so their bits can't be toggled here.
+    /// Whether a character's bit on this node can be changed here.
+    ///
     /// Lock nodes are opened by a Key Sphere, which changes the node type (see `toggle_lock`),
-    /// not by their activation bits. Whatever the save holds for either is still shown as it is.
-    pub fn can_toggle(save: &Save, node: usize) -> bool {
-        sphere::node_type(save, node).map_or(false, |t| t != sphere::EMPTY_NODE && !sphere::is_lock(t))
+    /// not by their activation bits. Empty nodes (type 1, or a lock staged to become one) give
+    /// nothing when unlocked and the game leaves them without bits, so a bit the save holds can
+    /// only be cleared (or put back before Apply), never newly set.
+    pub fn can_set(&self, save: &Save, node: usize, ch: usize) -> bool {
+        match self.node_type(save, node) {
+            Some(sphere::EMPTY_NODE) => sphere::activated(save, node, ch).unwrap_or(false),
+            Some(t) => !sphere::is_lock(t),
+            None => false,
+        }
     }
 
     pub fn set_active(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
-        if !Self::can_toggle(save, node) {
+        if !self.can_set(save, node, ch) {
             return;
         }
         if sphere::activated(save, node, ch).ok() == Some(on) {
@@ -316,6 +323,24 @@ impl Pending {
         } else {
             self.act.insert((node, ch), on);
         }
+    }
+
+    /// Stage clearing every character bit on empty nodes (including locks staged to become
+    /// empty), the state the game leaves them in. Returns how many bits will be cleared.
+    pub fn clean_empty(&mut self, save: &Save) -> usize {
+        let mut n = 0;
+        for node in 0..sphere::NODE_SLOTS {
+            if self.node_type(save, node) != Some(sphere::EMPTY_NODE) {
+                continue;
+            }
+            for ch in 0..PARTY {
+                if sphere::activated(save, node, ch).unwrap_or(false) {
+                    self.set_active(save, node, ch, false);
+                    n += 1;
+                }
+            }
+        }
+        n
     }
 
     pub fn toggle(&mut self, save: &Save, node: usize, ch: usize) {
@@ -595,6 +620,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             if ui.add_enabled(has, egui::Button::new("Discard")).clicked() {
                 st.pending = Pending::default();
             }
+            if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Apply. Links are left alone.").clicked() {
+                let n = st.pending.clean_empty(save);
+                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared on Apply.") };
+            }
             ui.separator();
             if has {
                 let on = st.pending.act.values().filter(|v| **v).count();
@@ -720,7 +749,7 @@ fn no_toggle_why(t: u8) -> &'static str {
     if sphere::is_lock(t) {
         "Locks are removed with a Key Sphere, which turns them into empty nodes, not by unlocking them."
     } else {
-        "Empty nodes can't be unlocked or locked."
+        "Empty nodes can't be unlocked. A bit the save already holds can be cleared."
     }
 }
 
@@ -757,7 +786,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                 let text = RichText::new(NAMES[c]).color(u.color());
                 let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
                 let tip = format!("{}: {}. {} bit {}", NAMES[c], u.label(), offset_tip(off + 1, 1), c);
-                let can = Pending::can_toggle(save, i);
+                let can = st.pending.can_set(save, i, c);
                 let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
                 if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
                     st.pending.set_active(save, i, c, v);
@@ -873,7 +902,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                         if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere (waits for Apply). It becomes an empty node.").changed() {
                             st.pending.toggle_lock(save, i);
                         }
-                    } else if ui.add_enabled(Pending::can_toggle(save, i), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
+                    } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
                         st.pending.set_active(save, i, st.ch, v);
                     }
                     if ui.selectable_label(st.node == i, rt).clicked() {
@@ -1190,7 +1219,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                         st.node = n;
                         if st.pending.toggle_lock(save, n) {
                             st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node on Apply." } else { "Lock put back." }.into();
-                        } else if Pending::can_toggle(save, n) {
+                        } else if st.pending.can_set(save, n, st.ch) {
                             st.pending.toggle(save, n, st.ch);
                         } else {
                             st.msg = no_toggle_why(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
@@ -1321,6 +1350,32 @@ mod tests {
         // Every node's type and activation byte now matches the game's save.
         let nodes = sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS;
         assert_eq!(save.buf[nodes.clone()], game.buf[nodes]);
+    }
+
+    #[test]
+    fn empty_node_bits_can_only_be_cleared() {
+        // In the before save, node 1 is a Lv. 1 Lock with Tidus's bit set by hand.
+        let before = include_bytes!("../../ffx-core/tests/fixtures/keysphere_before");
+        let mut save = Save::from_bytes(&before[..25848]).unwrap();
+        let mut p = Pending::default();
+        assert!(!p.can_set(&save, 1, 0), "a lock's bits aren't the lock");
+        p.toggle_lock(&save, 1);
+        // Staged to become empty: Tidus's bit can be cleared, Yuna's can't be set.
+        assert!(p.can_set(&save, 1, 0));
+        assert!(!p.can_set(&save, 1, 1));
+        p.set_active(&save, 1, 1, true);
+        assert!(!p.active(&save, 1, 1));
+        let other = (0..sphere::NODE_SLOTS)
+            .filter(|&n| n != 1 && sphere::node_type(&save, n).unwrap() == sphere::EMPTY_NODE)
+            .map(|n| (0..PARTY).filter(|&c| sphere::activated(&save, n, c).unwrap()).count())
+            .sum::<usize>();
+        assert_eq!(p.clean_empty(&save), 1 + other);
+        p.apply(&mut save).unwrap();
+        assert_eq!(sphere::node_type(&save, 1).unwrap(), sphere::EMPTY_NODE);
+        for n in (0..sphere::NODE_SLOTS).filter(|&n| sphere::node_type(&save, n).unwrap() == sphere::EMPTY_NODE) {
+            assert!((0..PARTY).all(|c| !sphere::activated(&save, n, c).unwrap()), "node {n}");
+        }
+        assert_eq!(p.clean_empty(&save), 0);
     }
 
     #[test]

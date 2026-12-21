@@ -253,6 +253,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (inventory quantity 2 to 1), and Tidus moved onto the node, which set his bit on link 0, moved
   his position from node 0 to 1, and spent a sphere level (5 to 4, levels used 0 to 1). The editor
   only does the node type change; moving and the item count stay separate edits.
+  The before save's Tidus bit on node 1 was set by hand for that test; the game leaves empty
+  nodes with no character bits. So a bit on an empty node can be cleared (never newly set), and
+  "Clean empty nodes" stages clearing all of them. Link bits are not touched.
 * All three grids are drawn by the app in one style: the same background, link lines and node
   icons, at the same node size. The icons follow the guides' colour code (red = Strength / Magic,
   blue = Defense / Magic Def., yellow = Agility / Accuracy / Evasion / Luck, green = HP / MP,

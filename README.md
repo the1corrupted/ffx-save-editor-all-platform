@@ -151,8 +151,9 @@ from your save.
   labels it. Every party member has a pin with their initial.
 * **Unlock or lock nodes:** with a character picked, click a node to toggle it for them. Small dots
   show which other characters have a node too. Every row in the node list also has a switch.
-  Empty nodes can't be unlocked or locked, by clicking or by the bulk actions; if your save has one
-  marked, it's shown and kept as it is.
+  Empty nodes can't be unlocked, by clicking or by the bulk actions. If your save has a character
+  marked on one, it's shown as it is and you can clear it; **Clean empty nodes** in the bar at the
+  bottom clears them all, as the game leaves empty nodes. Links are left alone.
 * **Remove a lock:** click a Lv. 1 to 4 Lock (or tick its box in the node list, or use **Remove
   lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
   click Apply changes. Click it again to keep the lock. A lock's unlock bits aren't used for this
