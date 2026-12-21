@@ -162,12 +162,14 @@ from your save.
   bottom clears them all, as the game leaves empty nodes. Links are left alone.
 * **Remove a lock:** click a Lv. 1 to 4 Lock (or tick its box in the node list, or use **Remove
   lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
-  click Apply changes. Click it again to keep the lock. A lock's unlock bits aren't used for this
+  click Apply and save. Click it again to keep the lock. A lock's unlock bits aren't used for this
   and are left as they are.
 * **Move a character:** type the node number in "Standing on node". The mouse never moves
   characters.
-* **Nothing is saved until you click Apply changes** in the bar at the bottom; **Discard** drops
-  them. A solid green ring is unlocked in the save, a dashed teal ring with "+" will unlock, and a
+* **Nothing is changed until you click Apply and save** in the bar at the bottom (or press
+  Ctrl+S in the grid window). It writes your grid changes into the save and saves the whole file
+  to disk, the same as **Save** in the main window, so edits from the other tabs are saved too.
+  **Discard** drops them. A solid green ring is unlocked in the save, a dashed teal ring with "+" will unlock, and a
   dashed red ring with "-" will lock.
 * **Grid-wide actions:** activate or deactivate everything (or by node type, for one character or
   everyone), Max Sphere Grid, maximise or minimise stat nodes, clear nodes, and Scramble, which

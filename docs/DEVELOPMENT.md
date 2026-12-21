@@ -287,8 +287,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.
   The mouse never moves a character: change where a character stands only by typing the node
-  number in "Standing on node". Nothing is written until "Apply changes" in the bar
-  at the bottom; "Discard" drops them. The node editor's checkboxes and the "Standing on node"
+  number in "Standing on node". Nothing is written until "Apply and save" (or Ctrl+S) in
+  the bar at the bottom, which applies the staged changes and then runs the main window's Save; "Discard" drops them. The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
 * Picking a character at the top centres the map on the node they stand on (zooming in to at

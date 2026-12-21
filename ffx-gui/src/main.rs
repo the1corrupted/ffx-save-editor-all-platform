@@ -387,6 +387,7 @@ impl eframe::App for App {
             if let Some(s) = self.session.as_mut() {
                 let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
                 let st = &mut self.sphere;
+                st.unsaved = s.dirty;
                 ctx.show_viewport_immediate(
                     egui::ViewportId::from_hash_of("sphere_grid"),
                     egui::ViewportBuilder::default().with_title(format!("Sphere Grid ({})", grid.name())).with_inner_size([1300.0, 900.0]),
@@ -401,6 +402,10 @@ impl eframe::App for App {
                 );
             } else {
                 self.sphere.open = false;
+            }
+            if std::mem::take(&mut self.sphere.save_requested) {
+                self.save();
+                self.sphere.save_msg = self.status.clone();
             }
         }
 

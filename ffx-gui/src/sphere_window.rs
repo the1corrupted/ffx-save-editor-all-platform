@@ -417,6 +417,12 @@ pub struct State {
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
+    /// Set by the main window each frame: the save has edits not yet written to disk.
+    pub unsaved: bool,
+    /// Set here when Apply and save (or Ctrl+S) wants the main window to save the file.
+    pub save_requested: bool,
+    /// The main window's report of the last save, shown in the bottom bar.
+    pub save_msg: String,
 }
 
 impl Default for State {
@@ -438,6 +444,9 @@ impl Default for State {
             msg: String::new(),
             wheel_events: 0,
             center_on: None,
+            unsaved: false,
+            save_requested: false,
+            save_msg: String::new(),
         }
     }
 }
@@ -611,10 +620,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.horizontal(|ui| {
             let n = st.pending.len();
             let has = n > 0;
-            if ui.add_enabled(has, egui::Button::new(RichText::new("Apply changes").strong())).on_hover_text("Write the pending changes into the save (then Save in the main window)").clicked() {
+            let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
+            let click = ui
+                .add_enabled(has || st.unsaved, egui::Button::new(RichText::new("Apply and save").strong()))
+                .on_hover_text("Ctrl+S. Write the pending changes into the save, then save the whole file to disk, the same as Save in the main window (so edits from the other tabs are saved too). A .bak of the original is kept the first time.");
+            if click.clicked() || ctrl_s && (has || st.unsaved) {
                 match st.pending.apply(save) {
-                    Ok(changed) => dirty |= changed,
-                    Err(e) => st.msg = format!("Apply failed: {e}"),
+                    Ok(changed) => {
+                        dirty |= changed;
+                        st.save_requested = true;
+                    }
+                    Err(e) => st.msg = format!("Apply failed, nothing saved: {e}"),
                 }
             }
             if ui.add_enabled(has, egui::Button::new("Discard")).clicked() {
@@ -623,6 +639,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Apply. Links are left alone.").clicked() {
                 let n = st.pending.clean_empty(save);
                 st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared on Apply.") };
+            }
+            if !st.save_msg.is_empty() && !has && !st.unsaved {
+                ui.label(RichText::new(&st.save_msg).small().color(MUTED));
             }
             ui.separator();
             if has {
