@@ -1,6 +1,6 @@
 [package]
 name = "ffx-gui"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 license = "Apache-2.0"
 description = "Desktop front end (egui) for the FFX save editor"
@@ -14,3 +14,4 @@ ffx-core = { path = "../ffx-core" }
 eframe = { version = "0.31", features = ["wgpu"] }
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["png"] }
+egui_commonmark = { version = "0.20", default-features = false }

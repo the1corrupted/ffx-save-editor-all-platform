@@ -5,6 +5,7 @@
 //!
 //!     cargo run --release -p ffx-gui -- [save-file]
 
+mod about;
 mod characters;
 mod equipment;
 mod items;
@@ -40,9 +41,14 @@ struct App {
     status: String,
     show_details: bool,
     show_about: bool,
+    about: about::State,
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
+    /// The main window's close was held back because of unsaved edits; asking what to do.
+    confirm_close: bool,
+    /// The user chose to close anyway (or saved first), so let the next close through.
+    allow_close: bool,
     /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
     suspect: Option<(Session, String)>,
     chars: characters::State,
@@ -61,8 +67,11 @@ impl App {
             status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
             show_details: false,
             show_about: false,
+            about: Default::default(),
             export_result: None,
             pending_open: None,
+            confirm_close: false,
+            allow_close: false,
             suspect: None,
             chars: Default::default(),
             equip: Default::default(),
@@ -77,7 +86,7 @@ impl App {
     }
 
     fn request_open(&mut self, p: PathBuf) {
-        if self.session.as_ref().is_some_and(|s| s.dirty) {
+        if self.unsaved() {
             self.pending_open = Some(p);
         } else {
             self.open(&p);
@@ -108,7 +117,53 @@ impl App {
         self.sphere.open = open;
     }
 
+    /// Edits held outside the save until something applies them: the sphere grid's staged
+    /// changes and a character name still being typed.
+    fn has_staged(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| !self.sphere.pending.is_empty() || characters::name_pending(&self.chars, &s.opened.save))
+    }
+
+    /// Anything not yet on disk: edits in the save, or staged edits that a save would apply.
+    fn unsaved(&self) -> bool {
+        self.session.as_ref().is_some_and(|s| s.dirty) || self.has_staged()
+    }
+
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it.
+    /// On failure nothing is written and the reason is returned.
+    fn commit_staged(&mut self) -> Result<(), String> {
+        let Some(s) = self.session.as_mut() else { return Ok(()) };
+        if characters::commit_name(&self.chars, &mut s.opened.save) {
+            s.dirty = true;
+        }
+        match self.sphere.pending.apply(&mut s.opened.save) {
+            Ok(changed) => s.dirty |= changed,
+            Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
+        }
+        Ok(())
+    }
+
+    /// Act on the answer to "quit with unsaved edits?".
+    fn close_choice(&mut self, ctx: &egui::Context, choice: CloseChoice) {
+        let close = match choice {
+            CloseChoice::Save => {
+                self.save();
+                // Quit only if the save went through; otherwise stay, with the error in the status bar.
+                !self.unsaved()
+            }
+            CloseChoice::Discard => true,
+            CloseChoice::Cancel => false,
+        };
+        if close {
+            self.allow_close = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
     fn save(&mut self) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Save failed, nothing written: {e}");
+            return;
+        }
         if let Some(s) = self.session.as_mut() {
             self.status = match s.save() {
                 Ok(m) => m.join(" · "),
@@ -118,6 +173,10 @@ impl App {
     }
 
     fn save_as(&mut self) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Save failed, nothing written: {e}");
+            return;
+        }
         let Some(s) = self.session.as_mut() else { return };
         let mut d = rfd::FileDialog::new().set_title("Save as");
         if let Some(dir) = s.path.parent() {
@@ -135,6 +194,10 @@ impl App {
     }
 
     fn export(&mut self, target: Platform) {
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Export failed, nothing written: {e}");
+            return;
+        }
         let Some(s) = self.session.as_mut() else { return };
         if target == s.opened.platform {
             self.status = "That is the platform this save is already in. Use Save instead.".into();
@@ -222,8 +285,8 @@ impl App {
             }
         }
         let has = self.session.is_some();
-        let dirty = self.session.as_ref().is_some_and(|s| s.dirty);
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. A .bak of the original is kept the first time.").clicked() {
+        let dirty = self.unsaved();
+        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including sphere grid changes not yet applied. A .bak of the original is kept the first time.").clicked() {
             self.save();
         }
         if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
@@ -268,6 +331,7 @@ impl App {
 
     /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
     fn bar_status(&mut self, ui: &mut egui::Ui, rtl: bool) {
+        let unsaved = self.unsaved();
         let Some(s) = self.session.as_ref() else { return };
         let mut items: Vec<Box<dyn FnOnce(&mut egui::Ui) -> bool>> = Vec::new();
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
@@ -276,7 +340,7 @@ impl App {
             ui.label(RichText::new(name).color(MUTED)).on_hover_text(full);
             false
         }));
-        if s.dirty {
+        if unsaved {
             items.push(Box::new(|ui| {
                 pill(ui, "unsaved", WARN);
                 false
@@ -352,6 +416,16 @@ impl eframe::App for App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
             self.save();
         }
+        // Closing the main window with unsaved edits (staged ones included) asks first, in the
+        // system's own alert dialog.
+        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.unsaved() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            match ask_close() {
+                Some(choice) => self.close_choice(ctx, choice),
+                // No system dialog available (on Linux it needs zenity): ask in the window instead.
+                None => self.confirm_close = true,
+            }
+        }
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -381,9 +455,11 @@ impl eframe::App for App {
         });
 
         if self.sphere.open {
+            let unsaved = self.unsaved();
             if let Some(s) = self.session.as_mut() {
                 let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
                 let st = &mut self.sphere;
+                st.unsaved = unsaved;
                 ctx.show_viewport_immediate(
                     egui::ViewportId::from_hash_of("sphere_grid"),
                     egui::ViewportBuilder::default().with_title(format!("Sphere Grid ({})", grid.name())).with_inner_size([1300.0, 900.0]),
@@ -399,46 +475,72 @@ impl eframe::App for App {
             } else {
                 self.sphere.open = false;
             }
+            if std::mem::take(&mut self.sphere.save_requested) {
+                self.save();
+                self.sphere.save_msg = self.status.clone();
+            }
         }
 
         if self.show_about {
-            // The Windows release is a single .exe, so the licence texts travel inside it.
-            egui::Window::new("About FFX Save Editor").open(&mut self.show_about).resizable(true).default_size([620.0, 480.0]).show(ctx, |ui| {
-                ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong());
-                ui.hyperlink("https://github.com/the1corrupted/ffx-save-editor-all-platform");
-                ui.separator();
-                egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                    ui.label(RichText::new("Third-party notices").strong());
-                    ui.label(RichText::new(include_str!("../../THIRD_PARTY_NOTICES.md")).monospace().size(11.0));
-                    ui.separator();
-                    ui.label(RichText::new("Licence").strong());
-                    ui.label(RichText::new(include_str!("../../LICENSE")).monospace().size(11.0));
-                });
-            });
+            // Its own OS window, like the sphere grid editor. The Windows release is a single .exe,
+            // so the licence texts travel inside it.
+            let mut close = false;
+            let about = &mut self.about;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("about"),
+                egui::ViewportBuilder::default().with_title("About FFX Save Editor").with_inner_size([680.0, 560.0]).with_min_inner_size([400.0, 300.0]),
+                |ctx, _class| {
+                    egui::CentralPanel::default().show(ctx, |ui| about::show(ui, about));
+                    if ctx.input(|i| i.viewport().close_requested()) {
+                        close = true;
+                    }
+                },
+            );
+            if close {
+                self.show_about = false;
+            }
         }
 
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
+                // Its own OS window, like About and the sphere grid editor.
                 let o = &s.opened;
-                egui::Window::new("File details").open(&mut self.show_details).resizable(true).show(ctx, |ui| {
-                    ui.label(format!("Platform: {}", o.platform.name()));
-                    ui.label(format!("Layout: {:?}", o.container.format));
-                    if !o.platform.verified() {
-                        ui.colored_label(WARN, o.platform.verification_note());
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("Detection checks").strong());
-                    for c in &o.detection.checks {
-                        let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
-                        ui.horizontal(|ui| {
-                            ui.colored_label(col, m);
-                            ui.label(format!("{}: {}", c.name, c.detail));
+                let mut close = false;
+                ctx.show_viewport_immediate(
+                    egui::ViewportId::from_hash_of("details"),
+                    egui::ViewportBuilder::default().with_title(format!("File details: {}", s.path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())).with_inner_size([560.0, 420.0]).with_min_inner_size([320.0, 200.0]),
+                    |ctx, _class| {
+                        egui::CentralPanel::default().show(ctx, |ui| {
+                            egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                                ui.label(format!("Platform: {}", o.platform.name()));
+                                ui.label(format!("Layout: {:?}", o.container.format));
+                                if !o.platform.verified() {
+                                    ui.colored_label(WARN, o.platform.verification_note());
+                                }
+                                ui.separator();
+                                ui.label(RichText::new("Detection checks").strong());
+                                for c in &o.detection.checks {
+                                    let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.colored_label(col, m);
+                                        ui.label(format!("{}: {}", c.name, c.detail));
+                                    });
+                                }
+                                for w in &o.detection.warnings {
+                                    ui.colored_label(WARN, w);
+                                }
+                            });
                         });
-                    }
-                    for w in &o.detection.warnings {
-                        ui.colored_label(WARN, w);
-                    }
-                });
+                        if ctx.input(|i| i.viewport().close_requested()) {
+                            close = true;
+                        }
+                    },
+                );
+                if close {
+                    self.show_details = false;
+                }
+            } else {
+                self.show_details = false;
             }
         }
 
@@ -486,6 +588,29 @@ impl eframe::App for App {
             }
         }
 
+        if self.confirm_close {
+            let mut choice = None;
+            egui::Window::new("Unsaved changes").id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_min_width(380.0);
+                ui.label(CLOSE_QUESTION);
+                ui.horizontal(|ui| {
+                    if ui.button(SAVE_AND_QUIT).clicked() {
+                        choice = Some(CloseChoice::Save);
+                    }
+                    if ui.button(QUIT_WITHOUT_SAVING).clicked() {
+                        choice = Some(CloseChoice::Discard);
+                    }
+                    if ui.button("Cancel").clicked() {
+                        choice = Some(CloseChoice::Cancel);
+                    }
+                });
+            });
+            if let Some(c) = choice {
+                self.confirm_close = false;
+                self.close_choice(ctx, c);
+            }
+        }
+
         if let Some(p) = self.pending_open.clone() {
             egui::Window::new("Unsaved changes").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.label(format!("Discard your edits and open {}?", p.display()));
@@ -514,6 +639,54 @@ fn log_error(msg: &str) {
         let _ = writeln!(f, "[{}] {msg}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     }
     eprintln!("{msg}");
+}
+
+#[derive(Clone, Copy)]
+enum CloseChoice {
+    Save,
+    Discard,
+    Cancel,
+}
+
+const CLOSE_QUESTION: &str = "You have edits that aren't saved. Are you sure you want to quit?";
+const SAVE_AND_QUIT: &str = "Save and quit";
+const QUIT_WITHOUT_SAVING: &str = "Quit without saving";
+
+/// Ask in the system's alert dialog. `None` when no dialog could be shown.
+///
+/// Windows: a standard message box. Without the common-controls v6 manifest rfd can't relabel its
+/// buttons, so the question is worded for Yes / No / Cancel, like Notepad's.
+#[cfg(windows)]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description("You have edits that aren't saved. Save them before quitting?\n\nYes: save and quit\nNo: quit without saving\nCancel: keep editing")
+        .set_buttons(rfd::MessageButtons::YesNoCancel)
+        .show();
+    Some(match r {
+        rfd::MessageDialogResult::Yes => CloseChoice::Save,
+        rfd::MessageDialogResult::No => CloseChoice::Discard,
+        _ => CloseChoice::Cancel,
+    })
+}
+
+/// Linux: zenity's question dialog with our own button labels. If zenity isn't installed rfd
+/// answers a bare Cancel instead of one of the custom buttons, and the window asks instead.
+#[cfg(not(windows))]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description(CLOSE_QUESTION)
+        .set_buttons(rfd::MessageButtons::YesNoCancelCustom(SAVE_AND_QUIT.into(), QUIT_WITHOUT_SAVING.into(), "Cancel".into()))
+        .show();
+    match r {
+        rfd::MessageDialogResult::Custom(b) if b == SAVE_AND_QUIT => Some(CloseChoice::Save),
+        rfd::MessageDialogResult::Custom(b) if b == QUIT_WITHOUT_SAVING => Some(CloseChoice::Discard),
+        rfd::MessageDialogResult::Custom(_) => Some(CloseChoice::Cancel),
+        _ => None,
+    }
 }
 
 fn show_error(msg: &str) {

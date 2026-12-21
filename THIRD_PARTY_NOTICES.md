@@ -155,7 +155,7 @@ confirmed.
 
 ## 4. Rust dependencies
 
-The crates in `Cargo.lock` (eframe/egui, rfd, image and their dependencies) are
+The crates in `Cargo.lock` (eframe/egui, egui_commonmark, rfd, image and their dependencies) are
 used under their own licenses, mostly MIT and/or Apache-2.0. A binary release
 should include their notices; `cargo about` or `cargo deny` can generate the list.
 

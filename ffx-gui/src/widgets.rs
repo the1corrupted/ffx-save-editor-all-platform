@@ -130,6 +130,81 @@ pub fn table_combo_where(
     combo_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, keep)
 }
 
+/// One section of a `grouped_combo` list.
+pub struct Group<'a> {
+    pub title: &'a str,
+    /// Mark every entry of the group with a warning triangle, explained by this text on hover.
+    pub warn: Option<&'a str>,
+}
+
+/// `table_combo` with the entries sorted into titled sections: `group` gives each entry's
+/// section (an index into `groups`), and entries keep their table order within a section.
+#[allow(clippy::too_many_arguments)]
+pub fn grouped_combo(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    table: &'static [Entry],
+    mem: &[u8],
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    groups: &[Group],
+    group: impl Fn(&Entry) -> usize,
+) -> Option<&'static Entry> {
+    let mut picked = None;
+    let id = ui.make_persistent_id(id);
+    let r = egui::ComboBox::from_id_salt(id)
+        .width(width)
+        .height(360.0)
+        .selected_text(entry_label(table, mem))
+        .show_ui(ui, |ui| {
+            let te = ui.add(egui::TextEdit::singleline(filter).hint_text("Search…").desired_width(width));
+            let key = id.with("search_focused");
+            if !ui.data(|d| d.get_temp::<bool>(key).unwrap_or(false)) {
+                te.request_focus();
+                ui.data_mut(|d| d.insert_temp(key, true));
+            }
+            ui.separator();
+            let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+            ui.set_min_height(((table.len() + groups.len()) as f32 * row_h).min(360.0));
+            let q = filter.to_lowercase();
+            for (gi, g) in groups.iter().enumerate() {
+                let rows: Vec<&'static Entry> = table
+                    .iter()
+                    .filter(|e| group(e) == gi)
+                    .filter(|e| q.is_empty() || entry_name(table, e).to_lowercase().contains(&q))
+                    .collect();
+                if rows.is_empty() {
+                    continue;
+                }
+                let head = RichText::new(g.title).small().strong();
+                ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
+                for e in rows {
+                    let label = entry_name(table, e);
+                    let text = if g.warn.is_some() { RichText::new(format!("⚠ {label}")).color(WARN) } else { RichText::new(label) };
+                    let mut resp = ui.selectable_label(e.matches_memory(mem), text);
+                    if let Some(w) = g.warn {
+                        resp = resp.on_hover_text(w);
+                    }
+                    if resp.clicked() {
+                        picked = Some(e);
+                    }
+                }
+            }
+        });
+    if r.inner.is_none() {
+        let key = id.with("search_focused");
+        if ui.data_mut(|d| d.remove_temp::<bool>(key)).is_some() {
+            filter.clear();
+        }
+    }
+    r.response.on_hover_text(tip);
+    if picked.is_some() {
+        filter.clear();
+    }
+    picked
+}
+
 /// A combo that shows `placeholder` instead of a current value, for picking something to add.
 #[allow(clippy::too_many_arguments)]
 pub fn table_picker(

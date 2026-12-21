@@ -269,6 +269,42 @@ pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
     })
 }
 
+/// Look code (low, high) of the Buster Sword model. It sits in Tidus's weapon range, but the game
+/// never gives it out and save-editing guides report crashes with it.
+pub const BUSTER_SWORD: [u8; 2] = [8, 0x40];
+
+/// Whether a look on party gear is a special model rather than one of the party's own weapon or
+/// armor looks, so the game may hang in battle. In-game test on Steam: Tidus's sword with the
+/// Knight Sword look (0x5062) soft-locked a battle after an attack; a Longsword look was fine.
+/// "Nothing" (0) is not counted.
+pub fn risky_look(code: [u8; 2]) -> bool {
+    code != [0, 0] && (code == BUSTER_SWORD || look_owner(code).is_none())
+}
+
+/// How well a look fits a party member's weapon or armor, for ordering the Appearance list:
+/// this character's looks for this type, other party looks, risky special models, then Nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LookFit {
+    Own,
+    OtherParty,
+    Risky,
+    NoLook,
+}
+
+pub fn look_fit(owner: u8, armor: bool, e: &Entry) -> LookFit {
+    let m = e.memory_bytes();
+    let code = [m[0], m.get(1).copied().unwrap_or(0)];
+    if code == [0, 0] {
+        LookFit::NoLook
+    } else if risky_look(code) {
+        LookFit::Risky
+    } else if look_owner(code) == Some((owner, armor)) {
+        LookFit::Own
+    } else {
+        LookFit::OtherParty
+    }
+}
+
 /// The first look in the appearance list for a party member's weapons or armor.
 pub fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
@@ -691,4 +727,25 @@ mod tests {
         assert!(paste(&mut s, 200, &a).is_err());
         assert!(!can_toggle_occupied(&before));
     }
+
+    #[test]
+    fn look_fit_groups() {
+        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        assert_eq!(look_fit(0, false, find("Longsword Blue")), LookFit::Own);
+        assert_eq!(look_fit(0, false, find("Caladbolg")), LookFit::Own);
+        assert_eq!(look_fit(0, false, find("Buster Sword")), LookFit::Risky);
+        assert_eq!(look_fit(0, false, find("Samurai Sword")), LookFit::Risky);
+        assert_eq!(look_fit(0, true, find("Longsword Blue")), LookFit::OtherParty);
+        assert_eq!(look_fit(0, false, find("Doll Moogle")), LookFit::OtherParty);
+        assert_eq!(look_fit(0, false, find("Knight Sword")), LookFit::Risky);
+        assert_eq!(look_fit(0, false, find("Rifle")), LookFit::Risky);
+        assert_eq!(look_fit(0, false, find("Nothing")), LookFit::NoLook);
+        // Nothing the game itself wrote in the fixtures is flagged.
+        let s = later();
+        for rec in 0..RECORDS {
+            let r = Record::read(&s, rec).unwrap();
+            assert!(!r.occupied() || r.owner() >= 7 || !risky_look(r.appearance_code()), "record {rec}");
+        }
+    }
+
 }

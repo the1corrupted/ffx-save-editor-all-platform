@@ -60,6 +60,11 @@ fn owners() -> &'static [Entry] {
     &tables::PARTY_MEMBERS[..18]
 }
 
+/// Why a non-party look is flagged on party gear.
+const NOT_PARTY_LOOK: &str = "Not one of the party's normal weapon or armor looks. On a party member's gear this can \
+     freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). \
+     Pick a look from the top of the list.";
+
 /// Width of the equipment list panel, in points.
 pub const LIST_W: f32 = 200.0;
 
@@ -280,10 +285,33 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.end_row();
 
             ui.label("Appearance");
-            if let Some(e) = widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2)) {
-                let res = if linked { eq::set_appearance_linked(save, rec, e) } else { eq::set_appearance(save, rec, e).map(|_| false) };
-                dirty |= apply(save, rec, res, status);
-            }
+            ui.horizontal(|ui| {
+                let tip = offset_tip(base + eq::APPEARANCE, 2);
+                let look = r.appearance_code();
+                let picked = if r.owner() < 7 {
+                    // Party gear: this character's looks for this type first, then the other party
+                    // looks, then the non-party ones, marked as a risk.
+                    let (owner, armor) = (r.owner(), r.is_armor());
+                    let own = format!("{}'s {}", owners()[owner as usize].name, if armor { "armor" } else { "weapons" });
+                    let groups = [
+                        widgets::Group { title: &own, warn: None },
+                        widgets::Group { title: "Other party looks", warn: None },
+                        widgets::Group { title: "Special looks: can freeze battles", warn: Some(NOT_PARTY_LOOK) },
+                        widgets::Group { title: "No look", warn: None },
+                    ];
+                    let p = widgets::grouped_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &look, 220.0, &mut st.combo_filter, tip, &groups, |e| eq::look_fit(owner, armor, e) as usize);
+                    if eq::risky_look(look) {
+                        widgets::caution(ui, NOT_PARTY_LOOK);
+                    }
+                    p
+                } else {
+                    widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &look, 220.0, &mut st.combo_filter, tip)
+                };
+                if let Some(e) = picked {
+                    let res = if linked { eq::set_appearance_linked(save, rec, e) } else { eq::set_appearance(save, rec, e).map(|_| false) };
+                    dirty |= apply(save, rec, res, status);
+                }
+            });
             ui.end_row();
 
             ui.label("Equipped On");

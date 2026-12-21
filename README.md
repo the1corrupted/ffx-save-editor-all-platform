@@ -14,7 +14,7 @@ Get the latest version from the
 
 * **Windows (x86_64):** `ffx-save-editor-<version>-windows-x86_64.exe`, the desktop app as a single
   file. No installer and no Visual C++ Redistributable needed. The licence and third-party notices
-  are in its **About** box. The file isn't code-signed, so the first time Windows shows "Windows
+  are in its **About** window. The file isn't code-signed, so the first time Windows shows "Windows
   protected your PC": choose **More info**, then **Run anyway**.
 * **Linux (x86_64):** a `.tar.gz` with the desktop app `ffx-gui`, the `ffx-save-editor`
   command-line tool, this README and the licence files. It needs glibc 2.35 or newer (Ubuntu 22.04,
@@ -78,8 +78,12 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 1. Close the game, and copy your save file somewhere safe.
 2. Open the app and drag the save onto the window, or use **Open…**.
 3. Make your changes. Hover over any field to see where it lives in the save.
-4. **Save** (Ctrl+S) writes the file back. The first time, the original is kept next to it as a
-   `.bak` copy. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
+4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
+   changes not yet applied and a name still being typed. The first time, the original is kept
+   next to it as a `.bak` copy. Closing the app with unsaved edits asks first, in a system alert:
+   save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
+   app asks in its own window.) Closing the main window also closes the sphere grid, About and
+   File details windows. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
 
 The app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -109,14 +113,23 @@ is a save.
   to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
   selected one, into the first free slot.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
-  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
+  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. With
+  **Keep character, type and look in step** ticked (the default), picking a character or
+  Weapon/Armor moves a look or name that doesn't fit to one that does, picking a party look
+  switches to its character and type, and picking a celestial or starting weapon name sets its
+  look. Untick it to set each field on its own. Names that appear more than once in the game's
+  list (Buckler, Longsword...) show their hex code so you can tell them apart. On party gear the
+  **Appearance** list puts the looks for the item's character and type first, then the other party
+  looks, then special models (Knight Sword, Buster Sword, Rifle and the like) marked with a ⚠:
+  those can freeze or crash a battle, and the Appearance box shows a ⚠ while one is set. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
   key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
-  you already have it, otherwise into the first empty slot.
+  you already have it, otherwise into the first empty slot. Picking **Nothing** sets the quantity
+  to 0, and saving clears any count left on an empty slot (the status bar names those slots).
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
@@ -160,8 +173,12 @@ from your save.
   and are left as they are.
 * **Move a character:** type the node number in "Standing on node". The mouse never moves
   characters.
-* **Nothing is saved until you click Apply changes** in the bar at the bottom; **Discard** drops
-  them. A solid green ring is unlocked in the save, a dashed teal ring with "+" will unlock, and a
+* **Grid changes wait in the window until you apply or save them.** **Apply changes** in the bar at
+  the bottom puts them into the loaded save; **Discard** drops them. **Save all** next to it (or
+  Ctrl+S in the grid window) writes the file to disk, the same as **Save** in the main window.
+  Every save (Save, Save As, Save all, Ctrl+S, and Export) applies waiting grid changes first, so
+  edits from every tab end up in the one file. The sphere grid is part of that file, which has a
+  single checksum, so it can't be saved on its own. A solid green ring is unlocked in the save, a dashed teal ring with "+" will unlock, and a
   dashed red ring with "-" will lock.
 * **Grid-wide actions:** activate or deactivate everything (or by node type, for one character or
   everyone), Max Sphere Grid, maximise or minimise stat nodes, clear nodes, and Scramble, which
