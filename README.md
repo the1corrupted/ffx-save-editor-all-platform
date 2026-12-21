@@ -95,7 +95,10 @@ is a save.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge, AP, kills, abilities, overdrive modes and their counters, and the party order.
+  overdrive gauge, AP, kills, abilities, overdrive modes and their counters. The party order is
+  one list for the whole save, in the strip across the top of the tab. It lists the seven main
+  characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
+  the aeons. Anyone unusual already in your party order is kept and marked with a ⚠.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A small yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, or the HP/MP limit). Your value is
