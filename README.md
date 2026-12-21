@@ -90,9 +90,12 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
 
 Rules the GUI follows so it only ever writes what you changed:
 
-* Drawing a tab never writes anything. A stored value above the editor's limit (the real save has
-  1,176,257,536 gil donated to O'aka, above the 999,999,999 limit) is shown in amber and left as it
-  is. A test draws every tab against both real saves and checks that no byte changes.
+* Drawing a tab never writes anything. If a stored value is above the editor's limit for that
+  field, it is shown in amber and left as it is until you change it; it is never clamped just by
+  being drawn. A test draws every tab against both real saves and checks that no byte changes.
+* Fields are read in the format the game stores them in. "Gil donated to O'aka" is a 32-bit float
+  (700 is stored as `00 00 2F 44`), not an integer as the Java editor read it; the integer reading
+  is where an impossible 1,176,257,536 came from.
 * Codes that aren't in a table show as `Unknown (xx yy)` and are kept.
 * Java checkboxes that drive several bits write all of them together. If those bits disagree in the
   save, the box shows a mixed state.
