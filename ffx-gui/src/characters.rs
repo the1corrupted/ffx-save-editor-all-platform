@@ -6,6 +6,7 @@ use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
 use ffx_core::stat_caps;
 use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
+use ffx_core::tables::Entry;
 use ffx_core::{actions, fields, misc, tables};
 
 const MAX_STATS_TIP: &str = "Java \"Max Stats\": base and current HP 99999, base and current MP 9999, \
@@ -21,6 +22,7 @@ pub struct State {
     name_buf: String,
     name_for: Option<usize>,
     combo_filter: String,
+    party_override: bool,
 }
 
 fn activation_color(v: u8) -> egui::Color32 {
@@ -40,16 +42,36 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     // when the window is too narrow for all 18 slots.
     egui::TopBottomPanel::top("party_strip").show_inside(ui, |ui| {
         ui.add_space(4.0);
-        ui.label(RichText::new("PARTY ORDER").small().color(MUTED));
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("PARTY ORDER").small().color(MUTED));
+            ui.add_space(12.0);
+            ui.checkbox(&mut st.party_override, RichText::new("Override").small()).on_hover_text(
+                "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. \
+                 Without it, only the seven main characters who aren't inactivated are listed.",
+            );
+        });
+        // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
+        // Magus Sisters, 0xFF nobody.
+        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).map_or(false, |a| a != 0));
+        let usable = move |id: u8| id == 0xFF || active.get(id as usize).copied().unwrap_or(false);
+        // Seven slots by default (the main party), plus any later slot that holds someone.
+        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).map_or(false, |m| m != 0xFF)).max();
+        let shown = if st.party_override { 18 } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {
-                for slot in 0..18 {
+                for slot in 0..shown {
                     let Ok(cur) = edit::party_member(save, slot) else { continue };
                     ui.label(RichText::new(format!("{}", slot + 1)).color(MUTED));
                     let off = edit::PARTY_ORDER_OFFSET + slot;
-                    if let Some(e) = widgets::table_combo(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                    let filter = !st.party_override;
+                    let keep = |e: &Entry| !filter || usable(e.id());
+                    if let Some(e) = widgets::table_combo_where(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
                         // The Java Character dialog's Apply also refreshes the party bytes 5-11.
                         dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
+                    }
+                    // The save is kept as it is; flag someone who wouldn't normally be here.
+                    if !usable(cur) {
+                        widgets::caution(ui, if (cur as usize) < 7 { "This character is inactivated." } else { "Only the seven main characters normally fill the party." });
                     }
                     ui.add_space(6.0);
                 }
