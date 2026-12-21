@@ -11,6 +11,6 @@ path = "src/main.rs"
 
 [dependencies]
 ffx-core = { path = "../ffx-core" }
-eframe = "0.31"
+eframe = { version = "0.31", features = ["wgpu"] }
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["png"] }

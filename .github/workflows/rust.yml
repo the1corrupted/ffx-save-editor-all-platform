@@ -57,17 +57,19 @@ jobs:
         run: |
           set -euo pipefail
           ref="${GITHUB_REF_NAME//\//-}"
-          dir="ffx-save-editor-${ref}-${{ matrix.name }}"
-          mkdir "$dir"
-          cp "target/release/ffx-gui${{ matrix.exe }}" "target/release/ffx-save-editor${{ matrix.exe }}" "$dir/"
-          cp README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
           if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a -tzip "$dir.zip" "$dir" >/dev/null
-            echo "ASSET=$dir.zip" >> "$GITHUB_ENV"
+            # Windows gets the app alone, as one .exe. Its About box carries the licence and notices.
+            asset="ffx-save-editor-${ref}-${{ matrix.name }}.exe"
+            cp target/release/ffx-gui.exe "$asset"
           else
-            tar -czf "$dir.tar.gz" "$dir"
-            echo "ASSET=$dir.tar.gz" >> "$GITHUB_ENV"
+            dir="ffx-save-editor-${ref}-${{ matrix.name }}"
+            mkdir "$dir"
+            cp target/release/ffx-gui target/release/ffx-save-editor "$dir/"
+            cp README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
+            asset="$dir.tar.gz"
+            tar -czf "$asset" "$dir"
           fi
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
