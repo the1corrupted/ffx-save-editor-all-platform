@@ -66,8 +66,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
         let rec = entry.record;
         let Ok(r) = Record::read(save, rec) else { return };
         let base = eq::record_offset(rec);
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.horizontal(|ui| {
+        egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.heading(RichText::new(r.name()).strong());
                 ui.label(RichText::new(format!("{} · record {rec} · offset {base}", entry.label)).color(MUTED));
             });
@@ -91,108 +91,145 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             });
             ui.add_space(8.0);
 
-            card(ui, "Record", |ui| {
-                egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-                    ui.label("Slot Occupied");
-                    let mut occ = r.occupied();
-                    let can = eq::can_toggle_occupied(&r);
-                    let tip = if can {
-                        format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
-                    } else {
-                        "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0".to_string()
-                    };
-                    if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(
-                        "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0",
-                    ).changed() {
-                        dirty |= eq::set_occupied(save, rec, occ).is_ok();
-                    }
-                    ui.end_row();
-
-                    ui.label("Equip Character");
-                    if let Some(e) = widgets::table_combo(ui, "owner", owners(), &[r.owner()], 160.0, &mut st.combo_filter, offset_tip(base + eq::OWNER, 1)) {
-                        dirty |= eq::set_owner(save, rec, e.id()).is_ok();
-                    }
-                    ui.end_row();
-
-                    ui.label("Type");
-                    if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
-                        dirty |= eq::set_armor(save, rec, e.id() == 1).is_ok();
-                    }
-                    ui.end_row();
-
-                    ui.label("Name");
-                    match r.name_table() {
-                        Some(t) => {
-                            if let Some(e) = widgets::table_combo(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2)) {
-                                dirty |= eq::set_name(save, rec, e).is_ok();
-                            }
-                        }
-                        None => {
-                            ui.label(RichText::new(r.name()).color(MUTED))
-                                .on_hover_text("Gear for aeons, Seymour and the Magus Sisters is named after its owner");
-                        }
-                    }
-                    ui.end_row();
-
-                    ui.label("Appearance");
-                    if let Some(e) = widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2)) {
-                        dirty |= eq::set_appearance(save, rec, e).is_ok();
-                    }
-                    ui.end_row();
-
-                    ui.label("Equipped On");
-                    if let Some(e) = widgets::table_combo(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1)) {
-                        dirty |= eq::set_equipped_on(save, rec, e.id()).is_ok();
-                    }
-                    ui.end_row();
-                });
-            });
-            ui.add_space(8.0);
-
-            ui.horizontal_top(|ui| {
-                card(ui, "Combat", |ui| {
-                    egui::Grid::new("combat").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-                        ui.label("Damage Formula");
-                        if let Some(e) = widgets::table_combo(ui, "dmg", tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, &mut st.combo_filter, offset_tip(base + eq::DAMAGE_FORMULA, 1)) {
-                            dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
-                        }
-                        ui.end_row();
-                        ui.label("Attack Power");
-                        if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
-                            dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
-                        }
-                        ui.end_row();
-                        ui.label("Critical Hit +%");
-                        if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
-                            dirty |= eq::set_critical(save, rec, v as u8).is_ok();
-                        }
-                        ui.end_row();
+            // Cards reflow with the width: Record and Combat share one column (same width) and
+            // Auto-Abilities sits beside them, or everything stacks when there is no room.
+            let left_w = 330.0;
+            let right_w = 280.0;
+            let side_by_side = ui.available_width() >= left_w + right_w + 2.0 * 26.0 + 12.0 + 12.0;
+            if side_by_side {
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        dirty |= record_card(ui, st, save, rec, &r, base, left_w);
+                        ui.add_space(8.0);
+                        dirty |= combat_card(ui, st, save, rec, &r, base, left_w);
                     });
+                    ui.add_space(4.0);
+                    dirty |= auto_card(ui, st, save, rec, &r, base, right_w);
                 });
-                card(ui, "Auto-Abilities", |ui| {
-                    egui::Grid::new("aa").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-                        ui.label("Capacity");
-                        if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
-                            dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
-                        }
-                        ui.end_row();
-                        for i in 0..eq::AUTO_ABILITY_SLOTS {
-                            ui.label(format!("Ability {}", i + 1));
-                            let off = base + eq::AUTO_ABILITY + 2 * i;
-                            if let Some(e) = widgets::table_combo(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2)) {
-                                dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
-                            }
-                            ui.end_row();
-                        }
-                    });
-                });
-            });
+            } else {
+                let w = (ui.available_width() - 40.0).clamp(240.0, left_w);
+                dirty |= record_card(ui, st, save, rec, &r, base, w);
+                ui.add_space(8.0);
+                dirty |= combat_card(ui, st, save, rec, &r, base, w);
+                ui.add_space(8.0);
+                dirty |= auto_card(ui, st, save, rec, &r, base, w);
+            }
             ui.add_space(8.0);
             ui.collapsing("Raw bytes", |ui| {
                 let hex: Vec<String> = r.raw.iter().map(|b| format!("{b:02X}")).collect();
                 ui.monospace(hex.join(" "));
                 ui.label(RichText::new("Bytes +3 and +7 are not edited by the Java editor and are left as they are.").small().color(ACCENT));
             });
+        });
+    });
+    dirty
+}
+
+fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
+    let mut dirty = false;
+    card(ui, "Record", |ui| {
+        ui.set_min_width(min_w);
+        egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+            ui.label("Slot Occupied");
+            let mut occ = r.occupied();
+            let can = eq::can_toggle_occupied(&r);
+            let tip = if can {
+                format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
+            } else {
+                "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0".to_string()
+            };
+            if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(
+                "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0",
+            ).changed() {
+                dirty |= eq::set_occupied(save, rec, occ).is_ok();
+            }
+            ui.end_row();
+
+            ui.label("Equip Character");
+            if let Some(e) = widgets::table_combo(ui, "owner", owners(), &[r.owner()], 160.0, &mut st.combo_filter, offset_tip(base + eq::OWNER, 1)) {
+                dirty |= eq::set_owner(save, rec, e.id()).is_ok();
+            }
+            ui.end_row();
+
+            ui.label("Type");
+            if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
+                dirty |= eq::set_armor(save, rec, e.id() == 1).is_ok();
+            }
+            ui.end_row();
+
+            ui.label("Name");
+            match r.name_table() {
+                Some(t) => {
+                    if let Some(e) = widgets::table_combo(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2)) {
+                        dirty |= eq::set_name(save, rec, e).is_ok();
+                    }
+                }
+                None => {
+                    ui.label(RichText::new(r.name()).color(MUTED))
+                        .on_hover_text("Gear for aeons, Seymour and the Magus Sisters is named after its owner");
+                }
+            }
+            ui.end_row();
+
+            ui.label("Appearance");
+            if let Some(e) = widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2)) {
+                dirty |= eq::set_appearance(save, rec, e).is_ok();
+            }
+            ui.end_row();
+
+            ui.label("Equipped On");
+            if let Some(e) = widgets::table_combo(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1)) {
+                dirty |= eq::set_equipped_on(save, rec, e.id()).is_ok();
+            }
+            ui.end_row();
+        });
+    });
+    dirty
+}
+
+fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
+    let mut dirty = false;
+    card(ui, "Combat", |ui| {
+        ui.set_min_width(min_w);
+        egui::Grid::new("combat").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+            ui.label("Damage Formula");
+            if let Some(e) = widgets::table_combo(ui, "dmg", tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, &mut st.combo_filter, offset_tip(base + eq::DAMAGE_FORMULA, 1)) {
+                dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
+            }
+            ui.end_row();
+            ui.label("Attack Power");
+            if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
+                dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
+            }
+            ui.end_row();
+            ui.label("Critical Hit +%");
+            if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
+                dirty |= eq::set_critical(save, rec, v as u8).is_ok();
+            }
+            ui.end_row();
+        });
+    });
+    dirty
+}
+
+fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
+    let mut dirty = false;
+    card(ui, "Auto-Abilities", |ui| {
+        ui.set_min_width(min_w);
+        egui::Grid::new("aa").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+            ui.label("Capacity");
+            if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
+                dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
+            }
+            ui.end_row();
+            for i in 0..eq::AUTO_ABILITY_SLOTS {
+                ui.label(format!("Ability {}", i + 1));
+                let off = base + eq::AUTO_ABILITY + 2 * i;
+                if let Some(e) = widgets::table_combo(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2)) {
+                    dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
+                }
+                ui.end_row();
+            }
         });
     });
     dirty
