@@ -46,20 +46,22 @@ fn owners() -> &'static [Entry] {
     &tables::PARTY_MEMBERS[..18]
 }
 
+/// Width of the equipment list panel, in points.
+const LIST_W: f32 = 200.0;
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
 
-    egui::SidePanel::left("equip_list").resizable(true).default_width(290.0).show_inside(ui, |ui| {
+    // A fixed width: the longest name (Elemental Armguard) plus the slot number fits.
+    egui::SidePanel::left("equip_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Search equipment…").desired_width(f32::INFINITY));
         let used = st.list.iter().filter(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| r.occupied())).count();
         let party_slots = st.list.iter().filter(|e| !e.fixed).count();
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut st.hide_empty, "Hide empty slots");
-            ui.label(RichText::new(format!("{used} / {party_slots} used")).small().color(MUTED));
-        });
+        ui.checkbox(&mut st.hide_empty, "Hide empty slots");
         ui.checkbox(&mut st.show_special, "Show special/aeon entries")
             .on_hover_text("List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots.");
+        ui.label(RichText::new(format!("{used} / {party_slots} slots used")).small().color(MUTED));
         ui.separator();
         let q = st.search.to_lowercase();
         let mut add_copy = false;
@@ -69,7 +71,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             // The Item column is a fixed width (the panel's), so the stripes don't change size as
             // the selection, the bold "worn" rows or the Add row's text change.
             let mut clicked: Option<usize> = None;
-            let item_w = (ui.available_width() - 28.0 - 14.0).max(120.0);
+            ui.spacing_mut().button_padding.x = 6.0;
+            let item_w = (ui.available_width() - 28.0 - 8.0).max(120.0);
             let cell = |ui: &mut Ui, add: &mut dyn FnMut(&mut Ui)| {
                 ui.horizontal(|ui| {
                     ui.set_min_width(item_w);
@@ -77,7 +80,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     add(ui);
                 });
             };
-            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([14.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
+            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
                 ui.label(RichText::new("Slot").color(MUTED));
                 cell(ui, &mut |ui| {
                     ui.label(RichText::new("Item").color(MUTED));
