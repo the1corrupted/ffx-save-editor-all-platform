@@ -100,6 +100,22 @@ pub fn table_combo(
     filter: &mut String,
     tip: String,
 ) -> Option<&'static Entry> {
+    table_combo_where(ui, id, table, mem, width, filter, tip, |_| true)
+}
+
+/// `table_combo` listing only the entries `keep` accepts. The closed box still names the stored
+/// value from the whole table, so a value outside the filter is shown as it is.
+#[allow(clippy::too_many_arguments)]
+pub fn table_combo_where(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    table: &'static [Entry],
+    mem: &[u8],
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    keep: impl Fn(&Entry) -> bool,
+) -> Option<&'static Entry> {
     let mut picked = None;
     let current = entry_label(table, mem);
     let id = ui.make_persistent_id(id);
@@ -119,7 +135,7 @@ pub fn table_combo(
                 ui.separator();
             }
             let q = filter.to_lowercase();
-            for e in table.iter().filter(|e| q.is_empty() || e.name.to_lowercase().contains(&q)) {
+            for e in table.iter().filter(|e| keep(e) && (q.is_empty() || e.name.to_lowercase().contains(&q))) {
                 let selected = e.matches_memory(mem);
                 if ui.selectable_label(selected, e.name).clicked() {
                     picked = Some(e);
@@ -135,6 +151,12 @@ pub fn table_combo(
         filter.clear();
     }
     picked
+}
+
+/// Small yellow warning triangle for a value the save holds that isn't what the game expects.
+/// The value itself is left as it is.
+pub fn caution(ui: &mut Ui, why: &str) {
+    ui.label(RichText::new("⚠").color(WARN)).on_hover_text(format!("This is not an expected value. {why}"));
 }
 
 /// Checkbox for a single bit. Returns the new state when toggled.

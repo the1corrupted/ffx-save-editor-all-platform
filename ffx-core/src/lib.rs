@@ -1,3 +1,4 @@
+pub mod ability_types;
 pub mod actions;
 pub mod bits;
 pub mod crc;

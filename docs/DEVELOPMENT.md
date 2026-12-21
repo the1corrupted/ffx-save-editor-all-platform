@@ -33,6 +33,8 @@ Tests worth knowing about:
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
   character, appearances, damage formulas, party members, blitzball data and more.
 * `ffx-core/src/flags.rs` (`ffx-core/tools/gen_flags.py`): ability and overdrive bits.
+* `ffx-core/src/ability_types/data.rs` (`ffx-core/tools/gen_ability_types.py`): weapon or armor
+  for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data.
 * `ffx-core/src/misc_flags.rs` (`ffx-core/tools/gen_misc.py`): key items, bosses, sidequest and
   story flags.
 * `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
@@ -157,6 +159,12 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
   it be set below the abilities, the port kept it at least the number of filled ability slots:
   setting an ability raised it, and lowering it stopped at the filled count. A file loaded with
   fewer slots than abilities was shown as it was, with a warning, until edited.
+  The Java editor offered all 125 auto-abilities on every item. In reference to Java source, the
+  port split them by item type (`ffx_core::ability_types`, generated from monster drop pools and
+  equipment naming rules; see THIRD_PARTY_NOTICES). The ability lists showed only the item's type
+  unless "Show all abilities" was ticked. A stored ability that didn't fit got a yellow warning
+  triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
+  gear of Seymour, the aeons and the Magus Sisters, were never flagged.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
   16652), and the key items.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
