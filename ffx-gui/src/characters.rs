@@ -1,0 +1,243 @@
+//! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
+
+use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED, OK, WARN};
+use eframe::egui::{self, RichText, Ui};
+use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
+use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use ffx_core::save::Save;
+use ffx_core::{actions, fields, misc, tables};
+
+const MAX_STATS_TIP: &str = "Java \"Max Stats\": base and current HP 99999, base and current MP 9999, \
+the eight base stats 255, sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000, AP 0";
+const ABILITIES_TIP: &str = "Java \"Get All\": every ability except Attack, Switch, Weapon, Armor, Escape and Dismiss";
+const REMOVE_TIP: &str = "Java \"Remove All\": clears every ability from the 10th on, and for party members also \
+deactivates their sphere grid ability nodes (types 42-126)";
+
+#[derive(Default)]
+pub struct State {
+    pub ch: usize,
+    ability_filter: String,
+    name_buf: String,
+    name_for: Option<usize>,
+    combo_filter: String,
+}
+
+fn activation_color(v: u8) -> egui::Color32 {
+    match v {
+        17 => OK,
+        16 => WARN,
+        _ => MUTED,
+    }
+}
+
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    let mut dirty = false;
+
+    egui::SidePanel::left("char_list").resizable(false).exact_width(170.0).show_inside(ui, |ui| {
+        ui.add_space(6.0);
+        ui.label(RichText::new("CHARACTERS").small().color(MUTED));
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for i in 0..CHARACTER_COUNT {
+                let name = misc::character_name(save, i).unwrap_or_else(|_| fields::CHARACTERS[i].to_string());
+                let act = edit::activation(save, i).unwrap_or(0);
+                ui.horizontal(|ui| {
+                    widgets::dot(ui, activation_color(act));
+                    let label = if name.is_empty() { fields::CHARACTERS[i].to_string() } else { name };
+                    if ui.selectable_label(st.ch == i, label).clicked() {
+                        st.ch = i;
+                    }
+                });
+            }
+            ui.add_space(8.0);
+            for (c, t) in [(OK, "enabled"), (WARN, "disabled"), (MUTED, "inactive")] {
+                ui.horizontal(|ui| {
+                    widgets::dot(ui, c);
+                    ui.label(RichText::new(t).small().color(MUTED));
+                });
+            }
+        });
+    });
+
+    let ch = st.ch;
+    if st.name_for != Some(ch) {
+        st.name_buf = misc::character_name(save, ch).unwrap_or_default();
+        st.name_for = Some(ch);
+    }
+
+    egui::CentralPanel::default().show_inside(ui, |ui| {
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            // ---------------------------------------------------------------- header
+            ui.horizontal(|ui| {
+                ui.heading(RichText::new(fields::CHARACTERS[ch]).strong());
+                ui.add_space(12.0);
+                ui.label("Name");
+                let r = ui
+                    .add(egui::TextEdit::singleline(&mut st.name_buf).char_limit(misc::NAME_MAX_CHARS).desired_width(160.0))
+                    .on_hover_text(format!(
+                        "{}\nUp to {} characters. Applied when you press Enter or leave the box.",
+                        offset_tip(misc::name_offset(ch), misc::NAME_SLOT),
+                        misc::NAME_MAX_CHARS
+                    ));
+                if r.lost_focus() && st.name_buf != misc::character_name(save, ch).unwrap_or_default() {
+                    dirty |= misc::set_character_name(save, ch, &st.name_buf).is_ok();
+                }
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if let Ok(a) = edit::activation(save, ch) {
+                    ui.label("Activation");
+                    let off = edit::char_offset(edit::ACTIVATION_OFFSET, ch);
+                    if let Some(e) = widgets::table_combo(ui, ("act", ch), tables::ACTIVATION, &[a], 120.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                        dirty |= edit::set_activation(save, ch, e.id()).is_ok();
+                    }
+                }
+                ui.add_space(10.0);
+                if let Ok(m) = edit::overdrive_mode(save, ch) {
+                    ui.label("Overdrive Mode");
+                    let off = edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch);
+                    if let Some(e) = widgets::table_combo(ui, ("odm", ch), tables::OVERDRIVE_MODES, &[m], 140.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                        dirty |= edit::set_overdrive_mode(save, ch, e.id()).is_ok();
+                    }
+                }
+                ui.add_space(10.0);
+                if ui.button("Max Stats").on_hover_text(MAX_STATS_TIP).clicked() {
+                    dirty |= actions::max_stats(save, ch).is_ok();
+                }
+                ui.menu_button("More…", |ui| {
+                    ui.label(RichText::new(fields::CHARACTERS[ch]).small().color(MUTED));
+                    if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
+                        dirty |= actions::get_all_abilities(save, ch).is_ok();
+                        ui.close_menu();
+                    }
+                    if ui.button("Remove All Abilities").on_hover_text(REMOVE_TIP).clicked() {
+                        dirty |= actions::remove_all_abilities(save, ch).is_ok();
+                        ui.close_menu();
+                    }
+                    if ui.button("Get All Overdrive Modes").on_hover_text("Ticks Stoic..Loner and sets their counters to 0").clicked() {
+                        dirty |= actions::get_all_overdrive_modes(save, ch).is_ok();
+                        ui.close_menu();
+                    }
+                    ui.separator();
+                    ui.label(RichText::new("All characters").small().color(MUTED));
+                    if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
+                        dirty |= actions::max_all_stats(save).is_ok();
+                        ui.close_menu();
+                    }
+                    if ui.button("Get All Abilities (everyone)").on_hover_text(ABILITIES_TIP).clicked() {
+                        dirty |= actions::get_all_abilities_everyone(save).is_ok();
+                        ui.close_menu();
+                    }
+                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Bytes 22164-22165 to 0xFF, bit 22166.0 on, counters to 0, for all 18").clicked() {
+                        dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
+                        ui.close_menu();
+                    }
+                    ui.menu_button("Set Activation (everyone)", |ui| {
+                        for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
+                            let tip = format!("Java Set Activation: byte {v} at 22072 + 148 x k for all 18 characters");
+                            if ui.button(name).on_hover_text(tip).clicked() {
+                                dirty |= actions::set_activation_everyone(save, v).is_ok();
+                                ui.close_menu();
+                            }
+                        }
+                    });
+                    if ui.button("Remove Everyone From Party").clicked() {
+                        dirty |= actions::remove_all_from_party(save).is_ok();
+                        ui.close_menu();
+                    }
+                });
+            });
+            ui.add_space(10.0);
+
+            // ---------------------------------------------------------------- stats + party
+            ui.horizontal_top(|ui| {
+                card(ui, "Stats", |ui| {
+                    egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
+                        for s in CHARACTER_STATS {
+                            let off = edit::char_offset(s.offset, ch);
+                            if let Ok(v) = edit::read_stat(save, s, ch) {
+                                ui.label(s.label);
+                                if let Some(n) = number(ui, v, s.max, off, s.size) {
+                                    dirty |= edit::write_stat(save, s, ch, n).is_ok();
+                                }
+                                ui.end_row();
+                            }
+                        }
+                        if ch < edit::AFFECTION_CHARACTERS {
+                            if let Ok(v) = edit::affection(save, ch) {
+                                ui.label("Affection").on_hover_text("4-byte stride from offset 108 is inferred from real saves");
+                                if let Some(n) = number(ui, v, u32::MAX, edit::AFFECTION_OFFSET + 4 * ch, 4) {
+                                    dirty |= edit::set_affection(save, ch, n).is_ok();
+                                }
+                                ui.end_row();
+                            }
+                        }
+                    });
+                });
+
+                card(ui, "Party Order", |ui| {
+                    egui::Grid::new("party").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+                        for slot in 0..18 {
+                            let Ok(cur) = edit::party_member(save, slot) else { continue };
+                            ui.label(RichText::new(format!("{}", slot + 1)).color(MUTED));
+                            let off = edit::PARTY_ORDER_OFFSET + slot;
+                            if let Some(e) = widgets::table_combo(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 110.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                                // The Java Character dialog's Apply also refreshes the party bytes 5-11.
+                                dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
+                            }
+                            ui.end_row();
+                        }
+                    });
+                });
+            });
+            ui.add_space(10.0);
+
+            // ---------------------------------------------------------------- abilities
+            card(ui, "Abilities", |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
+                    let known = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(save, f, ch).unwrap_or(false)).count();
+                    ui.label(RichText::new(format!("{known} / {} learned", CHARACTER_ABILITIES.len())).color(MUTED));
+                });
+                ui.add_space(4.0);
+                let q = st.ability_filter.to_lowercase();
+                let list: Vec<_> = CHARACTER_ABILITIES.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)).collect();
+                widgets::columns_grid(ui, "abilities", &list, 5, |ui, f| {
+                    if let Ok(on) = edit::character_flag(save, f, ch) {
+                        let off = f.offset + CHARACTER_STRIDE * ch;
+                        if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                            dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+                        }
+                    }
+                });
+            });
+            ui.add_space(10.0);
+
+            // ---------------------------------------------------------------- overdrive modes
+            card(ui, "Overdrive Modes", |ui| {
+                let rows: Vec<usize> = (0..OVERDRIVE_MODE_FLAGS.len()).collect();
+                widgets::columns_grid(ui, "odmodes", &rows, 4, |ui, &i| {
+                    let f = &OVERDRIVE_MODE_FLAGS[i];
+                    let c = &OVERDRIVE_MODE_COUNTERS[i];
+                    ui.horizontal(|ui| {
+                        if let Ok(on) = edit::character_flag(save, f, ch) {
+                            let off = f.offset + CHARACTER_STRIDE * ch;
+                            if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                                dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+                            }
+                        }
+                        let coff = edit::char_offset(c.offset, ch);
+                        if let Ok(n) = save.uint(coff, c.size) {
+                            ui.label(RichText::new("count").small().color(MUTED));
+                            if let Some(v) = number(ui, n, 65535, coff, c.size) {
+                                dirty |= save.set_uint(coff, c.size, v).is_ok();
+                            }
+                        }
+                    });
+                });
+            });
+            ui.add_space(6.0);
+            ui.label(RichText::new("Hover any control to see the exact save offset it writes.").small().color(ACCENT));
+        });
+    });
+    dirty
+}

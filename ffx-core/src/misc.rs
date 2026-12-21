@@ -1,0 +1,223 @@
+//! Whole-save fields for the "Misc / Flags" view, ported from the Java Misc, Minigame and
+//! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
+
+use crate::bits::MultiFlag;
+use crate::misc_flags;
+use crate::save::Save;
+use crate::tables::{self, Entry};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// Little-endian unsigned integer of `size` bytes.
+    Number { size: usize },
+    /// Single byte chosen from a table.
+    Choice(&'static [Entry]),
+    /// 32-bit little-endian IEEE float holding a whole number (the game keeps the O'aka total
+    /// this way: 700 gil is stored as 00 00 2F 44). The Java editor read it as an integer.
+    Float32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Field {
+    pub label: &'static str,
+    pub offset: usize,
+    pub kind: Kind,
+    /// Editor-side limit (same limits as `edit::GLOBALS`); 0 means "whatever fits".
+    pub limit: u32,
+}
+
+const fn num(label: &'static str, offset: usize, size: usize) -> Field {
+    Field { label, offset, kind: Kind::Number { size }, limit: 0 }
+}
+const fn num_max(label: &'static str, offset: usize, size: usize, limit: u32) -> Field {
+    Field { label, offset, kind: Kind::Number { size }, limit }
+}
+const fn choice(label: &'static str, offset: usize, t: &'static [Entry]) -> Field {
+    Field { label, offset, kind: Kind::Choice(t), limit: 0 }
+}
+
+impl Field {
+    pub fn max(&self) -> u32 {
+        if self.limit != 0 {
+            return self.limit;
+        }
+        match self.kind {
+            Kind::Number { size: 4 } => u32::MAX,
+            Kind::Number { size } => (1u32 << (8 * size)) - 1,
+            Kind::Choice(_) => 255,
+            // Largest whole number an f32 holds exactly.
+            Kind::Float32 => 16_777_216,
+        }
+    }
+
+    pub fn read(&self, save: &Save) -> Result<u32, String> {
+        match self.kind {
+            Kind::Number { size } => save.uint(self.offset, size),
+            Kind::Choice(_) => Ok(save.u8(self.offset)? as u32),
+            Kind::Float32 => {
+                let f = f32::from_bits(save.uint(self.offset, 4)?);
+                Ok(if f.is_finite() && f > 0.0 { f.round().min(u32::MAX as f32) as u32 } else { 0 })
+            }
+        }
+    }
+
+    pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
+        let v = v.min(self.max());
+        match self.kind {
+            Kind::Number { size } => save.set_uint(self.offset, size, v)?,
+            Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
+            Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,
+        }
+        Ok(v)
+    }
+}
+
+pub struct Group {
+    pub title: &'static str,
+    pub fields: &'static [Field],
+    pub flags: &'static [MultiFlag],
+}
+
+/// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
+static PARTY_SEVEN: &[Entry] = &[
+    Entry::new("Tidus", &[0]), Entry::new("Yuna", &[1]), Entry::new("Auron", &[2]), Entry::new("Kimahri", &[3]),
+    Entry::new("Wakka", &[4]), Entry::new("Lulu", &[5]), Entry::new("Rikku", &[6]),
+];
+
+pub static GROUPS: &[Group] = &[
+    Group {
+        title: "General",
+        fields: &[
+            num_max("Gil", 15752, 4, 999_999_999),
+            num("Game Time (seconds)", 252, 4),
+            num_max("Battles Fought", 15700, 4, 999_999_999),
+            Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
+            num("Tidus Overdrive Count", 15852, 4),
+            num("Yojimbo Compatibility", 15844, 1),
+            choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES),
+            choice("Overworld Character (Luca)", 887, PARTY_SEVEN),
+        ],
+        flags: &[],
+    },
+    Group {
+        title: "Game Coordinates",
+        fields: &[num("Room Number", 250, 2), num("Spawn Point", 248, 1), num("Storyline Progress", 3116, 2)],
+        flags: &[],
+    },
+    Group { title: "Story Flags", fields: &[], flags: misc_flags::STORY },
+    Group { title: "Optional Bosses", fields: &[], flags: misc_flags::OPTIONAL_BOSSES },
+    Group {
+        title: "Lightning Bolt Dodging",
+        fields: &[num("Total Struck Towards", 1084, 2), num("Total Dodges", 1086, 2), num("Consecutive Dodges", 1088, 2)],
+        flags: &[],
+    },
+    Group {
+        title: "Chocobo Training",
+        fields: &[
+            num("Wobbly: best time min", 724, 1), num("Wobbly: sec", 725, 1), num("Wobbly: 1/100 s", 726, 1),
+            num("Dodger: best time min", 727, 1), num("Dodger: sec", 728, 1), num("Dodger: 1/100 s", 729, 1),
+            num("Hyper Dodger: best time min", 730, 1), num("Hyper Dodger: sec", 731, 1), num("Hyper Dodger: 1/100 s", 732, 1),
+            num("Catcher: best time min", 733, 1), num("Catcher: sec", 734, 1), num("Catcher: 1/100 s", 735, 1),
+        ],
+        flags: misc_flags::CHOCOBO_TRAINING,
+    },
+    Group {
+        title: "Cactuar Village Sidequest",
+        fields: &[choice("Status", 3267, tables::CACTUAR_QUEST_STATUS), num("Successful Missions", 3269, 1)],
+        flags: &[],
+    },
+    Group { title: "Anima Sidequest", fields: &[], flags: misc_flags::CLOISTERS },
+    Group { title: "Blitzball", fields: &[num("Games Won", 6034, 2)], flags: misc_flags::BLITZBALL },
+];
+
+// ------------------------------------------------------------------ character names
+
+/// Character names: one fixed 20-byte slot per character from 25484 (Java `TextWithFontField`
+/// "Name:" with 19 characters). Bytes after the terminator are leftovers and are not touched.
+/// Verified on both real saves: "Tidus" at 25484, "Yuna" at 25504, ... "Mindy" at 25824, which
+/// ends right before the second CRC slot at 25844.
+pub const NAMES_OFFSET: usize = 25484;
+pub const NAME_SLOT: usize = 20;
+pub const NAME_MAX_CHARS: usize = 19;
+
+pub fn name_offset(ch: usize) -> usize {
+    NAMES_OFFSET + NAME_SLOT * ch
+}
+
+pub fn character_name(save: &Save, ch: usize) -> Result<String, String> {
+    let mut s = save.text(name_offset(ch))?;
+    s.truncate(s.char_indices().nth(NAME_MAX_CHARS).map(|(i, _)| i).unwrap_or(s.len()));
+    Ok(s)
+}
+
+/// Write a name (at most 19 characters, plus the terminator), like `SaveDataManager.a(int, String)`.
+pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), String> {
+    if ch >= crate::edit::CHARACTER_COUNT {
+        return Err(format!("character {ch} is out of range"));
+    }
+    if name.chars().count() > NAME_MAX_CHARS {
+        return Err(format!("names are limited to {NAME_MAX_CHARS} characters"));
+    }
+    save.set_text(name_offset(ch), name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn later() -> Save {
+        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+
+    #[test]
+    fn names_use_fixed_twenty_byte_slots() {
+        let s = later();
+        let n: Vec<String> = (0..18).map(|c| character_name(&s, c).unwrap()).collect();
+        assert_eq!(&n[..8], ["Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour"]);
+        assert_eq!(n[17], "Mindy");
+    }
+
+    #[test]
+    fn group_fields_read_and_clamp() {
+        let mut s = later();
+        let gil = &GROUPS[0].fields[0];
+        assert_eq!(gil.read(&s).unwrap(), 999_982_003);
+        let spawn = GROUPS[1].fields.iter().find(|f| f.label == "Spawn Point").unwrap();
+        assert_eq!(spawn.write(&mut s, 1000).unwrap(), 255);
+        for g in GROUPS {
+            for f in g.fields {
+                f.read(&s).unwrap();
+            }
+            for fl in g.flags {
+                fl.state(&s).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn renaming_stays_inside_its_slot() {
+        let mut s = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let before = s.buf.clone();
+        set_character_name(&mut s, 17, "Abcdefghijklmnopqrs").unwrap();
+        assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopqrst").is_err());
+        let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
+        assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + NAME_SLOT).contains(&i)));
+        assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnopqrs");
+        assert_eq!(character_name(&s, 16).unwrap(), "Sandy");
+    }
+
+    #[test]
+    fn oaka_donation_is_a_float() {
+        let f = GROUPS.iter().flat_map(|g| g.fields).find(|f| f.label == "Gil Donated to O'aka").unwrap();
+        let early = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let later = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap();
+        assert_eq!(f.read(&early).unwrap(), 700);
+        assert_eq!(f.read(&later).unwrap(), 10001);
+        let mut s = early.clone();
+        assert_eq!(f.write(&mut s, 700).unwrap(), 700);
+        assert!(s.buf == early.buf, "writing the same value must give the same bytes");
+        f.write(&mut s, 1001).unwrap();
+        assert_eq!(&s.buf[3168..3172], &1001f32.to_le_bytes());
+        assert_eq!(f.read(&s).unwrap(), 1001);
+    }
+}

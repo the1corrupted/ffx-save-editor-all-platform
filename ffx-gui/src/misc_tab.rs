@@ -1,0 +1,186 @@
+//! Misc / Flags tab: whole-save numbers, story and sidequest flags, optional bosses, and the
+//! global overdrive / special-ability unlocks.
+
+use crate::widgets::{self, card_fill, number, offset_tip, MUTED};
+use eframe::egui::{self, RichText, Ui};
+use ffx_core::actions::{self, MISC_ACTIONS};
+use ffx_core::flags::{Flag, OVERDRIVES, SPECIAL_ABILITIES};
+use ffx_core::misc::{Field, Group, Kind, GROUPS};
+use ffx_core::save::Save;
+
+/// Space between cards.
+const GAP: f32 = 10.0;
+/// Narrowest a card column may get before the layout drops a column.
+const MIN_COL: f32 = 330.0;
+
+#[derive(Default)]
+pub struct State {
+    combo_filter: String,
+    confirm: Option<usize>,
+    /// Card heights measured last frame, for balancing the columns.
+    heights: Vec<f32>,
+    /// (width, column cap): a card was wider than its column at this width, so use fewer.
+    col_cap: Option<(f32, usize)>,
+}
+
+fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) -> bool {
+    let mut dirty = false;
+    egui::Grid::new(id).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
+        for f in fs {
+            let Ok(v) = f.read(save) else { continue };
+            ui.label(f.label);
+            match f.kind {
+                Kind::Number { size } => {
+                    if let Some(n) = number(ui, v, f.max(), f.offset, size) {
+                        dirty |= f.write(save, n).is_ok();
+                    }
+                }
+                Kind::Float32 => {
+                    // Stored as a float; shown and edited as whole gil.
+                    if let Some(n) = number(ui, v, f.max(), f.offset, 4) {
+                        dirty |= f.write(save, n).is_ok();
+                    }
+                }
+                Kind::Choice(t) => {
+                    if let Some(e) = widgets::table_combo(ui, (id, f.offset), t, &[v as u8], 140.0, &mut st.combo_filter, offset_tip(f.offset, 1)) {
+                        dirty |= f.write(save, e.id() as u32).is_ok();
+                    }
+                }
+            }
+            ui.end_row();
+        }
+    });
+    dirty
+}
+
+fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
+    let mut dirty = false;
+    card_fill(ui, g.title, |ui| {
+        if !g.fields.is_empty() {
+            dirty |= fields(ui, st, save, g.title, g.fields);
+        }
+        for f in g.flags {
+            dirty |= widgets::multi_flag(ui, save, f);
+        }
+    });
+    dirty
+}
+
+fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usize) -> bool {
+    let mut dirty = false;
+    widgets::columns_grid(ui, id, list, cols, |ui, f| {
+        if let Ok(on) = save.bit(f.offset, f.bit) {
+            if let Some(v) = widgets::bit_checkbox(ui, f.label, on, f.offset, f.bit) {
+                dirty |= save.set_bit(f.offset, f.bit, v).is_ok();
+            }
+        }
+    });
+    dirty
+}
+
+fn run_action(save: &mut Save, i: usize) -> bool {
+    (MISC_ACTIONS[i].run)(save).is_ok()
+}
+
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    let mut dirty = false;
+    if let Some(i) = st.confirm {
+        let a = &MISC_ACTIONS[i];
+        egui::Window::new(a.label).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ui.ctx(), |ui| {
+            ui.label(a.confirm.unwrap_or(""));
+            ui.horizontal(|ui| {
+                if ui.button("Yes").clicked() {
+                    dirty |= run_action(save, i);
+                    st.confirm = None;
+                }
+                if ui.button("Cancel").clicked() {
+                    st.confirm = None;
+                }
+            });
+        });
+    }
+    egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+        // Keep clear of the scroll bar, which floats over the content's right edge.
+        let full = ui.available_width() - 12.0;
+        ui.set_max_width(full);
+        ui.add_space(6.0);
+        card_fill(ui, "Actions", |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (i, a) in MISC_ACTIONS.iter().enumerate() {
+                    if ui.button(a.label).on_hover_text(format!("Java action {}", a.java_id)).clicked() {
+                        if a.confirm.is_some() {
+                            st.confirm = Some(i);
+                        } else {
+                            dirty |= run_action(save, i);
+                        }
+                    }
+                }
+            });
+        });
+        ui.add_space(GAP);
+
+        // Masonry: as many equal columns as fit, each card going to the shortest column. Heights
+        // come from the previous frame (first frame: an estimate from the row count).
+        let w = ui.available_width();
+        let mut n = (((w + GAP) / (MIN_COL + GAP)).floor() as usize).clamp(1, 6);
+        match st.col_cap {
+            Some((cw0, cap)) if (cw0 - w).abs() < 1.0 => n = n.min(cap),
+            _ => st.col_cap = None,
+        }
+        let cw = (w - GAP * (n - 1) as f32) / n as f32;
+        // Cards: every misc group, then the two long bit lists (they fill the short columns).
+        let count = GROUPS.len() + 2;
+        let bit_cols = ((cw / 165.0).floor() as usize).max(1);
+        st.heights.resize(count, 0.0);
+        let mut cols: Vec<Vec<usize>> = vec![Vec::new(); n];
+        let mut used = vec![0.0f32; n];
+        for i in 0..count {
+            let rows = match GROUPS.get(i) {
+                Some(g) => g.fields.len() + g.flags.len(),
+                None if i == GROUPS.len() => OVERDRIVES.len().div_ceil(bit_cols),
+                None => SPECIAL_ABILITIES.len().div_ceil(bit_cols),
+            };
+            let h = if st.heights[i] > 0.0 { st.heights[i] } else { 60.0 + 30.0 * rows as f32 };
+            let c = (0..n).min_by(|&a, &b| used[a].total_cmp(&used[b])).unwrap_or(0);
+            cols[c].push(i);
+            used[c] += h + GAP;
+        }
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = GAP;
+            for col in &cols {
+                let r = ui.allocate_ui_with_layout(egui::vec2(cw, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                    ui.set_width(cw);
+                    for &i in col {
+                        let top = ui.cursor().min.y;
+                        dirty |= match GROUPS.get(i) {
+                            Some(g) => group(ui, st, save, g),
+                            None if i == GROUPS.len() => card_fill(ui, "Overdrives (all characters)", |ui| {
+                                ui.label(RichText::new("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.").small().color(MUTED));
+                                single_bits(ui, save, "ods", OVERDRIVES, bit_cols)
+                            }),
+                            None => card_fill(ui, "Special Abilities (all characters)", |ui| {
+                                ui.label(RichText::new("Aeon and Yojimbo commands; unverified like the overdrives above.").small().color(MUTED));
+                                single_bits(ui, save, "specials", SPECIAL_ABILITIES, bit_cols)
+                            }),
+                        };
+                        st.heights[i] = ui.cursor().min.y - top;
+                        ui.add_space(GAP);
+                    }
+                });
+                if r.response.rect.width() > cw + 1.0 && n > 1 {
+                    // Some card can't shrink to this column width: one column fewer next frame.
+                    st.col_cap = Some((w, n - 1));
+                    ui.ctx().request_repaint();
+                }
+            }
+        });
+
+        ui.add_space(GAP);
+    });
+    if dirty {
+        // The Java Misc dialog's Apply copies the game time to 16-19 and refreshes Rikku's
+        // wetsuit model in bytes 5-11.
+        let _ = actions::sync_misc_header(save);
+    }
+    dirty
+}

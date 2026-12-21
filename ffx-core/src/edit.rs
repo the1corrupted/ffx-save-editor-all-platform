@@ -1,0 +1,372 @@
+//! Typed editing operations on a decoded save, built on the generated tables and flags.
+//! No UI code lives here, so everything is unit-testable (and checked against real saves).
+//!
+//! Offsets and limits come from the original Java editor; those marked "verified" were also
+//! checked against two genuine Steam saves (see `tests/fixtures`).
+
+use crate::flags::{Flag, CHARACTER_STRIDE};
+use crate::save::Save;
+use crate::tables::{self, Entry};
+
+/// A little-endian integer field. For per-character fields `offset` is Tidus's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stat {
+    pub label: &'static str,
+    pub offset: usize,
+    pub size: usize,
+    /// Highest value the editor allows.
+    pub max: u32,
+}
+
+const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat {
+    Stat { label, offset, size, max }
+}
+
+pub const CHARACTER_COUNT: usize = 18;
+
+/// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
+/// published starting values).
+pub static CHARACTER_STATS: &[Stat] = &[
+    stat("Base HP", 22032, 4, 99999),
+    stat("Base MP", 22036, 4, 9999),
+    stat("Strength", 22040, 1, 255),
+    stat("Defense", 22041, 1, 255),
+    stat("Magic", 22042, 1, 255),
+    stat("Magic Defense", 22043, 1, 255),
+    stat("Agility", 22044, 1, 255),
+    stat("Luck", 22045, 1, 255),
+    stat("Evasion", 22046, 1, 255),
+    stat("Accuracy", 22047, 1, 255),
+    stat("Current HP", 22056, 4, 99999),
+    stat("Current MP", 22060, 4, 9999),
+    stat("Sphere Level", 22087, 1, 99),
+    // Java shows these two as the "/ n" after Sphere Level and Overdrive Gauge.
+    stat("Sphere Levels Used", 22088, 1, 255),
+    stat("Overdrive Gauge", 22085, 1, 255),
+    stat("Overdrive Gauge Max", 22086, 1, 255),
+    stat("Ability Points", 22052, 4, 999_999),
+    stat("Enemies Defeated", 22112, 4, 999_999),
+    stat("Poison Damage %", 22083, 1, 255),
+];
+
+
+/// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
+/// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
+/// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
+pub const AFFECTION_OFFSET: usize = 108;
+pub const AFFECTION_CHARACTERS: usize = 7;
+
+pub fn affection(save: &Save, ch: usize) -> Result<u32, String> {
+    if ch >= AFFECTION_CHARACTERS {
+        return Err("affection is only stored for the seven party members".into());
+    }
+    save.uint(AFFECTION_OFFSET + 4 * ch, 4)
+}
+
+pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
+    if ch >= AFFECTION_CHARACTERS {
+        return Err("affection is only stored for the seven party members".into());
+    }
+    save.set_uint(AFFECTION_OFFSET + 4 * ch, 4, v)
+}
+
+pub const ACTIVATION_OFFSET: usize = 22072;
+pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
+
+/// Whole-save numbers (verified: gil and battles read plausibly on both saves).
+pub static GLOBALS: &[Stat] = &[
+    stat("Gil", 15752, 4, 999_999_999),
+    stat("Battles Fought", 15700, 4, 999_999_999),
+    stat("Game Time (seconds)", 252, 4, u32::MAX),
+    stat("Storyline Progress", 3116, 2, 65535),
+    stat("Room Number", 250, 2, 65535),
+    stat("Spawn Point", 248, 1, 255),
+    // O'aka's donation total (3168) is a float, not an integer: see misc::Kind::Float32.
+];
+
+pub fn char_offset(base: usize, ch: usize) -> usize {
+    base + CHARACTER_STRIDE * ch
+}
+
+fn per_char(s: &Stat, ch: usize) -> usize {
+    char_offset(s.offset, ch)
+}
+
+pub fn read_stat(save: &Save, s: &Stat, ch: usize) -> Result<u32, String> {
+    save.uint(per_char(s, ch), s.size)
+}
+
+/// Write a per-character stat, clamped to its limit. Returns the stored value.
+pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, String> {
+    let v = v.min(s.max);
+    save.set_uint(per_char(s, ch), s.size, v)?;
+    Ok(v)
+}
+
+pub fn read_global(save: &Save, s: &Stat) -> Result<u32, String> {
+    save.uint(s.offset, s.size)
+}
+
+pub fn write_global(save: &mut Save, s: &Stat, v: u32) -> Result<u32, String> {
+    let v = v.min(s.max);
+    save.set_uint(s.offset, s.size, v)?;
+    Ok(v)
+}
+
+/// The Java "Max Stats" button; see `actions::max_stats` for exactly what it sets.
+pub fn max_stats(save: &mut Save, ch: usize) -> Result<(), String> {
+    crate::actions::max_stats(save, ch)
+}
+
+/// Per-character flag (abilities, overdrive modes): `flag.offset` is Tidus's.
+pub fn character_flag(save: &Save, f: &Flag, ch: usize) -> Result<bool, String> {
+    save.bit(char_offset(f.offset, ch), f.bit)
+}
+
+pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Result<(), String> {
+    save.set_bit(char_offset(f.offset, ch), f.bit, on)
+}
+
+/// Whole-save flag (overdrives, special abilities).
+pub fn global_flag(save: &Save, f: &Flag) -> Result<bool, String> {
+    save.bit(f.offset, f.bit)
+}
+
+pub fn set_global_flag(save: &mut Save, f: &Flag, on: bool) -> Result<(), String> {
+    save.set_bit(f.offset, f.bit, on)
+}
+
+/// The Java "Get All" abilities button; see `actions::get_all_abilities` for which bits it sets.
+pub fn grant_all_abilities(save: &mut Save, ch: usize) -> Result<(), String> {
+    crate::actions::get_all_abilities(save, ch)
+}
+
+pub const PARTY_SLOTS: usize = 7;
+pub const PARTY_ORDER_OFFSET: usize = crate::fields::PARTY_ORDER_BASE;
+
+/// Character id in a party-order slot (0xFF = nobody).
+pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
+    save.u8(PARTY_ORDER_OFFSET + slot)
+}
+
+pub fn set_party_member(save: &mut Save, slot: usize, id: u8) -> Result<(), String> {
+    save.set(PARTY_ORDER_OFFSET + slot, &[id])
+}
+
+pub fn activation(save: &Save, ch: usize) -> Result<u8, String> {
+    save.u8(char_offset(ACTIVATION_OFFSET, ch))
+}
+
+pub fn set_activation(save: &mut Save, ch: usize, v: u8) -> Result<(), String> {
+    save.set(char_offset(ACTIVATION_OFFSET, ch), &[v])
+}
+
+pub fn overdrive_mode(save: &Save, ch: usize) -> Result<u8, String> {
+    save.u8(char_offset(OVERDRIVE_MODE_OFFSET, ch))
+}
+
+pub fn set_overdrive_mode(save: &mut Save, ch: usize, v: u8) -> Result<(), String> {
+    save.set(char_offset(OVERDRIVE_MODE_OFFSET, ch), &[v])
+}
+
+// ---------------------------------------------------------------- inventory
+
+pub const INVENTORY_SLOTS: usize = 112;
+/// Item codes: two bytes per slot, item index first then item type.
+pub const ITEM_CODES_OFFSET: usize = 16140;
+/// Quantities: one byte per slot (verified against both saves).
+pub const ITEM_QUANTITIES_OFFSET: usize = 16652;
+pub const MAX_QUANTITY: u8 = 99;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InventorySlot {
+    /// First byte in memory.
+    pub index: u8,
+    /// Second byte in memory.
+    pub kind: u8,
+    pub quantity: u8,
+}
+
+impl InventorySlot {
+    pub fn is_empty(&self) -> bool {
+        self.index == 0xFF && self.kind == 0
+    }
+
+    pub fn entry(&self) -> Option<&'static Entry> {
+        tables::find_memory(tables::ITEMS, &[self.index, self.kind])
+    }
+
+    pub fn name(&self) -> String {
+        match self.entry() {
+            Some(e) => e.name.to_string(),
+            None => format!("Unknown ({}, {})", self.kind, self.index),
+        }
+    }
+}
+
+pub fn inventory_slot(save: &Save, slot: usize) -> Result<InventorySlot, String> {
+    if slot >= INVENTORY_SLOTS {
+        return Err(format!("inventory slot {slot} is out of range"));
+    }
+    let c = save.get(ITEM_CODES_OFFSET + 2 * slot, 2)?;
+    Ok(InventorySlot { index: c[0], kind: c[1], quantity: save.u8(ITEM_QUANTITIES_OFFSET + slot)? })
+}
+
+pub fn inventory(save: &Save) -> Result<Vec<InventorySlot>, String> {
+    (0..INVENTORY_SLOTS).map(|i| inventory_slot(save, i)).collect()
+}
+
+/// Put an item from `tables::ITEMS` into a slot (the quantity is left alone).
+pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), String> {
+    if slot >= INVENTORY_SLOTS {
+        return Err(format!("inventory slot {slot} is out of range"));
+    }
+    if item.code.len() != 2 {
+        return Err(format!("{} is not an inventory item", item.name));
+    }
+    save.set(ITEM_CODES_OFFSET + 2 * slot, &item.memory_bytes())
+}
+
+pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, String> {
+    if slot >= INVENTORY_SLOTS {
+        return Err(format!("inventory slot {slot} is out of range"));
+    }
+    let q = qty.min(MAX_QUANTITY);
+    save.set(ITEM_QUANTITIES_OFFSET + slot, &[q])?;
+    Ok(q)
+}
+
+/// Set every occupied slot to 99 (a cautious "Get 99 of Every Item": it does not add new items).
+pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
+    for i in 0..INVENTORY_SLOTS {
+        if !inventory_slot(save, i)?.is_empty() {
+            set_slot_quantity(save, i, MAX_QUANTITY)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES};
+
+    fn early() -> Save {
+        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()
+    }
+    fn later() -> Save {
+        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+    fn stat_named(n: &str) -> &'static Stat {
+        CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
+    }
+
+    #[test]
+    fn starting_stats_match_the_games_published_values() {
+        let s = early();
+        // Tidus, Yuna, Auron, Kimahri, Wakka, Lulu, Rikku base HP/MP from the real save.
+        let hp: Vec<u32> = (0..7).map(|c| read_stat(&s, stat_named("Base HP"), c).unwrap()).collect();
+        let mp: Vec<u32> = (0..7).map(|c| read_stat(&s, stat_named("Base MP"), c).unwrap()).collect();
+        assert_eq!(hp, [520, 475, 1030, 644, 618, 380, 360]);
+        assert_eq!(mp, [12, 84, 33, 78, 10, 92, 85]);
+        assert_eq!(read_stat(&s, stat_named("Strength"), 0).unwrap(), 15);
+        assert_eq!(read_stat(&s, stat_named("Luck"), 4).unwrap(), 19);
+    }
+
+    #[test]
+    fn globals_read_back() {
+        let (a, b) = (early(), later());
+        assert_eq!(read_global(&a, &GLOBALS[0]).unwrap(), 673);
+        assert_eq!(read_global(&a, &GLOBALS[1]).unwrap(), 21);
+        assert_eq!(read_global(&b, &GLOBALS[1]).unwrap(), 420);
+    }
+
+    #[test]
+    fn writes_clamp_to_the_limit_and_round_trip() {
+        let mut s = early();
+        let hp = stat_named("Base HP");
+        assert_eq!(write_stat(&mut s, hp, 0, 1_000_000).unwrap(), 99999);
+        assert_eq!(read_stat(&s, hp, 0).unwrap(), 99999);
+        assert_eq!(write_global(&mut s, &GLOBALS[0], u32::MAX).unwrap(), 999_999_999);
+        // neighbours untouched
+        assert_eq!(read_stat(&s, hp, 1).unwrap(), 475);
+        assert_eq!(read_stat(&s, stat_named("Base MP"), 0).unwrap(), 12);
+    }
+
+    #[test]
+    fn abilities_decode_like_the_game() {
+        let s = early();
+        let known = |ch: usize| -> Vec<&str> {
+            CHARACTER_ABILITIES.iter().filter(|f| character_flag(&s, f, ch).unwrap()).map(|f| f.label).collect()
+        };
+        assert_eq!(known(0), ["Attack", "Item", "Weapon", "Armor", "Escape"]);
+        assert!(known(1).contains(&"Cure") && known(1).contains(&"Esuna"));
+        for spell in ["Fire", "Thunder", "Water", "Blizzard"] {
+            assert!(known(5).contains(&spell), "Lulu should know {spell}");
+        }
+        assert!(character_flag(&later(), CHARACTER_ABILITIES.iter().find(|f| f.label == "Haste").unwrap(), 0).unwrap());
+    }
+
+    #[test]
+    fn flag_toggle_changes_exactly_one_bit() {
+        let mut s = early();
+        let before = s.buf.clone();
+        let f = CHARACTER_ABILITIES.iter().find(|f| f.label == "Ultima").unwrap();
+        set_character_flag(&mut s, f, 2, true).unwrap();
+        let changed = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).count();
+        assert_eq!(changed, 1);
+        assert!(character_flag(&s, f, 2).unwrap());
+        set_character_flag(&mut s, f, 2, false).unwrap();
+        assert_eq!(s.buf, before);
+        assert!(!OVERDRIVES.is_empty());
+    }
+
+    #[test]
+    fn party_and_activation_decode() {
+        let s = early();
+        let party: Vec<&str> = (0..5)
+            .map(|i| tables::find_id(tables::PARTY_MEMBERS, party_member(&s, i).unwrap()).unwrap().name)
+            .collect();
+        assert_eq!(party, ["Lulu", "Tidus", "Wakka", "Yuna", "Kimahri"]);
+        assert_eq!(party_member(&s, 5).unwrap(), 0xFF);
+        let act = tables::find_id(tables::ACTIVATION, activation(&s, 0).unwrap()).unwrap();
+        assert_eq!(act.name, "Enabled");
+        let act = tables::find_id(tables::ACTIVATION, activation(&s, 2).unwrap()).unwrap();
+        assert_eq!(act.name, "Inactivated");
+    }
+
+    #[test]
+    fn inventory_names_and_quantities_decode() {
+        let s = early();
+        let inv = inventory(&s).unwrap();
+        assert_eq!(inv.len(), 112);
+        let named: Vec<(String, u8)> = inv.iter().filter(|x| !x.is_empty()).map(|x| (x.name(), x.quantity)).collect();
+        assert!(named.contains(&("Phoenix Down".to_string(), 4)));
+        assert!(named.contains(&("Mana Sphere".to_string(), 15)));
+        assert!(named.contains(&("Power Sphere".to_string(), 14)));
+        assert!(inv.iter().all(|x| x.is_empty() || x.entry().is_some()), "every held item should be in the table");
+    }
+
+    #[test]
+    fn inventory_editing_round_trips() {
+        let mut s = early();
+        let elixir = tables::ITEMS.iter().find(|e| e.name == "Elixir").unwrap();
+        set_slot_item(&mut s, 0, elixir).unwrap();
+        assert_eq!(set_slot_quantity(&mut s, 0, 250).unwrap(), 99);
+        let slot = inventory_slot(&s, 0).unwrap();
+        assert_eq!((slot.name().as_str(), slot.quantity), ("Elixir", 99));
+        assert!(inventory_slot(&s, 112).is_err());
+        assert!(set_slot_item(&mut s, 0, &tables::ACTIVATION[0]).is_err());
+    }
+
+    #[test]
+    fn max_owned_quantities_skips_empty_slots() {
+        let mut s = early();
+        max_owned_quantities(&mut s).unwrap();
+        for slot in inventory(&s).unwrap() {
+            assert_eq!(slot.quantity == 99, !slot.is_empty() || slot.quantity == 99);
+        }
+        let empty = inventory(&s).unwrap().into_iter().filter(|x| x.is_empty()).count();
+        assert!(empty > 0);
+    }
+}

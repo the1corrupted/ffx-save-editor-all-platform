@@ -1,0 +1,1598 @@
+# standard sphere grid, built by build_maps.py from source/standard_grid.png
+size 1487 1191
+source -20.20 -21.00 0.69444
+node 724.0 45.4 9.9 empty
+node 838.7 43.5 9.9 empty
+node 877.6 43.5 10.1 empty
+node 992.9 45.4 9.9 empty
+node 669.3 67.6 8.2 ability
+node 724.0 70.4 9.9 empty
+node 778.2 68.5 10.0 empty
+node 858.8 63.5 10.8 ability
+node 937.4 67.6 10.0 empty
+node 992.9 70.4 9.7 empty
+node 1045.7 68.5 10.0 empty
+node 557.4 82.9 10.0 empty
+node 597.1 82.9 10.0 empty
+node 687.9 85.7 10.0 empty
+node 761.5 85.1 9.9 empty
+node 837.9 82.4 10.0 empty
+node 877.6 82.4 10.0 empty
+node 954.6 85.1 10.0 empty
+node 1029.0 85.1 10.0 empty
+node 462.4 99.6 10.1 empty
+node 576.8 103.2 10.0 empty
+node 705.4 102.4 10.1 empty
+node 724.0 95.4 9.6 empty
+node 991.5 94.9 10.1 empty
+node 1026.2 102.4 13.5 empty
+node 408.2 121.8 10.0 empty
+node 516.5 121.8 10.0 empty
+node 556.8 121.2 10.0 empty
+node 597.1 121.2 10.0 empty
+node 647.6 121.8 9.7 empty
+node 672.6 121.8 9.9 empty
+node 724.0 121.2 10.4 empty
+node 752.6 121.2 9.6 empty
+node 778.2 121.8 10.0 empty
+node 800.4 121.2 9.6 empty
+node 876.8 121.8 10.0 empty
+node 915.1 121.2 10.0 empty
+node 937.9 121.8 9.7 empty
+node 963.7 121.8 10.1 empty
+node 991.5 121.8 10.0 empty
+node 1019.3 121.2 9.6 empty
+node 1043.5 121.8 10.1 empty
+node 1067.1 121.8 9.9 empty
+node 426.3 138.5 10.0 empty
+node 462.4 124.6 9.9 empty
+node 1181.0 128.8 10.0 empty
+node 462.9 148.2 9.6 empty
+node 499.0 139.9 10.0 empty
+node 706.0 139.9 10.0 empty
+node 724.0 149.6 9.6 empty
+node 972.1 141.2 10.0 empty
+node 1010.1 141.2 10.1 empty
+node 1143.5 144.0 10.0 empty
+node 1217.9 142.6 10.0 empty
+node 443.5 156.5 9.6 empty
+node 481.8 156.5 10.1 empty
+node 687.4 158.8 10.0 empty
+node 761.5 158.8 10.0 empty
+node 954.6 158.8 10.0 empty
+node 991.5 172.6 10.1 empty
+node 1029.0 158.8 9.7 empty
+node 1161.5 160.7 9.6 empty
+node 1199.9 161.5 10.1 empty
+node 241.5 176.0 10.0 empty
+node 267.1 176.0 10.1 empty
+node 294.3 175.4 8.5 ability
+node 346.2 176.0 10.0 empty
+node 386.5 175.4 9.9 empty
+node 410.1 176.0 10.0 empty
+node 436.0 176.0 9.4 empty
+node 462.4 175.4 10.4 empty
+node 490.1 176.0 10.1 empty
+node 514.3 176.0 10.1 empty
+node 538.8 175.4 9.9 empty
+node 597.1 175.4 9.9 empty
+node 669.9 176.0 9.9 empty
+node 724.0 174.0 9.9 empty
+node 778.2 176.0 10.0 empty
+node 937.4 175.4 10.0 empty
+node 1045.7 176.0 10.0 empty
+node 1128.2 181.0 10.0 empty
+node 1151.8 180.1 10.1 empty
+node 1181.0 180.1 9.6 empty
+node 1207.4 180.1 10.1 empty
+node 1232.4 180.1 9.9 empty
+node 275.4 194.0 9.6 empty
+node 294.3 203.7 10.0 empty
+node 313.8 194.9 10.1 empty
+node 442.9 195.4 9.6 empty
+node 462.4 204.6 10.0 empty
+node 481.8 194.9 9.6 empty
+node 597.1 204.6 10.1 empty
+node 637.4 204.6 10.0 empty
+node 724.0 198.2 7.2 ability
+node 904.0 206.0 10.8 empty
+node 991.5 199.0 9.6 empty
+node 1161.5 201.0 10.0 empty
+node 1199.9 201.0 10.1 empty
+node 256.8 213.5 10.0 empty
+node 426.3 211.5 10.0 empty
+node 499.0 212.9 9.9 empty
+node 865.1 206.5 10.0 empty
+node 1143.5 218.5 10.0 empty
+node 1217.9 218.5 10.0 empty
+node 294.3 227.4 9.6 empty
+node 408.2 230.1 10.0 empty
+node 516.5 230.1 9.4 empty
+node 617.9 224.0 10.1 ability
+node 884.6 225.4 10.0 empty
+node 1014.3 236.5 10.0 empty
+node 1124.9 235.7 10.4 ability
+node 1180.4 232.9 10.1 empty
+node 461.5 252.4 10.4 ability
+node 597.6 243.5 10.3 empty
+node 637.9 242.6 10.0 empty
+node 799.9 245.4 9.7 empty
+node 865.1 245.4 10.0 empty
+node 903.2 246.2 9.6 empty
+node 1271.2 246.8 10.1 empty
+node 385.1 266.2 9.7 empty
+node 579.6 269.0 10.4 empty
+node 633.8 269.0 9.9 empty
+node 978.2 272.6 10.0 empty
+node 1081.0 271.8 9.9 empty
+node 1217.9 269.9 10.0 empty
+node 1271.2 271.8 9.9 empty
+node 1324.9 269.9 10.0 empty
+node 219.3 279.6 8.6 ability
+node 347.6 281.5 10.0 empty
+node 420.7 283.8 10.0 empty
+node 491.5 285.7 9.6 empty
+node 543.5 286.5 9.6 empty
+node 615.7 286.5 9.9 empty
+node 744.9 274.6 9.6 empty
+node 904.0 273.2 10.0 ability
+node 940.7 281.5 10.1 empty
+node 961.0 289.3 10.0 empty
+node 1042.1 286.5 10.0 empty
+node 1117.9 285.7 10.0 empty
+node 1235.1 286.5 9.7 empty
+node 1308.2 286.5 10.0 empty
+node 164.3 301.0 10.0 empty
+node 219.9 303.2 10.0 empty
+node 272.1 301.0 10.0 empty
+node 385.1 291.2 10.1 empty
+node 580.4 294.9 9.6 empty
+node 691.5 296.8 10.0 empty
+node 744.9 299.6 10.0 empty
+node 799.9 297.6 9.6 empty
+node 920.7 289.9 9.6 empty
+node 1059.6 304.6 10.1 empty
+node 1251.2 302.4 10.1 empty
+node 1271.2 295.4 10.0 empty
+node 1291.5 303.8 10.3 empty
+node 183.8 318.5 10.0 empty
+node 256.8 317.6 10.0 empty
+node 333.2 319.0 10.1 empty
+node 358.2 319.0 9.6 empty
+node 385.1 318.5 10.1 ability
+node 411.0 319.0 9.9 empty
+node 437.4 319.0 9.9 empty
+node 526.8 321.8 9.6 empty
+node 552.6 322.6 10.1 empty
+node 579.6 322.6 10.1 ability
+node 607.4 321.8 9.6 empty
+node 633.8 321.8 10.0 empty
+node 709.6 314.3 10.1 ability
+node 781.8 314.3 10.0 empty
+node 888.7 309.3 10.0 empty
+node 913.7 309.3 9.6 empty
+node 940.7 309.3 9.6 ability
+node 968.5 309.3 10.1 empty
+node 993.5 309.3 9.6 empty
+node 219.9 328.8 10.0 empty
+node 725.4 331.5 9.6 empty
+node 744.9 324.6 9.6 empty
+node 766.5 331.0 9.6 ability
+node 940.7 337.9 9.6 empty
+node 961.0 329.6 9.4 empty
+node 1029.0 324.0 10.0 empty
+node 1053.2 324.0 9.6 empty
+node 1080.4 323.2 10.1 ability
+node 1107.4 323.2 10.0 empty
+node 1132.4 323.2 10.0 empty
+node 1194.3 324.6 9.7 empty
+node 1244.3 324.0 9.6 empty
+node 1271.2 323.2 10.1 ability
+node 1299.0 323.2 7.5 empty
+node 1347.6 323.2 9.9 ability
+node 142.9 355.1 9.9 empty
+node 190.7 354.6 10.1 empty
+node 219.9 355.1 9.6 empty
+node 247.1 356.0 9.6 empty
+node 272.1 355.1 10.0 empty
+node 296.2 355.1 9.9 empty
+node 347.6 355.1 10.1 empty
+node 384.6 346.8 10.0 empty
+node 421.2 355.1 10.0 empty
+node 580.4 350.4 9.6 empty
+node 669.3 350.4 9.6 ability
+node 692.9 351.0 10.0 empty
+node 717.1 351.0 9.6 empty
+node 744.9 351.0 10.0 empty
+node 775.4 351.0 10.1 empty
+node 797.1 351.0 9.6 empty
+node 822.1 351.8 10.0 ability
+node 903.2 346.8 10.1 ability
+node 978.2 346.8 10.0 empty
+node 1081.0 351.0 9.6 empty
+node 1251.2 344.0 10.1 empty
+node 1271.2 351.0 10.0 ability
+node 385.1 370.4 9.6 empty
+node 542.9 360.7 10.0 empty
+node 615.7 360.7 10.0 empty
+node 726.2 371.2 10.3 ability
+node 765.1 370.4 10.3 empty
+node 940.7 362.9 9.9 empty
+node 1043.5 360.1 9.9 empty
+node 1117.1 360.1 10.0 empty
+node 1308.8 360.1 10.0 empty
+node 200.4 374.6 10.1 empty
+node 219.9 382.4 10.1 empty
+node 491.5 376.0 10.3 ability
+node 580.4 374.6 9.7 empty
+node 708.8 387.9 9.9 empty
+node 744.9 379.6 9.6 empty
+node 865.7 385.7 10.0 empty
+node 904.0 385.7 9.9 empty
+node 1081.0 375.4 9.6 empty
+node 1137.4 380.1 10.3 empty
+node 1215.1 379.6 10.0 ability
+node 1271.2 374.6 10.0 empty
+node 1326.2 377.4 10.0 empty
+node 183.8 392.6 10.0 empty
+node 385.1 398.2 10.0 empty
+node 436.5 398.2 10.0 empty
+node 490.7 399.6 10.0 ability
+node 545.7 397.6 9.6 empty
+node 597.1 398.2 10.1 empty
+node 636.0 398.2 10.0 empty
+node 691.5 406.0 10.0 empty
+node 744.9 403.2 9.6 empty
+node 799.9 406.0 9.6 empty
+node 885.1 406.0 10.0 empty
+node 1022.6 401.8 10.0 empty
+node 1271.2 399.6 9.7 empty
+node 163.8 409.3 10.0 empty
+node 219.9 407.4 10.1 empty
+node 272.1 411.5 10.0 empty
+node 454.6 415.7 10.0 empty
+node 526.8 415.7 10.1 empty
+node 615.7 417.6 10.0 empty
+node 881.0 421.8 13.5 empty
+node 1323.5 414.3 9.9 empty
+node 1362.4 414.3 9.9 empty
+node 219.9 431.5 10.0 empty
+node 472.6 431.5 9.6 ability
+node 490.7 424.6 9.6 empty
+node 511.0 432.9 10.3 ability
+node 597.1 437.1 10.0 empty
+node 636.0 436.5 9.6 empty
+node 663.8 437.1 10.0 empty
+node 702.6 438.5 8.2 empty
+node 745.7 428.2 10.1 empty
+node 799.9 432.9 9.6 empty
+node 837.9 432.9 10.0 empty
+node 865.7 425.4 10.0 empty
+node 904.0 425.4 10.0 empty
+node 969.9 423.2 10.0 empty
+node 1022.6 427.4 9.9 empty
+node 1076.8 426.0 10.0 empty
+node 1198.5 438.5 10.8 empty
+node 1235.1 424.0 10.0 empty
+node 1272.1 439.3 9.6 empty
+node 1342.9 433.8 9.9 empty
+node 308.2 444.0 7.6 empty
+node 428.2 441.2 11.2 empty
+node 438.8 451.8 8.1 ability
+node 491.5 453.7 9.6 empty
+node 542.9 452.4 9.7 empty
+node 567.9 451.8 10.0 empty
+node 819.3 452.4 9.9 empty
+node 985.1 443.5 10.0 empty
+node 1058.8 443.5 10.0 empty
+node 1235.1 449.0 10.1 ability
+node 1322.6 453.2 9.6 empty
+node 1362.9 453.7 10.0 empty
+node 272.1 458.8 10.0 empty
+node 308.2 469.0 7.6 empty
+node 346.2 458.8 8.5 empty
+node 472.1 471.2 8.1 ability
+node 511.0 471.8 10.4 ability
+node 682.4 457.9 9.3 empty
+node 799.9 472.6 9.6 empty
+node 837.9 472.6 10.0 empty
+node 1002.6 459.3 9.6 ability
+node 1041.5 459.3 10.3 ability
+node 1137.9 457.4 10.1 empty
+node 454.6 488.5 10.1 empty
+node 527.6 489.3 10.0 empty
+node 662.9 474.6 8.5 empty
+node 702.6 476.0 10.0 empty
+node 744.9 480.1 7.9 empty
+node 783.8 480.1 7.8 empty
+node 944.9 478.7 9.4 empty
+node 969.9 478.7 10.0 empty
+node 994.3 478.7 9.6 empty
+node 1022.1 478.7 10.3 ability
+node 1049.0 478.7 10.4 empty
+node 1074.0 478.7 9.9 empty
+node 1183.2 476.8 10.0 empty
+node 1235.1 476.8 10.3 empty
+node 1262.9 476.0 9.6 empty
+node 1287.4 476.8 10.0 empty
+node 256.8 496.2 9.9 empty
+node 308.7 495.4 10.0 empty
+node 336.0 496.2 10.3 empty
+node 361.0 496.2 7.6 empty
+node 436.5 503.7 10.0 empty
+node 491.5 503.7 9.9 empty
+node 544.9 506.0 10.3 ability
+node 603.2 496.2 8.2 empty
+node 642.9 495.4 10.0 empty
+node 763.7 499.6 9.3 empty
+node 1002.6 497.6 8.5 empty
+node 1042.1 497.6 9.6 empty
+node 1215.7 495.4 9.6 ability
+node 1234.6 504.6 9.6 empty
+node 1254.0 496.2 10.3 empty
+node 288.8 517.1 8.2 empty
+node 625.4 514.9 7.6 empty
+node 744.9 519.0 8.2 empty
+node 783.8 518.5 8.2 empty
+node 869.9 517.1 10.0 empty
+node 908.8 516.2 10.0 empty
+node 985.1 515.7 10.0 empty
+node 1022.6 506.5 10.0 ability
+node 1137.9 519.0 10.3 empty
+node 1198.5 512.1 10.0 ability
+node 1271.2 512.1 10.0 empty
+node 272.1 532.4 10.0 empty
+node 308.2 526.0 8.1 empty
+node 344.9 534.3 8.5 empty
+node 490.7 528.8 9.6 empty
+node 605.4 533.8 10.0 empty
+node 644.3 533.8 8.2 empty
+node 889.3 535.7 10.0 empty
+node 968.5 532.4 10.0 empty
+node 1022.6 531.5 10.1 empty
+node 1078.2 532.4 10.0 empty
+node 1235.1 528.2 9.6 empty
+node 309.6 547.6 10.4 empty
+node 572.6 544.9 10.0 empty
+node 745.7 545.4 10.1 ability
+node 869.9 554.6 10.0 empty
+node 908.8 555.1 10.0 empty
+node 1022.6 555.1 10.0 empty
+node 1165.1 546.2 10.0 empty
+node 1204.0 546.2 10.0 empty
+node 1325.4 542.1 10.1 empty
+node 153.2 560.1 7.6 empty
+node 406.8 564.9 10.0 empty
+node 536.0 560.1 9.9 empty
+node 610.1 561.5 10.0 empty
+node 691.5 568.5 8.2 empty
+node 744.9 570.4 8.1 empty
+node 799.9 568.5 10.0 empty
+node 931.8 571.2 9.7 empty
+node 1184.6 566.2 10.3 ability
+node 1271.2 564.9 10.0 empty
+node 1326.2 567.1 8.1 empty
+node 99.9 582.4 8.1 empty
+node 153.2 584.3 10.0 empty
+node 207.4 581.5 9.6 empty
+node 274.0 582.4 7.5 ability
+node 335.1 582.9 9.4 empty
+node 553.2 576.8 10.1 empty
+node 592.9 577.4 10.0 empty
+node 708.2 585.1 8.2 empty
+node 782.4 585.1 10.1 empty
+node 894.9 586.5 10.0 empty
+node 968.5 585.1 9.6 empty
+node 1165.1 584.3 10.0 empty
+node 1204.0 585.1 10.0 empty
+node 1289.3 582.4 10.0 empty
+node 1362.9 582.4 8.2 empty
+node 117.1 599.6 7.6 ability
+node 298.5 599.0 10.0 empty
+node 371.2 599.6 7.6 empty
+node 438.8 596.8 10.0 empty
+node 476.8 597.6 10.1 empty
+node 520.7 596.8 10.0 empty
+node 545.7 596.8 10.0 empty
+node 572.6 596.8 9.6 empty
+node 624.9 596.8 9.6 empty
+node 744.9 594.9 7.8 empty
+node 912.4 602.4 10.3 ability
+node 949.9 601.8 10.3 ability
+node 1022.6 594.9 10.0 empty
+node 1061.5 594.9 10.0 empty
+node 1306.0 599.6 10.4 empty
+node 1326.2 590.7 8.1 empty
+node 1344.9 599.6 10.1 empty
+node 153.2 609.3 7.6 empty
+node 173.5 617.1 8.1 empty
+node 335.1 609.3 10.0 empty
+node 457.4 616.2 8.2 empty
+node 553.2 616.2 9.7 empty
+node 591.5 616.2 9.9 empty
+node 667.9 621.8 9.4 empty
+node 693.5 622.6 10.0 empty
+node 717.9 622.6 7.8 empty
+node 744.9 622.6 9.9 ability
+node 773.5 622.6 10.4 empty
+node 797.1 622.6 10.0 empty
+node 822.1 622.6 9.9 empty
+node 879.6 621.8 10.0 ability
+node 903.2 621.8 9.6 empty
+node 931.0 621.8 10.1 ability
+node 958.2 621.8 10.0 empty
+node 982.4 621.8 9.6 empty
+node 1042.1 614.3 9.3 ability
+node 1101.2 619.0 10.0 empty
+node 1137.9 619.0 9.9 empty
+node 1176.2 618.5 8.1 empty
+node 1249.0 619.0 7.4 empty
+node 1274.0 619.0 10.3 empty
+node 1298.5 619.0 10.1 empty
+node 1325.4 619.0 10.0 ability
+node 1353.2 619.0 10.1 empty
+node 1378.2 619.0 10.0 empty
+node 77.6 636.5 8.2 empty
+node 101.2 636.5 10.0 empty
+node 126.2 636.5 10.0 empty
+node 153.2 636.5 10.0 ability
+node 180.4 636.5 10.0 empty
+node 205.4 636.5 9.9 empty
+node 231.0 636.5 9.0 empty
+node 283.7 635.1 9.6 ability
+node 308.2 636.5 10.0 empty
+node 335.1 636.5 8.1 empty
+node 362.4 636.5 9.9 empty
+node 387.4 637.9 8.1 empty
+node 438.8 634.3 7.9 empty
+node 478.2 635.7 9.3 empty
+node 536.0 633.8 10.0 empty
+node 608.8 634.3 10.0 empty
+node 1022.6 633.8 10.0 empty
+node 1061.5 633.8 10.0 empty
+node 1119.9 637.9 9.6 ability
+node 1306.0 638.5 10.1 empty
+node 1344.9 638.5 10.3 empty
+node 133.8 656.0 10.1 empty
+node 572.6 649.0 10.0 empty
+node 745.7 649.6 7.9 empty
+node 911.0 642.1 10.1 empty
+node 930.4 649.6 9.6 empty
+node 1289.3 656.0 10.0 empty
+node 1326.2 646.8 8.1 empty
+node 1362.9 655.1 8.1 empty
+node 153.2 664.3 10.1 empty
+node 336.0 664.3 8.1 empty
+node 707.4 660.1 7.5 empty
+node 782.4 658.8 8.2 empty
+node 894.9 658.8 10.0 empty
+node 1101.2 657.4 10.4 empty
+node 1140.1 657.9 10.0 empty
+node 1176.2 672.6 10.0 empty
+node 1326.2 671.2 10.3 empty
+node 153.2 688.5 10.0 empty
+node 190.1 673.2 8.2 empty
+node 297.6 673.2 8.2 empty
+node 336.0 687.9 7.6 empty
+node 544.3 683.8 8.2 empty
+node 583.2 683.8 10.1 empty
+node 692.1 676.0 7.6 empty
+node 745.7 674.6 10.0 empty
+node 799.9 676.8 10.1 ability
+node 930.4 674.6 10.1 empty
+node 1045.7 676.8 8.2 empty
+node 1271.2 673.2 9.6 ability
+node 1379.6 674.0 8.1 empty
+node 99.9 691.2 10.1 empty
+node 207.4 691.2 10.0 empty
+node 456.0 696.2 10.0 empty
+node 563.8 703.2 10.1 ability
+node 624.0 706.0 8.1 empty
+node 662.9 705.1 7.6 empty
+node 744.9 699.0 9.6 ability
+node 992.9 698.2 10.1 ability
+node 1045.7 700.4 8.2 empty
+node 1100.4 699.0 8.2 empty
+node 1213.8 699.0 10.0 empty
+node 54.0 717.1 10.3 empty
+node 153.2 713.5 7.8 empty
+node 288.8 721.2 7.6 empty
+node 402.6 718.5 8.6 ability
+node 456.0 719.9 9.6 empty
+node 509.6 718.5 8.2 empty
+node 544.3 722.6 8.2 empty
+node 583.2 722.6 10.1 empty
+node 836.0 714.3 8.2 empty
+node 875.4 714.3 8.2 empty
+node 1009.6 717.1 10.0 empty
+node 1083.2 717.1 10.0 empty
+node 1176.8 714.9 10.3 ability
+node 1250.4 714.3 8.2 empty
+node 252.6 735.7 8.2 empty
+node 325.4 735.7 8.2 empty
+node 419.3 735.7 10.0 empty
+node 492.9 735.1 9.7 empty
+node 642.1 726.0 9.3 empty
+node 726.8 735.7 9.3 empty
+node 764.3 735.1 8.2 empty
+node 856.0 733.7 8.2 empty
+node 1026.8 732.9 8.2 empty
+node 1065.7 732.9 10.3 empty
+node 1195.7 732.4 7.8 empty
+node 1212.9 723.2 8.1 empty
+node 1232.4 732.4 10.3 empty
+node 1379.6 726.0 10.0 empty
+node 99.9 742.6 7.6 empty
+node 288.8 745.4 10.3 empty
+node 311.0 753.2 10.1 empty
+node 435.1 751.8 10.3 empty
+node 455.4 744.9 10.1 empty
+node 475.4 752.4 7.6 empty
+node 623.5 744.9 8.1 empty
+node 662.4 744.9 8.2 empty
+node 745.7 753.8 7.9 ability
+node 836.0 753.8 10.0 empty
+node 875.4 753.2 10.0 ability
+node 970.7 752.4 8.2 empty
+node 993.5 753.8 10.0 empty
+node 1018.5 753.2 7.9 empty
+node 1046.2 751.8 10.0 empty
+node 1073.5 754.6 8.2 empty
+node 1098.5 752.4 10.0 empty
+node 1122.6 753.2 7.6 empty
+node 1161.5 751.0 9.9 empty
+node 1212.9 750.4 7.8 empty
+node 1240.7 751.0 8.1 empty
+node 1265.7 751.0 9.9 empty
+node 54.0 769.0 7.8 empty
+node 236.5 771.8 9.6 empty
+node 262.4 772.6 9.6 empty
+node 288.8 771.8 10.4 ability
+node 340.7 772.6 10.0 empty
+node 379.0 772.6 9.6 ability
+node 403.2 771.8 9.6 empty
+node 428.2 771.8 9.6 empty
+node 455.4 772.6 9.9 empty
+node 483.2 771.8 9.6 empty
+node 508.2 772.6 10.1 empty
+node 533.2 771.2 8.2 empty
+node 584.6 769.9 9.4 empty
+node 623.5 771.2 10.3 empty
+node 1027.6 771.8 8.8 empty
+node 1353.2 769.0 9.6 empty
+node 119.3 785.7 9.6 empty
+node 276.8 784.3 8.6 empty
+node 724.9 774.0 9.0 empty
+node 764.3 774.0 8.2 empty
+node 1046.2 780.1 9.6 ability
+node 1065.7 774.0 8.1 empty
+node 1084.6 788.5 9.3 empty
+node 1176.2 787.9 8.2 empty
+node 1212.9 778.2 10.0 empty
+node 288.8 799.6 9.6 empty
+node 308.7 792.1 8.1 ability
+node 456.0 799.6 10.1 empty
+node 603.2 790.7 7.6 ability
+node 875.4 797.6 10.0 empty
+node 915.1 797.6 10.0 empty
+node 1009.6 789.9 7.8 empty
+node 1048.5 803.8 10.0 empty
+node 1213.8 802.4 10.3 empty
+node 67.9 807.9 10.0 empty
+node 119.3 810.7 10.0 empty
+node 173.5 810.7 10.1 empty
+node 252.6 808.7 9.6 empty
+node 325.4 809.3 10.0 empty
+node 419.3 808.7 10.0 ability
+node 493.5 807.4 8.6 empty
+node 584.6 810.7 9.9 empty
+node 622.6 810.7 10.1 empty
+node 764.3 816.2 10.1 ability
+node 894.9 816.2 10.0 empty
+node 993.5 809.3 9.3 empty
+node 1100.4 807.4 10.1 ability
+node 83.2 825.4 9.2 empty
+node 118.5 835.7 9.4 empty
+node 289.3 824.6 10.1 empty
+node 401.8 826.0 10.0 empty
+node 455.4 824.6 9.9 empty
+node 508.2 826.0 9.9 empty
+node 625.4 837.1 9.6 empty
+node 710.1 838.5 10.0 empty
+node 875.4 835.7 10.0 empty
+node 915.1 835.1 8.6 empty
+node 1047.1 830.1 8.2 empty
+node 1187.4 826.0 9.6 empty
+node 1340.1 824.0 8.2 empty
+node 294.3 856.0 7.4 empty
+node 331.0 840.7 9.9 empty
+node 367.9 856.0 10.0 empty
+node 455.4 849.0 10.0 empty
+node 567.1 842.6 9.7 empty
+node 728.2 856.0 10.1 ability
+node 764.3 839.9 10.1 ability
+node 801.2 856.0 10.0 ability
+node 1150.4 841.2 10.0 empty
+node 1187.4 849.0 10.0 empty
+node 1223.5 844.9 10.0 empty
+node 1356.8 841.2 10.0 empty
+node 43.5 862.9 9.9 empty
+node 67.9 862.9 10.0 empty
+node 90.7 862.9 10.0 empty
+node 119.3 862.9 10.1 empty
+node 172.1 863.5 10.3 empty
+node 195.7 862.9 10.0 empty
+node 530.4 857.4 10.0 empty
+node 604.0 857.4 10.0 empty
+node 765.1 864.9 7.8 empty
+node 951.2 862.1 9.4 empty
+node 1167.1 858.7 9.4 empty
+node 1374.0 858.7 9.6 ability
+node 1383.2 868.5 11.9 ability
+node 99.9 882.4 8.2 ability
+node 139.3 882.9 9.6 ability
+node 311.5 873.2 10.0 empty
+node 351.2 873.2 10.0 empty
+node 548.5 874.6 9.9 empty
+node 586.5 874.6 10.0 empty
+node 743.5 873.2 8.2 empty
+node 915.1 876.0 9.6 empty
+node 951.2 885.7 9.4 empty
+node 988.7 875.4 8.8 empty
+node 1036.0 876.8 9.6 empty
+node 1072.6 876.0 9.9 empty
+node 1135.1 878.2 9.9 empty
+node 1160.1 878.2 9.6 empty
+node 1186.5 878.2 9.6 empty
+node 1240.7 878.2 10.0 empty
+node 1316.5 878.8 10.1 empty
+node 1340.1 878.2 10.0 empty
+node 1365.7 878.8 10.1 ability
+node 119.3 892.1 9.6 empty
+node 156.0 899.6 10.0 empty
+node 279.0 894.0 10.1 empty
+node 331.0 892.1 9.6 ability
+node 382.4 894.0 9.9 empty
+node 435.1 894.0 7.2 empty
+node 474.0 892.6 9.9 empty
+node 515.7 894.9 10.6 empty
+node 566.5 894.9 10.1 ability
+node 687.9 892.6 8.1 empty
+node 711.5 892.1 8.5 empty
+node 736.5 892.6 8.2 empty
+node 765.7 893.5 10.4 ability
+node 792.1 892.6 8.1 empty
+node 816.5 892.6 8.1 empty
+node 840.1 892.1 10.0 empty
+node 1053.2 895.4 10.0 empty
+node 1167.1 897.6 9.6 empty
+node 1186.5 906.0 10.1 empty
+node 1206.8 897.6 10.1 empty
+node 1372.6 899.0 8.1 empty
+node 67.9 916.2 10.1 empty
+node 174.0 917.1 10.0 empty
+node 311.5 912.9 10.0 empty
+node 350.4 912.1 10.0 empty
+node 454.6 912.9 8.1 empty
+node 547.6 914.3 10.0 empty
+node 586.5 914.3 10.0 empty
+node 743.5 912.1 8.2 empty
+node 764.3 920.4 8.2 empty
+node 783.8 912.1 8.2 empty
+node 899.0 912.9 8.2 empty
+node 923.5 913.5 9.2 empty
+node 953.2 912.9 8.2 empty
+node 979.0 912.9 9.6 empty
+node 1004.0 911.5 10.0 empty
+node 1036.0 914.3 10.0 empty
+node 1072.6 914.3 9.6 empty
+node 1150.4 915.7 9.6 empty
+node 1223.5 914.9 10.0 empty
+node 1356.8 914.3 7.8 empty
+node 294.3 929.6 9.6 empty
+node 367.9 928.8 10.0 empty
+node 435.1 931.5 9.9 empty
+node 474.0 931.5 9.9 empty
+node 530.4 931.0 10.0 empty
+node 604.0 931.0 10.0 empty
+node 728.2 929.6 10.0 empty
+node 801.2 928.8 8.2 empty
+node 1186.5 930.1 9.6 ability
+node 1339.3 932.4 10.0 empty
+node 1392.9 930.1 10.1 empty
+node 1447.1 931.5 9.9 empty
+node 119.3 939.9 10.3 empty
+node 636.0 956.0 10.0 empty
+node 710.1 946.8 8.2 empty
+node 764.3 945.4 10.0 empty
+node 818.5 946.8 8.2 empty
+node 913.7 949.0 8.2 empty
+node 930.4 950.4 13.5 empty
+node 951.2 940.7 10.1 empty
+node 987.9 949.6 10.1 ability
+node 1033.2 949.6 9.4 empty
+node 1103.2 949.6 9.4 empty
+node 91.5 967.6 10.0 empty
+node 202.6 970.4 10.0 empty
+node 476.3 960.7 10.0 empty
+node 673.5 959.3 10.0 empty
+node 951.2 964.9 8.2 empty
+node 1150.4 967.1 9.9 empty
+node 1189.3 966.2 9.9 empty
+node 1394.3 957.4 8.8 empty
+node 165.7 985.7 10.0 empty
+node 240.1 986.5 9.9 empty
+node 293.5 982.9 8.8 empty
+node 333.7 983.7 10.0 empty
+node 422.1 983.7 10.0 empty
+node 476.3 985.7 10.0 empty
+node 530.4 982.9 10.1 empty
+node 654.6 975.4 10.0 empty
+node 855.4 982.9 10.0 empty
+node 894.9 982.9 8.2 empty
+node 1005.4 981.5 8.2 empty
+node 1169.9 986.5 9.9 empty
+node 202.6 995.4 10.3 empty
+node 313.8 1003.2 10.3 ability
+node 439.3 1000.4 9.9 empty
+node 512.9 999.6 10.0 empty
+node 635.1 995.4 10.0 empty
+node 674.0 996.2 10.0 empty
+node 760.1 998.2 10.0 empty
+node 875.4 1002.4 8.2 empty
+node 951.2 1004.6 8.2 empty
+node 1059.6 1006.0 8.2 empty
+node 1150.4 1006.0 9.9 empty
+node 1189.3 1006.0 10.1 empty
+node 1240.7 1006.0 10.1 empty
+node 1278.2 991.2 9.9 empty
+node 1316.5 1005.1 11.0 empty
+node 52.6 1021.8 10.0 empty
+node 91.5 1021.8 10.0 empty
+node 174.9 1022.6 10.3 empty
+node 203.2 1022.6 10.0 empty
+node 294.9 1021.8 10.0 empty
+node 333.7 1021.8 9.9 empty
+node 475.4 1010.7 10.0 empty
+node 707.4 1020.4 10.0 empty
+node 761.0 1022.6 9.9 empty
+node 814.3 1019.9 10.0 empty
+node 855.4 1021.8 8.2 empty
+node 894.9 1021.8 8.2 empty
+node 969.3 1022.6 8.1 empty
+node 1005.4 1007.4 8.2 empty
+node 1042.1 1021.8 8.2 empty
+node 1278.2 1014.9 9.6 empty
+node 150.4 1023.2 9.9 empty
+node 255.4 1024.0 10.1 empty
+node 399.0 1037.1 9.6 empty
+node 424.0 1037.9 10.0 empty
+node 448.5 1037.1 10.0 empty
+node 476.3 1037.9 10.1 empty
+node 504.0 1036.5 10.4 empty
+node 528.2 1037.1 10.0 empty
+node 552.6 1037.1 9.7 empty
+node 596.2 1037.1 10.1 empty
+node 635.1 1037.9 10.0 empty
+node 723.5 1037.1 8.2 empty
+node 797.1 1037.1 8.2 empty
+node 1006.0 1031.5 9.6 ability
+node 1103.2 1035.1 10.1 empty
+node 1169.9 1034.3 9.6 empty
+node 1258.2 1023.2 10.0 empty
+node 1297.6 1023.2 10.1 empty
+node 72.1 1040.7 10.1 ability
+node 202.6 1050.4 10.0 empty
+node 222.6 1040.7 10.1 empty
+node 760.1 1046.8 8.2 empty
+node 986.5 1039.9 8.1 empty
+node 1225.4 1042.6 9.4 empty
+node 1250.4 1042.6 9.4 empty
+node 1278.2 1042.6 10.1 ability
+node 1306.0 1042.6 9.4 empty
+node 1329.6 1042.6 9.9 empty
+node 52.6 1060.7 10.0 empty
+node 91.5 1060.1 10.0 empty
+node 165.7 1060.1 10.0 empty
+node 240.1 1059.3 10.0 empty
+node 476.8 1064.9 10.4 empty
+node 615.7 1057.4 10.3 ability
+node 929.0 1058.8 7.6 empty
+node 953.2 1059.3 10.0 empty
+node 978.2 1059.3 8.2 empty
+node 1005.4 1058.8 10.1 ability
+node 1033.2 1059.3 10.1 ability
+node 1057.4 1058.8 9.9 empty
+node 1081.8 1058.8 7.2 ability
+node 1131.0 1063.5 10.0 empty
+node 1169.9 1064.9 10.0 empty
+node 1258.2 1062.1 10.0 empty
+node 1277.6 1070.4 9.4 empty
+node 1297.1 1062.1 9.4 empty
+node 201.2 1074.6 9.9 empty
+node 438.8 1074.6 9.9 empty
+node 476.3 1089.3 9.9 empty
+node 512.9 1074.0 10.0 empty
+node 596.2 1076.8 10.0 empty
+node 635.1 1076.8 10.0 empty
+node 708.8 1074.6 8.1 empty
+node 733.2 1074.0 10.3 empty
+node 760.1 1074.6 8.2 empty
+node 787.9 1074.0 8.2 empty
+node 812.4 1074.6 10.0 empty
+node 836.5 1074.6 9.9 empty
+node 867.1 1074.0 9.9 empty
+node 906.8 1074.6 10.0 ability
+node 986.0 1077.4 10.3 empty
+node 1006.0 1086.5 9.6 ability
+node 1150.4 1084.3 9.9 ability
+node 1241.5 1078.8 10.0 empty
+node 1314.3 1079.6 10.0 empty
+node 424.0 1092.1 8.1 empty
+node 760.1 1101.8 8.2 empty
+node 779.0 1094.0 8.1 empty
+node 886.0 1094.0 8.2 empty
+node 969.3 1095.4 10.0 empty
+node 1042.1 1095.4 10.0 empty
+node 1131.0 1105.1 10.0 empty
+node 1169.9 1103.8 10.0 empty
+node 1277.6 1094.9 10.1 empty
+node 476.3 1113.5 9.9 empty
+node 723.5 1110.7 10.0 empty
+node 797.1 1110.7 8.2 empty
+node 866.5 1112.9 8.2 empty
+node 905.4 1113.5 8.1 empty
+node 951.2 1113.5 8.2 empty
+node 1004.6 1110.7 8.2 empty
+node 1059.6 1113.5 8.2 empty
+node 706.8 1127.4 8.2 empty
+node 814.3 1128.2 9.9 empty
+node 1005.4 1135.7 8.2 empty
+node 760.1 1151.0 8.2 empty
+link 560 568 7.0
+link 798 822 -7.1
+link 534 557 -4.4
+link 536 564 -3.1
+link 676 677 3.8
+link 325 336 -6.4
+link 329 341 2.6
+link 518 519 -5.8
+link 403 404 0.0
+link 628 647 -4.6
+link 176 203 -6.6
+link 177 178 5.9
+link 515 534 0.7
+link 203 215 -7.3
+link 40 51 -5.9
+link 462 475 0.0
+link 667 687 0.0
+link 675 676 0.0
+link 329 340 -4.1
+link 508 523 -4.1
+link 532 533 -3.4
+link 809 827 -2.7
+link 516 536 -4.1
+link 623 634 0.0
+link 577 590 4.9
+link 675 694 -2.1
+link 503 515 -2.1
+link 364 378 0.0
+link 837 844 -0.7
+link 225 241 -4.2
+link 479 490 0.0
+link 199 200 4.3
+link 656 657 0.0
+link 661 662 0.0
+link 564 565 0.0
+link 670 688 -4.3
+link 326 338 -4.3
+link 569 581 0.0
+link 677 695 0.0
+link 193 194 4.3
+link 200 201 3.6
+link 360 372 0.0
+link 76 93 0.0
+link 495 522 0.0
+link 419 420 3.6
+link 665 696 -3.6
+link 759 775 -2.9
+link 492 518 0.0
+link 537 538 0.0
+link 781 808 -4.4
+link 823 842 0.0
+link 755 774 0.0
+link 758 784 0.0
+link 305 306 3.7
+link 594 606 -4.4
+link 660 661 0.0
+link 806 835 -2.9
+link 49 76 -3.7
+link 365 395 0.0
+link 458 468 0.0
+link 769 770 3.7
+link 678 679 2.9
+link 817 818 0.0
+link 814 815 0.0
+link 476 488 -3.7
+link 290 298 0.0
+link 614 626 2.9
+link 838 845 0.0
+link 622 633 -4.4
+link 220 233 -4.4
+link 52 61 2.9
+link 148 167 -2.9
+link 664 685 -2.9
+link 829 838 0.0
+link 50 58 -4.5
+link 90 100 -2.2
+link 224 240 -3.7
+link 457 480 -2.2
+link 470 483 0.0
+link 491 504 0.0
+link 517 540 0.0
+link 694 702 0.0
+link 5 22 -2.2
+link 19 44 -3.7
+link 133 147 -2.2
+link 147 175 -2.2
+link 168 169 2.2
+link 171 172 2.2
+link 177 216 -2.2
+link 231 245 -3.0
+link 236 257 -2.2
+link 275 288 0.0
+link 304 305 0.0
+link 414 415 3.7
+link 425 426 0.0
+link 432 433 3.7
+link 469 494 0.0
+link 640 641 2.2
+link 676 703 0.0
+link 712 731 -3.7
+link 713 724 -3.7
+link 797 798 0.0
+link 0 5 -3.8
+link 435 436 3.8
+link 497 525 -2.3
+link 279 280 3.0
+link 533 534 0.0
+link 568 592 -2.3
+link 657 658 0.0
+link 241 263 -2.3
+link 353 365 0.0
+link 609 623 0.0
+link 842 846 0.0
+link 204 205 2.3
+link 578 591 0.0
+link 324 335 -0.8
+link 463 477 0.0
+link 687 697 0.0
+link 832 843 0.0
+link 26 47 -3.8
+link 121 132 -3.0
+link 574 588 0.0
+link 706 715 5.3
+link 102 110 -3.0
+link 638 663 0.0
+link 557 574 0.0
+link 831 841 0.0
+link 782 793 3.1
+link 436 437 0.0
+link 663 683 -3.1
+link 32 33 0.0
+link 409 410 0.0
+link 292 300 0.0
+link 505 517 0.0
+link 37 38 0.0
+link 22 31 0.0
+link 158 159 -0.8
+link 544 545 0.0
+link 120 145 0.0
+link 4 13 0.0
+link 99 105 -2.3
+link 31 48 -2.3
+link 659 677 0.0
+link 24 41 -7.0
+link 233 246 -1.6
+link 512 529 0.0
+link 237 250 0.0
+link 513 529 0.0
+link 173 191 0.0
+link 375 405 0.0
+link 522 546 -2.4
+link 527 556 0.0
+link 641 642 0.0
+link 69 70 0.0
+link 659 660 0.0
+link 48 56 0.0
+link 422 449 0.0
+link 732 750 0.0
+link 368 382 0.0
+link 585 596 0.0
+link 749 782 0.0
+link 7 16 0.0
+link 54 70 0.0
+link 251 259 0.0
+link 333 346 0.0
+link 389 406 0.0
+link 265 281 0.0
+link 572 587 0.0
+link 672 690 0.0
+link 672 691 0.0
+link 162 163 0.0
+link 242 264 0.0
+link 20 27 0.0
+link 23 39 0.0
+link 486 511 0.0
+link 181 182 0.0
+link 551 570 0.0
+link 117 134 0.0
+link 412 454 0.0
+link 746 780 0.0
+link 311 328 0.0
+link 323 331 0.0
+link 515 535 0.0
+link 516 535 0.0
+link 630 650 0.0
+link 652 672 0.0
+link 663 684 0.0
+link 816 829 0.0
+link 830 839 0.0
+link 101 108 0.0
+link 346 354 0.0
+link 393 408 0.0
+link 632 655 0.0
+link 20 28 0.0
+link 292 301 0.0
+link 403 434 0.0
+link 405 440 0.0
+link 775 799 0.0
+link 591 618 0.0
+link 550 551 0.0
+link 698 718 0.0
+link 732 751 0.0
+link 571 584 0.0
+link 253 274 0.0
+link 254 274 0.0
+link 295 307 0.0
+link 296 307 0.0
+link 334 346 0.0
+link 346 355 0.0
+link 398 421 0.0
+link 399 421 0.0
+link 421 447 0.0
+link 421 448 0.0
+link 428 450 0.0
+link 428 451 0.0
+link 485 499 0.0
+link 514 531 0.0
+link 587 598 0.0
+link 625 642 0.0
+link 639 663 0.0
+link 642 664 0.0
+link 716 730 0.0
+link 728 738 0.0
+link 730 741 0.0
+link 730 742 0.0
+link 795 812 0.0
+link 2 7 0.0
+link 330 344 0.0
+link 323 332 0.0
+link 573 587 0.0
+link 281 294 0.0
+link 587 599 0.0
+link 511 528 0.0
+link 170 171 0.0
+link 186 187 0.0
+link 186 210 0.0
+link 211 234 0.0
+link 434 460 0.0
+link 761 787 0.0
+link 783 816 0.0
+link 786 787 0.0
+link 787 788 0.0
+link 201 202 0.0
+link 260 261 0.0
+link 418 456 0.0
+link 787 806 0.0
+link 799 800 0.0
+link 799 823 0.0
+link 816 817 0.0
+link 766 767 0.0
+link 534 535 -9.2
+link 108 116 0.0
+link 722 732 0.0
+link 149 170 0.0
+link 303 323 0.0
+link 571 585 0.0
+link 726 735 0.0
+link 738 756 0.0
+link 150 181 0.0
+link 202 215 0.0
+link 274 285 0.0
+link 653 672 0.0
+link 717 730 0.0
+link 771 795 0.0
+link 11 20 0.0
+link 107 113 0.0
+link 226 243 0.0
+link 239 251 0.0
+link 377 393 0.0
+link 82 97 0.0
+link 7 15 0.0
+link 274 286 0.0
+link 1 7 0.0
+link 514 530 0.0
+link 158 196 0.0
+link 218 229 0.0
+link 449 466 0.0
+link 633 655 0.0
+link 91 107 0.0
+link 406 444 0.0
+link 803 824 0.0
+link 821 830 0.0
+link 31 32 -10.3
+link 617 618 0.0
+link 721 732 0.0
+link 12 20 0.0
+link 300 322 0.0
+link 321 330 0.0
+link 256 278 0.0
+link 190 191 0.0
+link 257 278 0.0
+link 596 622 0.0
+link 679 680 0.0
+link 777 804 0.0
+link 819 820 0.0
+link 23 24 0.0
+link 249 276 -5.5
+link 714 736 -7.8
+link 14 32 8.9
+link 507 522 12.3
+link 262 301 -6.7
+link 389 443 5.6
+link 396 397 -4.5
+link 613 643 -2.3
+link 679 706 -2.3
+link 651 689 -3.4
+link 553 583 -2.3
+link 545 568 6.8
+link 213 223 -2.3
+link 192 221 -6.8
+link 144 159 -6.8
+link 50 51 6.9
+link 264 265 -4.6
+link 293 294 6.9
+link 92 114 -6.9
+link 116 117 6.9
+link 390 444 -5.7
+link 145 164 -5.7
+link 17 23 12.6
+link 507 545 -11.5
+link 363 394 -2.3
+link 405 439 4.6
+link 783 815 4.6
+link 182 208 -6.9
+link 441 461 -6.9
+link 96 97 5.7
+link 226 227 -3.4
+link 747 791 -6.9
+link 422 465 5.8
+link 547 548 0.0
+link 35 36 0.0
+link 423 424 0.0
+link 792 808 0.0
+link 512 561 5.8
+link 282 305 0.0
+link 283 309 -2.3
+link 310 338 1.2
+link 763 793 -1.2
+link 337 357 0.0
+link 720 731 -13.9
+link 752 768 -5.8
+link 677 703 3.5
+link 43 44 0.0
+link 537 565 -2.3
+link 411 454 5.8
+link 144 157 4.6
+link 180 208 5.8
+link 284 312 -4.6
+link 413 454 -7.0
+link 395 411 3.5
+link 815 828 5.8
+link 313 339 -3.5
+link 238 239 -4.7
+link 258 291 -7.0
+link 302 303 -5.8
+link 344 345 7.0
+link 357 358 -4.7
+link 358 383 -7.0
+link 473 474 -5.8
+link 474 500 -7.0
+link 499 500 7.0
+link 513 562 -7.0
+link 527 528 7.0
+link 673 674 7.0
+link 727 756 4.7
+link 728 757 -7.0
+link 746 790 4.7
+link 772 813 -7.0
+link 804 834 -7.0
+link 812 813 7.0
+link 541 567 -7.0
+link 636 681 -5.8
+link 679 707 4.7
+link 731 748 3.5
+link 156 195 2.3
+link 299 319 -3.5
+link 790 791 7.0
+link 94 101 4.7
+link 259 260 8.2
+link 290 291 7.0
+link 820 839 4.7
+link 288 316 -5.8
+link 552 570 -7.0
+link 179 217 1.2
+link 206 227 0.0
+link 382 383 7.0
+link 486 487 -4.7
+link 631 671 -7.0
+link 670 671 7.0
+link 261 262 -5.8
+link 555 556 -3.5
+link 821 840 -7.0
+link 833 834 7.0
+link 464 478 1.2
+link 423 466 -7.0
+link 523 569 -5.8
+link 414 463 -3.5
+link 678 705 0.0
+link 9 18 0.0
+link 125 139 0.0
+link 387 438 0.0
+link 654 692 1.2
+link 814 837 1.2
+link 129 160 -2.3
+link 131 161 0.0
+link 68 99 1.2
+link 316 342 10.6
+link 367 381 -1.2
+link 13 30 0.0
+link 197 211 -3.5
+link 218 228 -2.4
+link 314 340 1.2
+link 372 386 0.0
+link 430 459 -2.4
+link 565 575 -3.5
+link 581 592 -2.4
+link 637 682 -1.2
+link 758 759 0.0
+link 794 809 10.6
+link 162 198 5.9
+link 419 456 -9.4
+link 439 461 5.9
+link 681 707 -7.1
+link 700 711 0.0
+link 748 781 4.7
+link 768 794 -7.1
+link 164 198 -7.1
+link 169 177 5.9
+link 495 508 -1.2
+link 271 272 0.0
+link 759 760 -1.2
+link 501 530 4.7
+link 501 502 -4.7
+link 756 757 -9.5
+link 16 35 0.0
+link 701 735 4.7
+link 45 53 0.0
+link 58 59 3.6
+link 123 138 -1.2
+link 750 763 0.0
+link 607 621 0.0
+link 365 378 0.0
+link 608 609 0.0
+link 785 825 1.2
+link 797 831 1.2
+link 825 835 2.4
+link 619 648 -2.4
+link 160 197 -2.4
+link 269 283 -1.2
+link 509 549 0.0
+link 119 129 -2.4
+link 132 165 -2.4
+link 41 60 -2.4
+link 745 789 -1.2
+link 715 739 0.0
+link 167 204 -2.4
+link 384 426 0.0
+link 385 430 -1.2
+link 445 453 1.2
+link 603 604 0.0
+link 810 811 3.6
+link 630 631 -4.8
+link 506 542 -2.4
+link 370 385 -2.4
+link 492 506 -1.2
+link 547 581 -3.6
+link 743 785 0.0
+link 801 832 -3.6
+link 826 835 -2.4
+link 256 290 6.0
+link 376 377 -4.8
+link 632 673 6.0
+link 245 273 0.0
+link 321 322 -4.8
+link 539 566 1.2
+link 125 140 -1.2
+link 607 622 0.0
+link 724 733 0.0
+link 30 56 1.2
+link 375 388 0.0
+link 645 687 1.2
+link 624 637 -1.2
+link 395 413 -7.2
+link 277 298 1.2
+link 272 273 0.0
+link 367 380 1.2
+link 370 384 0.0
+link 601 611 0.0
+link 760 801 -2.4
+link 762 792 0.0
+link 769 811 -3.6
+link 789 826 -3.6
+link 52 80 0.0
+link 469 470 2.4
+link 497 510 0.0
+link 279 299 -3.6
+link 298 319 3.6
+link 391 445 1.2
+link 604 605 -1.2
+link 59 60 3.6
+link 212 223 1.2
+link 375 387 0.0
+link 459 468 -2.4
+link 120 132 -1.2
+link 754 773 0.0
+link 103 111 -2.4
+link 219 231 -3.6
+link 53 84 -2.4
+link 138 183 -1.2
+link 168 206 0.0
+link 566 576 2.4
+link 386 432 0.0
+link 32 49 -7.2
+link 14 33 -1.2
+link 91 92 -4.8
+link 66 67 0.0
+link 289 317 -1.2
+link 365 379 -1.2
+link 378 410 0.0
+link 621 654 0.0
+link 773 814 0.0
+link 609 610 -1.2
+link 635 678 0.0
+link 544 580 0.0
+link 549 582 1.2
+link 119 128 0.0
+link 172 207 -2.4
+link 217 228 2.4
+link 287 314 0.0
+link 510 553 -1.2
+link 590 616 0.0
+link 719 762 0.0
+link 733 765 0.0
+link 734 769 -1.2
+link 774 818 -2.4
+link 80 102 0.0
+link 643 686 -2.4
+link 438 471 1.2
+link 614 645 0.0
+link 695 703 -2.4
+link 693 701 0.0
+link 601 613 -2.4
+link 744 745 0.0
+link 275 289 0.0
+link 712 720 -1.2
+link 43 68 0.0
+link 207 216 -1.2
+link 269 282 1.2
+link 394 446 -3.7
+link 599 635 0.0
+link 462 476 1.2
+link 84 103 -2.5
+link 603 649 0.0
+link 352 363 -2.5
+link 490 504 -1.2
+link 471 472 2.5
+link 736 753 0.0
+link 475 487 0.0
+link 317 342 -2.5
+link 682 708 -2.5
+link 123 137 0.0
+link 803 833 5.0
+link 465 491 0.0
+link 161 212 0.0
+link 562 586 0.0
+link 467 505 0.0
+link 735 772 0.0
+link 165 213 -2.6
+link 770 771 0.0
+link 235 276 7.9
+link 390 391 0.0
+link 361 389 0.0
+link 78 94 0.0
+link 593 605 0.0
+link 840 841 0.0
+link 500 527 0.0
+link 628 668 0.0
+link 332 353 0.0
+link 637 638 0.0
+link 647 700 0.0
+link 89 112 0.0
+link 320 352 0.0
+link 398 420 0.0
+link 248 275 0.0
+link 187 188 0.0
+link 473 498 0.0
+link 373 404 0.0
+link 828 847 0.0
+link 215 242 0.0
+link 351 374 0.0
+link 361 388 0.0
+link 184 185 0.0
+link 757 796 0.0
+link 520 558 0.0
+link 28 29 0.0
+link 209 230 0.0
+link 109 122 0.0
+link 45 82 0.0
+link 194 195 0.0
+link 234 235 0.0
+link 742 743 0.0
+link 482 521 0.0
+link 237 238 0.0
+link 539 540 0.0
+link 554 555 0.0
+link 350 369 0.0
+link 442 443 0.0
+link 696 716 0.0
+link 704 727 0.0
+link 232 254 0.0
+link 720 749 0.0
+link 287 315 0.0
+link 481 520 0.0
+link 493 543 0.0
+link 310 311 0.0
+link 692 725 0.0
+link 263 302 0.0
+link 130 131 0.0
+link 649 650 0.0
+link 17 39 0.0
+link 304 334 0.0
+link 477 501 0.0
+link 115 148 0.0
+link 393 453 0.0
+link 493 521 0.0
+link 111 124 0.0
+link 347 381 0.0
+link 651 652 0.0
+link 437 438 0.0
+link 521 543 0.0
+link 635 680 0.0
+link 688 721 0.0
+link 475 476 -4.8
+link 28 74 0.0
+link 711 747 0.0
+link 488 529 0.0
+link 248 255 -5.0
+link 559 577 1.7
+link 827 836 5.1
+link 244 268 1.7
+link 479 489 1.7
+link 6 34 -5.2
+link 740 802 -5.2
+link 737 753 3.4
+link 10 42 -5.2
+link 588 600 3.5
+link 595 606 -5.2
+link 3 10 -3.5
+link 105 112 3.5
+link 484 496 3.5
+link 360 371 1.7
+link 482 494 3.5
+link 498 554 -3.5
+link 25 67 1.7
+link 589 600 -5.2
+link 26 73 -3.5
+link 484 498 -3.5
+link 189 246 1.7
+link 723 764 1.7
+link 118 124 1.7
+link 42 79 -5.2
+link 188 232 -5.2
+link 644 697 3.5
+link 844 847 3.5
+link 73 74 0.0
+link 4 29 1.8
+link 620 669 -5.3
+link 118 126 -3.5
+link 19 25 1.8
+link 75 93 3.5
+link 205 242 -3.5
+link 237 280 -3.5
+link 366 415 -3.5
+link 371 431 1.8
+link 538 589 -5.3
+link 656 702 1.8
+link 713 725 -3.5
+link 841 846 3.5
+link 586 597 1.8
+link 345 364 0.0
+link 615 668 5.3
+link 699 718 -3.5
+link 320 343 -5.3
+link 359 369 1.8
+link 662 704 -5.3
+link 729 739 1.8
+link 79 95 -5.3
+link 0 6 -3.5
+link 431 482 3.5
+link 73 106 -5.3
+link 34 77 -5.3
+link 755 819 -3.5
+link 796 841 3.5
+link 802 843 -5.3
+link 496 548 1.8
+link 78 95 3.5
+link 244 270 -3.6
+link 409 475 3.6
+link 477 488 -5.3
+link 729 740 -3.6
+link 133 148 -3.6
+link 318 343 7.2
+link 559 579 -3.6
+link 199 240 3.6
+link 3 8 1.8
+link 349 356 -5.4
+link 301 331 0.0
+link 589 611 0.0
+link 764 827 3.6
+link 297 337 0.0
+link 183 184 0.0
+link 276 318 15.1
+link 483 507 0.0
+link 700 719 0.0
+link 115 116 0.0
+link 267 268 0.0
+link 776 777 0.0
+link 373 374 0.0
+link 709 710 0.0
+link 442 472 -12.9
+link 74 75 0.0
+link 424 425 0.0
+link 688 689 15.5
+link 309 348 -15.5
+link 420 478 -15.6
+link 122 134 13.4
+link 578 619 -13.4
+link 643 644 0.0
+link 114 146 0.0
+link 34 35 0.0
+link 689 723 0.0
+link 229 230 0.0
+link 684 685 0.0
+link 579 580 0.0
+link 106 113 0.0
+link 596 597 0.0
+link 722 723 0.0
+link 130 222 0.0
+link 718 745 0.0
+link 467 480 0.0
+link 531 532 0.0
+link 542 602 0.0
+link 270 349 -22.3
+link 337 399 0.0
+link 480 481 22.8
+link 230 297 0.0
+link 109 110 0.0

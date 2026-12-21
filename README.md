@@ -1,0 +1,204 @@
+# ffx-save-editor
+
+Rust port of the FFXED save-editing core plus platform detection and cross-platform export.
+
+    cargo test
+    ffx-save-editor info    ffx_001                      # what is this file, and why?
+    ffx-save-editor verify  ffx_001                      # CRC check
+    ffx-save-editor export  ffx_001 --to switch          # writes ./ffx_XXX next to the input
+    ffx-save-editor export  SAVES --to vita --from ps3
+
+Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
+name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
+If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
+
+## CRC
+
+CRC-16/CCITT (poly 0x1021, init 0xFFFF, final XOR 0xFFFF) over bytes 64..=25847, MSB-first, with
+a table whose entry 255 is 0 (a quirk of the game itself). Verified against two real Steam saves
+(tests/fixtures) and cross-checked against the CRC16 routine in MemorySumChecker's msc4.dll.
+
+Note: because entry 255 is 0, the game's checksum is weaker than a standard CRC-16. In a test on a
+real save about 0.6% of random single-byte changes left it unchanged (about 3.75% in bytes
+64-4000, where a standard CRC would catch every one). `verify` therefore confirms a save is
+consistent, not that it is uncorrupted.
+
+## Verification status
+
+| Platform | Status |
+|----------|--------|
+| Steam    | verified: two real saves, CRC reproduced, layout confirmed |
+| Switch, Vita, PS3, PS2, PSU | unverified, carried over from the Java editor / converter script |
+| PS4      | source only; decrypted size unknown |
+
+`info` and `export` print a note whenever an unverified platform is involved. Send a real save from
+any of them and flip `Platform::verified` once its layout and CRC check out.
+
+**Caveat: Switch, Vita and PS3 saves have not been validated in this rebuild.** Only Steam saves
+have been tested end to end. The other layouts should work, because at heart this is a binary
+offset editor: it reads and writes the same offsets inside the 25,848-byte save buffer on every
+platform, and only the wrapper (file size, where the buffer starts, whether a CRC is stored, and
+PlayStation encryption) differs. Those wrappers are carried over from the Java editor and the
+converter script and have not been checked against real files. Keep a backup before editing or
+exporting one of them.
+
+## Java stamp (platform marker)
+
+Both `export` and edits (`set`, `bit`, `setname`) follow the original Java editor's save rules:
+byte 16,384 is set to 0xFE, the 16 bytes at offset 32 get the editor's key block, then the CRC is
+stored for layouts that carry one. Byte 16,384 is inside the checksummed range, so the stamp changes
+the CRC. (`Save::refresh_crc` recomputes the CRC alone, like the Python converter, but is unused.)
+
+On every save the editor sets byte 16,384 to 0xFE and overwrites the 16 bytes at offset 32. Real
+Steam saves have 0xFF and other data there. This stamp is kept exactly as the Java editor writes
+it: it is understood to be the Java editor's platform-differentiation flag, a check value that
+tells the Switch, PS2, PS3 and other layouts apart, so it is not "cleaned up" in this rebuild. Its
+exact meaning on each platform is inferred from the Java code, not confirmed on real saves.
+
+## Layout
+
+This is a Cargo workspace with two crates:
+
+* `ffx-core`: everything that touches bytes. Formats, CRC, detection, export, lookup tables and the
+  typed edit layer, plus the `ffx-save-editor` command-line tool. No UI code.
+* `ffx-gui`: the egui desktop app. It only draws widgets and calls `ffx-core`.
+
+    cargo test                                     # both crates
+    cargo run --release -p ffx-gui -- [save-file]  # desktop app
+    cargo run --release -p ffx-core -- info ffx_001
+
+On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
+Windows and macOS need nothing extra.
+
+## Desktop app
+
+Four tabs, plus Open / Save / Save As / Export / Revert in the top bar (drag a save onto the window
+to open it; Ctrl+S saves). Hover any control to see the exact offset and size it writes.
+
+* **Characters**: name (19 characters, fixed 20-byte slot from 25484), activation, overdrive mode,
+  base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
+  abilities, the 20 overdrive modes with their counters, and the 18-slot party order.
+* **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
+  slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
+  on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
+  Paste of a whole record. Bytes +3 and +7 are never written, as in Java.
+* **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
+  16652), and the key items.
+* **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
+  bosses, lightning dodging, chocobo training, cactuar sidequest, cloisters, blitzball flags, and the
+  global overdrive and special-ability unlocks.
+
+Rules the GUI follows so it only ever writes what you changed:
+
+* Drawing a tab never writes anything. A stored value above the editor's limit (the real save has
+  1,176,257,536 gil donated to O'aka, above the 999,999,999 limit) is shown in amber and left as it
+  is. A test draws every tab against both real saves and checks that no byte changes.
+* Codes that aren't in a table show as `Unknown (xx yy)` and are kept.
+* Java checkboxes that drive several bits write all of them together. If those bits disagree in the
+  save, the box shows a mixed state.
+* Java checkboxes write only when their state really changes, and run the same side effects as
+  `ConditionalCheckboxPanel` (the mirrors share bit 3271.1, Rusty Sword updates 694.3/698.3,
+  Dark Ifrit and Dark Magus Sisters clear their whole byte, Geosgaeno and Catcher Chocobo write a
+  second bit). Those boxes carry a `+` marker; hover it for the exact bytes. Equipment
+  "Slot Occupied" is locked unless the item is unequipped and byte +3 is 0, as in Java.
+* Some Java buttons also changed summary bytes every time their dialog was applied. These run
+  after an edit in the matching tab: key items recount the Al Bhed Primers into byte 3212, party
+  edits refresh bytes 5-11, and Misc edits copy the game time to bytes 16-19. The primer count and
+  time copy already match both real saves. The party rule writes all seven slots, though the early
+  real save shows the game filling only the first three.
+
+## Bulk actions (`ffx-core/src/actions.rs`, from `ActionButtonPanel`)
+
+* Characters › More: Get All Abilities, Remove All Abilities (also clears the character's sphere
+  grid ability nodes, as Java does), Get All Overdrive Modes, and the all-character versions plus
+  Max All Stats, Remove Everyone From Party and Set Activation (everyone): Enabled / Disabled /
+  Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
+  ComboActionButtonPanel "Set Activation" does. Max Stats now matches Java exactly (it also sets
+  current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
+* Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
+  use it also keeps its type, and its owner when +3 is set).
+* Items: Get All Key Items, Get 99 of Every Item (replaces the inventory, asks first), and the
+  gentler "Set owned items to 99".
+* Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
+  lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
+  New Game+ sets bit 1073.3 from the storyline value before the reset; the Java field it read
+  (`ap.h`) wasn't in the uploaded source, so that reading is an assumption.
+
+## Lookup tables and generators
+
+* `ffx-core/src/tables.rs` (`tools/gen_tables.py`): items, auto-abilities, equipment per character,
+  appearances, damage formulas, party members, blitzball data and more.
+* `ffx-core/src/flags.rs` (`tools/gen_flags.py`): ability and overdrive bits.
+* `ffx-core/src/misc_flags.rs` (`tools/gen_misc.py`): key items, bosses, sidequest and story flags.
+* `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
+  Steam saves.
+
+## Sphere grid (`ffx-core/src/sphere.rs`, `ffx-gui/src/sphere_window.rs`)
+
+The top bar shows a "Sphere Grid" button named after the grid the save uses (byte 15693: bit 6
+Standard, bit 7 Expert, neither Original). It opens the editor in its own window.
+
+* Nodes: 2 bytes each from 8748 (type, then one activation bit per party member), positions where
+  each character stands (7 u16 from 12588), links (881 bytes from 11308), and every sphere grid
+  action from the Java editor: activate / deactivate (all nodes, by node type, links; for one
+  character or everyone), Max Sphere Grid, maximise / minimise stat nodes, the five deletes, and
+  Scramble.
+* Scramble (from ComboActionButtonPanel): "Scramble Stat Nodes" (types 2-38) or "Scramble Ability
+  Nodes" (types 42-126) shuffles those types among the nodes that already hold them, over all 860
+  slots. Only node type bytes change; unlocks, links and positions stay, and the set of types is
+  the same afterwards. Like Java, it uses a fresh random order each time.
+* Both mapped grids are drawn by the app in one style: the same background, link lines and node
+  icons, at the same node size. The icons follow the guides' colour code (red = Strength / Magic,
+  blue = Defense / Magic Def., yellow = Agility / Accuracy / Evasion / Luck, green = HP / MP,
+  pink = abilities, red-rimmed = locks, slate = empty). A node placed on the map shows its exact
+  type from the save (St, Ma, Df, MD, Ag, Lk, Ev, Ac, H, M, lock level, ability diamond and name).
+* The maps are `ffx-gui/assets/<grid>_map.txt` (nodes, their colour class, and links), traced by
+  `assets/build_maps.py` from the pictures in `assets/source/`:
+  * Original grid (first PS2 release): a drawing from anna.chimp.ca/ffx. 834 nodes found (828
+    expected), 807 links.
+  * Expert grid (International PS2 release and HD Remaster): a scanned guide page. 817 nodes found
+    (814 expected), 843 links.
+* The save has no node positions, so which map node is which save node is set in the window.
+  "Place nodes": click map nodes in order, and it moves on to the next unplaced save node; a click
+  on an empty spot adds a node there. "Edit links": click two nodes to add or remove a link the
+  tracing got wrong. All of this is kept per grid in `<config>/ffx-save-editor/sphere_map_<grid>.txt`.
+* Saved versus pending (Catppuccin Mocha colours): a solid green ring is unlocked in the save; a
+  dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
+  but will lock on Apply. The node list and the node editor's checkboxes use the same colours
+  (pending locks are also struck through), and the bottom bar counts each kind.
+* Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
+  dots around a node show which other characters have it too (several characters can share a node,
+  e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.
+  The mouse never moves a character: change where a character stands only by typing the node
+  number in "Standing on node". Nothing is written until "Apply changes" in the bar
+  at the bottom; "Discard" drops them. The node editor's checkboxes and the "Standing on node"
+  numbers are staged the same way. Toggling never checks where the character stands or whether
+  the node is reachable. On the map, only nodes linked to a save node can be clicked; every row of
+  the node list also has a switch, so any node can be toggled whether it is placed or not.
+  * Standard grid (International PS2 release and HD Remaster): a drawing by Zomgmeister marked
+    PAL/International. 848 nodes found (860 expected), 747 links. Its stat colours are an
+    end-game custom fill, so only positions, links and ability nodes are taken from it; other
+    nodes show as plain nodes until linked to a save node.
+* Map navigation: mouse wheel zooms toward the cursor, right- or middle-drag pans, "Fit" shows the
+  whole grid. Hovering any node shows its ID straight away (save node number once linked, plus the
+  map node number).
+
+### Edition detection
+
+`info` and the app's Details now report the grid as evidence of which release wrote the save. The
+Original grid only exists in the first PS2 release; Standard and Expert only in International and
+HD. The 8 International-only ability nodes (Full Break, the 4 Extracts, Pilfer Gil, Nab Gil, Quick
+Pockets) are counted too, and a save is flagged when the grid flag and the nodes disagree, or
+when a non-PS2 save uses the Original grid.
+
+## Not ported yet
+
+Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Import dialog (26-30,
+40, 41, 45, 54, 58, 59).
+
+## License
+
+Original code is intended to be under Apache-2.0 (see [`LICENSE`](LICENSE)). The port comes from a
+decompiled Java build, and the grid images and save fixtures have their own owners, so read
+[`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing
+anything. Not legal advice.

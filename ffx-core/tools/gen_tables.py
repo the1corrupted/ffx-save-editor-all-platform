@@ -1,0 +1,51 @@
+"""Generate src/tables.rs from tools/out/option_tables.json (run extract_tables.py first)."""
+import json
+T = json.load(open('tools/out/option_tables.json'))
+by = {t['line']: t for t in T}
+NAMES = {
+ 894: ('PARTY_MEMBERS', 'Character ids as stored in the party-order slots (15768+). 0xFF means nobody.'),
+ 914: ('ACTIVATION', 'Character activation byte (offset 0 of each character block).'),
+ 915: ('OVERDRIVE_MODES', 'Overdrive mode byte (22084 + 148*character).'),
+ 1061: ('DAMAGE_FORMULAS', 'Weapon damage formula (equipment record +8).'),
+ 1062: ('AUTO_ABILITY_SLOTS', 'Weapon auto-ability capacity.'),
+ 1063: ('EQUIPMENT_APPEARANCE', 'Equipment appearance (two byte code, high byte first).'),
+ 1064: ('AUTO_ABILITIES', 'Auto-abilities (two byte code, high byte first).'),
+ 1249: ('ITEMS', 'Inventory items and special items. Codes are [type, index]; memory order is index then type.'),
+ 1545: ('BLITZ_TEAM_SIZES', 'Blitzball team size.'),
+ 1546: ('BLITZ_PLAYERS', 'Blitzball players.'),
+ 1547: ('BLITZ_TECHNIQUES', 'Blitzball techniques.'),
+ 1549: ('BLITZ_PRIZES', 'Blitzball prizes (two byte codes).'),
+ 2159: ('BLITZ_TECHNIQUE_CAPACITY', 'Blitzball technique slot count.'),
+ 2240: ('BLITZ_LEAGUE_STATUS', 'Blitzball league progress.'),
+ 2250: ('BLITZ_TEAMS', 'Blitzball teams.'),
+ 2251: ('BLITZ_TOURNAMENT_STATUS', 'Blitzball tournament progress.'),
+ 2303: ('SPHERE_GRID_NODES', 'Sphere grid node contents (code is the node byte).'),
+ 2338: ('SPHERE_GRID_TYPES', 'Sphere grid layouts (name only; chosen by flag bits at 15693).'),
+ 2419: ('CACTUAR_QUEST_STATUS', 'Cactuar side-quest progress.'),
+ 2429: ('YOJIMBO_MODES', 'Yojimbo compatibility mode.'),
+}
+CHARS = ['TIDUS', 'YUNA', 'AURON', 'KIMAHRI', 'WAKKA', 'LULU', 'RIKKU']
+HEADER = open('tools/tables_header.rs').read()
+
+def esc(s): return s.replace('\\', '\\\\').replace('"', '\\"')
+
+out = [HEADER]
+def emit(name, doc, t, src):
+    items = t['items']
+    out.append(f'/// {doc} (Java line {src}, {len(items)} entries)' if doc else f'/// Java line {src}, {len(items)} entries')
+    out.append(f'pub static {name}: &[Entry] = &[')
+    row = []
+    for it in items:
+        row.append('Entry::new("%s", &[%s])' % (esc(it['name']), ', '.join(str(b) for b in it['bytes'])))
+        if len(', '.join(row)) > 96:
+            out.append('    ' + ', '.join(row) + ','); row = []
+    if row: out.append('    ' + ', '.join(row) + ',')
+    out.append('];\n')
+for line, (name, doc) in NAMES.items():
+    emit(name, doc, by[line], line)
+for i, l in enumerate(range(1034, 1041)):
+    emit(f'EQUIPMENT_{CHARS[i]}', f'All equipment {CHARS[i].title()} can hold, weapons and armor (two byte codes)', by[l], l)
+out.append('/// Equipment lists in character order (Tidus, Yuna, Auron, Kimahri, Wakka, Lulu, Rikku).')
+out.append('pub static EQUIPMENT_BY_CHARACTER: [&[Entry]; 7] = [' + ', '.join(f'EQUIPMENT_{c}' for c in CHARS) + '];\n')
+open('src/tables.rs', 'w').write('\n'.join(out))
+print('wrote src/tables.rs')

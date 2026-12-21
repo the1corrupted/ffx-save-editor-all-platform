@@ -1,0 +1,235 @@
+//! Multi-bit checkboxes, as the Java editor's `BitFieldAccessor` / `ConditionalCheckboxPanel` use them.
+//!
+//! A Java checkbox can drive several bits at once (for example a key item's own bit plus a story
+//! bit). Each bit has a polarity: `set_when_on = false` means the box is ticked when the bit is 0
+//! ("Nemesis Disabled", "Penance Disabled"). The editor writes every bit of a flag together, exactly
+//! like `BitFieldAccessor.a(boolean)`, after the panel's special handler (if any).
+
+use crate::save::Save;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bit {
+    /// Byte offset in the save (already normalised: `bit` is 0..=7).
+    pub offset: usize,
+    pub bit: u8,
+    /// The bit value that means "ticked".
+    pub set_when_on: bool,
+}
+
+impl Bit {
+    pub const fn new(offset: usize, bit: u8, set_when_on: bool) -> Bit {
+        Bit { offset, bit, set_when_on }
+    }
+
+    pub fn is_on(&self, save: &Save) -> Result<bool, String> {
+        Ok(save.bit(self.offset, self.bit as usize)? == self.set_when_on)
+    }
+
+    pub fn write(&self, save: &mut Save, on: bool) -> Result<(), String> {
+        save.set_bit(self.offset, self.bit as usize, if on { self.set_when_on } else { !self.set_when_on })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MultiFlag {
+    pub label: &'static str,
+    pub bits: &'static [Bit],
+    /// The extra number a Java `ConditionalCheckboxPanel` was built with. It selects one of the
+    /// side effects in `ConditionalCheckboxPanel.b()`, ported in `apply_handler`. 8 is different:
+    /// it only enables or disables the box (equipment "Slot Occupied"), see `equipment`.
+    pub java_handler: Option<u8>,
+}
+
+/// State of a multi-bit flag. `Mixed` means the bits disagree (some ticked, some not).
+/// The Java editor shows a box as ticked only when every bit matches, so `Mixed` reads as unticked
+/// there; here it is shown separately, and behaves like unticked when written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlagState {
+    Off,
+    On,
+    Mixed,
+}
+
+impl MultiFlag {
+    pub const fn new(label: &'static str, bits: &'static [Bit], java_handler: Option<u8>) -> MultiFlag {
+        MultiFlag { label, bits, java_handler }
+    }
+
+    pub fn state(&self, save: &Save) -> Result<FlagState, String> {
+        let mut on = 0;
+        for b in self.bits {
+            on += b.is_on(save)? as usize;
+        }
+        Ok(match on {
+            0 => FlagState::Off,
+            n if n == self.bits.len() => FlagState::On,
+            _ => FlagState::Mixed,
+        })
+    }
+
+    /// What the Java checkbox would show: ticked only when every bit matches.
+    pub fn java_checked(&self, save: &Save) -> Result<bool, String> {
+        Ok(self.state(save)? == FlagState::On)
+    }
+
+    /// Tick or untick, exactly like `ConditionalCheckboxPanel.b()` / `CheckboxPanel.b()`:
+    /// nothing happens unless the box actually changes, then the handler's side effect runs,
+    /// then every bit is written. Returns true if anything was written.
+    pub fn write(&self, save: &mut Save, on: bool) -> Result<bool, String> {
+        if self.java_checked(save)? == on {
+            return Ok(false);
+        }
+        if let Some(h) = self.java_handler {
+            apply_handler(save, h, self.bits[0], on)?;
+        }
+        for b in self.bits {
+            b.write(save, on)?;
+        }
+        Ok(true)
+    }
+
+    /// One-line description of the handler's side effect, for tooltips.
+    pub fn handler_note(&self) -> Option<&'static str> {
+        Some(match self.java_handler? {
+            1 => "Unticking also clears the whole byte that holds this flag.",
+            2 => "Ticking also clears the whole byte that holds this flag before setting it.",
+            3 => "Also sets bit 698.3 and clears 694.3 when ticked; when unticked both copy bit 3193.3.",
+            4 => "Also writes bit 961.0.",
+            5 => "Also writes bit 741.0.",
+            6 => "Ticking also sets bit 3271.1; unticking clears it unless the Celestial Mirror is held.",
+            7 => "Ticking also sets bits 3271.1 and 710.2-4; unticking clears 3271.1 unless the Cloudy Mirror is held.",
+            _ => return None,
+        })
+    }
+}
+
+/// The side effects of `ConditionalCheckboxPanel.b()`, run before the flag's own bits are written.
+/// `first` is the flag's first bit (Java `this.a[0]`).
+fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(), String> {
+    match handler {
+        1 if !on => save.set(first.offset, &[0])?,
+        2 if on => save.set(first.offset, &[0])?,
+        3 => {
+            if on {
+                save.set_bit(698, 3, true)?;
+                save.set_bit(694, 3, false)?;
+            } else {
+                let v = save.bit(3193, 3)?;
+                save.set_bit(694, 3, v)?;
+                save.set_bit(698, 3, v)?;
+            }
+        }
+        4 => save.set_bit(961, 0, on)?,
+        5 => save.set_bit(741, 0, on)?,
+        6 => {
+            if on {
+                save.set_bit(3271, 1, true)?;
+            } else if !save.bit(17612, 3)? {
+                save.set_bit(3271, 1, false)?;
+            }
+        }
+        7 => {
+            if on {
+                save.set_bit(3271, 1, true)?;
+                for b in 2..=4 {
+                    save.set_bit(710, b, true)?;
+                }
+            } else if !save.bit(17612, 2)? {
+                save.set_bit(3271, 1, false)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::misc_flags::{KEY_ITEMS, OPTIONAL_BOSSES};
+
+    fn save() -> Save {
+        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+
+    #[test]
+    fn multi_bit_flags_write_every_bit_and_nothing_else() {
+        let mut s = save();
+        let before = s.buf.clone();
+        let primer = KEY_ITEMS.iter().find(|f| f.label == "Al Bhed Primer X").unwrap();
+        assert_eq!(primer.bits.len(), 2);
+        let was = primer.state(&s).unwrap();
+        primer.write(&mut s, was != FlagState::On).unwrap();
+        let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
+        assert!(!changed.is_empty());
+        assert!(changed.iter().all(|&i| primer.bits.iter().any(|b| b.offset == i)));
+        primer.write(&mut s, was == FlagState::On).unwrap();
+        if was != FlagState::Mixed {
+            assert_eq!(s.buf, before);
+        }
+    }
+
+    #[test]
+    fn inverted_bits_read_ticked_when_clear() {
+        let mut s = save();
+        let pen = OPTIONAL_BOSSES.iter().find(|f| f.label == "Penance Disabled").unwrap();
+        assert!(!pen.bits[0].set_when_on);
+        pen.write(&mut s, true).unwrap();
+        assert!(!s.bit(pen.bits[0].offset, pen.bits[0].bit as usize).unwrap());
+        assert_eq!(pen.state(&s).unwrap(), FlagState::On);
+    }
+
+    #[test]
+    fn handlers_match_conditional_checkbox_panel() {
+        let mut s = save();
+        let by = |n: &str| KEY_ITEMS.iter().chain(OPTIONAL_BOSSES).find(|f| f.label == n).unwrap();
+
+        // 2: Dark Ifrit; ticking zeroes byte 3274 then sets bit 7.
+        s.set(3274, &[0x5A]).unwrap();
+        assert!(by("Dark Ifrit Defeated").write(&mut s, true).unwrap());
+        assert_eq!(s.u8(3274).unwrap(), 0x80);
+        // 1: Dark Magus Sisters; unticking zeroes byte 3280.
+        s.set(3280, &[0xFF]).unwrap();
+        assert!(by("Dark Magus Sisters Defeated").write(&mut s, false).unwrap());
+        assert_eq!(s.u8(3280).unwrap(), 0);
+        // 4: Geosgaeno also writes 961.0.
+        let g = by("Geosgaeno Defeated");
+        let now = g.java_checked(&s).unwrap();
+        g.write(&mut s, !now).unwrap();
+        assert_eq!(s.bit(961, 0).unwrap(), s.bit(954, 0).unwrap());
+        // 7 then 6: mirrors share 3271.1.
+        let (cloudy, celestial) = (by("Cloudy Mirror"), by("Celestial Mirror"));
+        celestial.write(&mut s, false).unwrap();
+        cloudy.write(&mut s, false).unwrap();
+        s.set_bit(3271, 1, false).unwrap();
+        cloudy.write(&mut s, true).unwrap();
+        assert!(s.bit(3271, 1).unwrap());
+        celestial.write(&mut s, true).unwrap();
+        assert!(s.bit(710, 2).unwrap() && s.bit(710, 3).unwrap() && s.bit(710, 4).unwrap());
+        cloudy.write(&mut s, false).unwrap();
+        assert!(s.bit(3271, 1).unwrap(), "kept: Celestial Mirror still held");
+        // 3: Rusty Sword.
+        let rusty = by("Rusty Sword");
+        rusty.write(&mut s, false).unwrap();
+        rusty.write(&mut s, true).unwrap();
+        assert!(s.bit(698, 3).unwrap() && !s.bit(694, 3).unwrap());
+    }
+
+    #[test]
+    fn unchanged_box_writes_nothing() {
+        let mut s = save();
+        let before = s.buf.clone();
+        for f in KEY_ITEMS.iter().chain(OPTIONAL_BOSSES) {
+            let cur = f.java_checked(&s).unwrap();
+            assert!(!f.write(&mut s, cur).unwrap());
+        }
+        assert_eq!(s.buf, before);
+    }
+
+    #[test]
+    fn bits_above_seven_were_normalised() {
+        let sigil = KEY_ITEMS.iter().find(|f| f.label == "Rikku Sigil").unwrap();
+        // Java: BitFieldAccessor(17612, 49) -> byte 17618, bit 1
+        assert_eq!(sigil.bits[0], Bit::new(17618, 1, true));
+    }
+}
