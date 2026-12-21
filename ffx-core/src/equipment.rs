@@ -349,19 +349,48 @@ pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Resul
     Ok(true)
 }
 
+/// The look a weapon name calls for, where the game ties the two together. Name 0 is the
+/// celestial weapon (Caladbolg, Nirvana…), which has its own look, the last of the character's
+/// weapon looks. Name 1 is the starting weapon (Brotherhood, Staff…), the first look. Any other
+/// name keeps the current look, since in the game an item's look is its own byte and Customize
+/// renames gear without changing it (the fixture saves have the same name on different looks);
+/// only the celestial look is taken off a weapon that isn't the celestial.
+fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
+    let (weapons, _) = PARTY_LOOKS.get(owner as usize)?;
+    let code = |lo: u8| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.code == [0x40, lo]);
+    let celestial = *weapons.end();
+    match name {
+        0 => code(celestial),
+        1 => code(*weapons.start()),
+        n if n < FIRST_ARMOR_NAME && look == [celestial, 0x40] => code(*weapons.start()),
+        _ => None,
+    }
+}
+
 /// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
-/// follows.
+/// follows; a celestial or starting weapon gets its own look (see `look_for_name`).
 pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
     set_name(save, record, e)?;
     let r = Record::read(save, record)?;
-    match name_is_armor(&r) {
-        Some(a) if r.owner() < 7 && a != r.is_armor() => {
-            set_armor(save, record, a)?;
-            fix_look_and_name(save, record)?;
-            Ok(true)
-        }
-        _ => Ok(false),
+    if r.owner() >= 7 {
+        return Ok(false);
     }
+    let mut moved = false;
+    if name_is_armor(&r).is_some_and(|a| a != r.is_armor()) {
+        set_armor(save, record, !r.is_armor())?;
+        fix_look_and_name(save, record)?;
+        moved = true;
+    }
+    let r = Record::read(save, record)?;
+    if name_is_armor(&r) == Some(false) {
+        if let Some(look) = look_for_name(r.owner(), r.raw[NAME], r.appearance_code()) {
+            if look.memory_bytes() != r.appearance_code() {
+                set_appearance(save, record, look)?;
+                moved = true;
+            }
+        }
+    }
+    Ok(moved)
 }
 
 /// Java "Slot Occupied" checkbox (handler 8): it can only be changed when byte +3 is 0 and the
@@ -506,6 +535,18 @@ mod tests {
         let r = Record::read(&s, rec).unwrap();
         assert!(r.is_armor());
         assert_eq!(look_owner(r.appearance_code()), Some((5, true)));
+
+        // A celestial name brings its look; an ordinary name takes the celestial look off again.
+        assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[0]).unwrap());
+        let r = Record::read(&s, rec).unwrap();
+        assert_eq!((r.is_armor(), r.appearance_code()), (false, [56, 0x40]), "Onion Knight");
+        assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[30]).unwrap());
+        assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [51, 0x40]);
+        // Another ordinary name keeps the look, as Customize does in the game.
+        set_appearance(&mut s, rec, tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Cactuar").unwrap()).unwrap();
+        assert!(!set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[31]).unwrap());
+        assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [54, 0x40]);
+        set_armor_linked(&mut s, rec, true).unwrap();
 
         // A special look is left alone and changes nobody.
         let rifle = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Rifle").unwrap();

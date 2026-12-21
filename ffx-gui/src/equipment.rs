@@ -229,8 +229,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
 fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32, status: &mut String) -> bool {
     let mut dirty = false;
     let linked = st.linked;
-    // With linking on, party gear lists only names and looks of its own type (Weapon or Armor).
-    // Looks of every party member stay listed, so picking one can switch the character.
+    // With linking on, party gear lists only names of its own type (Weapon or Armor). The look
+    // list stays open: every look is listed, and a party look switches the character and type.
     let (filter, armor) = (linked && r.owner() < 7, r.is_armor());
     card(ui, "Record", |ui| {
         ui.set_min_width(min_w);
@@ -280,7 +280,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.end_row();
 
             ui.label("Appearance");
-            if let Some(e) = widgets::table_combo_where(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2), |e| !filter || eq::look_entry_owner(e).is_some_and(|(_, a)| a == armor)) {
+            if let Some(e) = widgets::table_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &r.appearance_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::APPEARANCE, 2)) {
                 let res = if linked { eq::set_appearance_linked(save, rec, e) } else { eq::set_appearance(save, rec, e).map(|_| false) };
                 dirty |= apply(save, rec, res, status);
             }
@@ -295,7 +295,8 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
         ui.checkbox(&mut st.linked, "Keep character, type and look in step").on_hover_text(
             "Picking a character or Weapon/Armor moves a look or name that doesn't fit to the first one that does.\n\
              Picking a look (Ball, Doll, Shield…) switches to the character and type it belongs to,\n\
-             The Name and Appearance lists show only this item's type (weapons or armor).\n\
+             The Name list shows only this item's type (weapons or armor); a celestial or starting\n\
+             weapon name brings its own look. The Appearance list shows every look.\n\
              Only the seven party members; special looks like Rifle are left alone. Untick to edit freely.",
         );
     });
