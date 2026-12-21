@@ -220,9 +220,11 @@ pub fn fix_dark_valefor(s: &mut Save) -> R {
 /// Java action 55 ("Enable New Game+"). After the confirmation the Java editor sets room 132,
 /// spawn point 0 and storyline progress 0, then on Apply clears a set of story bytes and bits.
 ///
-/// Bit 1073.3 is set from `storyline >= 1315`, using the Java field's `h` value, whose class we do
-/// not have. This port uses the storyline value from before the reset (otherwise the test would
-/// always be false); that reading is an assumption.
+/// Bit 1073.3 is set from `ap.h >= 1315`, where `ap` is the Storyline Progress field (3116, 2
+/// bytes; `FFXSaveEditor.java`). The confirm dialog has already set `ap` to "0" by then, and
+/// `NumericInputField` (which owns `h`) was not uploaded, so whether `h` is the old value is
+/// unknown. This port uses the value from before the reset, since with 0 the test could never be
+/// true; that reading is an assumption.
 pub fn new_game_plus(s: &mut Save) -> R {
     let story_before = s.uint(3116, 2)?;
     s.set_uint(250, 2, 132)?;

@@ -124,8 +124,13 @@ Rules the GUI follows so it only ever writes what you changed:
   gentler "Set owned items to 99".
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
-  New Game+ sets bit 1073.3 from the storyline value before the reset; the Java field it read
-  (`ap.h`) wasn't in the uploaded source, so that reading is an assumption.
+  New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
+  Java list of story bytes and bits, and sets bit 1073.3 when Storyline Progress was 1315 or more.
+  Java reads that from `ap.h`, and `ap` is the Storyline Progress field (`FFXSaveEditor.java`).
+  Java's confirm dialog sets `ap` to 0 before the Apply step reads `ap.h`. `ap.h`'s class,
+  `NumericInputField`, wasn't uploaded, so it is not known whether `h` still holds the old value at
+  that point. This port uses the value from before the reset, because with 0 the test could never
+  be true. That reading is still an assumption.
 
 ## Lookup tables and generators
 
