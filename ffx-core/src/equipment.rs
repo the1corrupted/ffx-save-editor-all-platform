@@ -126,6 +126,17 @@ impl Record {
         let o = AUTO_ABILITY + 2 * i;
         [self.raw[o], self.raw[o + 1]]
     }
+    /// The stored auto-ability capacity (byte +11). It is its own byte, not derived from the
+    /// abilities: the game counts empty slots against it, which is how customisable gear works.
+    pub fn capacity(&self) -> u8 {
+        self.raw[CAPACITY]
+    }
+    /// How many of the four ability slots hold something other than "Empty".
+    pub fn filled_abilities(&self) -> usize {
+        (0..AUTO_ABILITY_SLOTS)
+            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).map_or(true, |e| e.name != "Empty"))
+            .count()
+    }
 
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
     pub fn name_table(&self) -> Option<&'static [Entry]> {
@@ -241,6 +252,20 @@ mod tests {
 
     fn later() -> Save {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
+    }
+
+    #[test]
+    fn capacity_is_stored_separately_from_the_abilities() {
+        let s = later();
+        let mut seen_spare = false;
+        for rec in 0..RECORDS {
+            let r = Record::read(&s, rec).unwrap();
+            if r.occupied() {
+                assert!(r.capacity() <= 4);
+                seen_spare |= (r.capacity() as usize) > r.filled_abilities();
+            }
+        }
+        assert!(seen_spare, "expected some gear with empty slots left over");
     }
 
     #[test]
