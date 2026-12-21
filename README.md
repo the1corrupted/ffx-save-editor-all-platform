@@ -94,7 +94,8 @@ is a save.
   beside it.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
-  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item.
+  auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. Adding an
+  ability raises the slot count to fit it, and the slot count can't go below the abilities.
 * **Items**: all 112 inventory slots, and the key items.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball

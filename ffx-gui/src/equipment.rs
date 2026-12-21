@@ -1,6 +1,6 @@
 //! Equipment tab: the Java equipment list (200 fixed records) and a record editor.
 
-use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
+use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
@@ -217,13 +217,30 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
     card(ui, "Auto-Abilities", |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("aa").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+            // Capacity is its own byte (Java line 1229, offset 17639): the number of slots the
+            // game gives the item, filled or empty. It can't be worked out from the abilities.
+            let (cap, filled) = (r.capacity() as usize, r.filled_abilities());
             ui.label("Capacity");
-            if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
-                dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
-            }
+            ui.horizontal(|ui| {
+                if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
+                    dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
+                }
+                if filled > cap {
+                    ui.label(RichText::new(format!("{filled} abilities, only {cap} slots")).color(WARN))
+                        .on_hover_text("Loaded this way from the file. Editing Capacity or an ability brings Capacity up to the number of abilities.");
+                } else {
+                    ui.label(RichText::new(format!("{filled} used, {} empty", cap - filled)).color(MUTED))
+                        .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
+                }
+            });
             ui.end_row();
             for i in 0..eq::AUTO_ABILITY_SLOTS {
-                ui.label(format!("Ability {}", i + 1));
+                let label = format!("Ability {}", i + 1);
+                if i < cap {
+                    ui.label(label);
+                } else {
+                    ui.label(RichText::new(label).color(egui::Color32::from_gray(85))).on_hover_text("Past this item's capacity");
+                }
                 let off = base + eq::AUTO_ABILITY + 2 * i;
                 if let Some(e) = widgets::table_combo(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2)) {
                     dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();

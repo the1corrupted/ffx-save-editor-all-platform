@@ -1,6 +1,6 @@
 //! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
 
-use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, card, card_fill, number, offset_tip, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
 use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
@@ -77,6 +77,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     egui::CentralPanel::default().show_inside(ui, |ui| {
         // Full width, so the scrollbar sits on the window's right edge.
         egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
+            // Keep the full-width cards clear of the scrollbar, which floats over the content.
+            ui.set_max_width(ui.available_width() - 12.0);
             // ---------------------------------------------------------------- header
             ui.horizontal(|ui| {
                 ui.heading(RichText::new(fields::CHARACTERS[ch]).strong());
@@ -204,21 +206,21 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     });
                 });
                 if abilities_beside {
-                    dirty |= abilities_card(ui, st, save, ch, grid_cols(ui.available_width(), ABILITY_CELL));
+                    dirty |= abilities_card(ui, st, save, ch);
                 }
             });
             ui.add_space(10.0);
 
             // Abilities go beside Stats and Party Order when there is room, otherwise below.
             if !abilities_beside {
-                dirty |= abilities_card(ui, st, save, ch, grid_cols(ui.available_width(), ABILITY_CELL));
+                dirty |= abilities_card(ui, st, save, ch);
                 ui.add_space(10.0);
             }
 
             // ---------------------------------------------------------------- overdrive modes
-            card(ui, "Overdrive Modes", |ui| {
+            card_fill(ui, "Overdrive Modes", |ui| {
                 let rows: Vec<usize> = (0..OVERDRIVE_MODE_FLAGS.len()).collect();
-                widgets::columns_grid(ui, "odmodes", &rows, grid_cols(ui.available_width(), OD_CELL), |ui, &i| {
+                widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
                     let f = &OVERDRIVE_MODE_FLAGS[i];
                     let c = &OVERDRIVE_MODE_COUNTERS[i];
                     ui.horizontal(|ui| {
@@ -245,18 +247,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     dirty
 }
 
-/// Width of one cell in the abilities grid and the overdrive modes grid (label + checkbox, and
-/// label + counter), used to fit as many columns as the window allows.
-const ABILITY_CELL: f32 = 175.0;
-const OD_CELL: f32 = 250.0;
+/// Minimum width of one cell in the abilities grid and the overdrive modes grid (label + checkbox,
+/// and label + counter). The cards fill the window and the columns stretch to fill the cards.
+const ABILITY_CELL: f32 = 160.0;
+const OD_CELL: f32 = 240.0;
 
-fn grid_cols(width: f32, cell: f32) -> usize {
-    (((width - 40.0) / cell).floor() as usize).clamp(1, 8)
-}
-
-fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize, cols: usize) -> bool {
+fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize) -> bool {
     let mut dirty = false;
-    card(ui, "Abilities", |ui| {
+    card_fill(ui, "Abilities", |ui| {
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
             let known = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(save, f, ch).unwrap_or(false)).count();
@@ -265,7 +263,7 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize, cols:
         ui.add_space(4.0);
         let q = st.ability_filter.to_lowercase();
         let list: Vec<_> = CHARACTER_ABILITIES.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)).collect();
-        widgets::columns_grid(ui, "abilities", &list, cols, |ui, f| {
+        widgets::columns_grid_fill(ui, "abilities", &list, ABILITY_CELL, |ui, f| {
             if let Ok(on) = edit::character_flag(save, f, ch) {
                 let off = f.offset + CHARACTER_STRIDE * ch;
                 if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
