@@ -274,7 +274,16 @@ impl Pending {
         }
     }
 
+    /// Empty nodes (type 1) give nothing when unlocked, so their bits can't be toggled here.
+    /// Whatever the save holds for them is still shown as it is.
+    pub fn can_toggle(save: &Save, node: usize) -> bool {
+        sphere::node_type(save, node).map_or(false, |t| t != sphere::EMPTY_NODE)
+    }
+
     pub fn set_active(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
+        if !Self::can_toggle(save, node) {
+            return;
+        }
         if sphere::activated(save, node, ch).ok() == Some(on) {
             self.act.remove(&(node, ch));
         } else {
@@ -694,7 +703,9 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                 let text = RichText::new(NAMES[c]).color(u.color());
                 let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
                 let tip = format!("{}: {}. {} bit {}", NAMES[c], u.label(), offset_tip(off + 1, 1), c);
-                if ui.checkbox(&mut v, text).on_hover_text(tip).changed() {
+                let can = Pending::can_toggle(save, i);
+                let tip = if can { tip } else { format!("{tip}\nEmpty nodes can't be unlocked or locked.") };
+                if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text("Empty nodes can't be unlocked or locked.").changed() {
                     st.pending.set_active(save, i, c, v);
                 }
             }
@@ -799,7 +810,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // map or not, with no check of position or reachability.
                     let mut v = on;
                     let tip = format!("Unlock / lock for {} (waits for Apply)", NAMES[st.ch]);
-                    if ui.checkbox(&mut v, "").on_hover_text(tip).changed() {
+                    if ui.add_enabled(Pending::can_toggle(save, i), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text("Empty nodes can't be unlocked or locked.").changed() {
                         st.pending.set_active(save, i, st.ch, v);
                     }
                     if ui.selectable_label(st.node == i, rt).clicked() {
@@ -1114,7 +1125,11 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 (Mode::Unlock, Some(ci)) => match st.node_of(ci) {
                     Some(n) => {
                         st.node = n;
-                        st.pending.toggle(save, n, st.ch);
+                        if Pending::can_toggle(save, n) {
+                            st.pending.toggle(save, n, st.ch);
+                        } else {
+                            st.msg = "Empty nodes can't be unlocked or locked.".into();
+                        }
                     }
                     None => st.msg = "That map node isn't linked to a save node yet: use Place nodes first.".into(),
                 },
@@ -1187,6 +1202,18 @@ mod tests {
         let diff: Vec<usize> = (0..save.buf.len()).filter(|&i| save.buf[i] != before[i]).collect();
         let pos = sphere::POSITIONS + 2;
         assert!(diff.iter().all(|&i| i == sphere::node_offset(n) + 1 || i == pos || i == pos + 1), "{diff:?}");
+    }
+
+    #[test]
+    fn empty_nodes_cannot_be_toggled() {
+        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
+        let save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == sphere::EMPTY_NODE).unwrap();
+        let mut p = Pending::default();
+        p.toggle(&save, n, 0);
+        p.set_active(&save, n, 1, !sphere::activated(&save, n, 1).unwrap());
+        assert!(p.is_empty());
+        assert_eq!(p.active(&save, n, 0), sphere::activated(&save, n, 0).unwrap(), "shows the saved bit");
     }
 
     #[test]

@@ -263,6 +263,11 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
   but will lock on Apply. The node list and the node editor's checkboxes use the same colours
   (pending locks are also struck through), and the bottom bar counts each kind.
+* Empty nodes (type 1): the game needs no unlock for them, though it still draws the bit as a glow.
+  In reference to Java source, which toggled any node, the port stopped the map click, the node
+  list switch and the node editor's checkboxes from changing an empty node's bits; the saved bits
+  were still shown as they were. The Java bulk actions (Deactivate All and so on) were left as Java
+  wrote them.
 * Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.

@@ -113,6 +113,9 @@ pub fn set_position(s: &mut Save, ch: usize, node: u32) -> Result<(), String> {
 /// Pilfer Gil, Full Break, Extract Power/Mana/Speed/Ability, Nab Gil, Quick Pockets.
 pub const INTERNATIONAL_ONLY: [u8; 8] = [119, 120, 121, 122, 123, 124, 125, 126];
 
+/// Node type of an empty node ("Empty" in the Java node list).
+pub const EMPTY_NODE: u8 = 1;
+
 /// Java treats the type byte as signed; these predicates copy its tests exactly.
 fn signed(t: u8) -> i8 {
     t as i8
