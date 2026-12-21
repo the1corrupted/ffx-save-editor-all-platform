@@ -1,14 +1,29 @@
 name: Rust
 
-# Every push to main and every pull request runs the tests and builds release binaries for
-# Windows and Linux, which can be downloaded from the run's "Artifacts" section.
-# Pushing a tag such as v0.1.0 does the same and also publishes a GitHub release with them.
+# Pushes to main and pull requests run the tests and build release binaries for Windows and Linux
+# (downloadable from the run's "Artifacts" section), but only when code changes: the two crates,
+# the Cargo files or this workflow. README, licence and other doc-only changes don't trigger it.
+# Pushing a tag such as v0.1.0 always builds (GitHub ignores path filters for tags) and also
+# publishes a GitHub release with the binaries. "Run workflow" on the Actions tab builds on demand.
 on:
   push:
     branches: [ "main" ]
     tags: [ "v*" ]
+    paths:
+      - "ffx-core/**"
+      - "ffx-gui/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/rust.yml"
   pull_request:
     branches: [ "main" ]
+    # Keep in step with the list above.
+    paths:
+      - "ffx-core/**"
+      - "ffx-gui/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/rust.yml"
   workflow_dispatch:
 
 env:
