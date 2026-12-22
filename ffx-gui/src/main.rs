@@ -386,7 +386,7 @@ impl App {
         }));
         if unsaved {
             items.push(Box::new(|ui| {
-                pill(ui, "unsaved", WARN);
+                pill(ui, "Unsaved changes", WARN).on_hover_text("Nothing is written until you save.");
                 false
             }));
         }
@@ -399,7 +399,9 @@ impl App {
             });
             false
         }));
-        if s.opened.container.format.has_crc() {
+        // Any edit leaves the stored CRC out of date until Save recomputes it, which is no fault.
+        // So the CRC only shows for a file as it is on disk.
+        if !unsaved && s.opened.container.format.has_crc() {
             let (stored, _) = s.opened.save.stored_crc();
             let computed = s.opened.save.computed_crc();
             items.push(Box::new(move |ui| {
