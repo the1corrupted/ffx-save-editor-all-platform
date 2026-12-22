@@ -21,6 +21,12 @@ enum Page {
 const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
 
 /// Shown next to fields whose place is only known from the Java editor.
+/// The two boxes of a technique: whether it is the Tech Find, header, width, and what it means.
+const TECH_BOXES: [(bool, &str, f32, &str); 2] = [
+    (false, "Learned", 48.0, "The player has this technique and can equip it."),
+    (true, "Tech Find", 56.0, "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match."),
+];
+const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
 const UNTESTED: &str = "Taken from the old Java editor. No save checked so far had anything here, so try it on a copy first.";
 
 #[derive(Default)]
@@ -124,7 +130,7 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let list: [(&str, &str, &str, Run); 4] = [
         ("Max All Levels", "Level 99, 9,999 experience and five technique slots for all 60 players", "Every player is at level 99.", |s| blitz::max_levels(s, ALL)),
         ("Learn All Techniques (everyone)", "The Jecht Shots stay Tidus's and Aurochs Spirit stays Wakka's", "Every player learned their techniques.", |s| blitz::learn_all(s, ALL)),
-        ("Get All Tech Finds (everyone)", "Every technique except the Jecht Shots and Aurochs Spirit", "Every tech find is unlocked.", |s| blitz::find_all(s, ALL)),
+        ("Get All Tech Finds (everyone)", FIND_ALL, "Every player has every Tech Find.", |s| blitz::find_all(s, ALL)),
         ("Reset Tournament", "Back to round 1 with the same teams, no winners and no tournament goals", "The tournament is back at round 1.", blitz::reset_tournament),
     ];
     let mut dirty = false;
@@ -292,7 +298,7 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
             ui.end_row();
         }
     });
-    ui.checkbox(&mut st.all_techs, "Offer techniques they don't know").on_hover_text("Picking one also teaches it.");
+    ui.checkbox(&mut st.all_techs, "Offer techniques they haven't learned").on_hover_text("Picking one also teaches it.");
     dirty
 }
 
@@ -302,33 +308,53 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
         if ui.button("Learn All Techniques").on_hover_text("All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)").clicked() {
             dirty |= st.did(blitz::learn_all(save, p..p + 1), "");
         }
-        if ui.button("Get All Tech Finds").clicked() {
+        if ui.button("Get All Tech Finds").on_hover_text(FIND_ALL).clicked() {
             dirty |= st.did(blitz::find_all(save, p..p + 1), "");
         }
-        ui.label(RichText::new("The first box is known, the second is tech find").small().color(MUTED));
         untested_finds(ui);
     });
-    let list: Vec<usize> = (1..=blitz::TECHS).collect();
-    widgets::columns_grid_fill(ui, "techs", &list, 165.0, |ui, &t| {
+    ui.add_space(4.0);
+    let (cols, col_w) = widgets::fill_columns(ui, 215.0);
+    // A row of headers, then the techniques.
+    let list: Vec<Option<usize>> = std::iter::repeat_n(None, cols).chain((1..=blitz::TECHS).map(Some)).collect();
+    widgets::columns_grid(ui, "techs", &list, cols, col_w, |ui, t| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for found in [false, true] {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            for (found, title, width, tip) in TECH_BOXES {
+                let (cell, _) = ui.allocate_exact_size(egui::vec2(width, ui.spacing().interact_size.y), egui::Sense::hover());
+                // Drawn apart, so that every cell keeps exactly the width of its header.
+                let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(cell));
+                let Some(t) = *t else {
+                    ui.put(cell, egui::Label::new(RichText::new(title).small().color(MUTED))).on_hover_text(tip);
+                    continue;
+                };
                 let (o, b) = blitz::tech_flag(p, t, found);
                 let mut on = if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
-                let what = if found { "Tech find" } else { "Known" };
-                if ui.checkbox(&mut on, "").on_hover_text(format!("{what}\n{} bit {}", offset_tip(o + b / 8, 1), b % 8)).changed() {
+                let hover = format!("{tip}\n{} bit {}", offset_tip(o + b / 8, 1), b % 8);
+                if centered_checkbox(&mut ui, cell, &mut on).on_hover_text(hover).changed() {
                     let r = if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
                     dirty |= st.did(r, "");
                 }
             }
-            ui.label(blitz::tech_name(t));
+            if let Some(t) = *t {
+                ui.label(blitz::tech_name(t));
+            }
         });
     });
     dirty
 }
 
+/// A checkbox without a label, with its box in the middle of `cell`.
+fn centered_checkbox(ui: &mut Ui, cell: egui::Rect, on: &mut bool) -> egui::Response {
+    // The box is at the left end of the widget, which is as wide as it is high.
+    let size = ui.spacing().interact_size.y;
+    let left = cell.center().x - ui.spacing().icon_width / 2.0;
+    let rect = egui::Rect::from_min_size(egui::pos2(left, cell.center().y - size / 2.0), egui::Vec2::splat(size));
+    ui.put(rect, egui::Checkbox::without_text(on))
+}
+
 fn untested_finds(ui: &mut Ui) {
-    ui.label(RichText::new("tech finds are untested").small().color(WARN)).on_hover_text(UNTESTED);
+    ui.label(RichText::new("Tech Finds are untested").small().color(WARN)).on_hover_text(UNTESTED);
 }
 
 // ------------------------------------------------------------------ teams

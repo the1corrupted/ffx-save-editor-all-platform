@@ -78,7 +78,8 @@
 - **Save all** writes the whole file, including edits from the other tabs and windows.
 - Every team keeps at least six players, and Tidus always stays with the Besaid Aurochs. Wakka can come and go, but no other team can have him.
 - Changing a level sets the technique slots that go with it. Experience is separate.
-- Equipping a technique the player doesn't know also teaches it. Forgetting one takes it off.
+- Equipping a technique the player hasn't learned also teaches it. Forgetting one takes it off.
+- **Learned** means the player has the technique and can equip it. **Tech Find** is a prize that lets a player learn a technique they normally couldn't. They still have to Techcopy it in a match.
 - Changing a bracket team or a winner clears the later results that no longer fit. The teams for third place follow from round 2.
 - To start round 2 or 3 of a tournament, pick the winners of the earlier rounds first.
 - Fields marked **untested** come from the old Java editor. No save checked so far had anything in them, so try them on a copy.

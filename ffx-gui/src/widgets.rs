@@ -411,10 +411,15 @@ const COLUMN_GAP: f32 = 18.0;
 /// Lay items out in as many columns as fit the available width (each at least `min_cell` wide),
 /// stretching the columns so the grid fills the width instead of leaving a gap on the right.
 pub fn columns_grid_fill<T>(ui: &mut Ui, id: &str, items: &[T], min_cell: f32, cell: impl FnMut(&mut Ui, &T)) {
+    let (cols, col_w) = fill_columns(ui, min_cell);
+    columns_grid(ui, id, items, cols, col_w, cell);
+}
+
+/// How many columns at least `min_cell` wide fit here, and how wide they are when they fill it.
+pub fn fill_columns(ui: &Ui, min_cell: f32) -> (usize, f32) {
     let w = ui.available_width();
     let cols = (((w + COLUMN_GAP) / (min_cell + COLUMN_GAP)).floor() as usize).clamp(1, 8);
-    let col_w = ((w - COLUMN_GAP * (cols as f32 - 1.0)) / cols as f32).max(0.0);
-    columns_grid(ui, id, items, cols, col_w, cell);
+    (cols, ((w - COLUMN_GAP * (cols as f32 - 1.0)) / cols as f32).max(0.0))
 }
 
 /// A small filled status dot.

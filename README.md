@@ -230,7 +230,8 @@ and warns if a save seems to have been converted from another release.
 **Blitzball**, to the right of the tabs, opens in its own window with four pages:
 
 * **Players:** level, experience, contract, salary, goals, technique slots, and the techniques each of the
-  60 players has equipped, knows or can find.
+  60 players has equipped or learned. **Tech Find** lets a player learn a technique they normally
+  couldn't; they still have to Techcopy it in a match.
 * **Teams:** the six rosters. Pick any free agent, or swap players between teams.
 * **League & Prizes:** round, wins and losses, total games won and all eight prizes, including Wakka's
   overdrives.
@@ -245,7 +246,7 @@ The editor keeps things in a state the game knows. Nobody is on two teams, every
 players, technique slots follow the level, and match winners are teams that played. Tidus stays
 with the Besaid Aurochs, and Wakka can leave them but not join another team.
 
-League standings, league goals and tech finds are marked **untested**: their places come from the original
+League standings, league goals and Tech Finds are marked **untested**: their places come from the original
 Java editor, and no save checked so far had anything in them. The same goes for a tournament in progress.
 If you have a save from the middle of a league or tournament, sharing it would help confirm them.
 
