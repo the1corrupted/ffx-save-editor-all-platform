@@ -17,6 +17,7 @@ mod widgets;
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
+use ffx_core::save::Save;
 use ffx_core::session::Session;
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, WARN};
@@ -61,10 +62,29 @@ struct App {
     chapter: chapter_window::State,
 }
 
+/// The save as the user sees it, with the sphere grid's pending changes in it, and what is still
+/// pending after that. Chapter skip works on this, so nodes just activated count towards the party's
+/// level. If the changes can't be applied, both come back as they were.
+fn with_pending(save: &Save, pending: &sphere_window::Pending) -> (Save, sphere_window::Pending) {
+    let (mut new, mut left) = (save.clone(), pending.clone());
+    match left.apply(&mut new) {
+        Ok(_) => (new, left),
+        Err(_) => (save.clone(), pending.clone()),
+    }
+}
+
 impl App {
     fn new(cc: &eframe::CreationContext, arg: Option<String>) -> Self {
         style(&cc.egui_ctx);
-        let mut a = App {
+        let mut a = App::empty();
+        if let Some(p) = arg {
+            a.open(Path::new(&p));
+        }
+        a
+    }
+
+    fn empty() -> Self {
+        App {
             session: None,
             tab: Tab::Characters,
             status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
@@ -82,11 +102,7 @@ impl App {
             misc: Default::default(),
             sphere: Default::default(),
             chapter: Default::default(),
-        };
-        if let Some(p) = arg {
-            a.open(Path::new(&p));
         }
-        a
     }
 
     fn request_open(&mut self, p: PathBuf) {
@@ -246,7 +262,8 @@ impl App {
             self.chapter.open = false;
             return;
         };
-        let (st, save) = (&mut self.chapter, &s.opened.save);
+        let (save, pending) = with_pending(&s.opened.save, &self.sphere.pending);
+        let (st, save) = (&mut self.chapter, &save);
         let (mut skip, mut close) = (None, false);
         ctx.show_viewport_immediate(
             egui::ViewportId::from_hash_of("chapter_skip"),
@@ -262,6 +279,7 @@ impl App {
         );
         if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
             s.opened.save = moved;
+            self.sphere.pending = pending;
             s.dirty = true;
             self.status = status;
         }
@@ -324,7 +342,7 @@ impl App {
         }
         let has = self.session.is_some();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including sphere grid changes not yet applied. A .bak of the original is kept the first time.").clicked() {
+        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including pending sphere grid changes. A .bak of the original is kept the first time.").clicked() {
             self.save();
         }
         if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
@@ -350,11 +368,18 @@ impl App {
         }
         if let Some(s) = self.session.as_ref() {
             let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
-            let (label, tip) = if grid.is_international() {
+            let (mut label, tip) = if grid.is_international() {
                 (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid. Opens the node editor in its own window.")
             } else {
                 ("Sphere Grid (Original)".to_string(), "First PS2 release grid. Opens the map editor in its own window.")
             };
+            // The grid's staged changes outlive its window, so say so here while they wait.
+            let pending = self.sphere.pending.len();
+            let mut tip = tip.to_string();
+            if pending > 0 {
+                label.push_str(&format!(" · {pending} pending"));
+                tip.push_str("\nPending grid changes are kept when that window is closed. Save writes them too.");
+            }
             let b = egui::Button::new(RichText::new(label).color(if grid.is_international() { ACCENT } else { OK }));
             if ui.add(b).on_hover_text(tip).clicked() {
                 self.sphere.open = !self.sphere.open;
@@ -544,6 +569,7 @@ impl eframe::App for App {
             if std::mem::take(&mut self.sphere.save_requested) {
                 self.save();
                 self.sphere.save_msg = self.status.clone();
+                self.sphere.save_failed = self.unsaved();
             }
         }
 
@@ -846,7 +872,6 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ffx_core::save::Save;
 
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]
@@ -902,5 +927,63 @@ mod tests {
                 assert!(save.buf == before, "tab {tab} changed bytes just by being drawn");
             }
         }
+    }
+
+    /// Chapter skip suggests changing the sphere grid first, so changes that aren't saved yet count.
+    #[test]
+    fn chapter_skip_counts_pending_grid_changes() {
+        use ffx_core::{sphere, strength};
+        let save = Save::from_bytes(&include_bytes!("../../ffx-core/tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let mut pending = sphere_window::Pending::default();
+        let stat = |n: &usize| sphere::node_type(&save, *n).is_ok_and(sphere::is_stat) && !sphere::activated(&save, *n, 0).unwrap();
+        for n in (0..sphere::NODE_SLOTS).filter(stat).take(20) {
+            pending.toggle(&save, n, 0);
+        }
+        let before = strength::party(&save)[0].level();
+        let (new, left) = with_pending(&save, &pending);
+        assert_eq!(strength::party(&new)[0].spent, 20);
+        assert!(strength::party(&new)[0].level() > before);
+        assert!(left.is_empty() && pending.len() == 20, "applied to the copy only");
+    }
+
+    /// Staged grid changes outlive the grid window: closing it keeps them, the main window's Save
+    /// writes them.
+    #[test]
+    fn grid_changes_survive_closing_the_window_and_are_saved() {
+        let dir = std::env::temp_dir().join(format!("ffx-grid-pending-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        let mut app = App::empty();
+        app.open(&path);
+
+        let ctx = egui::Context::default();
+        let draw = |app: &mut App| {
+            let _ = ctx.run(Default::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let s = app.session.as_mut().unwrap();
+                    s.dirty |= sphere_window::show(ui, &mut app.sphere, &mut s.opened.save);
+                });
+            });
+        };
+        let (node, yuna) = (6, 1);
+        app.sphere.open = true;
+        draw(&mut app);
+        let save = &app.session.as_ref().unwrap().opened.save;
+        let was = ffx_core::sphere::activated(save, node, yuna).unwrap();
+        app.sphere.pending.toggle(save, node, yuna);
+
+        app.sphere.open = false;
+        app.sphere.open = true;
+        draw(&mut app);
+        assert_eq!(app.sphere.pending.len(), 1, "reopening the window picks up where it was left");
+        assert!(app.unsaved(), "quitting would ask first");
+
+        app.sphere.open = false;
+        app.save();
+        assert!(!app.unsaved(), "{}", app.status);
+        let disk = Session::open(&path, None).unwrap();
+        assert_eq!(ffx_core::sphere::activated(&disk.opened.save, node, yuna).unwrap(), !was);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

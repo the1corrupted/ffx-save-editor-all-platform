@@ -44,9 +44,9 @@ pub enum Unlock {
     Off,
     /// Unlocked in the save, no change pending.
     On,
-    /// Locked in the save, will be unlocked on Apply.
+    /// Locked in the save, will be unlocked on save.
     TurningOn,
-    /// Unlocked in the save, will be locked on Apply.
+    /// Unlocked in the save, will be locked on save.
     TurningOff,
 }
 
@@ -239,9 +239,9 @@ impl Map {
     }
 }
 
-/// Changes made on the map, held until Apply. Several characters can share a node (after a Friend
+/// Changes made on the map, held until the file is saved. Several characters can share a node (after a Friend
 /// Sphere, for example), so activation is staged per node and character.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Pending {
     /// (save node, character) -> activated
     act: BTreeMap<(usize, usize), bool>,
@@ -260,7 +260,7 @@ impl Pending {
         self.act.len() + self.pos.len() + self.types.len()
     }
 
-    /// Node type as it will be after Apply.
+    /// Node type as it will be after saving.
     pub fn node_type(&self, save: &Save, node: usize) -> Option<u8> {
         self.types.get(&node).copied().or_else(|| sphere::node_type(save, node).ok())
     }
@@ -284,7 +284,7 @@ impl Pending {
         false
     }
 
-    /// Activation as it will be after Apply.
+    /// Activation as it will be after saving.
     pub fn active(&self, save: &Save, node: usize, ch: usize) -> bool {
         self.act.get(&(node, ch)).copied().unwrap_or_else(|| sphere::activated(save, node, ch).unwrap_or(false))
     }
@@ -305,7 +305,7 @@ impl Pending {
     /// Lock nodes are opened by a Key Sphere, which changes the node type (see `toggle_lock`),
     /// not by their activation bits. Empty nodes (type 1, or a lock staged to become one) give
     /// nothing when unlocked and the game leaves them without bits, so a bit the save holds can
-    /// only be cleared (or put back before Apply), never newly set.
+    /// only be cleared (or put back before saving), never newly set.
     pub fn can_set(&self, save: &Save, node: usize, ch: usize) -> bool {
         match self.node_type(save, node) {
             Some(sphere::EMPTY_NODE) => sphere::activated(save, node, ch).unwrap_or(false),
@@ -423,6 +423,8 @@ pub struct State {
     pub save_requested: bool,
     /// The main window's report of the last save, shown in the bottom bar.
     pub save_msg: String,
+    /// The last save asked for here didn't reach the disk, so `save_msg` says why.
+    pub save_failed: bool,
 }
 
 impl Default for State {
@@ -447,6 +449,7 @@ impl Default for State {
             unsaved: false,
             save_requested: false,
             save_msg: String::new(),
+            save_failed: false,
         }
     }
 }
@@ -579,6 +582,9 @@ fn node_name(t: u8) -> String {
     widgets::entry_label(tables::SPHERE_GRID_NODES, &[t])
 }
 
+/// Shown under the Save all button.
+const SAVE_ALL_NOTE: &str = "Save all writes the whole file, so it also saves pending changes from the other tabs. Closing this window keeps pending grid changes until you save or discard them.";
+
 /// Draw the window contents. Returns true if the save changed.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
@@ -620,26 +626,24 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.horizontal(|ui| {
             let n = st.pending.len();
             let has = n > 0;
-            if ui.add_enabled(has, egui::Button::new(RichText::new("Apply changes").strong())).on_hover_text("Write the pending changes into the loaded save. The file on disk changes only when you save.").clicked() {
-                match st.pending.apply(save) {
-                    Ok(changed) => dirty |= changed,
-                    Err(e) => st.msg = format!("Apply failed: {e}"),
-                }
-            }
-            if ui.add_enabled(has, egui::Button::new("Discard")).clicked() {
-                st.pending = Pending::default();
-            }
             let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
-            let save_tip = "Ctrl+S. Save the whole file to disk, the same as Save in the main window: edits from the other tabs and any grid changes not yet applied are all included. A .bak of the original is kept the first time.";
-            if ui.add_enabled(st.unsaved, egui::Button::new("Save all")).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
+            let save_tip = "Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.";
+            if ui.add_enabled(st.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
                 st.save_requested = true;
             }
-            ui.separator();
-            if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Apply. Links are left alone.").clicked() {
-                let n = st.pending.clean_empty(save);
-                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared on Apply.") };
+            let discard_tip = "Forget the pending grid changes. Edits made in the other tabs or with the Actions menu are kept.";
+            if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
+                st.pending = Pending::default();
+                st.msg.clear();
             }
-            if !st.save_msg.is_empty() && !has && !st.unsaved {
+            ui.separator();
+            if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Save all. Links are left alone.").clicked() {
+                let n = st.pending.clean_empty(save);
+                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared when you save.") };
+            }
+            if st.save_failed {
+                ui.label(RichText::new(&st.save_msg).small().color(WARN));
+            } else if !st.save_msg.is_empty() && !st.unsaved {
                 ui.label(RichText::new(&st.save_msg).small().color(MUTED));
             }
             ui.separator();
@@ -667,6 +671,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 }
             });
         });
+        ui.label(RichText::new(SAVE_ALL_NOTE).color(MUTED));
         ui.add_space(4.0);
     });
 
@@ -787,11 +792,11 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.horizontal(|ui| {
                 let staged = st.pending.unlocking(i);
                 let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
-                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. Waits for Apply. The activation bits stay as saved.").clicked() {
+                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. Waits for Save all. The activation bits stay as saved.").clicked() {
                     st.pending.toggle_lock(save, i);
                 }
                 if staged {
-                    ui.label(RichText::new("Becomes an empty node on Apply").small().color(Unlock::TurningOn.color()));
+                    ui.label(RichText::new("Becomes an empty node when you save").small().color(Unlock::TurningOn.color()));
                 }
             });
         }
@@ -848,7 +853,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.horizontal_wrapped(|ui| {
                 ui.selectable_value(&mut st.mode, Mode::Unlock, "Unlock / lock").on_hover_text(
                     "Click a node to unlock or lock it for the selected character. \
-                     Nothing is written until Apply. To move a character, type the node number under Standing on node.",
+                     Nothing is written until you save. To move a character, type the node number under Standing on node.",
                 );
                 ui.selectable_value(&mut st.mode, Mode::Assign, "Place nodes").on_hover_text(
                     "Click a map node to make it this save node, then the next unplaced one is selected. \
@@ -913,11 +918,11 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // Light switch for the selected character: works on every node, placed on the
                     // map or not, with no check of position or reachability.
                     let mut v = on;
-                    let tip = format!("Unlock / lock for {} (waits for Apply)", NAMES[st.ch]);
+                    let tip = format!("Unlock / lock for {} (waits for Save all)", NAMES[st.ch]);
                     if sphere::is_lock(t) {
                         // For a lock the box is the Key Sphere: ticked = the lock will be removed.
                         let mut key = st.pending.unlocking(i);
-                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere (waits for Apply). It becomes an empty node.").changed() {
+                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere (waits for Save all). It becomes an empty node.").changed() {
                             st.pending.toggle_lock(save, i);
                         }
                     } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
@@ -1241,7 +1246,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     Some(n) => {
                         st.node = n;
                         if st.pending.toggle_lock(save, n) {
-                            st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node on Apply." } else { "Lock put back." }.into();
+                            st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node when you save." } else { "Lock put back." }.into();
                         } else if st.pending.can_set(save, n, st.ch) {
                             st.pending.toggle(save, n, st.ch);
                         } else {
@@ -1348,7 +1353,7 @@ mod tests {
     }
 
     #[test]
-    fn pending_changes_wait_for_apply() {
+    fn pending_changes_wait_for_save() {
         let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
         let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
         let before = save.buf.clone();
