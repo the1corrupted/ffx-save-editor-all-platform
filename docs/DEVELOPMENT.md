@@ -190,6 +190,11 @@ Copied from the developer save:
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
 
+`chapter::closest` guesses which chapter a save is at: the highest story progress it has reached. 13
+values are shared by several developer saves, so the same room comes next, then the fewest differing
+bytes in 256-4651. If only the very next chapter is in the save's room, that one is taken: a save at 292
+in Kilika Port belongs to 294 there, not to 228 on the ship.
+
 `ffx_core::strength` sets one level per chapter for the whole party. A character's level is the sphere
 levels spent (22088 + 148 per character) plus unspent (22087). The spent byte starts at 0, 2, 12, 6, 2,
 2, 25 for Tidus to Rikku, which is their head start in stats, and stops at 101. In the developer saves

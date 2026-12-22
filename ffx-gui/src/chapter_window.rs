@@ -1,6 +1,6 @@
 //! Chapter skip window: pick one of the developers' saves as the point to move the open save to.
 
-use crate::widgets::{ACCENT, MUTED, WARN};
+use crate::widgets::{ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
 use ffx_core::chapter::{self, Chapter};
@@ -18,6 +18,8 @@ pub struct State {
     error: Option<String>,
     filter: String,
     selected: Option<usize>,
+    /// The list was scrolled to the save's own chapter since the window or the save was opened.
+    scrolled: bool,
     /// The skip was asked for and the party is behind: asking whether to add resources.
     asking: Option<CatchUp>,
     /// Shown after a skip, until another chapter is picked.
@@ -53,6 +55,12 @@ impl State {
     pub fn new_save(&mut self) {
         self.done = None;
         self.asking = None;
+        self.scrolled = false;
+    }
+
+    pub fn toggle(&mut self) {
+        self.open = !self.open;
+        self.scrolled = false;
     }
 }
 
@@ -69,7 +77,14 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
             st.load(&p);
         }
     }
-    ui.label(format!("This save is at: {} (story {})", chapter::current_place(save), chapter::story(save)));
+    let here = chapter::closest(&st.chapters, save);
+    ui.horizontal(|ui| {
+        ui.label(format!("This save is at: {} (story {})", chapter::current_place(save), chapter::story(save)));
+        if let Some(i) = here {
+            ui.colored_label(OK, format!("Closest chapter: {}", st.chapters[i].number))
+                .on_hover_text("A guess from the save's story progress, room and flags: the last chapter it has reached.");
+        }
+    });
     ui.add_space(4.0);
     if st.chapters.is_empty() {
         ui.label("Chapter skip uses 110 saves that the developers left in the game's own files. It needs FFX_Data.vbf, from the data folder of the Steam version of FINAL FANTASY X/X-2 HD Remaster.");
@@ -132,19 +147,27 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
                     continue;
                 }
                 let selected = st.selected == Some(i);
+                let is_here = here == Some(i);
                 let row = egui::Frame::new()
-                    .fill(if selected { ui.visuals().selection.bg_fill } else if i % 2 == 0 { ui.visuals().faint_bg_color } else { egui::Color32::TRANSPARENT })
+                    .fill(if selected { ui.visuals().selection.bg_fill } else if is_here { OK.gamma_multiply(0.3) } else if i % 2 == 0 { ui.visuals().faint_bg_color } else { egui::Color32::TRANSPARENT })
                     .inner_margin(egui::Margin::symmetric(0, 3))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let texts = [c.number.to_string(), c.place().to_string(), c.story().to_string(), c.play_time(), joined.clone()];
                             for ((_, width), text) in COLUMNS.into_iter().zip(texts) {
                                 let text = RichText::new(text);
-                                cell(ui, width, if selected { text.color(egui::Color32::WHITE) } else { text });
+                                if width == 0.0 && is_here {
+                                    ui.label(RichText::new("You are here").strong().color(if selected { egui::Color32::WHITE } else { OK }));
+                                }
+                                cell(ui, width, if selected || is_here { text.color(egui::Color32::WHITE) } else { text });
                             }
                         });
                     });
                 let r = ui.interact(row.response.rect, ui.id().with(("chapter", i)), egui::Sense::click()).on_hover_text(joined);
+                if is_here && !st.scrolled {
+                    st.scrolled = true;
+                    r.scroll_to_me(Some(egui::Align::Center));
+                }
                 if r.clicked() {
                     st.selected = Some(i);
                     st.done = None;

@@ -204,6 +204,9 @@ and warns if a save seems to have been converted from another release.
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
 
+The list opens at the point your save has most likely reached, marked **You are here** in green. This is a
+guess from its story progress, room and flags.
+
 The points come from saves the developers left in the game's own files, so you need the Steam version
 of the HD Remaster installed. The editor looks for it in your Steam folders; if it isn't found, pick
 `FFX_Data.vbf` from the game's `data` folder. The file is only read, never changed.
