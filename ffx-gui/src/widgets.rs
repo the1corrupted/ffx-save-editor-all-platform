@@ -417,6 +417,12 @@ pub fn columns_grid_fill<T>(ui: &mut Ui, id: &str, items: &[T], min_cell: f32, c
     columns_grid(ui, id, items, cols, col_w, cell);
 }
 
+/// A selectable list row: its highlight and click area fill the rest of the cell, not just the text.
+pub fn list_row(ui: &mut Ui, selected: bool, text: impl Into<egui::WidgetText>) -> egui::Response {
+    let layout = egui::Layout::left_to_right(egui::Align::Center).with_main_align(egui::Align::Min).with_main_justify(true);
+    ui.with_layout(layout, |ui| ui.selectable_label(selected, text)).inner
+}
+
 /// A small filled status dot.
 pub fn dot(ui: &mut Ui, c: Color32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());

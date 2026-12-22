@@ -144,30 +144,39 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
         ui.label(RichText::new("CHARACTERS").small().color(MUTED));
         ui.separator();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            ui.spacing_mut().button_padding.x = 6.0;
-            // The name column is a fixed width (the panel's), so every stripe runs full width.
-            let name_w = (ui.available_width() - 12.0 - 8.0).max(100.0);
-            egui::Grid::new("char_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(12.0).show(ui, |ui| {
+            // One column as wide as the panel, so every stripe and highlight runs full width.
+            let row_w = ui.available_width();
+            egui::Grid::new("char_table").num_columns(1).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
+                // The status dot is painted in the row's left padding.
+                ui.spacing_mut().button_padding.x = 24.0;
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
                 for i in 0..CHARACTER_COUNT {
                     // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
                     let original = edit::CHARACTERS[i];
                     let saved = misc::character_name(save, i).unwrap_or_default();
+                    let renamed = !saved.is_empty() && saved != original;
                     let act = edit::activation(save, i).unwrap_or(0);
-                    widgets::dot(ui, activation_color(act));
+                    let mut text = egui::text::LayoutJob::default();
+                    let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
+                        text.append(t, space, egui::TextFormat { valign: egui::Align::Center, ..egui::TextFormat::simple(style.resolve(ui.style()), color) });
+                    };
+                    // The placeholder takes the row's own color, which changes on hover and selection.
+                    add(original, 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
+                    if renamed && saved != "????" {
+                        // Gray would be unreadable on the selected row's highlight.
+                        let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
+                        add(&saved, 14.0, egui::TextStyle::Small, color);
+                    }
                     ui.horizontal(|ui| {
-                        ui.set_min_width(name_w);
-                        ui.set_max_width(name_w);
-                        let r = ui.selectable_label(st.ch == i, original);
-                        let r = if !saved.is_empty() && saved != original {
-                            r.on_hover_text(format!("Named \"{saved}\" in the save"))
-                        } else {
-                            r
-                        };
+                        ui.set_min_width(row_w);
+                        ui.set_max_width(row_w);
+                        let mut r = widgets::list_row(ui, st.ch == i, text);
+                        ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
+                        if renamed {
+                            r = r.on_hover_text(format!("Named \"{saved}\" in the save"));
+                        }
                         if r.clicked() {
                             st.ch = i;
-                        }
-                        if !saved.is_empty() && saved != original && saved != "????" {
-                            ui.add(egui::Label::new(RichText::new(&saved).small().color(MUTED)).truncate());
                         }
                     });
                     ui.end_row();
@@ -176,6 +185,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             ui.add_space(8.0);
             for (c, t) in [(OK, "enabled"), (WARN, "disabled"), (MUTED, "inactive")] {
                 ui.horizontal(|ui| {
+                    ui.add_space(6.0);
                     widgets::dot(ui, c);
                     ui.label(RichText::new(t).small().color(MUTED));
                 });

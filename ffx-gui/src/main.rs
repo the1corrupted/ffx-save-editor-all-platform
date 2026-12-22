@@ -1175,6 +1175,29 @@ mod tests {
         assert_eq!(elide_middle("", within(0)), "");
     }
 
+    /// Clicking a list row far from its text, near the right edge of its cell, still selects it.
+    #[test]
+    fn list_rows_are_clickable_across_their_cell() {
+        let ctx = egui::Context::default();
+        let click = |pressed, pos| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        let pos = egui::pos2(190.0, 10.0);
+        let mut clicked = false;
+        for events in [vec![], vec![egui::Event::PointerMoved(pos), click(true, pos)], vec![click(false, pos)]] {
+            let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 100.0))), events, ..Default::default() };
+            let _ = ctx.run(raw, |ctx| {
+                egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.set_max_width(200.0);
+                        let row = widgets::list_row(ui, false, "Ifrit");
+                        assert_eq!(row.rect.width(), 200.0);
+                        clicked |= row.clicked();
+                    });
+                });
+            });
+        }
+        assert!(clicked);
+    }
+
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]
     fn drawing_every_tab_leaves_the_save_untouched() {

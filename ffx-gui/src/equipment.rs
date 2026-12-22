@@ -155,7 +155,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                         rt = rt.strong();
                     }
                     cell(ui, &mut |ui| {
-                        let row = ui.selectable_label(st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN));
+                        let row = widgets::list_row(ui, st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN));
                         if st.reveal && st.selected == i {
                             row.scroll_to_me(Some(egui::Align::Center));
                         }
