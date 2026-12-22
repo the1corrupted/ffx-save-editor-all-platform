@@ -161,6 +161,10 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
   spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor
   glitch, Get All Overdrives, and New Game+.
 
+**New Game+** starts the story over from the opening, like a [chapter skip](#chapter-skip) to before the
+first point. Story, side quests, chests, party, blitzball and key items go back to the start. Your Al Bhed
+primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items and gil.
+
 ## Sphere grid
 
 ![The Standard sphere grid with Tidus's unlocked nodes ringed in green](docs/screenshots/sphere_grid.png)

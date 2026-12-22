@@ -40,7 +40,8 @@
 
 - A half-ticked box controls several flags that disagree in the save. Clicking it sets them all.
 - A box marked **+** changes related values too. Hover the **+** for details.
-- The buttons under **Actions** change the open save at once. Only **Enable New Game+** asks first.
+- The buttons under **Actions** change the open save at once. Only **New Game+** asks first.
+- **New Game+** is a Chapter Skip back to the opening. It also takes away key items, except the Al Bhed primers, so Al Bhed is still translated.
 
 # Sphere Grid
 

@@ -295,6 +295,31 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### New Game+
+
+`chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the
+developer saves is from the opening, so the point is chapter 1 (Baaj Temple) with the values in `OPENING`
+changed:
+
+| Bytes | Value | Basis |
+|-------|-------|-------|
+| 250, 248, 3116 | room 132, entrance 0, story 0 | Java's Enable New Game+; event `znkd0600` in room 132 sets story 2 |
+| 1068 | 0 (7 at chapter 1) | Java clears it |
+| 64, 256 | 132 | copies of the room, as in every chapter |
+| 68, 260 | 16 | what chapter 95 has for room 132, as its previous room |
+| 66, 70, 258, 262 | 0 | guess: no previous room |
+| 24, 78 | 7 | guess: the place name of room 313, also Zanarkand Ruins; only shown on the load screen |
+
+Everything else Java clears (692, 916, 917, 1071, 3387 and bits 561.5, 568.0, 1069.3/5/7, 1072.1/2,
+1073.3) is 0 at chapter 1 already. In the developer saves these are ordinary story flags, set along the
+way. The other flags chapter 1 has set are kept, because it isn't known whether the opening or the start of
+a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A new game
+saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
+
+Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
+primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
+in the inventory. Not yet tested in the game.
+
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
 
@@ -417,13 +442,7 @@ Rules the GUI follows so it only ever writes what you changed:
   asks first), and the gentler "Set owned items to 99".
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
-  New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
-  Java list of story bytes and bits, and clears bit 1073.3. Java computes that bit as
-  `ap.h >= 1315`, where `ap` is the Storyline Progress field. `NumericInputField` shows that `h`
-  is updated when the field itself applies, and on Apply the coordinate fields run before the New
-  Game+ button. So `ap.h` is already 0 when the button reads it, and Java always clears the bit.
-  The port matches that. (This relies on `ContainerPanel` applying its children in order. That
-  class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
+  For what New Game+ writes, see Chapter Skip above.
 
 The Java editor's number for each action, for finding it in the Java source:
 

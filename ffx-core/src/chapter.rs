@@ -7,6 +7,7 @@
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
 
+use crate::actions::{sync_primer_count, PRIMERS};
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
@@ -33,7 +34,27 @@ const BLITZBALL: Range<usize> = 4652..7212;
 /// The Luca tournament is over from this story value on.
 const AFTER_TOURNAMENT: u32 = 610;
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
-const COMBINED: [Range<usize>; 2] = [15696..15700, 17612..17628];
+const COMBINED: [Range<usize>; 2] = [15696..15700, KEY_ITEM_BYTES];
+const KEY_ITEM_BYTES: Range<usize> = 17612..17628;
+
+/// Where a new game's opening differs from chapter 1: (offset, size, value). Partly inferred, as no save
+/// from the opening was at hand; docs/DEVELOPMENT.md says where each value comes from.
+const OPENING: &[(usize, usize, u32)] = &[
+    (24, 2, 7), // load screen: place name
+    (78, 2, 7),
+    (ROOM, 2, 132), // the campfire where the story starts
+    (64, 2, 132),
+    (256, 2, 132),
+    (68, 2, 16), // the room's number in the area map
+    (260, 2, 16),
+    (66, 2, 0), // no room before it
+    (70, 2, 0),
+    (258, 2, 0),
+    (262, 2, 0),
+    (248, 1, 0), // entrance
+    (STORY, 2, 0),
+    (1068, 1, 0), // set by the opening itself
+];
 
 /// One point of the story.
 pub struct Chapter {
@@ -150,6 +171,32 @@ pub fn all() -> Vec<Chapter> {
     parse(TABLE).expect("the built-in chapter table is valid")
 }
 
+/// The start of a new game, before the first chapter.
+fn opening() -> Result<Chapter, String> {
+    let mut start = all().into_iter().next().ok_or("the chapter table is empty")?;
+    for &(off, size, v) in OPENING {
+        start.save.set_uint(off, size, v)?;
+    }
+    Ok(start)
+}
+
+/// Move `save` to the start of a new game: a skip to the opening that also takes away every key item
+/// except the Al Bhed primers, so the game still translates Al Bhed.
+pub fn new_game_plus(save: &mut Save) -> Result<(), String> {
+    let mut new = save.clone();
+    opening()?.apply(&mut new);
+    let mut primers = [0u8; KEY_ITEM_BYTES.end - KEY_ITEM_BYTES.start];
+    for b in PRIMERS.iter().flat_map(|p| p.bits).filter(|b| KEY_ITEM_BYTES.contains(&b.offset)) {
+        primers[b.offset - KEY_ITEM_BYTES.start] |= 1 << b.bit;
+    }
+    for (b, primer) in new.buf[KEY_ITEM_BYTES].iter_mut().zip(primers) {
+        *b &= primer;
+    }
+    sync_primer_count(&mut new)?;
+    *save = new;
+    Ok(())
+}
+
 /// Read the table. After a `mix` line, each chapter is a line `<number> time <minutes> <goal>`
 /// followed by indented lines `<offset> <value>...`: the bytes from that offset on that differ from
 /// the chapter before. Before the first chapter, everything is 0.
@@ -214,7 +261,7 @@ fn place(room: u32) -> &'static str {
         290 => "Remiem Temple",
         56 | 266 => "Cavern of the Stolen Fayth",
         244 | 259 | 272 | 285 => "Mt. Gagazet",
-        313 | 314 | 363 => "Zanarkand Ruins",
+        132 | 313 | 314 | 363 => "Zanarkand Ruins",
         222 | 316 | 318 | 320 => "Zanarkand Dome",
         203 | 322 | 327 => "Inside Sin",
         _ => "another place",
@@ -357,6 +404,50 @@ mod tests {
             let mut s = c.save.clone();
             s.buf[i] ^= 1;
             assert_ne!(checksum(&s, c.minutes, &c.goal), checksum(&c.save, c.minutes, &c.goal), "{i}");
+        }
+    }
+
+    #[test]
+    fn new_game_plus_starts_the_story_over() {
+        use crate::misc_flags::KEY_ITEMS;
+        let all = all();
+        for from in [early(), later()].into_iter().chain(all.iter().step_by(12).map(|c| {
+            let mut s = later();
+            c.apply(&mut s);
+            s
+        })) {
+            let mut s = from.clone();
+            new_game_plus(&mut s).unwrap();
+            assert_eq!((s.uint(ROOM, 2).unwrap(), s.buf[248], story(&s), current_place(&s)), (132, 0, 0, "Zanarkand Ruins"));
+            // What the Java editor's Enable New Game+ cleared.
+            assert!([692, 916, 917, 1068, 1071].iter().all(|&o| s.buf[o] == 0) && s.buf[3387] == 0);
+            for (off, bit) in [(561, 5), (568, 0), (1069, 3), (1069, 5), (1069, 7), (1072, 1), (1072, 2), (1073, 3)] {
+                assert!(!s.bit(off, bit).unwrap(), "{off}.{bit}");
+            }
+            // Only Tidus, and no key items but the primers the player had.
+            assert_eq!(s.buf[PARTY_ORDER_OFFSET..][..3], [0, 255, 255]);
+            assert_eq!((0..CHARACTER_COUNT).filter(|&c| s.bit(activation(c), 0).unwrap()).collect::<Vec<_>>(), [0]);
+            for (i, f) in KEY_ITEMS.iter().enumerate() {
+                let primer = (22..=47).contains(&i);
+                assert_eq!(f.java_checked(&s).unwrap(), primer && f.java_checked(&from).unwrap(), "{}", f.label);
+            }
+            assert_eq!(s.buf[15696..15700], from.buf[15696..15700]);
+            assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.java_checked(&from).unwrap()).count());
+            // Nothing outside what a skip covers.
+            let covered = covered();
+            for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err()) {
+                assert_eq!(s.buf[i], from.buf[i], "{i}");
+            }
+            // Where the player came from leaves no trace in the story.
+            let mut other = early();
+            new_game_plus(&mut other).unwrap();
+            other.buf[3212] = s.buf[3212];
+            assert!(s.buf[FLAGS] == other.buf[FLAGS] && s.buf[BLITZBALL] == other.buf[BLITZBALL]);
+            // Doing it twice changes nothing more, and Chapter Skip works from there.
+            let mut again = s.clone();
+            new_game_plus(&mut again).unwrap();
+            assert!(again.buf == s.buf);
+            assert_eq!(closest(&all, &s), Some(0));
         }
     }
 
