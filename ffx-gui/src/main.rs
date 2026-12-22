@@ -23,7 +23,7 @@ mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::aeon;
-use ffx_core::changes::Changes;
+use ffx_core::changes::{Changes, Sign};
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
@@ -67,6 +67,8 @@ struct App {
     session: Option<Session>,
     tab: Tab,
     status: String,
+    /// The status last seen, and what was unsaved then.
+    status_seen: (String, Changes),
     show_details: bool,
     show_about: bool,
     about: about::State,
@@ -132,6 +134,7 @@ impl App {
             session: None,
             tab: Tab::Characters,
             status: String::new(),
+            status_seen: Default::default(),
             show_details: false,
             show_about: false,
             about: Default::default(),
@@ -427,6 +430,11 @@ impl App {
                 }
             });
         });
+        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
+            if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
+                self.open(&p);
+            }
+        }
         if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
             self.help.toggle(if has { self.tab.name() } else { help::FILES });
         }
@@ -478,12 +486,22 @@ impl App {
         Some((txt, color, Some(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."))))
     }
 
-    /// Everything a save would change, for the row at the bottom.
+    /// Everything a save would change, for the bar at the bottom.
     fn changes(&self) -> Changes {
         let Some(s) = self.session.as_ref().filter(|_| self.unsaved()) else { return Changes::default() };
         let mut after = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
         characters::commit_name(&self.chars, &mut after);
         s.changes(&after).unwrap_or_default()
+    }
+
+    /// Forget the status message once something else is changed, to leave the bar to the unsaved changes.
+    fn drop_old_status(&mut self, changes: &Changes) {
+        if self.status != self.status_seen.0 {
+            self.status_seen = (self.status.clone(), changes.clone());
+        } else if !changes.is_empty() && *changes != self.status_seen.1 {
+            self.status.clear();
+            self.status_seen = Default::default();
+        }
     }
 
     /// The open file, with the warnings pinned to the right edge of the window. Their room stays free when
@@ -568,13 +586,13 @@ impl App {
         }
     }
 
-    /// The open file: its name, status pills, Details and Revert, then its language.
+    /// The open file: its name, status pills and Details, then its language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        // A long name is cut short, so the rest of the row (up to about 800 points) still fits.
-        let room = (ui.available_width() - 800.0).clamp(80.0, 420.0);
+        // A long name is cut short, so the rest of the row (up to about 730 points) still fits.
+        let room = (ui.available_width() - 730.0).clamp(80.0, 420.0);
         let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
         ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
@@ -588,7 +606,6 @@ impl App {
         if ui.button("Details").clicked() {
             self.show_details = !self.show_details;
         }
-        let revert = ui.button("Revert").on_hover_text("Reload the file from disk, dropping unsaved edits").clicked();
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -596,10 +613,6 @@ impl App {
             ui.separator();
         }
         language_picker(ui, s);
-        if revert {
-            let p = s.path.clone();
-            self.open(&p);
-        }
     }
 }
 
@@ -709,30 +722,55 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
     r.response.on_hover_text(tip);
 }
 
-/// How many changes of one kind the row of unsaved changes names on hover.
-const NAMED_CHANGES: usize = 12;
+/// How many changes of one kind the bar at the bottom names on hover.
+const NAMED_ON_HOVER: usize = 12;
 
-/// What a save would change, on one line. If it doesn't fit, the characters are added up.
-fn changes_row(ui: &mut egui::Ui, changes: &Changes) {
+/// What a save would change, on one line, cut off where the room ends. Returns true when clicked.
+fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
     ui.horizontal(|ui| {
         ui.label(RichText::new("Unsaved:").strong().color(WARN));
-        let full = changes.text();
-        // `button_width` has a margin on top of the text.
-        let text = if button_width(ui, &full) <= ui.available_width() { full } else { changes.short_text() };
-        let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
-        ui.label(text).on_hover_ui(|ui| {
+        let text = egui::WidgetText::from(changes.text()).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
+        let r = ui.add(egui::Label::new(text).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
+        r.on_hover_ui(|ui| {
             ui.set_max_width(560.0);
-            for line in changes.details(NAMED_CHANGES) {
-                ui.label(line);
+            for (area, names) in changes.names(NAMED_ON_HOVER) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(area).strong());
+                    ui.label(RichText::new(names).color(MUTED));
+                });
             }
+            ui.label(RichText::new("Click for the full list.").small().color(ACCENT));
+        })
+        .clicked()
+    })
+    .inner
+}
+
+/// What a save would change, for the Details window: "+" is up or gained, "-" is down or lost, "~" is neither.
+fn changes_list(ui: &mut egui::Ui, changes: &Changes) {
+    for (title, lines) in changes.groups() {
+        let count = lines.len();
+        egui::CollapsingHeader::new(RichText::new(format!("{title} ({count})")).strong()).id_salt(&title).default_open(true).show(ui, |ui| {
+            // Learning everything makes thousands of lines, so a long list scrolls by itself and only draws what is in view.
+            let height = ui.text_style_height(&egui::TextStyle::Body);
+            egui::ScrollArea::vertical().id_salt(&title).max_height(280.0).min_scrolled_height(280.0).auto_shrink([false, true]).show_rows(ui, height, count, |ui, rows| {
+                // The app's font has no "→".
+                for l in &lines[rows] {
+                    let (mark, color) = match l.sign {
+                        Sign::Up => ("+", OK),
+                        Sign::Down => ("−", sphere_window::cat::RED),
+                        Sign::Other => ("~", MUTED),
+                    };
+                    ui.add(egui::Label::new(RichText::new(format!("{mark} {}", l.text.replace('→', "➡"))).color(color)).truncate());
+                }
+            });
         });
-    });
+    }
 }
 
 /// The status message on one line. One that doesn't fit loses its middle, which is where a long path
 /// sits, and shows in full on hover.
-fn status_line(ui: &mut egui::Ui, status: &str) {
-    let room = ui.available_width();
+fn status_line(ui: &mut egui::Ui, status: &str, room: f32) {
     let font = egui::TextStyle::Small.resolve(ui.style());
     let shown = elide_middle(status, |t| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
     let r = ui.label(RichText::new(&shown).small());
@@ -822,19 +860,27 @@ impl App {
         }
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
+        let changes = self.changes();
+        self.drop_old_status(&changes);
+        // The changes were clicked: Details opens, if it isn't, and scrolls to the list.
+        let mut to_changes = false;
+        egui::TopBottomPanel::bottom("status").exact_height(26.0).show(ctx, |ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(RichText::new("Saving applies the Editor stamp").small().color(MUTED));
-                // The message gets the room that is left.
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| status_line(ui, &self.status));
+                if !changes.is_empty() && !self.status.is_empty() {
+                    // Up to half of the room, so a failed save shows however much has changed.
+                    status_line(ui, &self.status, ui.available_width() / 2.0);
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    if changes.is_empty() {
+                        status_line(ui, &self.status, ui.available_width());
+                    } else if changes_line(ui, &changes) {
+                        self.show_details = true;
+                        to_changes = true;
+                    }
+                });
             });
         });
-
-        // Above the status bar, so nothing on the tab moves when it appears.
-        let changes = self.changes();
-        if !changes.is_empty() {
-            egui::TopBottomPanel::bottom("changes").show(ctx, |ui| changes_row(ui, &changes));
-        }
 
         egui::CentralPanel::default().show(ctx, |ui| {
             let Some(s) = self.session.as_mut() else {
@@ -909,7 +955,7 @@ impl App {
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
                 let o = &s.opened;
-                self.show_details = !window(ctx, "details", "File details", [560.0, 420.0], Some([320.0, 200.0]), |ui| {
+                self.show_details = !window(ctx, "details", "File details", [600.0, 560.0], Some([320.0, 200.0]), |ui| {
                     egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
                         ui.label(format!("Platform: {}", o.platform.name()));
                         ui.label(format!("Layout: {:?}", o.container.format));
@@ -927,6 +973,14 @@ impl App {
                         }
                         for w in &o.detection.warnings {
                             ui.colored_label(WARN, w);
+                        }
+                        if !changes.is_empty() {
+                            ui.separator();
+                            let heading = ui.label(RichText::new("Unsaved changes").strong().color(WARN));
+                            if to_changes {
+                                heading.scroll_to_me(Some(egui::Align::Min));
+                            }
+                            changes_list(ui, &changes);
                         }
                     });
                 });
@@ -1421,6 +1475,26 @@ mod tests {
         app.session.as_mut().unwrap().dirty = true;
         assert_eq!(state(&app), "Unsaved");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A message stays beside the unsaved changes until the next edit, and the same one can come back.
+    #[test]
+    fn a_status_message_lasts_until_the_next_edit() {
+        let (a, b) = (fixtures::save(fixtures::LATER), fixtures::save(fixtures::EARLY));
+        let changes = ffx_core::changes::between(&a, &b, &[]).unwrap();
+        let mut app = App::empty();
+        for _ in 0..2 {
+            app.status = "Save failed".into();
+            app.drop_old_status(&Changes::default());
+            app.drop_old_status(&Changes::default());
+            assert_eq!(app.status, "Save failed");
+            app.drop_old_status(&changes);
+            assert_eq!(app.status, "");
+        }
+        app.status = "Save failed".into();
+        app.drop_old_status(&changes);
+        app.drop_old_status(&changes);
+        assert_eq!(app.status, "Save failed");
     }
 
     /// Staged grid changes outlive the grid window: closing it keeps them, the main window's Save

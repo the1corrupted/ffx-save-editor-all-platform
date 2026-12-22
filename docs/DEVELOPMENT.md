@@ -29,11 +29,11 @@ Tests worth knowing about:
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 
-## The row of unsaved changes
+## Unsaved changes
 
 `ffx-core/src/changes.rs` compares `Session::saved` (the save as last opened or saved) with the open save, with the
 pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
-its area; until then it shows as "other changes". Values that only follow from another one go in `ignore_derived`.
+its area; until then it shows as "other changes". `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one go in `ignore_derived`.
 
 ## Lookup tables and generators
 
@@ -410,8 +410,8 @@ marker at 16,384 was kept exactly as Java wrote it.
 ### Desktop app: fields and write rules
 
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
-is the app and its files: Open, Save, Save As, Export, Help, and About at the right. The second is the
-open save: name, platform, state, Details, Revert and language. The third is the tabs, with the editors
+is the app and its files: Open, Save, Save As, Export, Revert, Help, and About at the right. The second is the
+open save: name, platform, state, Details and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,

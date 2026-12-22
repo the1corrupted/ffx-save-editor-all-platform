@@ -1,9 +1,9 @@
 # Files and saving
 
 - **Save** (Ctrl+S) writes the edits from every tab and window, including pending sphere grid changes. The first time, the original is kept next to the file as a `.bak` copy.
-- **Unsaved** at the bottom sums up what a save would change, across every tab and window. Hover it for the names. An ability with a node on the sphere grid is counted under sphere grid.
+- **Unsaved** at the bottom sums up what a save would change, across every tab and window. Hover it for the names, or click it for the full list in **Details**: **+** is higher or gained, **−** is lower or lost, and **~** is neither, such as a new name. An ability with a node on the sphere grid is counted under sphere grid.
 - **Save As** writes to the file you pick and carries on editing that one. It suggests the next number up, such as `ffx_004` for `ffx_003`. If the file already exists, it gets a `.bak` copy the same way.
-- **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
+- **Revert** reloads the file and drops every unsaved edit. There is no undo for a single edit.
 - **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
 - **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
 - Saving also sets current HP and MP to the maximum for Tidus to Rikku, once they have joined, and corrects an overdrive gauge the game would never use. Apart from that, only what you change is written. Values the editor doesn't recognise are kept.
