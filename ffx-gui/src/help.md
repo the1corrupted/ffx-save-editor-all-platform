@@ -20,6 +20,7 @@
 - **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
 - **Get All Overdrive Modes** skips the aeons, which can't use those modes.
 - **Stats** has the current values at the top, the base stats in the middle and the rest below. The base stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
+- **Aeons** have no base stats in the save. The game works their stats out from Yuna's stats and the number of battles, and adds what you gave them with Aeon's Soul. You can edit that bonus; the total beside it is what the aeon has. A **?** means the save doesn't say, and the game works it out when it loads the save.
 - **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
   - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
   - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.

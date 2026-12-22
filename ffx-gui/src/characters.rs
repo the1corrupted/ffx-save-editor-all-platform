@@ -4,6 +4,7 @@ use crate::sphere_window::Pending;
 use crate::widgets::{self, card, card_fill, number, offset_tip, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
+use ffx_core::aeon::{self, OwnStats};
 use ffx_core::stat_caps;
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
@@ -22,6 +23,9 @@ const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
 
+const BONUS_TIP: &str = "What Aeon's Soul has added to this aeon. The game adds it to the stats it works out from Yuna's stats and the number of battles.";
+const TOTAL_TIP: &str = "The aeon's own value plus the bonus, up to the game's limit. The game works it out again when it loads the save.";
+
 #[derive(Default)]
 pub struct State {
     pub ch: usize,
@@ -30,9 +34,15 @@ pub struct State {
     name_for: Option<usize>,
     combo_filter: String,
     party_override: bool,
+    /// The aeons' stats without the Aeon's Soul bonus, as the save had them when it was opened.
+    own: Option<OwnStats>,
 }
 
 impl State {
+    pub fn new(save: &Save) -> State {
+        State { own: Some(OwnStats::read(save)), ..Default::default() }
+    }
+
     /// Read the name again on the next draw, after something else wrote names into the save.
     pub fn reload_name(&mut self) {
         self.name_for = None;
@@ -258,6 +268,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
+                let own = st.own.get_or_insert_with(|| OwnStats::read(save));
                 card(ui, "Stats", |ui| {
                     let mut dividers = vec![];
                     let table = egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).min_row_height(0.0).show(ui, |ui| {
@@ -266,8 +277,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                                 dividers.push(ui.allocate_exact_size(egui::vec2(1.0, 5.0), egui::Sense::hover()).0.center().y);
                                 ui.end_row();
                             }
+                            if i == 1 && ch >= edit::FIRST_AEON {
+                                ui.label(RichText::new("AEON'S SOUL BONUS").small().color(MUTED)).on_hover_text(BONUS_TIP);
+                                ui.end_row();
+                            }
                             for s in *group {
-                                dirty |= stat_row(ui, save, &shown, ch, s);
+                                dirty |= stat_row(ui, save, &shown, own, ch, s);
                             }
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
@@ -345,15 +360,31 @@ const ABILITY_CELL: f32 = 160.0;
 const OD_CELL: f32 = 270.0;
 const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
-/// One line of the Stats card. `shown` is the save with the pending grid changes in it.
-fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, ch: usize, s: &edit::Stat) -> bool {
+/// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
+/// have without their bonus.
+fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) -> bool {
     let off = edit::char_offset(s.offset, ch);
     let Ok(v) = edit::read_stat(save, s, ch) else { return false };
     let mut dirty = false;
-    ui.label(s.label);
+    let bonus = ch >= edit::FIRST_AEON && edit::BASE_STATS.contains(s);
+    ui.label(if bonus { s.label.trim_start_matches("Base ") } else { s.label });
     ui.horizontal(|ui| {
-        if let Some(n) = number(ui, v, edit::stat_limit(s, ch), off, s.size) {
-            dirty |= edit::write_stat(save, s, ch, n).is_ok();
+        let now = match number(ui, v, edit::stat_limit(s, ch), off, s.size) {
+            Some(n) if bonus => {
+                dirty |= aeon::write_bonus(save, own, ch, s, n).is_ok();
+                n
+            }
+            Some(n) => {
+                dirty |= edit::write_stat(save, s, ch, n).is_ok();
+                n
+            }
+            None => v,
+        };
+        if bonus {
+            aeon_total(ui, "total ", own.total(ch, s, now));
+        } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
+            let base = &edit::BASE_STATS[i];
+            aeon_total(ui, "/ ", edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)));
         }
         if *s == edit::OVERDRIVE_GAUGE {
             gauge_max(ui, save, ch);
@@ -373,6 +404,14 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, ch: usize, s: &edit::Sta
     });
     ui.end_row();
     dirty
+}
+
+/// An aeon's stat with the bonus, or its most HP or MP. Not editable, because the game works it out.
+fn aeon_total(ui: &mut Ui, before: &str, total: Option<u32>) {
+    match total {
+        Some(n) => ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP),
+        None => ui.label(RichText::new(format!("{before}?")).color(MUTED)).on_hover_text("The save doesn't say. The game works it out when it loads the save."),
+    };
 }
 
 /// The "/ 100" after the overdrive gauge. It can't be edited, because the game never changes it.

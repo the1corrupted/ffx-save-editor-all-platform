@@ -176,8 +176,8 @@ impl App {
         self.status = s.synced_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.low_hp = Bubble::new(&s.opened.save);
+        self.chars = characters::State::new(&s.opened.save);
         self.session = Some(s);
-        self.chars = Default::default();
         self.equip = Default::default();
         self.items = Default::default();
         let open = self.sphere.open;
