@@ -12,6 +12,8 @@ use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
+use crate::sphere;
+use crate::stat_caps;
 
 type R = Result<(), String>;
 
@@ -22,18 +24,25 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 // ------------------------------------------------------------------ characters
 
 /// Java action 44 (one character, "Max Stats") and 7 (every character, "Max All Stats").
-/// Both set the same fields (`FFXSaveEditor.a(boolean)` and the action 7 loop):
-/// base HP 99999, base MP 9999, the eight base stats 255, sphere level 99 / 101 used,
-/// overdrive gauge 255, enemies defeated 10000, AP 0, current HP 99999, current MP 9999.
+/// Both set the same fields (`FFXSaveEditor.a(boolean)` and the action 7 loop): the ten base
+/// stats, sphere level 99 / 101 used, overdrive gauge 255, enemies defeated 10000, AP 0,
+/// current HP 99999, current MP 9999.
+///
+/// Java writes the limits (HP 99999, MP 9999, the others 255) as the base stats. The game adds the
+/// activated stat nodes on top, so for the seven characters on the sphere grid this also activates
+/// every stat node and lowers each base stat by what those nodes add. Where the nodes reach the
+/// limit on their own (after "Max Sphere Grid", say), the base stat is 1. The HP and MP limits are
+/// the ones with Break HP / MP Limit armor, so the total is right whenever it is put on.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     let b = CHARACTER_STRIDE * ch;
-    s.set_uint(b + 22032, 4, 99999)?;
-    s.set_uint(b + 22036, 4, 9999)?;
+    let (_, lo, hi) = sphere::CATEGORIES[0];
+    sphere::set_category(s, Some(ch), lo, hi, true)?;
+    for stat in edit::BASE_STATS {
+        let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+        edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(1))?;
+    }
     s.set_uint(b + 22056, 4, 99999)?;
     s.set_uint(b + 22060, 4, 9999)?;
-    for o in 22040..=22047 {
-        byte(s, b + o, 255)?;
-    }
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
     s.set_uint(b + 22052, 4, 0)?;
@@ -320,16 +329,64 @@ mod tests {
     }
 
     #[test]
-    fn max_stats_matches_java() {
-        let mut s = early();
-        max_stats(&mut s, 1).unwrap();
-        let b = 148;
-        assert_eq!(s.uint(b + 22032, 4).unwrap(), 99999);
-        assert_eq!(s.uint(b + 22036, 4).unwrap(), 9999);
-        assert_eq!(s.uint(b + 22112, 4).unwrap(), 10000);
-        assert_eq!((s.u8(b + 22087).unwrap(), s.u8(b + 22088).unwrap()), (99, 101));
-        assert_eq!(s.uint(b + 22052, 4).unwrap(), 0);
-        assert_eq!(s.uint(22032, 4).unwrap(), 520, "Tidus untouched");
+    fn max_stats_without_a_grid_matches_java() {
+        for ch in sphere::PARTY..CHARACTER_COUNT {
+            let mut s = later();
+            let mut want = s.buf.clone();
+            max_stats(&mut s, ch).unwrap();
+            let b = CHARACTER_STRIDE * ch;
+            for (o, v) in [(22032, 99999u32), (22036, 9999), (22052, 0), (22056, 99999), (22060, 9999), (22112, 10000)] {
+                want[b + o..b + o + 4].copy_from_slice(&v.to_le_bytes());
+            }
+            want[b + 22040..=b + 22047].fill(255);
+            want[b + 22085] = 255;
+            want[b + 22087] = 99;
+            want[b + 22088] = 101;
+            assert_eq!(s.buf, want, "character {ch}");
+        }
+    }
+
+    #[test]
+    fn max_stats_counts_the_sphere_grid() {
+        for before in [early(), later()] {
+            for ch in 0..sphere::PARTY {
+                let mut s = before.clone();
+                max_stats(&mut s, ch).unwrap();
+                for i in 0..sphere::NODE_SLOTS {
+                    let t = sphere::node_type(&s, i).unwrap();
+                    assert_eq!(t, sphere::node_type(&before, i).unwrap());
+                    for c in 0..sphere::PARTY {
+                        let was = sphere::activated(&before, i, c).unwrap();
+                        let want = was || (c == ch && sphere::is_stat(t));
+                        assert_eq!(sphere::activated(&s, i, c).unwrap(), want, "node {i}, character {c}");
+                    }
+                }
+                for stat in edit::BASE_STATS {
+                    let base = edit::read_stat(&s, stat, ch).unwrap();
+                    assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
+                    for other in (0..CHARACTER_COUNT).filter(|&c| c != ch) {
+                        assert_eq!(edit::read_stat(&s, stat, other), edit::read_stat(&before, stat, other));
+                    }
+                }
+                let once = s.buf.clone();
+                max_stats(&mut s, ch).unwrap();
+                assert_eq!(s.buf, once, "a second click changes nothing");
+            }
+        }
+        // The standard grid's own nodes, as a check on the numbers.
+        let mut s = later();
+        max_stats(&mut s, 0).unwrap();
+        assert_eq!((s.uint(22032, 4).unwrap(), s.u8(22040).unwrap()), (99999 - 19400, 255 - 172));
+    }
+
+    #[test]
+    fn max_stats_when_the_nodes_alone_pass_the_limit() {
+        let mut s = later();
+        sphere::max_sphere_grid(&mut s).unwrap();
+        max_stats(&mut s, 0).unwrap();
+        let base = |l: &str| edit::read_stat(&s, edit::BASE_STATS.iter().find(|x| x.label == l).unwrap(), 0).unwrap();
+        assert_eq!((base("Base HP"), base("Strength")), (1, 1));
+        assert_eq!(base("Accuracy"), 255, "no accuracy nodes are left on the grid");
     }
 
     #[test]

@@ -405,8 +405,13 @@ Rules the GUI follows so it only ever writes what you changed:
   grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
   Max All Stats, Remove Everyone From Party and Set Activation (everyone): Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
-  ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
-  exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
+  ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
+  does (also current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0), but for Tidus
+  to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
+  plus nodes is 99999 HP, 9999 MP and 255. Java wrote those limits as the base stats. A base stat is
+  at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
+  grid changes while the stats go into the open save, and `Pending` keeps the old base and current
+  HP/MP and base stats, so Discard puts those back with the nodes.
   Get All Abilities and Remove All Abilities set and clear the 85 abilities of the sphere grid, and node
   types 42-126 on the grid. In reference to Java source, which also set Item, Shield and Boost and
   cleared Defend, the port leaves the ten fixed abilities as saved. Get All Overdrive Modes sets the 17
