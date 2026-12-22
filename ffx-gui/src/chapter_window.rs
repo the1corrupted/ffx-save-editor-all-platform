@@ -4,7 +4,7 @@ use crate::widgets::{ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
 use ffx_core::chapter::{self, Chapter};
-use ffx_core::fields::CHARACTERS;
+use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::strength::{self, CatchUp};
 

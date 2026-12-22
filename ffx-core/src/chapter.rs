@@ -7,8 +7,7 @@
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
 
-use crate::edit::{ACTIVATION_OFFSET, CHARACTER_COUNT};
-use crate::fields::{CHAR_BLOCK_STRIDE, PARTY_ORDER_BASE};
+use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
 use std::ops::Range;
@@ -26,7 +25,7 @@ const COPIED: [Range<usize>; 7] = [
     64..108,
     220..252,  // room, entrance and the previous ones
     FLAGS,
-    PARTY_ORDER_BASE..PARTY_ORDER_BASE + 20,
+    PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 20,
 ];
 /// Location, then story, area, chest and side quest flags.
 const FLAGS: Range<usize> = 256..4652;
@@ -72,7 +71,7 @@ impl Chapter {
 
     /// Characters and aeons who have joined at this point.
     pub fn joined(&self) -> Vec<&'static str> {
-        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| crate::fields::CHARACTERS[c]).collect()
+        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| CHARACTERS[c]).collect()
     }
 
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
@@ -100,7 +99,7 @@ impl Chapter {
 }
 
 fn activation(ch: usize) -> usize {
-    ACTIVATION_OFFSET + CHAR_BLOCK_STRIDE * ch
+    char_offset(ACTIVATION_OFFSET, ch)
 }
 
 /// Every byte a skip covers, in order. The table holds all of them for every chapter.
@@ -225,20 +224,7 @@ fn place(room: u32) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn save(raw: &[u8]) -> Save {
-        Save::from_bytes(&raw[..SAVE_LEN]).unwrap()
-    }
-
-    /// Story 583, in Luca.
-    fn later() -> Save {
-        save(include_bytes!("../tests/fixtures/ffx_012"))
-    }
-
-    /// The start of the game.
-    fn early() -> Save {
-        save(include_bytes!("../tests/fixtures/ffx_000.work"))
-    }
+    use crate::fixtures::{early, later};
 
     fn at(number: usize, save: Save) -> Chapter {
         Chapter { number, save, goal: Goal::default(), minutes: 0 }
@@ -310,7 +296,7 @@ mod tests {
         }
         // Affection, play time, settings, gil, sphere grid, items, equipment, stats, names.
         let mut kept = vec![108..220, 252..256, 15692..15696, 15752..15756, 8748..15692, 16140..17612, 17628..22072, 25484..25844];
-        kept.extend((0..CHARACTER_COUNT).map(|c| activation(c) + 1..activation(c) + CHAR_BLOCK_STRIDE.min(140)));
+        kept.extend((0..CHARACTER_COUNT).map(|c| activation(c) + 1..activation(c) + 140));
         for r in kept {
             assert!(s.buf[r.clone()] == early().buf[r.clone()], "{r:?}");
         }

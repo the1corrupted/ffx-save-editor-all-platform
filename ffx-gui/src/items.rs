@@ -73,7 +73,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     });
 
     if st.confirm_fill {
-        egui::Window::new("Replace the inventory?").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ui.ctx(), |ui| {
+        widgets::dialog(ui.ctx(), "Replace the inventory?", |ui| {
             ui.label("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there.");
             ui.horizontal(|ui| {
                 if ui.button("Replace inventory").clicked() {

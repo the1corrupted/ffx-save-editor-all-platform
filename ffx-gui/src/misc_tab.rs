@@ -81,7 +81,8 @@ fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
 
 fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usize) -> bool {
     let mut dirty = false;
-    widgets::columns_grid(ui, id, list, cols, |ui, f| {
+    let min_col = ui.spacing().interact_size.x;
+    widgets::columns_grid(ui, id, list, cols, min_col, |ui, f| {
         if let Ok(on) = save.bit(f.offset, f.bit) {
             if let Some(v) = widgets::bit_checkbox(ui, f.label, on, f.offset, f.bit) {
                 dirty |= save.set_bit(f.offset, f.bit, v).is_ok();
@@ -99,7 +100,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     if let Some(i) = st.confirm {
         let a = &MISC_ACTIONS[i];
-        egui::Window::new(a.label).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ui.ctx(), |ui| {
+        widgets::dialog(ui.ctx(), a.label, |ui| {
             ui.label(a.confirm.unwrap_or(""));
             ui.horizontal(|ui| {
                 if ui.button("Yes").clicked() {

@@ -9,8 +9,7 @@
 //! So each chapter has one level for the whole party, set by Tidus and Wakka, and catching up means
 //! bringing everyone who has joined to it.
 
-use crate::edit;
-use crate::fields::CHAR_BLOCK_STRIDE;
+use crate::edit::{self, char_offset};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
 use crate::tables;
@@ -68,7 +67,7 @@ impl Strength {
 pub fn party(save: &Save) -> [Strength; PARTY] {
     let mut out = [Strength::default(); PARTY];
     for (c, s) in out.iter_mut().enumerate() {
-        s.unspent = save.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c] as u32;
+        s.unspent = save.buf[char_offset(SPHERE_LEVEL, c)] as u32;
     }
     for n in 0..NODE_SLOTS {
         let o = sphere::node_offset(n);
@@ -81,7 +80,7 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     for (c, s) in out.iter_mut().enumerate() {
         // Nodes activated in an editor don't raise the game's count, so count at least those.
         let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
-        s.spent = (save.buf[SPENT + CHAR_BLOCK_STRIDE * c] as u32).max(from_nodes);
+        s.spent = (save.buf[char_offset(SPENT, c)] as u32).max(from_nodes);
     }
     out
 }
@@ -235,7 +234,7 @@ impl CatchUp {
     pub fn give(&self, save: &mut Save) -> Result<(), String> {
         let mut s = save.clone();
         for (c, &l) in self.levels.iter().enumerate() {
-            let o = SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c;
+            let o = char_offset(SPHERE_LEVEL, c);
             s.buf[o] = (s.buf[o] as u32 + l).min(MAX_LEVELS.max(s.buf[o] as u32)) as u8;
         }
         for &(name, add) in &self.spheres {
@@ -266,13 +265,7 @@ fn free_slots(save: &Save) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn early() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()
-    }
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
+    use crate::fixtures::{early, later};
 
     fn goal(s: &Save) -> Goal {
         Goal::along(&[s]).remove(0)
@@ -325,8 +318,8 @@ mod tests {
     fn tidus_alone_sets_the_pace_before_wakka_joins() {
         let mut s = early();
         s.buf[SPENT] = 9;
-        s.buf[SPENT + CHAR_BLOCK_STRIDE * WAKKA] = START_SPENT[WAKKA] as u8;
-        s.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * WAKKA] = 0;
+        s.buf[char_offset(SPENT, WAKKA)] = START_SPENT[WAKKA] as u8;
+        s.buf[char_offset(SPHERE_LEVEL, WAKKA)] = 0;
         edit::set_activation(&mut s, WAKKA, 0).unwrap();
         let g = goal(&s);
         assert!(!g.joined[WAKKA]);
@@ -337,8 +330,8 @@ mod tests {
     fn goals_rise_past_the_cap_and_never_fall() {
         let mut capped = later();
         for c in 0..PARTY {
-            capped.buf[SPENT + CHAR_BLOCK_STRIDE * c] = SPENT_CAP as u8;
-            capped.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c] = 0;
+            capped.buf[char_offset(SPENT, c)] = SPENT_CAP as u8;
+            capped.buf[char_offset(SPHERE_LEVEL, c)] = 0;
         }
         let mut more = capped.clone();
         let fresh = (0..NODE_SLOTS).filter(|&n| sphere_for(more.buf[sphere::node_offset(n)]).is_some() && more.buf[sphere::node_offset(n) + 1] == 0).take(10);

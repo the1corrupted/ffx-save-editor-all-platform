@@ -25,8 +25,6 @@ Tests worth knowing about:
   no byte changes.
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
-* `Save::refresh_crc` recomputes the CRC alone, like the Python converter. The editor doesn't use
-  it, since saving always applies the Java stamp first.
 
 ## Lookup tables and generators
 
@@ -400,7 +398,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (one character and everyone) to leave empty nodes' bits as saved.
 * Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
   dots around a node show which other characters have it too (several characters can share a node,
-  e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.
+  e.g. after a Friend Sphere). A click toggles the node for that character.
   The mouse never moves a character: change where a character stands only by typing the node
   number in "Standing on node". Changes are staged in
   `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid

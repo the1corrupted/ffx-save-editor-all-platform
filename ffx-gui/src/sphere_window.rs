@@ -3,18 +3,19 @@
 //! Every grid is drawn the same way, by the app itself: one background, one link style and one set
 //! of node icons. The maps come from `assets/<grid>_map.txt`, which
 //! `assets/source/game_layout_to_map.py` builds from the game's own layout tables (see
-//! `assets/source/game_layout/`). They are "indexed": map node i is save node i, so no node needs
-//! to be placed or assigned by hand.
+//! `assets/source/game_layout/`): map node i is save node i.
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, OK, WARN};
-use eframe::egui::{self, epaint::QuadraticBezierShape, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
+use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
 use ffx_core::tables;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::collections::BTreeMap;
 
-const NAMES: [&str; 7] = ["Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku"];
+/// The party members, who are the only ones on the grid.
+const NAMES: &[&str] = CHARACTERS.split_at(PARTY).0;
+
 /// Catppuccin Mocha (https://catppuccin.com/palette), used for the sphere grid window.
 pub mod cat {
     use eframe::egui::Color32;
@@ -76,26 +77,21 @@ const LINK: Color32 = cat::SURFACE2;
 const MIN_ZOOM: f32 = 0.25;
 const MAX_ZOOM: f32 = 4.0;
 
-/// Every node is drawn at this radius (map units), whatever the source picture's size was.
+/// Every node is drawn at this radius (map units).
 const NODE_R: f32 = 10.0;
 
-static ORIGINAL_MAP: &str = include_str!("../assets/original_map.txt");
-static EXPERT_MAP: &str = include_str!("../assets/expert_map.txt");
-static STANDARD_MAP: &str = include_str!("../assets/standard_map.txt");
-
-/// The built-in map for a grid (from the game's layout tables), if there is one.
-pub fn map_text(grid: Grid) -> Option<&'static str> {
+/// The map for a grid, from the game's layout tables.
+fn map_text(grid: Grid) -> &'static str {
     match grid {
-        Grid::Original => Some(ORIGINAL_MAP),
-        Grid::Expert => Some(EXPERT_MAP),
-        Grid::Standard => Some(STANDARD_MAP),
+        Grid::Original => include_str!("../assets/original_map.txt"),
+        Grid::Expert => include_str!("../assets/expert_map.txt"),
+        Grid::Standard => include_str!("../assets/standard_map.txt"),
     }
 }
 
-/// What a map node looks like before a save node number is assigned to it, read from the colour
-/// code both source pictures share.
+/// What a node looks like, following the colour code of the printed guides.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
+enum Kind {
     Empty,
     Lock,
     Ability,
@@ -107,27 +103,11 @@ pub enum Kind {
     Yellow,
     /// HP / MP
     Green,
-    /// Detected circle the tracer couldn't read (often not a node at all).
+    /// A type the editor doesn't know.
     Unknown,
-    /// A slot the grid doesn't use (no node in the game's layout): not drawn.
-    None,
 }
 
 impl Kind {
-    fn parse(s: &str) -> Kind {
-        match s {
-            "empty" => Kind::Empty,
-            "lock" => Kind::Lock,
-            "ability" => Kind::Ability,
-            "red" => Kind::Red,
-            "blue" => Kind::Blue,
-            "yellow" => Kind::Yellow,
-            "green" => Kind::Green,
-            "none" => Kind::None,
-            _ => Kind::Unknown,
-        }
-    }
-
     /// Kind and glyph for a node type from the save.
     fn of_type(t: u8) -> (Kind, String) {
         let g = |s: &str| s.to_string();
@@ -161,7 +141,7 @@ impl Kind {
             Kind::Blue => Color32::from_rgb(52, 104, 230),
             Kind::Yellow => Color32::from_rgb(234, 196, 40),
             Kind::Green => Color32::from_rgb(52, 186, 104),
-            Kind::Unknown | Kind::None => Color32::TRANSPARENT,
+            Kind::Unknown => Color32::TRANSPARENT,
         }
     }
 
@@ -174,68 +154,40 @@ impl Kind {
     }
 }
 
-/// A grid's map: the built-in one, plus the user's own changes for maps that aren't indexed.
+/// A grid's map, as the game lays it out.
 #[derive(Default)]
 struct Map {
     size: Vec2,
-    /// source picture pixel -> map: (p - origin) * scale (for old user files)
-    origin: Vec2,
-    scale: f32,
-    nodes: Vec<(Pos2, Kind)>,
-    /// Nodes the user added; they are the last `added` entries of `nodes`.
-    added: usize,
-    /// (a, b, bend) with a < b
-    links: Vec<(usize, usize, f32)>,
-    /// Curved links from the game's layout: (a, b, centre node). The link is an arc of the
-    /// circle around the centre node.
+    /// By save node number; `None` for a slot the grid doesn't use.
+    nodes: Vec<Option<Pos2>>,
+    /// Straight links: the two nodes.
+    links: Vec<(usize, usize)>,
+    /// Curved links: (a, b, centre node). The link is an arc of the circle around the centre node.
     arcs: Vec<(usize, usize, usize)>,
-    /// The map comes from the game's layout data: map node i is save node i, so nothing has to
-    /// be placed by hand.
-    indexed: bool,
-    /// User's link edits, kept apart so they survive a rebuilt map.
-    user_links: BTreeSet<(usize, usize)>,
-    removed_links: BTreeSet<(usize, usize)>,
 }
 
 impl Map {
     fn parse(text: &str) -> Map {
-        let mut m = Map { scale: 1.0, ..Default::default() };
+        let mut m = Map::default();
         for l in text.lines() {
             let v: Vec<&str> = l.split_whitespace().collect();
             let f = |i: usize| v.get(i).and_then(|x| x.parse::<f32>().ok()).unwrap_or(0.0);
+            let n = |i: usize| f(i) as usize;
             match v.first().copied() {
                 Some("size") => m.size = Vec2::new(f(1), f(2)),
-                Some("source") => {
-                    m.origin = Vec2::new(f(1), f(2));
-                    m.scale = f(3);
-                }
-                Some("node") => m.nodes.push((Pos2::new(f(1), f(2)), Kind::parse(v.get(4).copied().unwrap_or("")))),
-                Some("link") => m.links.push((f(1) as usize, f(2) as usize, f(3))),
-                Some("arc") => m.arcs.push((f(1) as usize, f(2) as usize, f(3) as usize)),
-                Some("indexed") => m.indexed = true,
+                Some("node") => m.nodes.push(Some(Pos2::new(f(1), f(2)))),
+                Some("unused") => m.nodes.push(None),
+                Some("link") => m.links.push((n(1), n(2))),
+                Some("arc") => m.arcs.push((n(1), n(2), n(3))),
                 _ => {}
             }
         }
         m
     }
 
-    fn has_link(&self, a: usize, b: usize) -> bool {
-        let k = (a.min(b), a.max(b));
-        !self.removed_links.contains(&k)
-            && (self.user_links.contains(&k)
-                || self.links.iter().any(|l| (l.0.min(l.1), l.0.max(l.1)) == k)
-                || self.arcs.iter().any(|l| (l.0.min(l.1), l.0.max(l.1)) == k))
-    }
-
-    fn toggle_link(&mut self, a: usize, b: usize) {
-        let k = (a.min(b), a.max(b));
-        if self.has_link(a, b) {
-            if !self.user_links.remove(&k) {
-                self.removed_links.insert(k);
-            }
-        } else if !self.removed_links.remove(&k) {
-            self.user_links.insert(k);
-        }
+    /// Where a node is, if this grid uses it.
+    fn at(&self, node: usize) -> Option<Pos2> {
+        self.nodes.get(node).copied().flatten()
     }
 }
 
@@ -387,13 +339,6 @@ impl Pending {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    Unlock,
-    Assign,
-    Links,
-}
-
 pub struct State {
     pub open: bool,
     ch: usize,
@@ -403,15 +348,10 @@ pub struct State {
     zoom: f32,
     /// Where the map's top-left corner sits inside the view (screen points).
     pan: Vec2,
-    mode: Mode,
     pub pending: Pending,
-    /// First end of a link being edited.
-    link_from: Option<usize>,
     /// Which grid's map is loaded below.
     loaded: Option<Grid>,
     grid_map: Map,
-    /// save node number -> map node index
-    map: BTreeMap<usize, usize>,
     msg: String,
     /// Save node to pan the map to on the next frame (set when a character, or a name in the node list, is picked).
     center_on: Option<usize>,
@@ -437,12 +377,9 @@ impl Default for State {
             combo_filter: String::new(),
             zoom: 0.75,
             pan: Vec2::new(8.0, 8.0),
-            mode: Mode::Unlock,
             pending: Pending::default(),
-            link_from: None,
             loaded: None,
             grid_map: Map::default(),
-            map: BTreeMap::new(),
             msg: String::new(),
             wheel_events: 0,
             center_on: None,
@@ -454,16 +391,6 @@ impl Default for State {
     }
 }
 
-/// Where a grid's node assignments and map edits are kept.
-pub fn map_path(grid: Grid) -> PathBuf {
-    let base = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from))
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("ffx-save-editor").join(format!("sphere_map_{}.txt", grid.name().to_lowercase()))
-}
-
 impl State {
     /// Load the map for `grid` if a different one (or none) is loaded.
     fn ensure_map(&mut self, grid: Grid) {
@@ -473,108 +400,9 @@ impl State {
         self.loaded = Some(grid);
         self.pan = Vec2::new(8.0, 8.0);
         self.pending = Pending::default();
-        self.map.clear();
         self.msg.clear();
-        self.link_from = None;
         self.node = self.node.min(grid.node_count() - 1);
-        let Some(text) = map_text(grid) else {
-            self.grid_map = Map::default();
-            return;
-        };
-        self.grid_map = Map::parse(text);
-        if self.grid_map.indexed {
-            // Exact layout from the game: map node i is save node i. No user file is needed.
-            self.mode = Mode::Unlock;
-            for (i, (_, k)) in self.grid_map.nodes.iter().enumerate().take(NODE_SLOTS) {
-                if *k != Kind::None {
-                    self.map.insert(i, i);
-                }
-            }
-            return;
-        }
-        let Ok(t) = std::fs::read_to_string(map_path(grid)) else { return };
-        let m = &mut self.grid_map;
-        // Added nodes first, so the assignment lines can refer to them. "add" lines are from the
-        // first version, in source picture pixels; "addm" lines are in map units.
-        for l in t.lines() {
-            let v: Vec<&str> = l.split_whitespace().collect();
-            let f = |i: usize| v.get(i).and_then(|x| x.parse::<f32>().ok());
-            let at = match (v.first().copied(), f(1), f(2)) {
-                (Some("add"), Some(x), Some(y)) => (Vec2::new(x, y) - m.origin) * m.scale,
-                (Some("addm"), Some(x), Some(y)) => Vec2::new(x, y),
-                _ => continue,
-            };
-            m.nodes.push((at.to_pos2(), Kind::Unknown));
-            m.added += 1;
-        }
-        for l in t.lines().filter(|l| !l.starts_with('#')) {
-            let v: Vec<&str> = l.split_whitespace().collect();
-            let n = |i: usize| v.get(i).and_then(|x| x.parse::<usize>().ok());
-            match (v.first().copied(), n(1), n(2)) {
-                (Some("link"), Some(a), Some(b)) if a < m.nodes.len() && b < m.nodes.len() => {
-                    m.user_links.insert((a.min(b), a.max(b)));
-                }
-                (Some("unlink"), Some(a), Some(b)) => {
-                    m.removed_links.insert((a.min(b), a.max(b)));
-                }
-                _ => {
-                    if let (Some(a), Some(b), None) = (v.first().and_then(|x| x.parse::<usize>().ok()), n(1), v.get(2)) {
-                        if a < NODE_SLOTS && b < m.nodes.len() {
-                            self.map.insert(a, b);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    fn save_map(&mut self) {
-        let Some(grid) = self.loaded else { return };
-        let p = map_path(grid);
-        let m = &self.grid_map;
-        let first_added = m.nodes.len() - m.added;
-        let mut out = format!(
-            "# {} grid.\n\
-             # \"N M\" lines: save node number N is map node M (node lines of {}_map.txt, in order).\n\
-             # \"addm x y\": nodes added by hand, numbered from {first_added} in the order listed.\n\
-             # \"link a b\" / \"unlink a b\": links added or removed by hand.\n",
-            grid.name(),
-            grid.name().to_lowercase()
-        );
-        for (pos, _) in &m.nodes[first_added..] {
-            out.push_str(&format!("addm {:.1} {:.1}\n", pos.x, pos.y));
-        }
-        for (a, b) in &m.user_links {
-            out.push_str(&format!("link {a} {b}\n"));
-        }
-        for (a, b) in &m.removed_links {
-            out.push_str(&format!("unlink {a} {b}\n"));
-        }
-        for (n, c) in &self.map {
-            out.push_str(&format!("{n} {c}\n"));
-        }
-        let r = p.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(&p, out));
-        if let Err(e) = r {
-            self.msg = format!("Could not save the node map to {}: {e}", p.display());
-        }
-    }
-
-    fn circle_of(&self, node: usize) -> Option<usize> {
-        self.map.get(&node).copied()
-    }
-
-    fn node_of(&self, circle: usize) -> Option<usize> {
-        self.map.iter().find(|(_, c)| **c == circle).map(|(n, _)| *n)
-    }
-
-    /// Put the current node on map node `ci` and move on to the next unplaced node.
-    fn assign(&mut self, ci: usize, grid: Grid) {
-        self.map.retain(|_, c| *c != ci);
-        self.map.insert(self.node, ci);
-        self.save_map();
-        if let Some(next) = (self.node + 1..grid.node_count()).find(|n| !self.map.contains_key(n)) {
-            self.node = next;
-        }
+        self.grid_map = Map::parse(map_text(grid));
     }
 }
 
@@ -591,7 +419,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let grid = Grid::read(save).unwrap_or(Grid::Original);
     st.ensure_map(grid);
     st.pending.prune(save);
-    let has_map = map_text(grid).is_some();
 
     egui::TopBottomPanel::top("sg_top").show_inside(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -686,19 +513,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        if has_map {
-            map_view(ui, st, save, grid);
-        } else {
-            ui.centered_and_justified(|ui| {
-                ui.label(
-                    RichText::new(format!(
-                        "No map for the {} grid.\nEdit nodes from the list on the right.",
-                        grid.name()
-                    ))
-                    .color(MUTED),
-                );
-            });
-        }
+        map_view(ui, st, save);
     });
     dirty
 }
@@ -713,8 +528,8 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> boo
         }
     };
     ui.label(RichText::new(format!("{} only", NAMES[ch])).small().color(MUTED));
-    run(ui, "Activate All Nodes", "Java 22: this character's bit on every stat and ability node", &mut |s| sphere::activate_all(s, ch));
-    run(ui, "Deactivate All Nodes", "Java 23", &mut |s| sphere::deactivate_all(s, ch));
+    run(ui, "Activate All Nodes", "Java 22: this character's bit on every stat and ability node", &mut |s| sphere::activate_all(s, Some(ch)));
+    run(ui, "Deactivate All Nodes", "Java 23", &mut |s| sphere::deactivate_all(s, Some(ch)));
     ui.menu_button("Activate / Deactivate by type", |ui| {
         for (name, lo, hi) in CATEGORIES {
             ui.horizontal(|ui| {
@@ -728,8 +543,8 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> boo
     run(ui, "Deactivate All Links", "Java 38", &mut |s| sphere::set_all_links(s, Some(ch), false));
     ui.separator();
     ui.label(RichText::new("All characters").small().color(MUTED));
-    run(ui, "Activate All Nodes (everyone)", "Java 15", &mut |s| sphere::activate_all_everyone(s));
-    run(ui, "Deactivate All Nodes (everyone)", "Java 16", &mut |s| sphere::deactivate_all_everyone(s));
+    run(ui, "Activate All Nodes (everyone)", "Java 15", &mut |s| sphere::activate_all(s, None));
+    run(ui, "Deactivate All Nodes (everyone)", "Java 16", &mut |s| sphere::deactivate_all(s, None));
     run(ui, "Activate All Links (everyone)", "Java 35", &mut |s| sphere::set_all_links(s, None, true));
     ui.menu_button("Activate / Deactivate by type (everyone)", |ui| {
         for (name, lo, hi) in CATEGORIES {
@@ -819,51 +634,17 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         if i >= grid.node_count() {
             ui.label(RichText::new(format!("Beyond the {} grid's {} nodes.", grid.name(), grid.node_count())).small().color(WARN));
         }
-        if map_text(grid).is_some() {
-            ui.separator();
-            match st.circle_of(i) {
-                Some(_) if st.grid_map.indexed => {
-                    ui.label(RichText::new("On the map at its place in the game's grid").color(OK));
-                }
-                Some(c) => {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("On the map (map node {c})")).color(OK));
-                        if ui.small_button("Unassign").clicked() {
-                            st.map.remove(&i);
-                            st.save_map();
-                        }
-                    });
-                }
-                None if st.grid_map.indexed => {
-                    ui.label(RichText::new("Not a node on this grid (unused slot)").color(MUTED));
-                }
-                None => {
-                    ui.label(RichText::new("Not placed on the map yet").color(MUTED));
-                }
-            }
-            if st.grid_map.indexed {
-                ui.label(
-                    RichText::new("Node positions and links come from the game's own grid data, so every node is already in place.")
-                        .small()
-                        .color(MUTED),
-                );
-                return;
-            }
-            ui.label(RichText::new("Map clicks").small().color(MUTED));
-            ui.horizontal_wrapped(|ui| {
-                ui.selectable_value(&mut st.mode, Mode::Unlock, "Unlock / lock").on_hover_text(
-                    "Click a node to unlock or lock it for the selected character. \
-                     Nothing is written until you save. To move a character, type the node number under Standing on node.",
-                );
-                ui.selectable_value(&mut st.mode, Mode::Assign, "Place nodes").on_hover_text(
-                    "Click a map node to make it this save node, then the next unplaced one is selected. \
-                     Clicking an empty spot adds a node there.",
-                );
-                ui.selectable_value(&mut st.mode, Mode::Links, "Edit links")
-                    .on_hover_text("Click two map nodes to add or remove the link between them");
-            });
-            ui.label(RichText::new(format!("Saved to {}", map_path(grid).display())).small().color(MUTED));
+        ui.separator();
+        if st.grid_map.at(i).is_some() {
+            ui.label(RichText::new("On the map at its place in the game's grid").color(OK));
+        } else {
+            ui.label(RichText::new("Not a node on this grid (unused slot)").color(MUTED));
         }
+        ui.label(
+            RichText::new("Node positions and links come from the game's own grid data, so every node is already in place.")
+                .small()
+                .color(MUTED),
+        );
     });
     dirty
 }
@@ -899,7 +680,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     continue;
                 }
                 let on = st.pending.active(save, i, st.ch);
-                let placed = map_text(grid).is_none() || st.circle_of(i).is_some();
+                let placed = st.grid_map.at(i).is_some();
                 let u = st.pending.state(save, i, st.ch);
                 let unlocking = st.pending.unlocking(i);
                 let mut rt = RichText::new(if unlocking { format!("{i:>3}  {name} → {}", node_name(sphere::EMPTY_NODE)) } else { format!("{i:>3}  {name}") });
@@ -915,8 +696,8 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     rt = rt.italics();
                 }
                 ui.horizontal(|ui| {
-                    // Light switch for the selected character: works on every node, placed on the
-                    // map or not, with no check of position or reachability.
+                    // Light switch for the selected character: works on every node, with no check of
+                    // position or reachability.
                     let mut v = on;
                     let tip = format!("Unlock / lock for {}", NAMES[st.ch]);
                     if sphere::is_lock(t) {
@@ -930,7 +711,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     }
                     // The name never changes the save: it selects the node and shows it on the map.
                     let r = ui.selectable_label(st.node == i, rt);
-                    let r = if st.circle_of(i).is_some() { r.on_hover_text("Show this node on the map") } else { r };
+                    let r = if placed { r.on_hover_text("Show this node on the map") } else { r };
                     if r.clicked() {
                         st.node = i;
                         st.center_on = Some(i);
@@ -938,13 +719,10 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 });
             }
         });
-        if map_text(grid).is_some() && !st.grid_map.indexed {
-            ui.label(RichText::new(format!("{} of {} nodes placed on the map (italic = not placed). The boxes unlock / lock any node, placed or not.", st.map.len(), grid.node_count())).small().color(MUTED));
-        }
     });
 }
 
-fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
+fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
     let before = st.zoom;
     ui.horizontal(|ui| {
         ui.label("Zoom").on_hover_text(format!(
@@ -970,11 +748,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         if ui.button("Fit").on_hover_text("Fit the whole grid in the view").clicked() {
             st.zoom = 0.0; // fitted below, once the view size is known
         }
-        let hint = match st.mode {
-            Mode::Unlock => "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan.",
-            Mode::Assign => "Placing nodes: click a map node for the selected save node, or an empty spot to add one.",
-            Mode::Links => "Editing links: click two nodes to add or remove the link between them.",
-        };
+        let hint = "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan.";
         ui.label(RichText::new(hint).small().color(MUTED));
     });
 
@@ -1038,7 +812,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
     // Centre on a node picked from the list, or on a character's node after they were picked at the
     // top (zoomed in enough to see it).
     if let Some(n) = st.center_on.take() {
-        if let Some(&(pos, _)) = st.circle_of(n).and_then(|ci| st.grid_map.nodes.get(ci)) {
+        if let Some(pos) = st.grid_map.at(n) {
             st.zoom = st.zoom.max(1.0);
             st.pan = view.size() / 2.0 - pos.to_vec2() * st.zoom;
         }
@@ -1057,26 +831,13 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         let to_screen = |q: Pos2| rect.min + q.to_vec2() * z;
         let m = &st.grid_map;
         let link_stroke = Stroke::new((2.2 * z).max(1.0), LINK);
-        // Links: the built-in ones, then the user's.
-        let draw_link = |a: usize, b: usize, bend: f32| {
-            let (Some(&(pa, _)), Some(&(pb, _))) = (m.nodes.get(a), m.nodes.get(b)) else { return };
-            let (sa, sb) = (to_screen(pa), to_screen(pb));
-            let d = sb - sa;
-            let n = Vec2::new(-d.y, d.x) / d.length().max(1e-3);
-            let ctrl = sa + d / 2.0 + n * 2.0 * bend * z;
-            p.add(QuadraticBezierShape::from_points_stroke([sa, ctrl, sb], false, Color32::TRANSPARENT, link_stroke));
-        };
-        for &(a, b, bend) in &m.links {
-            if !m.removed_links.contains(&(a, b)) {
-                draw_link(a, b, bend);
-            }
-        }
-        for &(a, b) in &m.user_links {
-            draw_link(a, b, 0.0);
+        for &(a, b) in &m.links {
+            let (Some(pa), Some(pb)) = (m.at(a), m.at(b)) else { continue };
+            p.line_segment([to_screen(pa), to_screen(pb)], link_stroke);
         }
         // Arcs: part of the circle around the centre node, the short way round.
         for &(a, b, c) in &m.arcs {
-            let (Some(&(pa, _)), Some(&(pb, _)), Some(&(pc, _))) = (m.nodes.get(a), m.nodes.get(b), m.nodes.get(c)) else { continue };
+            let (Some(pa), Some(pb), Some(pc)) = (m.at(a), m.at(b), m.at(c)) else { continue };
             let (va, vb) = (pa - pc, pb - pc);
             let radius = (va.length() + vb.length()) / 2.0;
             let a0 = va.y.atan2(va.x);
@@ -1102,22 +863,17 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         let mut hovered: Option<usize> = None;
         let r = NODE_R * z;
         let show_glyph = r >= 6.0;
-        for (ci, &(pos, traced)) in m.nodes.iter().enumerate() {
-            if traced == Kind::None {
-                continue;
-            }
+        for (n, pos) in m.nodes.iter().enumerate() {
+            let Some(pos) = *pos else { continue };
             let c = to_screen(pos);
             if !view.expand(r * 3.0).contains(c) {
                 continue;
             }
             if hover.is_some_and(|h| h.distance(c) <= r + 2.0) {
-                hovered = Some(ci);
+                hovered = Some(n);
             }
-            let save_node = st.node_of(ci);
-            let (kind, glyph) = match save_node.and_then(|n| st.pending.node_type(save, n)) {
-                Some(t) => Kind::of_type(t),
-                None => (traced, String::new()),
-            };
+            let t = st.pending.node_type(save, n).unwrap_or(sphere::EMPTY_NODE);
+            let (kind, glyph) = Kind::of_type(t);
             p.circle(c, r, kind.fill(), Stroke::new((1.4 * z).max(1.0), kind.rim()));
             if show_glyph && glyph == "◆" {
                 // Abilities: a white diamond (drawn, since the UI font has no such glyph).
@@ -1129,41 +885,37 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 let size = if glyph.chars().count() > 1 { r * 0.95 } else { r * 1.25 };
                 p.text(c, egui::Align2::CENTER_CENTER, &glyph, FontId::proportional(size), col);
             }
-            if let Some(n) = save_node {
-                // Saved state: solid ring. Pending change: dashed ring plus a +/- badge.
-                let u = if st.pending.unlocking(n) { Unlock::TurningOn } else { st.pending.state(save, n, st.ch) };
-                let w = (2.4 * z).max(1.5);
-                match u {
-                    Unlock::Off => {}
-                    Unlock::On => {
-                        p.circle_stroke(c, r + 4.5 * z, Stroke::new((3.0 * z).max(1.5), u.color().linear_multiply(0.3)));
-                        ring(&p, c, r + 2.4 * z, w, u.color(), false);
-                    }
-                    Unlock::TurningOn | Unlock::TurningOff => {
-                        ring(&p, c, r + 2.8 * z, w, u.color(), true);
-                        let b = c + Vec2::new(r * 0.85, -r * 0.85);
-                        let br = (4.5 * z).max(3.5);
-                        p.circle(b, br, cat::BASE, Stroke::new(1.2_f32, u.color()));
-                        let sign = if u == Unlock::TurningOn { "+" } else { "-" };
-                        p.text(b, egui::Align2::CENTER_CENTER, sign, FontId::monospace(br * 1.7), u.color());
-                    }
+            // Saved state: solid ring. Pending change: dashed ring plus a +/- badge.
+            let u = if st.pending.unlocking(n) { Unlock::TurningOn } else { st.pending.state(save, n, st.ch) };
+            let w = (2.4 * z).max(1.5);
+            match u {
+                Unlock::Off => {}
+                Unlock::On => {
+                    p.circle_stroke(c, r + 4.5 * z, Stroke::new((3.0 * z).max(1.5), u.color().linear_multiply(0.3)));
+                    ring(&p, c, r + 2.4 * z, w, u.color(), false);
                 }
-                // Other characters who have this node: small dots around the rim.
-                if z >= 0.6 {
-                    for o in (0..PARTY).filter(|&o| o != st.ch && st.pending.active(save, n, o)) {
-                        let a = std::f32::consts::TAU * o as f32 / PARTY as f32 - std::f32::consts::FRAC_PI_2;
-                        p.circle_filled(c + Vec2::angled(a) * (r + 1.5 * z), (1.8 * z).max(1.2), CHAR_COLORS[o]);
-                    }
+                Unlock::TurningOn | Unlock::TurningOff => {
+                    ring(&p, c, r + 2.8 * z, w, u.color(), true);
+                    let b = c + Vec2::new(r * 0.85, -r * 0.85);
+                    let br = (4.5 * z).max(3.5);
+                    p.circle(b, br, cat::BASE, Stroke::new(1.2_f32, u.color()));
+                    let sign = if u == Unlock::TurningOn { "+" } else { "-" };
+                    p.text(b, egui::Align2::CENTER_CENTER, sign, FontId::monospace(br * 1.7), u.color());
                 }
-                // Ability names, like the guide maps, but from the save.
-                if kind == Kind::Ability && z >= 0.9 {
-                    let t = sphere::node_type(save, n).unwrap_or(1);
-                    p.text(c + Vec2::new(r + 3.0, 0.0), egui::Align2::LEFT_CENTER, node_name(t), FontId::proportional(10.0 * z), Color32::from_rgb(235, 200, 245));
-                }
-            } else if st.mode == Mode::Assign {
-                p.circle_stroke(c, r + 2.0 * z, Stroke::new(1.0_f32, Color32::from_gray(150)));
             }
-            if st.circle_of(st.node) == Some(ci) || st.link_from == Some(ci) {
+            // Other characters who have this node: small dots around the rim.
+            if z >= 0.6 {
+                for o in (0..PARTY).filter(|&o| o != st.ch && st.pending.active(save, n, o)) {
+                    let a = std::f32::consts::TAU * o as f32 / PARTY as f32 - std::f32::consts::FRAC_PI_2;
+                    p.circle_filled(c + Vec2::angled(a) * (r + 1.5 * z), (1.8 * z).max(1.2), CHAR_COLORS[o]);
+                }
+            }
+            // Ability names, like the guide maps, but from the save.
+            if kind == Kind::Ability && z >= 0.9 {
+                let t = sphere::node_type(save, n).unwrap_or(1);
+                p.text(c + Vec2::new(r + 3.0, 0.0), egui::Align2::LEFT_CENTER, node_name(t), FontId::proportional(10.0 * z), Color32::from_rgb(235, 200, 245));
+            }
+            if st.node == n {
                 p.circle_stroke(c, r + 5.0 * z, Stroke::new(2.0_f32, ACCENT));
             }
         }
@@ -1172,12 +924,12 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         // ring in their colour plus a name tag, so it's obvious where they are.
         let mut pins: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for ch in 0..PARTY {
-            if let Some(ci) = st.pending.position(save, ch).and_then(|n| st.circle_of(n as usize)) {
-                pins.entry(ci).or_default().push(ch);
+            if let Some(n) = st.pending.position(save, ch) {
+                pins.entry(n as usize).or_default().push(ch);
             }
         }
-        for (&ci, chars) in &pins {
-            let Some(&(pos, _)) = m.nodes.get(ci) else { continue };
+        for (&n, chars) in &pins {
+            let Some(pos) = m.at(n) else { continue };
             let c = to_screen(pos);
             let pr = (6.0 * z).max(6.0);
             for (k, &ch) in chars.iter().enumerate() {
@@ -1197,12 +949,9 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
             }
         }
         // Hover: show the node's ID right away, next to the cursor.
-        if let (Some(ci), Some(h)) = (hovered, hover) {
-            let (title, sub) = match st.node_of(ci) {
-                Some(n) => (format!("Node {n}"), format!("{}  ·  map node {ci}", node_name(sphere::node_type(save, n).unwrap_or(1)))),
-                None if st.mode == Mode::Assign => (format!("Map node {ci}"), format!("click to place save node {} here", st.node)),
-                None => (format!("Map node {ci}"), "not linked to a save node yet (Place nodes)".to_string()),
-            };
+        if let (Some(n), Some(h)) = (hovered, hover) {
+            let title = format!("Node {n}");
+            let sub = format!("{}  ·  map node {n}", node_name(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)));
             let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
             let g1 = painter.layout_no_wrap(title, FontId::proportional(15.0), cat::TEXT);
             let g2 = painter.layout_no_wrap(sub, FontId::proportional(11.5), cat::OVERLAY0.gamma_multiply(1.6));
@@ -1220,62 +969,46 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
             painter.galley(at + Vec2::new(8.0, 6.0), g1, cat::TEXT);
             painter.galley(at + Vec2::new(8.0, 6.0 + 15.0 * 1.25), g2, cat::TEXT);
         }
-        if resp.clicked() {
-            match (st.mode, hovered) {
-                (Mode::Assign, Some(ci)) => st.assign(ci, grid),
-                (Mode::Assign, None) => {
-                    // A node the tracing missed: add one here.
-                    if let Some(h) = resp.interact_pointer_pos() {
-                        let at = ((h - rect.min) / z).to_pos2();
-                        st.grid_map.nodes.push((at, Kind::Unknown));
-                        st.grid_map.added += 1;
-                        let ci = st.grid_map.nodes.len() - 1;
-                        st.assign(ci, grid);
-                    }
-                }
-                (Mode::Links, Some(ci)) => match st.link_from.take() {
-                    Some(a) if a != ci => {
-                        st.grid_map.toggle_link(a, ci);
-                        st.save_map();
-                    }
-                    Some(_) => {}
-                    None => st.link_from = Some(ci),
-                },
-                (Mode::Links, None) => st.link_from = None,
-                (Mode::Unlock, Some(ci)) => match st.node_of(ci) {
-                    Some(n) => {
-                        st.node = n;
-                        if st.pending.toggle_lock(save, n) {
-                            st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node when you save." } else { "Lock put back." }.into();
-                        } else if st.pending.can_set(save, n, st.ch) {
-                            st.pending.toggle(save, n, st.ch);
-                        } else {
-                            st.msg = no_toggle_why(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
-                        }
-                    }
-                    None => st.msg = "That map node isn't linked to a save node yet: use Place nodes first.".into(),
-                },
-                (Mode::Unlock, None) => {}
+        if let Some(n) = hovered.filter(|_| resp.clicked()) {
+            st.node = n;
+            if st.pending.toggle_lock(save, n) {
+                st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node when you save." } else { "Lock put back." }.into();
+            } else if st.pending.can_set(save, n, st.ch) {
+                st.pending.toggle(save, n, st.ch);
+            } else {
+                st.msg = no_toggle_why(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
             }
         }
     }
 }
 
+/// A ring, solid or dashed (dashed marks a pending change).
+fn ring(p: &egui::Painter, c: Pos2, r: f32, w: f32, col: Color32, dashed: bool) {
+    if !dashed {
+        p.circle_stroke(c, r, Stroke::new(w, col));
+        return;
+    }
+    let n = 40;
+    let pts: Vec<Pos2> = (0..=n).map(|i| c + Vec2::angled(std::f32::consts::TAU * i as f32 / n as f32) * r).collect();
+    let dash = (std::f32::consts::TAU * r / 12.0).max(2.0);
+    p.extend(egui::Shape::dashed_line(&pts, Stroke::new(w, col), dash * 0.6, dash * 0.4));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures;
 
     #[test]
     fn maps_are_the_games_own_layouts() {
         // (grid, layout rows, links incl. arcs, used nodes)
         for (g, rows, links, used) in [(Grid::Original, 828, 848, 828), (Grid::Standard, 860, 881, 860), (Grid::Expert, 828, 834, 805)] {
-            let m = Map::parse(map_text(g).unwrap());
-            assert!(m.indexed, "{g:?}");
+            let m = Map::parse(map_text(g));
             assert_eq!(m.nodes.len(), rows, "{g:?}");
             assert_eq!(m.links.len() + m.arcs.len(), links, "{g:?}");
-            assert!(m.links.iter().all(|&(a, b, _)| a < rows && b < rows));
-            assert!(m.arcs.iter().all(|&(a, b, c)| a < rows && b < rows && c < rows));
-            let pts: Vec<Pos2> = m.nodes.iter().filter(|(_, k)| *k != Kind::None).map(|(p, _)| *p).collect();
+            assert!(m.links.iter().all(|&(a, b)| m.at(a).is_some() && m.at(b).is_some()));
+            assert!(m.arcs.iter().all(|&(a, b, c)| m.at(a).is_some() && m.at(b).is_some() && m.at(c).is_some()));
+            let pts: Vec<Pos2> = m.nodes.iter().copied().flatten().collect();
             assert_eq!(pts.len(), used, "{g:?}");
             assert!(pts.iter().all(|p| p.x > 0.0 && p.y > 0.0 && p.x < m.size.x && p.y < m.size.y));
             // Icons never touch: at least 4 map units (4 px at zoom 1) between any two.
@@ -1284,11 +1017,6 @@ mod tests {
                     assert!(pa.distance(*pb) >= 2.0 * NODE_R + 4.0, "{g:?}: nodes too close");
                 }
             }
-            // Every used slot is on the map as itself.
-            let mut st = State::default();
-            st.ensure_map(g);
-            assert_eq!(st.map.len(), used);
-            assert!(st.map.iter().all(|(n, c)| n == c));
         }
         // The Standard grid has as many links as the save has link bytes.
         assert_eq!(881, sphere::LINK_COUNT);
@@ -1298,12 +1026,11 @@ mod tests {
     /// next to it stages the unlock and leaves the view alone.
     #[test]
     fn list_name_shows_the_node_and_tick_box_toggles_it() {
-        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
-        let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let mut save = fixtures::save(fixtures::LATER);
         let before = save.buf.clone();
         let mut st = State::default();
         st.ensure_map(Grid::read(&save).unwrap());
-        let n = (300..).find(|&i| st.circle_of(i).is_some() && st.pending.can_set(&save, i, 0) && !st.pending.active(&save, i, 0)).unwrap();
+        let n = (300..).find(|&i| st.grid_map.at(i).is_some() && st.pending.can_set(&save, i, 0) && !st.pending.active(&save, i, 0)).unwrap();
         st.filter = n.to_string();
         let row = format!("{n:>3}  {}", node_name(sphere::node_type(&save, n).unwrap()));
 
@@ -1346,7 +1073,7 @@ mod tests {
         assert!(st.pending.active(&save, n, 0));
         assert_eq!(st.zoom, 1.0);
         // `mid` is where the node sits in the view: its middle, so twice that is the view's size.
-        let mid = st.pan + st.grid_map.nodes[st.circle_of(n).unwrap()].0.to_vec2() * st.zoom;
+        let mid = st.pan + st.grid_map.at(n).unwrap().to_vec2() * st.zoom;
         let view = mid * 2.0;
         assert!(view.x > 600.0 && view.x < screen.width() && view.y > 600.0 && view.y < screen.height(), "node is not in the middle: {mid:?}");
         assert!(save.buf == before);
@@ -1354,8 +1081,7 @@ mod tests {
 
     #[test]
     fn pending_changes_wait_for_save() {
-        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
-        let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let mut save = fixtures::save(fixtures::LATER);
         let before = save.buf.clone();
         let mut p = Pending::default();
         // Node 6 (Flee): Tidus has it in this save.
@@ -1386,8 +1112,7 @@ mod tests {
 
     #[test]
     fn empty_nodes_cannot_be_toggled() {
-        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
-        let save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let save = fixtures::save(fixtures::LATER);
         let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == sphere::EMPTY_NODE).unwrap();
         let mut p = Pending::default();
         p.toggle(&save, n, 0);
@@ -1398,8 +1123,7 @@ mod tests {
 
     #[test]
     fn key_sphere_turns_a_lock_into_an_empty_node() {
-        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
-        let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let mut save = fixtures::save(fixtures::LATER);
         let before = save.buf.clone();
         let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == 39).expect("a Lv. 1 Lock");
         let mut p = Pending::default();
@@ -1425,10 +1149,8 @@ mod tests {
     #[test]
     fn key_sphere_matches_the_game() {
         // The same save before and after Tidus used a Lv. 1 Key Sphere on node 1 in the game.
-        let before = include_bytes!("../../ffx-core/tests/fixtures/keysphere_before");
-        let after = include_bytes!("../../ffx-core/tests/fixtures/keysphere_after");
-        let mut save = Save::from_bytes(&before[..25848]).unwrap();
-        let game = Save::from_bytes(&after[..25848]).unwrap();
+        let mut save = fixtures::save(fixtures::KEYSPHERE_BEFORE);
+        let game = fixtures::save(fixtures::KEYSPHERE_AFTER);
         assert_eq!(sphere::node_type(&save, 1).unwrap(), 39, "Lv. 1 Lock before");
         let mut p = Pending::default();
         assert!(p.toggle_lock(&save, 1));
@@ -1441,8 +1163,7 @@ mod tests {
     #[test]
     fn empty_node_bits_can_only_be_cleared() {
         // In the before save, node 1 is a Lv. 1 Lock with Tidus's bit set by hand.
-        let before = include_bytes!("../../ffx-core/tests/fixtures/keysphere_before");
-        let mut save = Save::from_bytes(&before[..25848]).unwrap();
+        let mut save = fixtures::save(fixtures::KEYSPHERE_BEFORE);
         let mut p = Pending::default();
         assert!(!p.can_set(&save, 1, 0), "a lock's bits aren't the lock");
         p.toggle_lock(&save, 1);
@@ -1463,30 +1184,4 @@ mod tests {
         }
         assert_eq!(p.clean_empty(&save), 0);
     }
-
-    #[test]
-    fn link_edits_round_trip() {
-        let mut m = Map::parse("size 100 100\nnode 10 10 10 empty\nnode 50 10 10 red\nnode 90 10 10 blue\nlink 0 1 0\n");
-        assert!(m.has_link(1, 0));
-        m.toggle_link(1, 0);
-        assert!(!m.has_link(0, 1) && m.removed_links.contains(&(0, 1)));
-        m.toggle_link(0, 1);
-        assert!(m.has_link(0, 1) && m.removed_links.is_empty());
-        m.toggle_link(2, 1);
-        assert!(m.user_links.contains(&(1, 2)));
-        m.toggle_link(1, 2);
-        assert!(m.user_links.is_empty() && !m.has_link(1, 2));
-    }
-}
-
-/// A ring, solid or dashed (dashed marks a pending change).
-fn ring(p: &egui::Painter, c: Pos2, r: f32, w: f32, col: Color32, dashed: bool) {
-    if !dashed {
-        p.circle_stroke(c, r, Stroke::new(w, col));
-        return;
-    }
-    let n = 40;
-    let pts: Vec<Pos2> = (0..=n).map(|i| c + Vec2::angled(std::f32::consts::TAU * i as f32 / n as f32) * r).collect();
-    let dash = (std::f32::consts::TAU * r / 12.0).max(2.0);
-    p.extend(egui::Shape::dashed_line(&pts, Stroke::new(w, col), dash * 0.6, dash * 0.4));
 }

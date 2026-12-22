@@ -90,11 +90,9 @@ pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::later;
     use crate::edit::CHARACTER_STATS;
 
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
     fn stat(n: &str) -> &'static Stat {
         CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
     }

@@ -7,6 +7,19 @@ use crate::language::{self, Language};
 use crate::platform::Platform;
 use std::path::{Path, PathBuf};
 
+/// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
+/// if there already is one.
+pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
+    let mut bak = path.as_os_str().to_owned();
+    bak.push(".bak");
+    let bak = PathBuf::from(bak);
+    if bak.exists() {
+        return Ok(None);
+    }
+    std::fs::copy(path, &bak).map_err(|e| format!("backup failed: {e}"))?;
+    Ok(Some(bak))
+}
+
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
@@ -50,11 +63,7 @@ impl Session {
     pub fn save(&mut self) -> Result<Vec<String>, String> {
         let bytes = self.render();
         let mut msgs = vec![];
-        let mut bak = self.path.as_os_str().to_owned();
-        bak.push(".bak");
-        let bak = PathBuf::from(bak);
-        if !bak.exists() {
-            std::fs::copy(&self.path, &bak).map_err(|e| format!("backup failed: {e}"))?;
+        if let Some(bak) = back_up(&self.path)? {
             msgs.push(format!("Backup written to {}", bak.display()));
         }
         std::fs::write(&self.path, bytes).map_err(|e| format!("{}: {e}", self.path.display()))?;
@@ -98,6 +107,11 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{EARLY, LATER};
+
+    fn gil() -> &'static crate::misc::Field {
+        &crate::misc::GROUPS[0].fields[0]
+    }
 
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("ffx-session-{}-{name}", std::process::id()));
@@ -109,18 +123,18 @@ mod tests {
     fn open_edit_save_reload_with_backup() {
         let dir = temp("a");
         let p = dir.join("ffx_000");
-        let original = include_bytes!("../tests/fixtures/ffx_000.work");
+        let original = EARLY;
         std::fs::write(&p, original).unwrap();
 
         let mut s = Session::open(&p, None).unwrap();
         assert_eq!(s.opened.platform, Platform::Steam);
-        crate::edit::write_global(&mut s.opened.save, &crate::edit::GLOBALS[0], 12345).unwrap();
+        gil().write(&mut s.opened.save, 12345).unwrap();
         let msgs = s.save().unwrap();
         assert!(msgs.iter().any(|m| m.starts_with("Backup")));
         assert_eq!(std::fs::read(dir.join("ffx_000.bak")).unwrap(), original);
 
         let again = Session::open(&p, None).unwrap();
-        assert_eq!(crate::edit::read_global(&again.opened.save, &crate::edit::GLOBALS[0]).unwrap(), 12345);
+        assert_eq!(gil().read(&again.opened.save).unwrap(), 12345);
         assert!(matches!(again.opened.save.stored_crc(), (a, b) if a == b && a == again.opened.save.computed_crc()));
         // a second save must not replace the first backup
         let mut again = again;
@@ -132,7 +146,7 @@ mod tests {
     fn export_to_switch_reopens_as_switch() {
         let dir = temp("b");
         let p = dir.join("ffx_012");
-        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&p, LATER).unwrap();
         let s = Session::open(&p, None).unwrap();
         let ex = s.export(Platform::Switch).unwrap();
         let out = dir.join(ex.file_name);
@@ -146,7 +160,7 @@ mod tests {
     #[test]
     fn ps2_saves_keep_having_or_not_having_a_checksum() {
         let dir = temp("ps2");
-        let mut with = include_bytes!("../tests/fixtures/ffx_012")[..25848].to_vec();
+        let mut with = LATER[..crate::save::SAVE_LEN].to_vec();
         let mut without = with.clone();
         for o in [26, 27, 25844, 25845] {
             without[o] = 0;
@@ -156,7 +170,7 @@ mod tests {
             std::fs::write(&p, &raw).unwrap();
             let mut s = Session::open(&p, None).unwrap();
             assert_eq!(s.opened.platform, Platform::Ps2);
-            crate::edit::write_global(&mut s.opened.save, &crate::edit::GLOBALS[0], 12345).unwrap();
+            gil().write(&mut s.opened.save, 12345).unwrap();
             s.save().unwrap();
             let back = Session::open(&p, None).unwrap();
             assert!(back.opened.detection.suspect.is_none());
@@ -169,7 +183,7 @@ mod tests {
         }
         // Converting a Steam save to PS2 keeps a valid checksum too.
         let p = dir.join("steam");
-        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&p, LATER).unwrap();
         let ex = Session::open(&p, None).unwrap().export(Platform::Ps2).unwrap();
         assert_eq!(ex.bytes.len(), 25848);
         assert!(matches!(crate::save::crc_status(&ex.bytes), crate::save::CrcStatus::Valid(_)));
@@ -179,7 +193,7 @@ mod tests {
     fn picked_language_is_written() {
         let dir = temp("lang");
         let p = dir.join("x");
-        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&p, LATER).unwrap();
         let mut s = Session::open(&p, None).unwrap();
         assert_eq!((s.language, s.language_changed()), (Some(Language::English), false));
         s.language = Some(Language::Japanese);
@@ -199,7 +213,7 @@ mod tests {
     fn ps2_export_keeps_the_detected_language_unless_another_is_picked() {
         let dir = temp("lang-ps2");
         let p = dir.join("x");
-        let mut raw = include_bytes!("../tests/fixtures/ffx_012")[..25848].to_vec();
+        let mut raw = LATER[..crate::save::SAVE_LEN].to_vec();
         raw[language::LANGUAGE_OFFSET] = 0;
         std::fs::write(&p, raw).unwrap();
         let mut s = Session::open(&p, None).unwrap();
@@ -217,7 +231,7 @@ mod tests {
     fn save_as_changes_path() {
         let dir = temp("c");
         let p = dir.join("x");
-        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_000.work")).unwrap();
+        std::fs::write(&p, EARLY).unwrap();
         let mut s = Session::open(&p, None).unwrap();
         let q = dir.join("y");
         s.save_as(&q).unwrap();
@@ -230,7 +244,7 @@ mod tests {
         use crate::edit::{inventory, inventory_slot, ITEM_QUANTITIES_OFFSET};
         let dir = temp("d");
         let p = dir.join("x");
-        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&p, LATER).unwrap();
         let mut s = Session::open(&p, None).unwrap();
         let empty = inventory(&s.opened.save).unwrap().iter().position(|x| x.is_empty()).unwrap();
         s.opened.save.buf[ITEM_QUANTITIES_OFFSET + empty] = 99;

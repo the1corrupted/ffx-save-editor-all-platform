@@ -9,7 +9,7 @@
 //! name was written in, and 1 while the name is still the default one. On load the game replaces
 //! names marked as default with its own default names and keeps the others.
 
-use crate::edit::CHARACTER_COUNT;
+use crate::edit::{CHARACTERS, CHARACTER_COUNT};
 use crate::misc::{name_offset, NAME_LANGUAGE, NAME_IS_DEFAULT};
 use crate::platform::Platform;
 use crate::save::Save;
@@ -133,7 +133,7 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
         let marked = !from_ps2 && Language::from_byte(name_lang).is_some() && flag <= 1;
         if lang == Language::English && !JAPANESE_NAMES[ch].is_empty() && name_bytes(&save.buf[slot..slot + NAME_LANGUAGE]) == JAPANESE_NAMES[ch] {
             // The game does this too, but until then the name would be unreadable.
-            let _ = save.set_text(slot, ENGLISH_NAMES[ch]);
+            let _ = save.set_text(slot, CHARACTERS[ch]);
         }
         let is_default = (marked && flag == 1) || is_default_name(ch, &save.buf[slot..slot + NAME_LANGUAGE]);
         // A custom name keeps its own language if it has one: the game converts names between
@@ -157,12 +157,6 @@ pub fn note(lang: Language) -> String {
     }
     s
 }
-
-/// The English default names, by name slot.
-const ENGLISH_NAMES: [&str; CHARACTER_COUNT] = [
-    "Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Valefor", "Ifrit", "Ixion", "Shiva",
-    "Bahamut", "Anima", "Yojimbo", "Cindy", "Sandy", "Mindy",
-];
 
 /// Japanese default names as the game stores them, from a save it wrote in Japanese. Slots that
 /// save didn't have a default name in are empty.
@@ -196,17 +190,14 @@ fn name_bytes(slot: &[u8]) -> &[u8] {
 
 fn is_default_name(ch: usize, slot: &[u8]) -> bool {
     let name = name_bytes(slot);
-    name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(ENGLISH_NAMES[ch])
+    name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(CHARACTERS[ch])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{early, later};
     use crate::misc::set_character_name;
-
-    fn steam() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
 
     fn marks(s: &Save, ch: usize) -> [u8; 2] {
         [s.buf[name_offset(ch) + NAME_LANGUAGE], s.buf[name_offset(ch) + NAME_IS_DEFAULT]]
@@ -214,7 +205,7 @@ mod tests {
 
     /// The fixture with what PS2-size saves have in these places.
     fn ps2() -> Save {
-        let mut s = steam();
+        let mut s = later();
         s.buf[LANGUAGE_OFFSET] = 0;
         s.buf[ENGLISH_OPTION_BYTE] = 1;
         s.buf[ENGLISH_OPTION_BIT] |= 1;
@@ -235,8 +226,7 @@ mod tests {
 
     #[test]
     fn game_written_saves_are_english_with_default_names() {
-        for raw in [&include_bytes!("../tests/fixtures/ffx_000.work")[..], &include_bytes!("../tests/fixtures/ffx_012")[..]] {
-            let s = Save::from_bytes(&raw[..25848]).unwrap();
+        for s in [early(), later()] {
             assert_eq!(stored_name(&s), "English");
             for ch in 0..CHARACTER_COUNT {
                 assert_eq!(marks(&s, ch), [1, 1]);
@@ -252,9 +242,9 @@ mod tests {
             (Platform::Steam, Platform::Switch, None),
             (Platform::Steam, Platform::Ps2, Some(Language::German)),
         ] {
-            let mut s = steam();
+            let mut s = later();
             assert_eq!(apply(&mut s, source, target, l), None);
-            assert!(s.buf == steam().buf);
+            assert!(s.buf == later().buf);
         }
     }
 
@@ -262,12 +252,12 @@ mod tests {
     fn ps2_save_becomes_what_the_game_writes_in_english() {
         let mut s = ps2();
         assert_eq!(apply(&mut s, Platform::Ps2, Platform::Steam, Some(Language::English)), Some(vec![]));
-        assert!(s.buf == steam().buf);
+        assert!(s.buf == later().buf);
     }
 
     #[test]
     fn japanese_default_names_become_english() {
-        let mut s = steam();
+        let mut s = later();
         s.buf[LANGUAGE_OFFSET] = 0;
         for ch in 0..CHARACTER_COUNT {
             let slot = name_offset(ch);
@@ -279,7 +269,7 @@ mod tests {
         }
         assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(Language::English)), Some(vec![]));
         for ch in 0..CHARACTER_COUNT {
-            assert_eq!(crate::misc::character_name(&s, ch).unwrap(), ENGLISH_NAMES[ch]);
+            assert_eq!(crate::misc::character_name(&s, ch).unwrap(), CHARACTERS[ch]);
             assert_eq!(marks(&s, ch), [1, 1]);
         }
     }
@@ -292,7 +282,7 @@ mod tests {
         assert_eq!(apply(&mut s, Platform::Ps2, Platform::Steam, Some(Language::French)), Some(vec![0]));
         assert_eq!((marks(&s, 0), marks(&s, 1)), ([2, 0], [2, 1]));
 
-        let mut s = steam();
+        let mut s = later();
         set_character_name(&mut s, 0, "Shuyin").unwrap();
         assert_eq!(marks(&s, 0), [1, 0]);
         assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(Language::Korean)), Some(vec![0]));

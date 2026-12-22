@@ -38,22 +38,17 @@ pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// A card that fills the width it is given (used in the reflowing card layouts).
 pub fn card_fill<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let w = ui.available_width();
-    egui::Frame::group(ui.style())
-        .fill(ui.visuals().faint_bg_color)
-        .corner_radius(8.0)
-        .inner_margin(egui::Margin::same(12))
-        .show(ui, |ui| {
-            // Frame margin (12 each side) plus its 1 px stroke.
-            ui.set_width((w - 26.0).max(50.0));
-            ui.vertical(|ui| {
-                ui.label(RichText::new(title).strong().size(15.0).color(ACCENT));
-                ui.add_space(4.0);
-                add(ui)
-            })
-            .inner
-        })
-        .inner
+    // Less the frame's margin (12 each side) and its 1 px stroke.
+    let w = (ui.available_width() - 26.0).max(50.0);
+    card(ui, title, |ui| {
+        ui.set_width(w);
+        add(ui)
+    })
+}
+
+/// A question or warning in the middle of the window, over the tabs.
+pub fn dialog(ctx: &egui::Context, title: &str, add: impl FnOnce(&mut Ui)) {
+    egui::Window::new(title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, add);
 }
 
 /// Integer drag field. Returns the new value when the user changed it.
@@ -151,58 +146,34 @@ pub fn grouped_combo(
     groups: &[Group],
     group: impl Fn(&Entry) -> usize,
 ) -> Option<&'static Entry> {
-    let mut picked = None;
-    let id = ui.make_persistent_id(id);
-    let r = egui::ComboBox::from_id_salt(id)
-        .width(width)
-        .height(360.0)
-        .selected_text(entry_label(table, mem))
-        .show_ui(ui, |ui| {
-            let te = ui.add(egui::TextEdit::singleline(filter).hint_text("Search…").desired_width(width));
-            let key = id.with("search_focused");
-            if !ui.data(|d| d.get_temp::<bool>(key).unwrap_or(false)) {
-                te.request_focus();
-                ui.data_mut(|d| d.insert_temp(key, true));
+    let size = table.len() + groups.len();
+    search_combo(ui, id, entry_label(table, mem), width, filter, tip, size, true, |ui, q| {
+        let mut picked = None;
+        for (gi, g) in groups.iter().enumerate() {
+            let rows: Vec<&'static Entry> = table
+                .iter()
+                .filter(|e| group(e) == gi)
+                .filter(|e| q.is_empty() || entry_name(table, e).to_lowercase().contains(q))
+                .collect();
+            if rows.is_empty() {
+                continue;
             }
-            ui.separator();
-            let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-            ui.set_min_height(((table.len() + groups.len()) as f32 * row_h).min(360.0));
-            let q = filter.to_lowercase();
-            for (gi, g) in groups.iter().enumerate() {
-                let rows: Vec<&'static Entry> = table
-                    .iter()
-                    .filter(|e| group(e) == gi)
-                    .filter(|e| q.is_empty() || entry_name(table, e).to_lowercase().contains(&q))
-                    .collect();
-                if rows.is_empty() {
-                    continue;
+            let head = RichText::new(g.title).small().strong();
+            ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
+            for e in rows {
+                let label = entry_name(table, e);
+                let text = if g.warn.is_some() { RichText::new(format!("⚠ {label}")).color(WARN) } else { RichText::new(label) };
+                let mut resp = ui.selectable_label(e.matches_memory(mem), text);
+                if let Some(w) = g.warn {
+                    resp = resp.on_hover_text(w);
                 }
-                let head = RichText::new(g.title).small().strong();
-                ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
-                for e in rows {
-                    let label = entry_name(table, e);
-                    let text = if g.warn.is_some() { RichText::new(format!("⚠ {label}")).color(WARN) } else { RichText::new(label) };
-                    let mut resp = ui.selectable_label(e.matches_memory(mem), text);
-                    if let Some(w) = g.warn {
-                        resp = resp.on_hover_text(w);
-                    }
-                    if resp.clicked() {
-                        picked = Some(e);
-                    }
+                if resp.clicked() {
+                    picked = Some(e);
                 }
             }
-        });
-    if r.inner.is_none() {
-        let key = id.with("search_focused");
-        if ui.data_mut(|d| d.remove_temp::<bool>(key)).is_some() {
-            filter.clear();
         }
-    }
-    r.response.on_hover_text(tip);
-    if picked.is_some() {
-        filter.clear();
-    }
-    picked
+        picked
+    })
 }
 
 /// A combo that shows `placeholder` instead of a current value, for picking something to add.
@@ -235,21 +206,56 @@ fn combo_core(
     none: &str,
     keep: impl Fn(&Entry) -> bool,
 ) -> Option<&'static Entry> {
-    let mut picked = None;
+    let size = table.iter().filter(|e| keep(e)).count();
+    search_combo(ui, id, current, width, filter, tip, size, size > 12, |ui, q| {
+        let mut picked = None;
+        let mut any = false;
+        for e in table.iter().filter(|e| keep(e)) {
+            let label = entry_name(table, e);
+            if !q.is_empty() && !label.to_lowercase().contains(q) {
+                continue;
+            }
+            any = true;
+            let selected = e.matches_memory(mem);
+            if ui.selectable_label(selected, label).clicked() {
+                picked = Some(e);
+            }
+        }
+        if !any && !none.is_empty() {
+            ui.label(RichText::new(none).color(MUTED));
+        }
+        picked
+    })
+}
+
+/// The box and pop-up every combo above shares, with a search box if `search` is set. `rows` is
+/// the number of rows without a search. `list` draws the rows that match the (lowercase) search
+/// and returns the one clicked.
+#[allow(clippy::too_many_arguments)]
+fn search_combo(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    current: String,
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    rows: usize,
+    search: bool,
+    list: impl FnOnce(&mut Ui, &str) -> Option<&'static Entry>,
+) -> Option<&'static Entry> {
     let id = ui.make_persistent_id(id);
+    let focused = id.with("search_focused");
     let r = egui::ComboBox::from_id_salt(id)
         .width(width)
         .height(360.0)
         .selected_text(current)
         .show_ui(ui, |ui| {
-            let rows = table.iter().filter(|e| keep(e)).count();
-            if rows > 12 {
+            if search {
                 let te = ui.add(egui::TextEdit::singleline(filter).hint_text("Search…").desired_width(width));
                 // Focus the search box once each time the list opens, so typing filters right away.
-                let key = id.with("search_focused");
-                if !ui.data(|d| d.get_temp::<bool>(key).unwrap_or(false)) {
+                if !ui.data(|d| d.get_temp::<bool>(focused).unwrap_or(false)) {
                     te.request_focus();
-                    ui.data_mut(|d| d.insert_temp(key, true));
+                    ui.data_mut(|d| d.insert_temp(focused, true));
                 }
                 ui.separator();
             }
@@ -258,31 +264,14 @@ fn combo_core(
             // search had matched.
             let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
             ui.set_min_height((rows as f32 * row_h).min(360.0));
-            let q = filter.to_lowercase();
-            let mut any = false;
-            for e in table.iter().filter(|e| keep(e)) {
-                let label = entry_name(table, e);
-                if !q.is_empty() && !label.to_lowercase().contains(&q) {
-                    continue;
-                }
-                any = true;
-                let selected = e.matches_memory(mem);
-                if ui.selectable_label(selected, label).clicked() {
-                    picked = Some(e);
-                }
-            }
-            if !any && !none.is_empty() {
-                ui.label(RichText::new(none).color(MUTED));
-            }
+            list(ui, &filter.to_lowercase())
         });
-    if r.inner.is_none() {
-        let key = id.with("search_focused");
-        // The search box is shared by the combos on a tab: when this list closes, drop its
-        // search so the next list (or this one, reopened) starts unfiltered.
-        if ui.data_mut(|d| d.remove_temp::<bool>(key)).is_some() {
-            filter.clear();
-        }
+    // The search box is shared by the combos on a tab: when this list closes, drop its search so
+    // the next list (or this one, reopened) starts unfiltered.
+    if r.inner.is_none() && ui.data_mut(|d| d.remove_temp::<bool>(focused)).is_some() {
+        filter.clear();
     }
+    let picked = r.inner.flatten();
     r.response.on_hover_text(tip);
     if picked.is_some() {
         filter.clear();
@@ -334,9 +323,9 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
     changed
 }
 
-/// Lay items out in `cols` columns.
-pub fn columns_grid<T>(ui: &mut Ui, id: &str, items: &[T], cols: usize, mut cell: impl FnMut(&mut Ui, &T)) {
-    egui::Grid::new(id).num_columns(cols).spacing([18.0, 4.0]).show(ui, |ui| {
+/// Lay items out in `cols` columns, each at least `min_col` wide.
+pub fn columns_grid<T>(ui: &mut Ui, id: &str, items: &[T], cols: usize, min_col: f32, mut cell: impl FnMut(&mut Ui, &T)) {
+    egui::Grid::new(id).num_columns(cols).spacing([COLUMN_GAP, 4.0]).min_col_width(min_col).show(ui, |ui| {
         for row in items.chunks(cols) {
             for it in row {
                 cell(ui, it);
@@ -346,22 +335,15 @@ pub fn columns_grid<T>(ui: &mut Ui, id: &str, items: &[T], cols: usize, mut cell
     });
 }
 
+const COLUMN_GAP: f32 = 18.0;
+
 /// Lay items out in as many columns as fit the available width (each at least `min_cell` wide),
 /// stretching the columns so the grid fills the width instead of leaving a gap on the right.
 pub fn columns_grid_fill<T>(ui: &mut Ui, id: &str, items: &[T], min_cell: f32, cell: impl FnMut(&mut Ui, &T)) {
-    const GAP: f32 = 18.0;
     let w = ui.available_width();
-    let cols = (((w + GAP) / (min_cell + GAP)).floor() as usize).clamp(1, 8);
-    let col_w = ((w - GAP * (cols as f32 - 1.0)) / cols as f32).max(0.0);
-    egui::Grid::new(id).num_columns(cols).spacing([GAP, 4.0]).min_col_width(col_w).show(ui, |ui| {
-        let mut cell = cell;
-        for row in items.chunks(cols) {
-            for it in row {
-                cell(ui, it);
-            }
-            ui.end_row();
-        }
-    });
+    let cols = (((w + COLUMN_GAP) / (min_cell + COLUMN_GAP)).floor() as usize).clamp(1, 8);
+    let col_w = ((w - COLUMN_GAP * (cols as f32 - 1.0)) / cols as f32).max(0.0);
+    columns_grid(ui, id, items, cols, col_w, cell);
 }
 
 /// A small filled status dot.

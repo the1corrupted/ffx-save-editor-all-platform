@@ -1,9 +1,11 @@
 use ffx_core::chapter;
 use ffx_core::detect::{self, Detection, Opened};
-use ffx_core::fields::{self, *};
+use ffx_core::edit::{self, CHARACTERS};
 use ffx_core::language::{self, Language};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
 use ffx_core::platform::Platform;
+use ffx_core::session::back_up;
+use ffx_core::tables;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -108,11 +110,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
 
 fn write_out(path: &Path, bytes: &[u8], backup: bool) -> Result<(), String> {
     if backup && path.exists() {
-        let mut bak = path.as_os_str().to_owned();
-        bak.push(".bak");
-        let bak = PathBuf::from(bak);
-        if !bak.exists() {
-            std::fs::copy(path, &bak).map_err(|e| format!("backup failed: {e}"))?;
+        if let Some(bak) = back_up(path)? {
             println!("backup written to {}", bak.display());
         }
     }
@@ -198,11 +196,11 @@ fn run() -> Result<(), String> {
             let (a, b) = op.save.stored_crc();
             println!("stored CRC: {a:#06x} / {b:#06x}, computed: {:#06x}", op.save.computed_crc());
             for (i, n) in CHARACTERS.iter().enumerate() {
-                let act = op.save.u8(char_activation_offset(i))?;
-                println!("{n:<8} {}", activation_name(act));
+                let act = edit::activation(&op.save, i)?;
+                println!("{n:<8} {}", tables::find_id(tables::ACTIVATION, act).map_or("Unknown", |e| e.name));
             }
             let party: Vec<&str> = (0..7)
-                .map(|s| op.save.u8(party_slot_offset(s)).map(party_name))
+                .map(|s| edit::party_member(&op.save, s).map(|id| CHARACTERS.get(id as usize).copied().unwrap_or("Nobody")))
                 .collect::<Result<_, _>>()?;
             println!("party order: {}", party.join(", "));
         }
@@ -248,7 +246,7 @@ fn run() -> Result<(), String> {
             c.apply(&mut op.save);
             if o.catch_up {
                 catch_up.give(&mut op.save)?;
-                for (name, n) in fields::CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
+                for (name, n) in CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
                     println!("{name}: +{n} sphere levels");
                 }
                 for (name, n) in &catch_up.spheres {

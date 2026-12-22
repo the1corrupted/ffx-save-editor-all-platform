@@ -202,7 +202,7 @@ const WORN_WEAPON: usize = 22073;
 
 /// Where a character's block stores the record index of the weapon or armor they wear.
 pub fn worn_offset(character: usize, armor: bool) -> usize {
-    WORN_WEAPON + crate::flags::CHARACTER_STRIDE * character + armor as usize
+    crate::edit::char_offset(WORN_WEAPON, character) + armor as usize
 }
 
 /// The character whose block points at this record as worn gear of its type, if any.
@@ -239,7 +239,7 @@ pub fn set_equipped_on(save: &mut Save, record: usize, character: u8) -> Result<
     let armor = r.is_armor();
     if let Some(old) = worn_by(save, record)?.filter(|&c| c != character as usize) {
         if !armor {
-            let who = crate::fields::CHARACTERS[old];
+            let who = crate::edit::CHARACTERS[old];
             return Err(format!("{who} needs a weapon: equip another one on {who} first"));
         }
         save.set(worn_offset(old, armor), &[NOBODY])?;
@@ -519,7 +519,7 @@ pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool
 /// Java "Slot Occupied" checkbox (handler 8): it can only be changed when byte +3 is 0 and the
 /// item is equipped on nobody.
 pub fn can_toggle_occupied(r: &Record) -> bool {
-    r.raw[3] == 0 && r.equipped_on() == 0xFF
+    r.raw[3] == 0 && r.equipped_on() == NOBODY
 }
 
 /// Java Paste (action 47), net effect after the dialog's Apply.
@@ -536,11 +536,9 @@ pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String
     let mut m = clip.raw;
     m[3] = w[3];
     m[EQUIPPED_ON] = w[EQUIPPED_ON];
-    if w[3] != 0 || w[EQUIPPED_ON] != 0xFF {
+    if w[3] != 0 || w[EQUIPPED_ON] != NOBODY {
         m[OCCUPIED] = 1;
         m[KIND] = w[KIND];
-    }
-    if w[3] != 0 || w[EQUIPPED_ON] != NOBODY {
         m[OWNER] = w[OWNER];
     }
     let mut out = w;
@@ -571,6 +569,7 @@ pub fn add_copy(save: &mut Save, clip: &Record) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{early, later, save, EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER};
 
     #[test]
     fn add_copy_fills_the_first_free_slot() {
@@ -589,10 +588,6 @@ mod tests {
         assert!((0..s.buf.len()).filter(|&b| s.buf[b] != before[b]).all(|b| (o..o + RECORD_LEN).contains(&b)));
         // The next free slot is further on.
         assert!(first_free_slot(&s).unwrap() > i);
-    }
-
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
     }
 
     /// The item bytes and the characters' record indexes tell the same story.
@@ -624,13 +619,8 @@ mod tests {
 
     #[test]
     fn real_saves_store_worn_gear_twice() {
-        for f in [
-            &include_bytes!("../tests/fixtures/ffx_000.work")[..25848],
-            &include_bytes!("../tests/fixtures/ffx_012")[..25848],
-            &include_bytes!("../tests/fixtures/keysphere_before")[..25848],
-            &include_bytes!("../tests/fixtures/keysphere_after")[..25848],
-        ] {
-            assert_worn_gear_agrees(&Save::from_bytes(f).unwrap());
+        for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
+            assert_worn_gear_agrees(&save(f));
         }
     }
 
@@ -753,7 +743,7 @@ mod tests {
 
     #[test]
     fn fixture_looks_match_their_owner() {
-        for s in [later(), Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()] {
+        for s in [later(), early()] {
             for rec in 0..RECORDS {
                 let r = Record::read(&s, rec).unwrap();
                 if !r.occupied() || r.owner() >= 7 {
@@ -884,7 +874,7 @@ mod tests {
 
     #[test]
     fn fixture_gear_matches_its_type() {
-        for s in [later(), Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()] {
+        for s in [later(), early()] {
             for rec in 0..RECORDS {
                 let r = Record::read(&s, rec).unwrap();
                 for i in 0..AUTO_ABILITY_SLOTS {

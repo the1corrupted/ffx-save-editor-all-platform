@@ -216,6 +216,7 @@ fn add_edition_checks(d: &mut Detection, save: &Save, platform: Platform) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{EARLY, LATER};
     use crate::format::SWITCH_HEADER_FFXED;
 
     fn finalized() -> Save {
@@ -264,7 +265,7 @@ mod tests {
         }
         assert!(open(ps2, "ffx_001", None).unwrap().detection.suspect.is_none());
         // The real saves in the test fixtures.
-        for (raw, name) in [(&include_bytes!("../tests/fixtures/ffx_012")[..], "ffx_012"), (&include_bytes!("../tests/fixtures/ffx_000.work")[..], "ffx_000")] {
+        for (raw, name) in [(LATER, "ffx_012"), (EARLY, "ffx_000")] {
             assert_eq!(open(raw.to_vec(), name, None).unwrap().detection.suspect, None, "{name}");
         }
     }
