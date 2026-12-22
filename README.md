@@ -131,12 +131,13 @@ is a save.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
+  For Yojimbo, Cindy, Sandy and Mindy a gray ⚠ says that the game normally doesn't let their abilities be changed.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
   kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul. The base before it is
-  worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. The bonus can't take the total over the limit.
+  worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. For the others, the part from the sphere grid stands before the base stat, with the total after it. An aeon's bonus can't take the total over the limit.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item

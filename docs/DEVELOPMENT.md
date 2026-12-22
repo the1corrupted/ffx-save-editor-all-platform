@@ -431,6 +431,8 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
   starting value is never flagged. A higher one, as after Max Stats, gets a line without Fix (`OverNow::needs_armor`): only
   Break armor is missing. With that armor on, a base up to what Max Stats sets is not flagged, whatever HP +% is worn too.
+  The Stats card shows sphere grid + base = total for Tidus to Seymour (`stat_caps::total`). The field is the base. HP and MP include the
+  armor they wear, which the hover text spells out.
   An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). One use on Valefor
   took 22040 from 0 to 1 and the total at 22075 from 18 to 19. All ten bonuses were then edited on Valefor and checked in the
   game, which adds each one and works the totals out again when it loads the save.
