@@ -20,16 +20,18 @@ written for this project and verified against real save files and published stan
 ### Decompiled Java build (license unverified)
 
 Portions of this project, including lookup tables, flag definitions, save offsets, bulk actions and
-platform export rules, were ported from a decompiled, obfuscated Java build of the original editor.
-All rights in that build remain with its original author. The license terms of the derived portions
-are unverified, no ownership of them is claimed, and they are not offered under Apache-2.0.
+platform export rules, were ported from a decompiled Java build of FFXED, the original editor by
+fuzzymillipede, and from gabacode's restructured source,
+[gabacode/FFXED](https://github.com/gabacode/FFXED). All rights in those works remain with their
+respective authors. The license terms of the derived portions are unverified, no ownership of them
+is claimed, and they are not offered under Apache-2.0.
 
-### Upstream projects (license unverified)
+### Save converter (license unverified)
 
-This project also draws on [FFXED](https://github.com/gabacode/FFXED) and the
-[Final Fantasy X HD Cross-platform Save Converter](https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter).
-Their license terms are unverified, and any terms that apply to them govern the portions derived
-from them.
+This project also draws on the
+[Final Fantasy X HD Cross-platform Save Converter](https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter)
+by mrhappyasthma. Its license terms are unverified, and any terms that apply to it govern the
+portions derived from it.
 
 ### Grayfox96
 
