@@ -62,7 +62,15 @@ struct App {
 impl App {
     fn new(cc: &eframe::CreationContext, arg: Option<String>) -> Self {
         style(&cc.egui_ctx);
-        let mut a = App {
+        let mut a = App::empty();
+        if let Some(p) = arg {
+            a.open(Path::new(&p));
+        }
+        a
+    }
+
+    fn empty() -> Self {
+        App {
             session: None,
             tab: Tab::Characters,
             status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
@@ -79,11 +87,7 @@ impl App {
             items: Default::default(),
             misc: Default::default(),
             sphere: Default::default(),
-        };
-        if let Some(p) = arg {
-            a.open(Path::new(&p));
         }
-        a
     }
 
     fn request_open(&mut self, p: PathBuf) {
@@ -290,7 +294,7 @@ impl App {
         }
         let has = self.session.is_some();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including sphere grid changes not yet applied. A .bak of the original is kept the first time.").clicked() {
+        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including pending sphere grid changes. A .bak of the original is kept the first time.").clicked() {
             self.save();
         }
         if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
@@ -316,11 +320,18 @@ impl App {
         }
         if let Some(s) = self.session.as_ref() {
             let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
-            let (label, tip) = if grid.is_international() {
+            let (mut label, tip) = if grid.is_international() {
                 (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid. Opens the node editor in its own window.")
             } else {
                 ("Sphere Grid (Original)".to_string(), "First PS2 release grid. Opens the map editor in its own window.")
             };
+            // The grid's staged changes outlive its window, so say so here while they wait.
+            let pending = self.sphere.pending.len();
+            let mut tip = tip.to_string();
+            if pending > 0 {
+                label.push_str(&format!(" · {pending} pending"));
+                tip.push_str("\nPending grid changes are kept when that window is closed. Save writes them too.");
+            }
             let b = egui::Button::new(RichText::new(label).color(if grid.is_international() { ACCENT } else { OK }));
             if ui.add(b).on_hover_text(tip).clicked() {
                 self.sphere.open = !self.sphere.open;
@@ -505,6 +516,7 @@ impl eframe::App for App {
             if std::mem::take(&mut self.sphere.save_requested) {
                 self.save();
                 self.sphere.save_msg = self.status.clone();
+                self.sphere.save_failed = self.unsaved();
             }
         }
 
@@ -859,5 +871,46 @@ mod tests {
                 assert!(save.buf == before, "tab {tab} changed bytes just by being drawn");
             }
         }
+    }
+
+    /// Staged grid changes outlive the grid window: closing it keeps them, the main window's Save
+    /// writes them.
+    #[test]
+    fn grid_changes_survive_closing_the_window_and_are_saved() {
+        let dir = std::env::temp_dir().join(format!("ffx-grid-pending-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        let mut app = App::empty();
+        app.open(&path);
+
+        let ctx = egui::Context::default();
+        let draw = |app: &mut App| {
+            let _ = ctx.run(Default::default(), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let s = app.session.as_mut().unwrap();
+                    s.dirty |= sphere_window::show(ui, &mut app.sphere, &mut s.opened.save);
+                });
+            });
+        };
+        let (node, yuna) = (6, 1);
+        app.sphere.open = true;
+        draw(&mut app);
+        let save = &app.session.as_ref().unwrap().opened.save;
+        let was = ffx_core::sphere::activated(save, node, yuna).unwrap();
+        app.sphere.pending.toggle(save, node, yuna);
+
+        app.sphere.open = false;
+        app.sphere.open = true;
+        draw(&mut app);
+        assert_eq!(app.sphere.pending.len(), 1, "reopening the window picks up where it was left");
+        assert!(app.unsaved(), "quitting would ask first");
+
+        app.sphere.open = false;
+        app.save();
+        assert!(!app.unsaved(), "{}", app.status);
+        let disk = Session::open(&path, None).unwrap();
+        assert_eq!(ffx_core::sphere::activated(&disk.opened.save, node, yuna).unwrap(), !was);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
