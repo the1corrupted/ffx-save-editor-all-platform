@@ -45,10 +45,7 @@ impl State {
             Extra::None => Ok(None),
             Extra::Resources(catch_up) => catch_up.give(&mut moved).map(|_| None),
             // Worked out again, as the save may have been edited since the question came up.
-            Extra::Build => c.auto_build(&moved).map(|b| {
-                strength::add_levels(&mut moved, b.left());
-                Some(b)
-            }),
+            Extra::Build => c.auto_build(&moved).map(Some),
         };
         let build = match build {
             Ok(b) => b,
@@ -245,21 +242,23 @@ enum Answer {
 fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp, build: &Build) -> Option<Answer> {
     ui.heading(format!("Chapter skip to {}: {}", c.number, c.place()));
     ui.add_space(4.0);
-    ui.label("Your party is under-leveled for this chapter. You can add sphere levels and spheres to spend yourself, or have the levels spent for you.");
+    ui.label("Your party is under-leveled for this chapter. How do you want to catch up?");
     ui.add_space(8.0);
     let mut answer = None;
-    egui::ScrollArea::vertical().max_height((ui.available_height() - 160.0).max(80.0)).show(ui, |ui| {
+    egui::ScrollArea::vertical().max_height((ui.available_height() - 210.0).max(80.0)).show(ui, |ui| {
         ui.horizontal_top(|ui| {
             egui::Grid::new("levels").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
                 ui.strong("Sphere levels");
                 ui.label("");
                 ui.strong("Auto-build");
                 ui.end_row();
-                for ((name, n), route) in CHARACTERS.iter().zip(catch_up.levels).zip(&build.routes).filter(|((_, n), _)| *n > 0) {
+                for ((name, n), route) in CHARACTERS.iter().zip(catch_up.levels).zip(&build.routes).filter(|((_, n), r)| n + r.used + r.left > 0) {
                     ui.label(*name);
                     ui.label(format!("+{n}"));
-                    let nodes = format!("{} nodes", route.nodes.len());
-                    ui.label(if route.left > 0 { format!("{nodes}, {} left over", route.left) } else { nodes });
+                    ui.label(format!("{} levels on {} nodes", route.used, route.nodes.len()));
+                    if route.left > 0 {
+                        ui.colored_label(WARN, format!("{} left: no node within reach", route.left));
+                    }
                     ui.end_row();
                 }
             });
@@ -290,24 +289,32 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp, build: &Build) -> Option<An
     if catch_up.over_limit {
         ui.colored_label(WARN, strength::LIMIT_WARNING);
     }
-    ui.label(RichText::new("Add and skip: you spend these on the sphere grid in the game.").small().color(MUTED));
+    ui.add_space(4.0);
     let locks = match build.locks.len() {
         0 => String::new(),
         1 => " Opens 1 lock.".into(),
         n => format!(" Opens {n} locks."),
     };
-    let auto = format!("Auto-build and skip: spends the levels along each character's usual path, from where they stand.{locks} Your spheres are not used.");
-    ui.label(RichText::new(auto).small().color(MUTED));
-    ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        let answers = [("Add and skip", Answer::Add), ("Auto-build and skip", Answer::Build), ("Skip without them", Answer::Skip), ("Cancel", Answer::Cancel)];
-        for (label, a) in answers {
+    let choices = [
+        ("Do it yourself", Answer::Skip, "Skips and adds nothing.".to_string()),
+        ("Add levels and spheres", Answer::Add, "Skips and gives you the above, to spend on the sphere grid in the game.".into()),
+        ("Auto-build", Answer::Build, format!("Skips and spends these levels, and any saved up, along each character's usual path.{locks} Takes none of your spheres.")),
+    ];
+    egui::Grid::new("choices").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+        for (label, a, what) in choices {
             let on = !matches!(a, Answer::Build) || !build.is_empty();
-            if ui.add_enabled(on, egui::Button::new(label)).on_disabled_hover_text("No node on the grid is within reach.").clicked() {
+            let button = egui::Button::new(label).min_size(egui::vec2(170.0, 0.0));
+            if ui.add_enabled(on, button).on_disabled_hover_text("No node on the grid is within reach.").clicked() {
                 answer = Some(a);
             }
+            ui.label(RichText::new(what).small().color(MUTED));
+            ui.end_row();
         }
     });
+    ui.add_space(6.0);
+    if ui.button("Cancel").clicked() {
+        answer = Some(Answer::Cancel);
+    }
     answer
 }
 
@@ -340,15 +347,46 @@ mod tests {
         assert!(!build.is_empty());
         let mut plain = save.clone();
         skip.chapter.apply(&mut plain);
-        strength::add_levels(&mut plain, build.left());
-        assert!(skip.save.buf == plain.buf, "items and grid stay as they are");
+        assert!(skip.save.buf == plain.buf, "items, grid and levels stay as they are");
         // With the grid changes, everyone who has joined is where the chapter expects them. Kimahri ends one
         // short: he has a node more than the levels he spent, which stops counting once he spends more.
         let mut built = skip.save.clone();
         build.apply(&mut built).unwrap();
         for (c, s) in strength::player(&built).iter().enumerate().filter(|(c, _)| skip.chapter.goal.joined[*c]) {
+            assert_eq!(s.unspent, 0, "levels saved up are spent too");
             assert_eq!(s.level() + (CHARACTERS[c] == "Kimahri") as u32, skip.chapter.goal.level, "{}", CHARACTERS[c]);
         }
         assert_eq!(st.done, Some(DONE_BUILT));
+    }
+
+    #[test]
+    fn asks_only_if_the_party_is_behind() {
+        let ctx = egui::Context::default();
+        for (levels, asks) in [(0, true), (99, false)] {
+            let mut save = fixtures::save(fixtures::LATER);
+            (0..7).for_each(|c| strength::change_levels(&mut save, c, 0, levels));
+            let mut st = State { chapters: chapter::all(), selected: Some(55), ..State::default() };
+            let catch_up = st.chapters[55].catch_up(&save);
+            assert_eq!(catch_up.is_empty(), !asks);
+            let mut moved = false;
+            let mut frame = |events| {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(860.0, 640.0))), events, ..Default::default() };
+                let out = ctx.run(input, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| moved |= show(ui, &mut st, &save).is_some());
+                });
+                out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.visual_bounding_rect().center())) } else { None }).collect::<Vec<_>>()
+            };
+            frame(vec![]);
+            let pos = frame(vec![]).into_iter().find(|t| t.0.starts_with("Chapter skip to")).unwrap().1;
+            let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            frame(vec![egui::Event::PointerMoved(pos)]);
+            frame(vec![button(true)]);
+            frame(vec![button(false)]);
+            let texts: Vec<String> = frame(vec![]).into_iter().map(|t| t.0).collect();
+            let choices: Vec<&str> = texts.iter().map(|t| t.as_str()).filter(|t| ["Do it yourself", "Add levels and spheres", "Auto-build"].contains(t)).collect();
+            assert_eq!(moved, !asks);
+            // "Auto-build" is also the heading of a column.
+            assert_eq!(choices, if asks { vec!["Auto-build", "Do it yourself", "Add levels and spheres", "Auto-build"] } else { vec![] });
+        }
     }
 }

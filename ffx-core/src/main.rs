@@ -254,9 +254,11 @@ fn run() -> Result<(), String> {
             if o.auto_build {
                 let build = c.auto_build(&op.save)?;
                 build.apply(&mut op.save)?;
-                strength::add_levels(&mut op.save, build.left());
                 for (name, r) in CHARACTERS.iter().zip(&build.routes).filter(|(_, r)| r.used + r.left > 0) {
-                    println!("{name}: {} sphere levels spent on {} nodes, {} left", r.used, r.nodes.len(), r.left);
+                    println!("{name}: {} sphere levels spent on {} nodes", r.used, r.nodes.len());
+                    if r.left > 0 {
+                        println!("  {} levels left: no node within reach", r.left);
+                    }
                 }
                 if !build.locks.is_empty() {
                     println!("locks opened: {}", build.locks.len());

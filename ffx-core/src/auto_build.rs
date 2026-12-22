@@ -1,9 +1,9 @@
 //! Auto-build: spend sphere levels on the grid the way a player would.
 //!
 //! Every character starts where they stand and walks along the grid's links, activating what they pass.
-//! They head for their own abilities first (`OWN`), nearest first, then for the nearest nodes left. Locks
-//! stay closed until a character has nothing else within reach, and only as many are opened as there are
-//! Key Spheres to use.
+//! They head for their own abilities first (`OWN`), then for those of the characters whose path they
+//! usually take next (`NEXT`), then for the nearest nodes left. Locks stay closed until a character has
+//! to pass one, and only as many are opened as there are Key Spheres to use.
 //!
 //! What moving costs, as in the game: one sphere level for each new link, and one for up to four links
 //! already travelled. A node can be activated from the node next to it, which costs no level.
@@ -36,8 +36,30 @@ const OWN: [&[&str]; PARTY] = [
     &["Steal", "Use", "Luck", "Spare Change", "Mug", "Bribe"],
 ];
 
+/// Where to go once their own abilities are done: whose abilities to go for, in order. The usual advice of
+/// published guides (docs/DEVELOPMENT.md links them).
+const NEXT: [&[usize]; PARTY] = [
+    &[AURON, WAKKA],
+    &[LULU],
+    &[TIDUS, WAKKA],
+    &[TIDUS, WAKKA],
+    &[AURON, TIDUS],
+    &[YUNA],
+    &[TIDUS, LULU],
+];
+const TIDUS: usize = 0;
+const YUNA: usize = 1;
+const AURON: usize = 2;
+const KIMAHRI: usize = 3;
+const WAKKA: usize = 4;
+const LULU: usize = 5;
+/// Kimahri's own section teaches little, so he takes these from Rikku's before anything else.
+const KIMAHRI_FIRST: &[&str] = &["Steal", "Use"];
+
 /// An own ability is only worth a trip that brings at least one new node for this many levels.
 const LEVELS_PER_NODE: u32 = 3;
+/// Before moving on to someone else's abilities, nodes up to this many levels away are picked up.
+const NEARBY: u32 = 3;
 /// Links already travelled that one sphere level covers.
 const BACK: u32 = 4;
 
@@ -64,9 +86,11 @@ pub struct Build {
 }
 
 impl Build {
-    /// Bring everyone who has joined up to `goal`. Changes nothing yet.
+    /// Bring everyone who has joined up to `goal`, spending the levels they have saved up too. Changes
+    /// nothing yet.
     pub fn new(save: &Save, goal: &Goal) -> Result<Build, String> {
-        Build::with(save, goal.gaps(save), goal.keys)
+        let gaps = goal.gaps(save);
+        Build::with(save, std::array::from_fn(|c| if goal.joined[c] { gaps[c] + strength::unspent(save, c) } else { 0 }), goal.keys)
     }
 
     /// Spend `levels` per character, opening locks with up to `keys` Key Spheres of each level.
@@ -79,12 +103,16 @@ impl Build {
             links[b].push((a, i));
         }
         let mut types = (0..count).map(|n| sphere::node_type(save, n)).collect::<Result<Vec<u8>, String>>()?;
+        let before = types.clone();
         let mut out = Build::default();
         for (ch, levels) in levels.into_iter().enumerate() {
             let mut w = Walker {
                 links: &links,
                 types: &mut types,
-                own: own(ch),
+                keys: &mut keys,
+                locks: &mut out.locks,
+                goals: goals(ch),
+                home: vec![false; count],
                 active: (0..count).map(|n| sphere::activated(save, n, ch)).collect::<Result<_, String>>()?,
                 travelled: (0..sphere::LINK_COUNT).map(|l| sphere::travelled(save, l, ch)).collect::<Result<_, String>>()?,
                 at: sphere::position(save, ch)? as usize,
@@ -92,7 +120,10 @@ impl Build {
                 route: Route::default(),
             };
             if levels > 0 && w.at < count {
-                w.run(&mut keys, &mut out.locks);
+                if ch != KIMAHRI {
+                    w.home = section(&links, &before, w.at);
+                }
+                w.run();
             }
             out.routes[ch] = Route { end: w.at, used: levels - w.levels, left: w.levels, ..w.route };
         }
@@ -104,29 +135,51 @@ impl Build {
         self.routes.iter().all(|r| r.nodes.is_empty() && r.links.is_empty())
     }
 
-    /// Write the grid part: nodes, locks, links, where everyone stands and the levels spent.
+    /// Write nodes, locks, links, where everyone stands and their levels, spent and left.
     pub fn apply(&self, save: &mut Save) -> Result<(), String> {
         let act: BTreeMap<_, _> = self.routes.iter().enumerate().flat_map(|(ch, r)| r.nodes.iter().map(move |&n| ((n, ch), true))).collect();
         sphere::change_nodes(save, &self.locks.iter().map(|&n| (n, EMPTY_NODE)).collect(), &act)?;
-        for (ch, r) in self.routes.iter().enumerate().filter(|(_, r)| r.used > 0) {
+        for (ch, r) in self.routes.iter().enumerate().filter(|(_, r)| r.used + r.left > 0) {
             for &l in &r.links {
                 sphere::set_travelled(save, l, ch)?;
             }
             sphere::set_position(save, ch, r.end as u32)?;
-            strength::spend(save, ch, r.used);
+            let had = strength::unspent(save, ch) as i32;
+            strength::change_levels(save, ch, r.used, r.left as i32 - had);
         }
         Ok(())
     }
-
-    /// Levels with nowhere to go, for the player to spend.
-    pub fn left(&self) -> [u32; PARTY] {
-        std::array::from_fn(|c| self.routes[c].left)
-    }
 }
 
-/// Node types that teach a character's own abilities.
-fn own(ch: usize) -> Vec<u8> {
-    SPHERE_GRID_NODES.iter().filter(|e| sphere::is_ability(e.id()) && OWN[ch].contains(&e.name)).map(|e| e.id()).collect()
+/// The node types that teach these abilities.
+fn types(abilities: &[&str]) -> Vec<u8> {
+    SPHERE_GRID_NODES.iter().filter(|e| sphere::is_ability(e.id()) && abilities.contains(&e.name)).map(|e| e.id()).collect()
+}
+
+/// What a character goes for, in order: their own abilities, then those of the characters in `NEXT`.
+fn goals(ch: usize) -> Vec<Vec<u8>> {
+    let first = (ch == KIMAHRI).then(|| types(KIMAHRI_FIRST));
+    [types(OWN[ch])].into_iter().chain(first).chain(NEXT[ch].iter().map(|&c| types(OWN[c]))).collect()
+}
+
+/// The nodes within reach of `start` without opening a lock.
+fn section(links: &[Vec<(usize, usize)>], types: &[u8], start: usize) -> Vec<bool> {
+    let mut seen = vec![false; links.len()];
+    seen[start] = true;
+    let mut todo = vec![start];
+    while let Some(n) = todo.pop() {
+        for &(m, _) in &links[n] {
+            if !seen[m] && !sphere::is_lock(types[m]) {
+                seen[m] = true;
+                todo.push(m);
+            }
+        }
+    }
+    seen
+}
+
+fn worth_it(p: &Path) -> bool {
+    p.cost <= LEVELS_PER_NODE * (p.gain + 1)
 }
 
 /// Which Key Sphere opens a lock: 0 for level 1.
@@ -158,7 +211,14 @@ type Steps = Vec<(usize, usize)>;
 struct Walker<'a> {
     links: &'a [Vec<(usize, usize)>],
     types: &'a mut Vec<u8>,
-    own: Vec<u8>,
+    /// Key Spheres left, and the locks opened with them.
+    keys: &'a mut [u32; 4],
+    locks: &'a mut BTreeSet<usize>,
+    /// The abilities to go for, in order: node types.
+    goals: Vec<Vec<u8>>,
+    /// Nodes to pick up before moving on to other characters' abilities: the ones no lock was in the way of
+    /// at first. None for Kimahri, who has little to stay for.
+    home: Vec<bool>,
     active: Vec<bool>,
     travelled: Vec<bool>,
     at: usize,
@@ -167,20 +227,11 @@ struct Walker<'a> {
 }
 
 impl Walker<'_> {
-    fn run(&mut self, keys: &mut [u32; 4], locks: &mut BTreeSet<usize>) {
+    fn run(&mut self) {
         self.activate_around();
         while self.levels > 0 {
-            let paths = self.paths();
-            if let Some(path) = self.next(&paths) {
-                self.walk(path);
-            } else if let Some((path, lock, key)) = self.next_lock(&paths, keys) {
-                self.walk(path);
-                keys[key] -= 1;
-                locks.insert(lock);
-                self.types[lock] = EMPTY_NODE;
-            } else {
-                break;
-            }
+            let Some(steps) = self.next() else { break };
+            self.walk(steps);
         }
     }
 
@@ -200,7 +251,8 @@ impl Walker<'_> {
     }
 
     /// The cheapest path to every node within reach, and of equally cheap ones that with most new nodes.
-    fn paths(&self) -> Vec<Option<Path>> {
+    /// Locks are in the way, unless `unlock` is set and there is a key for them.
+    fn paths(&self, unlock: bool) -> Vec<Option<Path>> {
         // A state is a node and how many more travelled links the last level still covers.
         let index = |n: usize, back: u32| n * BACK as usize + back as usize;
         let mut best = vec![None; self.links.len() * BACK as usize];
@@ -223,7 +275,7 @@ impl Walker<'_> {
                 out[n] = Some(Path { cost, gain, steps });
             }
             for &(m, link) in &self.links[n] {
-                if sphere::is_lock(self.types[m]) {
+                if key_for(self.types[m]).is_some_and(|k| !unlock || self.keys[k] == 0) {
                     continue;
                 }
                 let (step, back_left) = self.step(link, back);
@@ -248,64 +300,47 @@ impl Walker<'_> {
         }
     }
 
-    /// Where to go next: the nearest own ability that is worth the trip, else the nearest missing node.
-    fn next(&self, paths: &[Option<Path>]) -> Option<Steps> {
-        let mut nearest: [Option<(u32, usize)>; 2] = [None; 2];
-        for (n, path) in paths.iter().enumerate() {
-            let Some(p) = path else { continue };
-            for m in self.links[n].iter().map(|l| l.0).chain([n]).filter(|&m| self.missing(m)) {
-                let own = self.own.contains(&self.types[m]) && p.cost <= LEVELS_PER_NODE * (p.gain + 1);
-                let slot = &mut nearest[!own as usize];
-                if slot.is_none_or(|s| (p.cost, n) < s) {
-                    *slot = Some((p.cost, n));
-                }
+    /// Where to go next. Locks are only opened for someone else's abilities, or if nothing else is left.
+    fn next(&self) -> Option<Steps> {
+        let open = self.paths(false);
+        if let Some(steps) = self.nearest(&open, |m, p| self.goals[0].contains(&self.types[m]) && worth_it(p)) {
+            return Some(steps);
+        }
+        let locked = self.paths(true);
+        for goal in &self.goals[1..] {
+            let theirs = |m: usize, _: &Path| goal.contains(&self.types[m]);
+            let steps = self.nearest(&open, |m, p| self.home[m] && p.cost <= NEARBY);
+            if let Some(steps) = steps.or_else(|| self.nearest(&open, theirs)).or_else(|| self.nearest(&locked, theirs)) {
+                return Some(steps);
             }
         }
-        let (_, n) = nearest[0].or(nearest[1])?;
-        paths[n].as_ref().map(|p| p.steps.clone())
+        self.nearest(&open, |_, _| true).or_else(|| self.nearest(&locked, |_, _| true))
     }
 
-    /// The nearest lock that a key is left for and that hides something to activate: the way to the node
-    /// before it, the lock, and the key.
-    fn next_lock(&self, paths: &[Option<Path>], keys: &[u32; 4]) -> Option<(Steps, usize, usize)> {
-        let mut near = vec![];
-        for (n, path) in paths.iter().enumerate() {
-            let Some(p) = path else { continue };
-            for &(lock, _) in &self.links[n] {
-                if key_for(self.types[lock]).is_some_and(|k| keys[k] > 0) && p.cost < self.levels {
-                    near.push((p.cost, lock, n));
-                }
-            }
-        }
-        near.sort_unstable();
-        let (_, lock, n) = near.into_iter().find(|&(_, lock, _)| self.hides_something(lock, paths))?;
-        Some((paths[n].as_ref()?.steps.clone(), lock, key_for(self.types[lock])?))
+    /// The way to the nearest missing node that `suits`, given the node and the path. Standing next to it
+    /// is enough.
+    fn nearest(&self, paths: &[Option<Path>], suits: impl Fn(usize, &Path) -> bool) -> Option<Steps> {
+        let reach = |n: usize| self.links[n].iter().map(|l| l.0).chain([n]);
+        let found = paths.iter().enumerate().filter_map(|(n, p)| Some((n, p.as_ref()?)));
+        let suited = found.filter(|&(n, p)| reach(n).any(|m| self.missing(m) && suits(m, p)));
+        suited.min_by_key(|(n, p)| (p.cost, *n)).map(|(_, p)| p.steps.clone())
     }
 
-    /// Whether opening a lock brings a missing node within reach.
-    fn hides_something(&self, lock: usize, paths: &[Option<Path>]) -> bool {
-        let mut seen = BTreeSet::from([lock]);
-        let mut todo = vec![lock];
-        while let Some(n) = todo.pop() {
-            for &(m, _) in &self.links[n] {
-                if self.missing(m) {
-                    return true;
-                }
-                if paths[m].is_none() && !sphere::is_lock(self.types[m]) && seen.insert(m) {
-                    todo.push(m);
-                }
-            }
-        }
-        false
-    }
-
-    /// Follow a path until it ends or the levels run out.
+    /// Follow a path until it ends or the levels or keys run out, opening the locks on it.
     fn walk(&mut self, steps: Steps) {
         let mut back = 0;
         for (n, link) in steps {
             let (cost, back_left) = self.step(link, back);
             if cost > self.levels {
                 return;
+            }
+            if let Some(key) = key_for(self.types[n]) {
+                if self.keys[key] == 0 {
+                    return;
+                }
+                self.keys[key] -= 1;
+                self.locks.insert(n);
+                self.types[n] = EMPTY_NODE;
             }
             self.levels -= cost;
             back = back_left;
@@ -403,8 +438,8 @@ mod tests {
                 seen.extend(more);
             }
             let there: BTreeSet<u8> = seen.iter().map(|&n| node_type(&s, n).unwrap()).filter(|&t| sphere::is_ability(t)).collect();
-            assert_eq!(own(ch).into_iter().collect::<BTreeSet<_>>(), there, "{ch}");
-            assert_eq!(own(ch).len(), OWN[ch].len());
+            assert_eq!(goals(ch)[0].iter().copied().collect::<BTreeSet<_>>(), there, "{ch}");
+            assert_eq!(goals(ch)[0].len(), OWN[ch].len());
         }
     }
 
@@ -420,6 +455,7 @@ mod tests {
                     assert_eq!(r.used + r.left, LEVELS[ch]);
                     assert!(r.links.len() as u32 <= r.used, "each new link costs a level");
                     assert_eq!(strength::spent(&new, ch), strength::spent(s, ch) + r.used);
+                    assert_eq!(strength::unspent(&new, ch), r.left);
                     let reached = reached(&new, ch);
                     assert!(r.links.iter().all(|&l| reached.contains(&links[l].0) && reached.contains(&links[l].1)), "save {i} character {ch}");
                     for &n in &r.nodes {
@@ -438,7 +474,7 @@ mod tests {
                     let o = sphere::node_offset(n) + 1;
                     assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
                 }
-                let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22088 | 22090..=22101);
+                let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22087 | 22088 | 22090..=22101);
                 for i in (0..s.buf.len()).filter(|&i| s.buf[i] != new.buf[i]) {
                     let grid = (sphere::NODES..sphere::NODES + 2 * NODE_SLOTS).contains(&i)
                         || (sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT).contains(&i)
@@ -449,22 +485,45 @@ mod tests {
         }
     }
 
+    fn learned(before: &Save, r: &Route) -> BTreeSet<&'static str> {
+        let name = |n: &usize| SPHERE_GRID_NODES.iter().find(|e| e.id() == node_type(before, *n).unwrap()).unwrap().name;
+        r.nodes.iter().map(name).collect()
+    }
+
     #[test]
-    fn follows_the_section_and_opens_locks_last() {
+    fn follows_the_own_section_before_the_next() {
         let s = early();
-        let b = Build::with(&s, [102, 0, 0, 30, 0, 0, 0], [9; 4]).unwrap();
-        let teaches = |r: &Route, name: &str| r.nodes.iter().any(|&n| SPHERE_GRID_NODES.iter().any(|e| e.id() == node_type(&s, n).unwrap() && e.name == name));
-        assert!(["Haste", "Hastega", "Slowga", "Delay Buster"].iter().all(|a| teaches(&b.routes[0], a)));
-        assert!(teaches(&b.routes[3], "Jinx"));
-        assert!(b.locks.is_empty(), "there was more to do in their own sections");
+        let b = Build::with(&s, [102, 0, 0, 0, 0, 0, 0], [9; 4]).unwrap();
+        assert!(["Haste", "Hastega", "Slowga", "Delay Buster"].iter().all(|a| learned(&s, &b.routes[0]).contains(a)));
+        assert!(b.locks.is_empty(), "there was more to do in his own section");
         assert_eq!(b.routes[1], Route { end: sphere::position(&s, 1).unwrap() as usize, ..Route::default() });
-        // Kimahri's section is small: past it he needs a key, and without one the levels are left over.
-        let far = [0, 0, 0, 100, 0, 0, 0];
-        let open = Build::with(&s, far, [1, 0, 0, 0]).unwrap();
-        let shut = Build::with(&s, far, [0; 4]).unwrap();
-        assert_eq!((open.locks.len(), shut.locks.len()), (1, 0));
-        assert!(shut.routes[3].left > 0 && open.routes[3].nodes.len() > shut.routes[3].nodes.len());
-        assert_eq!(shut.left()[3], shut.routes[3].left);
+        // After that, Tidus moves on to Auron's.
+        let b = Build::with(&s, [220, 0, 0, 0, 0, 0, 0], [9; 4]).unwrap();
+        assert!(["Quick Hit", "Armor Break"].iter().all(|a| learned(&s, &b.routes[0]).contains(a)));
+    }
+
+    #[test]
+    fn kimahri_takes_steal_and_use_and_then_the_path_of_tidus() {
+        let s = early();
+        let b = Build::with(&s, [0, 0, 0, 60, 0, 0, 0], [9; 4]).unwrap();
+        let got = learned(&s, &b.routes[3]);
+        assert!(["Jinx", "Steal", "Use", "Haste"].iter().all(|a| got.contains(a)), "{got:?}");
+        assert!(!b.locks.is_empty());
+        // Without a key he stays in his own small section, and the rest of the levels is left.
+        let shut = Build::with(&s, [0, 0, 0, 100, 0, 0, 0], [0; 4]).unwrap();
+        assert!(shut.locks.is_empty() && shut.routes[3].left > 0);
+    }
+
+    #[test]
+    fn spends_levels_saved_up_too() {
+        let mut s = early();
+        strength::change_levels(&mut s, 0, 0, 30);
+        let goal = crate::chapter::all()[31].goal.clone();
+        let b = Build::new(&s, &goal).unwrap();
+        assert_eq!((b.routes[0].used, b.routes[0].left), (35, 0), "5 in the save, 30 more, and he needs none from the chapter");
+        let b = Build::new(&early(), &goal).unwrap();
+        assert_eq!(b.routes[0].used, goal.level);
+        assert_eq!(b.routes[6].used, 0, "Rikku hasn't joined");
     }
 
     #[test]
@@ -476,14 +535,17 @@ mod tests {
         let mut w = Walker {
             links: &links,
             types: &mut types,
-            own: vec![],
+            keys: &mut [0; 4],
+            locks: &mut BTreeSet::new(),
+            goals: vec![vec![]],
+            home: vec![true; 11],
             active: vec![false; 11],
             travelled: (0..10).map(|l| l < 8).collect(),
             at: 0,
             levels: 5,
             route: Route::default(),
         };
-        w.run(&mut [0; 4], &mut BTreeSet::new());
+        w.run();
         // Eight links back for two levels, then one new link; the node is active from the one before it.
         assert_eq!((w.at, w.levels, w.route.nodes.len(), w.route.links.len()), (9, 2, 1, 1));
     }
@@ -493,16 +555,17 @@ mod tests {
         let mut s = early();
         sphere::set_position(&mut s, 0, 60000).unwrap();
         let b = Build::with(&s, [10, 0, 0, 0, 0, 0, 0], [0; 4]).unwrap();
-        assert!(b.is_empty() && b.left()[0] == 10);
+        assert!(b.is_empty() && b.routes[0].left == 10);
         // A grid emptied in the editor has nothing to spend levels on.
         let mut s = early();
         for n in 0..NODE_SLOTS {
             set_node_type(&mut s, n, EMPTY_NODE).unwrap();
         }
         let b = Build::with(&s, LEVELS, [9; 4]).unwrap();
-        assert!(b.is_empty() && b.left() == LEVELS);
-        let mut same = s.clone();
-        b.apply(&mut same).unwrap();
-        assert!(same.buf == s.buf);
+        assert!(b.is_empty() && std::array::from_fn(|c| b.routes[c].left) == LEVELS);
+        // Nothing to spend them on, so they are there for the player.
+        let mut new = s.clone();
+        b.apply(&mut new).unwrap();
+        assert!((0..PARTY).all(|c| strength::unspent(&new, c) == LEVELS[c] && strength::spent(&new, c) == strength::spent(&s, c)));
     }
 }

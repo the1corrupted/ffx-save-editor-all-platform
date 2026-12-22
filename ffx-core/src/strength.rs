@@ -90,11 +90,15 @@ pub fn spent(save: &Save, ch: usize) -> u32 {
     save.buf[char_offset(SPENT, ch)] as u32
 }
 
-/// Count `levels` as spent. The game stops counting at a cap.
-pub fn spend(save: &mut Save, ch: usize, levels: u32) {
-    let o = char_offset(SPENT, ch);
-    let now = save.buf[o] as u32;
-    save.buf[o] = (now + levels).min(SPENT_CAP.max(now)) as u8;
+pub fn unspent(save: &Save, ch: usize) -> u32 {
+    save.buf[char_offset(SPHERE_LEVEL, ch)] as u32
+}
+
+/// Count more levels as spent, and add or take unspent ones, within what the game holds.
+pub fn change_levels(save: &mut Save, ch: usize, spent_more: u32, unspent_more: i32) {
+    let (now, left) = (spent(save, ch), unspent(save, ch));
+    save.buf[char_offset(SPENT, ch)] = (now + spent_more).min(SPENT_CAP.max(now)) as u8;
+    save.buf[char_offset(SPHERE_LEVEL, ch)] = left.saturating_add_signed(unspent_more).min(MAX_LEVELS.max(left)) as u8;
 }
 
 /// `party` for the player's save. Past the cap the game's count says nothing more, so the links they have
@@ -262,7 +266,9 @@ impl CatchUp {
     /// Add the levels and spheres. If the spheres don't fit after all, the save is left as it was.
     pub fn give(&self, save: &mut Save) -> Result<(), String> {
         let mut s = save.clone();
-        add_levels(&mut s, self.levels);
+        for (c, &l) in self.levels.iter().enumerate() {
+            change_levels(&mut s, c, 0, l as i32);
+        }
         for &(name, add) in &self.spheres {
             let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
             if held(&s, name) + add > MAX_HELD {
@@ -272,15 +278,6 @@ impl CatchUp {
         }
         *save = s;
         Ok(())
-    }
-}
-
-/// Add unspent sphere levels, up to the 99 the game holds.
-pub fn add_levels(save: &mut Save, levels: [u32; PARTY]) {
-    for (c, &l) in levels.iter().enumerate() {
-        let o = char_offset(SPHERE_LEVEL, c);
-        let now = save.buf[o] as u32;
-        save.buf[o] = (now + l).min(MAX_LEVELS.max(now)) as u8;
     }
 }
 
@@ -459,14 +456,15 @@ mod tests {
     }
 
     #[test]
-    fn the_count_of_spent_levels_stops_at_its_cap() {
+    fn level_counts_stop_where_the_game_does() {
         let mut s = early();
-        spend(&mut s, 0, 90);
-        spend(&mut s, 0, 90);
-        assert_eq!(s.buf[SPENT] as u32, SPENT_CAP);
+        change_levels(&mut s, 0, 90, -100);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (90, 0));
+        change_levels(&mut s, 0, 90, 200);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (SPENT_CAP, MAX_LEVELS));
         s.buf[SPENT] = 200;
-        spend(&mut s, 0, 1);
-        assert_eq!(s.buf[SPENT], 200);
+        change_levels(&mut s, 0, 1, -9);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (200, 90));
     }
 
     #[test]

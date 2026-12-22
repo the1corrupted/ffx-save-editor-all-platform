@@ -85,6 +85,8 @@
 - Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
 - Chests that count as opened don't give you what was in them.
 - Skipping back works too. Key items, primers, stats and equipment you have now stay, including ones from later in the story.
-- If you skip ahead and your party is behind the level expected there, you can add sphere levels and spheres. You spend them on the grid in the game.
-- **Auto-build** spends those levels for you instead, along each character's usual path from where they stand. It takes no spheres from you, opens a lock only when a character has nowhere else to go, and skips Luck nodes. The new nodes are pending in the Sphere Grid window until you save, and **Discard** there drops them.
+- If you skip ahead and your party is behind the level expected there, you choose how to catch up:
+  - **Do it yourself** adds nothing.
+  - **Add levels and spheres** gives you both, to spend on the grid in the game.
+  - **Auto-build** spends all sphere levels for you, including any saved up. Characters follow their own path first, then the one they usually take next. It takes no spheres from you, opens locks only on the way, and skips Luck nodes. The new nodes are pending in the Sphere Grid window until you save, and **Discard** there drops them.
 - Use **Save As** with an unused slot to keep your original save.

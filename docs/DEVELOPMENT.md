@@ -328,16 +328,23 @@ starts from where they stand, their activated nodes and the links they have trav
 * **Cost.** One level for a new link, one for up to four links already travelled in a row. A node next to the
   character can be activated without moving. In the developer saves the levels spent are the links travelled
   plus a few for walking back (Tidus at save 57: 57 levels, 55 links).
+* **Levels.** Those missing for the chapter plus any the character had saved up. All are spent, unless no node
+  is within reach: then the rest stays unspent and the prompt says so.
 * **Route.** First the character's own abilities, nearest first, as long as the trip brings a new node for every
-  three levels; then the nearest missing node. Own abilities are those in the section of the Standard grid the
-  character can walk to without opening a lock, read from the grid itself (a test checks the list). Of equally
-  short ways, the one with most new nodes wins. Luck nodes are skipped.
-* **Locks** stay shut until a character has nothing else within reach. Then the nearest one that hides a missing
-  node is opened, up to the number of Key Spheres the chapter's goal has for each level, shared by the party.
-  The player's own spheres are not used. Levels with nowhere to go are added unspent.
-* **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101), and the
-  abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending` until the save, except
-  unspent levels, which go into the open save with the skip.
+  three levels. Then nodes nearby in their own section, then the abilities of the characters whose path they
+  usually take next (`NEXT`), then the nearest missing node. Own abilities are those in the section of the
+  Standard grid the character can walk to without opening a lock (a test checks the list). Of equally short ways,
+  the one with most new nodes wins. Luck nodes are skipped.
+* **Next paths**, from the advice in [this sphere grid guide](https://ffwalkthrough2026.pages.dev/final-fantasy-10/sphere-grid),
+  [Gamer Guides](https://www.gamerguides.com/final-fantasy-x-hd/guide/characters/kimahri) and
+  [this Steam discussion](https://steamcommunity.com/app/359870/discussions/0/135509823669810697): Kimahri takes
+  Steal and Use, then Tidus's path; Tidus and Auron take each other's; Wakka takes Auron's; Yuna and Lulu take
+  each other's; Rikku takes Tidus's.
+* **Locks** are opened only on the way to someone else's abilities, or when nothing else is left, up to the number
+  of Key Spheres the chapter's goal has for each level, shared by the party. The player's own spheres are not used.
+* **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101) and
+  unspent (22087), and the abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending`
+  until the save.
 
 The spent count stops at 101, so past that `strength::player` counts the links travelled instead. Otherwise a
 second skip late in the story would give the same levels again.
@@ -347,15 +354,14 @@ chapter's level. "Match" is the share of Auto-build's new nodes that the develop
 
 | From save 1 to | Match, without Kimahri | Kimahri |
 |---|---|---|
-| 36 | 91% | 2 of 12 |
-| 57 | 92% | 4 of 39 |
-| 85 | 93% | 4 of 69 |
-| 110 | 88% | 4 of 85 |
+| 36 | 91% | 5 of 11 |
+| 57 | 92% | 28 of 36 |
+| 85 | 94% | 53 of 61 |
+| 110 | 84% | 68 of 77 |
 
-Kimahri has only four abilities of his own, so where he goes next is a free choice, and the developers chose
-another way. From save 85 to 110 alone, the match without Kimahri is about half: by then the usual paths are done
-and everyone goes wherever they like. Original and Standard have no saves to compare with. Not yet tested in
-the game.
+From save 85 to 110 alone, the match without Kimahri is 29%: by then the usual paths are done, and the developers
+went elsewhere than the guides suggest. Original and Standard have no saves to compare with. Not yet tested in the
+game.
 
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).

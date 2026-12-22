@@ -200,8 +200,8 @@ pub struct Pending {
     types: BTreeMap<usize, u8>,
     /// (link, character) for links they will have walked along
     links: BTreeSet<(usize, usize)>,
-    /// character -> sphere levels to count as spent
-    spent: BTreeMap<usize, u32>,
+    /// character -> sphere levels to count as spent, and the change to their unspent ones
+    levels: BTreeMap<usize, (u32, i32)>,
     /// character -> stats Max Stats lowered in the save because of nodes that are still pending:
     /// (before, after) for each of `kept_stats`. Not a change by itself; `discard` uses it.
     stats: BTreeMap<usize, Vec<(u32, u32)>>,
@@ -214,7 +214,7 @@ fn kept_stats() -> impl Iterator<Item = &'static Stat> {
 
 impl Pending {
     pub fn is_empty(&self) -> bool {
-        self.len() == 0 && self.links.is_empty() && self.spent.is_empty()
+        self.len() == 0 && self.links.is_empty() && self.levels.is_empty()
     }
 
     /// Changes to count for the user. Auto-build's links and spent levels go along with its nodes.
@@ -330,7 +330,7 @@ impl Pending {
 
     /// Stage a change to the grid made by any `sphere` or `abilities` function, so it shows as pending
     /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
-    /// applied; node types, activations, positions, newly travelled links and levels spent that then
+    /// applied; node types, activations, positions, newly travelled links and sphere levels that then
     /// differ from the save are staged.
     /// Anything else it writes is dropped: write that to the save itself.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
@@ -357,8 +357,9 @@ impl Pending {
                 }
             }
             let spent = strength::spent(&new, c).saturating_sub(strength::spent(save, c));
-            if spent > 0 {
-                p.spent.insert(c, spent);
+            let unspent = strength::unspent(&new, c) as i32 - strength::unspent(save, c) as i32;
+            if (spent, unspent) != (0, 0) {
+                p.levels.insert(c, (spent, unspent));
             }
         }
         p.stats = std::mem::take(&mut self.stats);
@@ -429,8 +430,8 @@ impl Pending {
         for &(l, c) in &self.links {
             sphere::set_travelled(save, l, c)?;
         }
-        for (&c, &n) in &self.spent {
-            strength::spend(save, c, n);
+        for (&c, &(spent, unspent)) in &self.levels {
+            strength::change_levels(save, c, spent, unspent);
         }
         *self = Pending::default();
         Ok(any)
@@ -1319,7 +1320,7 @@ mod tests {
         }
         assert_eq!(p.clean_empty(&save), 0);
     }
-    /// Auto-build's nodes, links, positions and spent levels wait together, and are saved or dropped together.
+    /// Auto-build's nodes, links, positions and levels wait together, and are saved or dropped together.
     #[test]
     fn auto_build_waits_for_save() {
         let save = fixtures::save(fixtures::LATER);
