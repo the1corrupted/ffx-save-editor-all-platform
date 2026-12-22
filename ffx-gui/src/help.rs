@@ -27,9 +27,46 @@ impl State {
     }
 }
 
-/// Each `# ` heading in `help.md` with the text under it.
+/// Each `# ` heading in `help.md` with the text under it. Deeper headings stay in the text.
 fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
-    include_str!("help.md").split("# ").skip(1).filter_map(|t| t.split_once('\n')).map(|(title, text)| (title.trim(), text.trim()))
+    split_topics(include_str!("help.md"))
+}
+
+fn split_topics(md: &str) -> impl Iterator<Item = (&str, &str)> {
+    md.trim_start().trim_start_matches("# ").split("\n# ").filter_map(|t| t.split_once('\n')).map(|(title, text)| (title.trim(), text.trim()))
+}
+
+/// A top-level bullet point without its "- ", or any other Markdown between two of them.
+#[derive(Debug, PartialEq)]
+struct Block {
+    bullet: bool,
+    md: String,
+}
+
+/// Split a topic at its top-level bullets, which the window spaces out itself. A bullet keeps the
+/// indented lines under it (more text, nested lists); the rest goes to the renderer as it is.
+fn blocks(text: &str) -> Vec<Block> {
+    let mut out: Vec<Block> = Vec::new();
+    let (mut fenced, mut after_blank) = (false, true);
+    for line in text.lines() {
+        let in_bullet = out.last().is_some_and(|b| b.bullet);
+        let point = line.strip_prefix("- ").filter(|_| !fenced);
+        let leaves_bullet = in_bullet && !line.trim().is_empty() && !line.starts_with(' ') && (after_blank || line.starts_with('#'));
+        if point.is_some() || leaves_bullet || out.is_empty() {
+            out.push(Block { bullet: point.is_some(), md: point.unwrap_or(line).to_string() });
+        } else if let Some(b) = out.last_mut() {
+            b.md.push('\n');
+            b.md.push_str(if b.bullet { line.strip_prefix("  ").unwrap_or(line) } else { line });
+        }
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        after_blank = line.trim().is_empty();
+    }
+    for b in &mut out {
+        b.md.truncate(b.md.trim_end().len());
+    }
+    out
 }
 
 pub fn show(ui: &mut Ui, st: &mut State) {
@@ -48,13 +85,20 @@ pub fn show(ui: &mut Ui, st: &mut State) {
         // One scroll position per topic, so a new topic starts at its top.
         egui::ScrollArea::vertical().id_salt(title).auto_shrink([false; 2]).show(ui, |ui| {
             ui.set_max_width(ui.available_width() - 12.0);
-            // Brighter than the default grey, and the same line height for short and wrapped points.
+            // Brighter than the default grey.
             ui.visuals_mut().widgets.noninteractive.fg_stroke.color = Color32::from_gray(200);
-            ui.spacing_mut().interact_size.y = 0.0;
-            for point in text.lines() {
+            for b in blocks(text) {
+                if !b.bullet {
+                    CommonMarkViewer::new().show(ui, &mut st.cache, &b.md);
+                    continue;
+                }
                 ui.horizontal_top(|ui| {
+                    if !b.md.contains('\n') {
+                        // The same line height for short and wrapped points.
+                        ui.spacing_mut().interact_size.y = 0.0;
+                    }
                     ui.label("•");
-                    ui.vertical(|ui| CommonMarkViewer::new().show(ui, &mut st.cache, point.trim_start_matches("- ")));
+                    ui.vertical(|ui| CommonMarkViewer::new().show(ui, &mut st.cache, &b.md));
                 });
             }
         });
@@ -72,7 +116,19 @@ mod tests {
             assert!(titles.contains(&tab.name()), "no help for {}", tab.name());
         }
         assert_eq!(titles[0], FILES);
-        // Each line is drawn as its own point.
-        assert!(topics().all(|(_, text)| text.lines().all(|l| l.starts_with("- "))));
+        assert!(topics().all(|(_, text)| !text.is_empty()));
+    }
+
+    #[test]
+    fn sub_headings_stay_in_their_topic() {
+        let t: Vec<_> = split_topics("# A\n\n## Part\n\ntext\n\n# B\n\n- b\n").collect();
+        assert_eq!(t, [("A", "## Part\n\ntext"), ("B", "- b")]);
+    }
+
+    #[test]
+    fn bullets_keep_what_belongs_to_them() {
+        let b = |bullet, md: &str| Block { bullet, md: md.into() };
+        let md = "Intro\n\n- one\n  more\n  - nested\n- two\n\n## Part\n\n1. first\n2. second\n\n```\n- code\n```\n";
+        assert_eq!(blocks(md), [b(false, "Intro"), b(true, "one\nmore\n- nested"), b(true, "two"), b(false, "## Part\n\n1. first\n2. second\n\n```\n- code\n```")]);
     }
 }
