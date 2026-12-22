@@ -102,7 +102,7 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - For Tidus to Rikku, an ability and its sphere grid node go together. Adding the ability unlocks the node, and removing it locks the node.
 - If a save has only one of the two, the editor turns on the other when you open it, and tells you so.
 - Seymour and the aeons aren't on the grid, so only the ability itself changes. The same goes for an ability that your grid has no node for, such as Full Break on the Original grid.
-- **Yojimbo and the Magus Sisters** (Cindy, Sandy and Mindy) can't learn new abilities in the game. You can change theirs here, but nobody has tested whether it works, so try it on a copy.
+- **Yojimbo and the Magus Sisters** (Cindy, Sandy and Mindy) can't learn new abilities in the game. You can change theirs here, but nobody has tested whether it works, so try it on a copy. A gray ⚠ shows when they have any, and **Fix** removes them.
 - Commands every character gets from the game, such as Attack, Item and Defend, aren't listed.
 
 ## Overdrives
