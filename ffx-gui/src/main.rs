@@ -541,21 +541,6 @@ impl eframe::App for App {
             }
         }
 
-        if self.help.open {
-            // Its own OS window, like About, so it can stay beside the editor.
-            let help = &mut self.help;
-            ctx.show_viewport_immediate(
-                egui::ViewportId::from_hash_of("help"),
-                egui::ViewportBuilder::default().with_title("FFX Save Editor Help").with_inner_size([720.0, 480.0]).with_min_inner_size([460.0, 300.0]),
-                |ctx, _class| {
-                    egui::CentralPanel::default().show(ctx, |ui| help::show(ui, help));
-                    if ctx.input(|i| i.viewport().close_requested()) {
-                        help.open = false;
-                    }
-                },
-            );
-        }
-
         if self.show_about {
             // Its own OS window, like the sphere grid editor. The Windows release is a single .exe,
             // so the licence texts travel inside it.
@@ -574,6 +559,21 @@ impl eframe::App for App {
             if close {
                 self.show_about = false;
             }
+        }
+
+        if self.help.open {
+            // Its own OS window, like About, so it can stay beside the editor.
+            let help = &mut self.help;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("help"),
+                egui::ViewportBuilder::default().with_title("FFX Save Editor Help").with_inner_size([720.0, 480.0]).with_min_inner_size([460.0, 300.0]),
+                |ctx, _class| {
+                    egui::CentralPanel::default().show(ctx, |ui| help::show(ui, help));
+                    if ctx.input(|i| i.viewport().close_requested()) {
+                        help.open = false;
+                    }
+                },
+            );
         }
 
         if self.show_details {
