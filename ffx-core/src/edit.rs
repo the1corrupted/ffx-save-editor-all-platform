@@ -54,6 +54,9 @@ pub static CHARACTER_STATS: &[Stat] = &[
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
+/// Base HP to Accuracy: the stats the sphere grid adds to. `max` is the game's highest limit.
+pub static BASE_STATS: &[Stat] = CHARACTER_STATS.split_at(10).0;
+
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).

@@ -10,8 +10,12 @@ use ffx_core::save::Save;
 use ffx_core::tables::Entry;
 use ffx_core::{abilities, actions, misc, tables};
 
-const MAX_STATS_TIP: &str = "Base and current HP 99999, base and current MP 9999, \
-the eight base stats 255, sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000, AP 0";
+const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
+Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
+so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
+Seymour and the aeons have no sphere grid, so their base stats get the maximum itself.\n\
+Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so.\n\
+Also sets sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000 and AP 0.";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
@@ -48,7 +52,7 @@ fn all_characters_menu(ui: &mut Ui, save: &mut Save, grid: &mut Pending) -> bool
     let mut dirty = false;
     widgets::drop_menu(ui, "All Characters", |ui| {
         if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
-            dirty |= actions::max_all_stats(save).is_ok();
+            dirty |= max_stats(save, grid, &std::array::from_fn::<_, CHARACTER_COUNT, _>(|c| c));
             ui.close_menu();
         }
         if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
@@ -218,7 +222,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                 }
                 ui.add_space(10.0);
                 if ui.button("Max Stats").on_hover_text(MAX_STATS_TIP).clicked() {
-                    dirty |= actions::max_stats(save, ch).is_ok();
+                    dirty |= max_stats(save, grid, &[ch]);
                 }
                 widgets::drop_menu(ui, "More", |ui| {
                     ui.label(RichText::new(edit::CHARACTERS[ch]).small().color(MUTED));
@@ -244,6 +248,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             let beside_w = ui.available_width() - 260.0;
             let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
+                let shown = with_grid(save, grid);
                 card(ui, "Stats", |ui| {
                     egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
                         for s in CHARACTER_STATS {
@@ -254,9 +259,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                                     if let Some(n) = number(ui, v, s.max, off, s.size) {
                                         dirty |= edit::write_stat(save, s, ch, n).is_ok();
                                     }
-                                    // The game adds the activated sphere grid nodes to the stored
+                                    // The game adds the activated sphere grid nodes (pending ones
+                                    // too, once saved) to the stored
                                     // stat; flag a total over the cap. The value is kept as it is.
-                                    if let Some(o) = stat_caps::overflow(save, ch, s) {
+                                    if let Some(o) = stat_caps::overflow(&shown, ch, s) {
                                         widgets::caution(ui, &format!(
                                             "{} {} + sphere grid {} = {}, which is over the cap of {} ({}). The game will likely cap it at {}.",
                                             s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
@@ -336,6 +342,31 @@ const ABILITY_CELL: f32 = 160.0;
 const OD_CELL: f32 = 270.0;
 const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
+/// The save as it will be with the pending grid changes in it.
+fn with_grid(save: &Save, grid: &Pending) -> Save {
+    (!grid.is_empty()).then(|| grid.applied(save)).flatten().unwrap_or_else(|| save.clone())
+}
+
+/// `actions::max_stats` with the stat nodes as pending grid changes. The stats themselves go into the
+/// save, and `grid` remembers the old ones so that Discard takes both back.
+fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
+    let mut maxed = None;
+    let staged = grid.stage(save, |s| {
+        chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))?;
+        maxed = Some(s.clone());
+        Ok(())
+    });
+    let (Ok(()), Some(maxed)) = (staged, maxed) else { return false };
+    let mut dirty = false;
+    for &ch in chars {
+        grid.keep_stats(save, &maxed, ch);
+        for stat in CHARACTER_STATS {
+            dirty |= edit::read_stat(&maxed, stat, ch).and_then(|v| edit::write_stat(save, stat, ch, v)).is_ok();
+        }
+    }
+    dirty
+}
+
 /// Teach or take away abilities (Java actions 1, 8 and 10 for all of them). Those with a node on the grid become pending grid changes, which set
 /// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
 /// straight into the save. Returns whether the save itself changed.
@@ -356,7 +387,7 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
 
 fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending, ch: usize) -> bool {
     let mut dirty = false;
-    let shown = (!grid.is_empty()).then(|| grid.applied(save)).flatten().unwrap_or_else(|| save.clone());
+    let shown = with_grid(save, grid);
     let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
     card_fill(ui, "Abilities", |ui| {
         ui.horizontal(|ui| {
@@ -396,6 +427,68 @@ mod tests {
     use super::*;
     use crate::fixtures;
     use ffx_core::sphere;
+
+    /// Max Stats queues the nodes. Saving gives what the core action writes, and Discard gives back
+    /// the stats that counted on those nodes.
+    #[test]
+    fn max_stats_waits_on_the_grid() {
+        let everyone: Vec<usize> = (0..CHARACTER_COUNT).collect();
+        for chars in [&[0][..], &[2], &[9], &everyone] {
+            let start = fixtures::save(fixtures::LATER);
+            let nodes = |s: &Save| s.buf[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
+            let (mut save, mut grid) = (start.clone(), Pending::default());
+            assert!(max_stats(&mut save, &mut grid, chars));
+            assert_eq!(nodes(&save), nodes(&start), "nothing on the grid is written yet");
+            assert_eq!(grid.is_empty(), chars == [9], "only aeons have nothing to queue");
+
+            let mut want = start.clone();
+            chars.iter().for_each(|&ch| actions::max_stats(&mut want, ch).unwrap());
+            let (mut saved, mut g) = (save.clone(), grid.clone());
+            g.apply(&mut saved).unwrap();
+            assert!(saved.buf == want.buf);
+
+            // A second click, and an ability queued after it, don't lose the old stats.
+            max_stats(&mut save, &mut grid, chars);
+            set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true);
+            // A stat typed in by hand afterwards stays.
+            let strength = &edit::BASE_STATS[2];
+            edit::write_stat(&mut save, strength, chars[0], 50).unwrap();
+            grid.discard(&mut save);
+            assert!(grid.is_empty() && nodes(&save) == nodes(&start));
+            assert_eq!(edit::read_stat(&save, strength, chars[0]), Ok(50));
+            for &ch in chars.iter().filter(|&&ch| ch < sphere::PARTY) {
+                for stat in edit::BASE_STATS.iter().filter(|s| ch != chars[0] || s.label != strength.label) {
+                    assert_eq!(edit::read_stat(&save, stat, ch), edit::read_stat(&start, stat, ch), "{} of {ch}", stat.label);
+                }
+            }
+            // The aeons never counted on nodes, so theirs stay at the maximum.
+            for &ch in chars.iter().filter(|&&ch| ch >= sphere::PARTY) {
+                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), Ok(99999));
+            }
+        }
+    }
+
+    /// Once the nodes are saved, a later Discard leaves the stats alone.
+    #[test]
+    fn saved_max_stats_survive_a_later_discard() {
+        let (mut save, mut grid) = (fixtures::save(fixtures::LATER), Pending::default());
+        max_stats(&mut save, &mut grid, &[0]);
+        grid.apply(&mut save).unwrap();
+        let saved = save.buf.clone();
+        max_stats(&mut save, &mut grid, &[0]);
+        let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap())).unwrap();
+        grid.toggle(&save, node, 0);
+        grid.discard(&mut save);
+        assert!(save.buf == saved);
+        // The same when the nodes got into the save through the grid window's Actions menu.
+        let mut save = fixtures::save(fixtures::LATER);
+        max_stats(&mut save, &mut grid, &[0]);
+        sphere::activate_all(&mut save, Some(0)).unwrap();
+        let before = save.buf.clone();
+        grid.prune(&save);
+        grid.discard(&mut save);
+        assert!(save.buf == before);
+    }
 
     /// Abilities on the grid wait as pending grid changes; the others are written at once.
     #[test]
