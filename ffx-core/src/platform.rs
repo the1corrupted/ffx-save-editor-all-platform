@@ -40,17 +40,19 @@ impl Platform {
         }
     }
 
-    /// True once the platform's layout and CRC have been checked against a genuine save.
+    /// True once the platform's layout and CRC have been checked against genuine saves.
+    /// For PS2 those are the 110 PS2-size developer saves that ship inside the HD Remaster; no export
+    /// has been loaded in the PS2 game.
     /// Everything else follows the original Java editor / converter script and is unverified.
     pub fn verified(self) -> bool {
-        matches!(self, Platform::Steam)
+        matches!(self, Platform::Steam | Platform::Ps2)
     }
 
     pub fn verification_note(self) -> &'static str {
-        if self.verified() {
-            "layout and CRC checked against real game-written saves"
-        } else {
-            "UNVERIFIED: layout and CRC rules are carried over from the original Java editor / converter script"
+        match self {
+            Platform::Ps2 => "Layout and CRC checked against the developers' PS2 saves in the HD Remaster; exports have not been tested on a PS2",
+            _ if self.verified() => "Layout and CRC checked against real game-written saves",
+            _ => "UNVERIFIED: layout and CRC rules are carried over from the original Java editor / converter script",
         }
     }
 

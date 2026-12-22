@@ -83,7 +83,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    next to it as a `.bak` copy. Closing the app with unsaved edits asks first, in a system alert:
    save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
-   File details windows. **Save As** writes a new file, and **Revert** reloads the file and drops your edits.
+   File details windows. **Save As** writes a new file, and **Revert**, beside the file name,
+   reloads the file and drops your edits.
 
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
@@ -162,7 +163,7 @@ Checkboxes marked `+` change related flags too; hover the `+` to see which.
 
 ![The Standard sphere grid with Tidus's unlocked nodes ringed in green](docs/screenshots/sphere_grid.png)
 
-The **Sphere Grid** button in the top bar is named after the grid your save uses (Original,
+The **Sphere Grid** button, to the right of the tabs, is named after the grid your save uses (Original,
 Standard or Expert) and opens the grid in its own window. Every bubble on the map is the real node
 from your save.
 
@@ -195,12 +196,12 @@ from your save.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
 
-**Details** in the top bar also says which release of the game the save looks like it came from,
+**Details**, beside the file name, also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
 ## Chapter skip
 
-**Chapter Skip** in the top bar moves the open save to another point of the story. It lists 110 points
+**Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
 
 The points come from saves the developers left in the game's own files, so you need the Steam version
@@ -233,7 +234,8 @@ Chests the developers had opened by then count as opened, and you don't get what
 **Export** in the app (or the command-line tool below) writes a copy of the save for another
 platform: Steam (PC), Switch, PS2, PS3 or Vita. PS4 saves can be read but not written.
 
-Only Steam saves have been tested with real files. The other platforms follow the original Java
+Steam and PS2 have been checked against real saves: for PS2, the developer saves that ship inside the
+HD Remaster. PS2 exports have not been tested on a PS2. Switch, PS3 and Vita follow the original Java
 editor and converter and haven't been checked against real saves yet, so keep a backup before
 editing or converting one. If you have a real save from another platform, sharing it would help
 get that platform verified.
@@ -243,7 +245,7 @@ so an edited save is never byte-for-byte what the game wrote. This is intentiona
 
 ### Save language
 
-The top bar shows the **detected language** of the open save, next to the save buttons, and a box to
+The top bar shows the **detected language** of the open save, below the save buttons, and a box to
 pick the language to write. Set it to the language your game runs in: if the two differ, the game says
 the characters' names will be reset because the save is from a different language. Names you changed
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for

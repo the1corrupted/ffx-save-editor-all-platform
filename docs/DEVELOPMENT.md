@@ -24,7 +24,7 @@ Tests worth knowing about:
 * A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
   no byte changes.
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
-  (only Steam so far). Flip it when a real save from another platform checks out.
+  (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 * `Save::refresh_crc` recomputes the CRC alone, like the Python converter. The editor doesn't use
   it, since saving always applies the Java stamp first.
 
@@ -126,7 +126,8 @@ consistent, not that it is uncorrupted.
 | Platform | Status |
 |----------|--------|
 | Steam    | verified: two real saves, CRC reproduced, layout confirmed |
-| Switch, Vita, PS3, PS2, PSU | unverified, carried over from the Java editor / converter script |
+| PS2      | verified: size, layout and CRC match the 110 developer saves above; no export has been tested on a PS2 |
+| Switch, Vita, PS3, and the PSU wrapper | unverified, carried over from the Java editor / converter script |
 | PS4      | source only; decrypted size unknown |
 
 `info` and `export` print a note whenever an unverified platform is involved. If you have a real
@@ -230,8 +231,10 @@ marker at 16,384 was kept exactly as Java wrote it.
 
 ### Desktop app: fields and write rules
 
-Four tabs, plus Open / Save / Save As / Export / Revert in the top bar (drag a save onto the window
-to open it; Ctrl+S saves). Hover any control to see the exact offset and size it writes.
+Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
+is the app and its files: Open, Save, Save As, Export, Help, and About at the right. The second is the
+open save: name, platform, state, Details, Revert and language. The third is the tabs, with the editors
+that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
@@ -320,7 +323,7 @@ Rules the GUI follows so it only ever writes what you changed:
 
 ### Sphere grid: data and maps
 
-The top bar shows a "Sphere Grid" button named after the grid the save uses (byte 15693: bit 6
+The tab row ends with a "Sphere Grid" button named after the grid the save uses (byte 15693: bit 6
 Standard, bit 7 Expert, neither Original). It opens the editor in its own window.
 
 * Nodes: 2 bytes each from 8748 (type, then one activation bit per party member), positions where

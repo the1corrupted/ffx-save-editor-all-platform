@@ -311,20 +311,18 @@ impl App {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(4.0);
-        // Wide window: buttons on the left, file status on the right of one row. Narrow window:
-        // the status moves to its own row, and both rows wrap instead of overlapping.
-        let wide = ui.available_width() >= 1680.0;
-        if wide {
-            ui.horizontal(|ui| {
-                self.bar_buttons(ui);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.bar_status(ui, true));
+        // One row each for the app and its files, the open save, and what to edit in it.
+        ui.horizontal(|ui| {
+            self.bar_buttons(ui);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
+                    self.show_about = !self.show_about;
+                }
             });
-        } else {
-            ui.horizontal_wrapped(|ui| self.bar_buttons(ui));
-            if self.session.is_some() {
-                ui.add_space(2.0);
-                ui.horizontal_wrapped(|ui| self.bar_status(ui, false));
-            }
+        });
+        if self.session.is_some() {
+            ui.add_space(2.0);
+            ui.horizontal_wrapped(|ui| self.bar_file(ui));
         }
         ui.add_space(6.0);
         if self.session.is_some() {
@@ -349,6 +347,7 @@ impl App {
                         self.tab = t;
                     }
                 }
+                self.bar_tools(ui);
             });
             ui.add_space(4.0);
         }
@@ -388,38 +387,40 @@ impl App {
         if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
             self.help.toggle(if has { self.tab.name() } else { help::FILES });
         }
-        if let Some(s) = self.session.as_mut() {
-            language_picker(ui, s);
+    }
+
+    /// The editors with a window of their own, at the right end of the tab row. If the row is too
+    /// narrow for that they follow the tabs instead.
+    fn bar_tools(&mut self, ui: &mut egui::Ui) {
+        let Some(s) = self.session.as_ref() else { return };
+        let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
+        let (mut label, mut tip) = if grid.is_international() {
+            (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid. Opens the node editor in its own window.".to_string())
+        } else {
+            ("Sphere Grid (Original)".to_string(), "First PS2 release grid. Opens the map editor in its own window.".to_string())
+        };
+        // The grid's staged changes outlive its window, so say so here while they wait.
+        let pending = self.sphere.pending.len();
+        if pending > 0 {
+            label.push_str(&format!(" · {pending} pending"));
+            tip.push_str("\nPending grid changes are kept when that window is closed. Save writes them too.");
         }
-        if let Some(s) = self.session.as_ref() {
-            let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
-            let (mut label, tip) = if grid.is_international() {
-                (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid. Opens the node editor in its own window.")
-            } else {
-                ("Sphere Grid (Original)".to_string(), "First PS2 release grid. Opens the map editor in its own window.")
-            };
-            // The grid's staged changes outlive its window, so say so here while they wait.
-            let pending = self.sphere.pending.len();
-            let mut tip = tip.to_string();
-            if pending > 0 {
-                label.push_str(&format!(" · {pending} pending"));
-                tip.push_str("\nPending grid changes are kept when that window is closed. Save writes them too.");
-            }
-            let b = egui::Button::new(RichText::new(label).color(if grid.is_international() { ACCENT } else { OK }));
-            if ui.add(b).on_hover_text(tip).clicked() {
-                self.sphere.open = !self.sphere.open;
-            }
+        const CHAPTER: &str = "Chapter Skip";
+        let width = |text: &str| {
+            let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+            text.size().x + 2.0 * ui.spacing().button_padding.x
+        };
+        let need = width(&label) + ui.spacing().item_spacing.x + width(CHAPTER);
+        let spare = ui.available_size_before_wrap().x - need;
+        if spare > 0.0 {
+            ui.add_space(spare.floor());
         }
-        if ui.add_enabled(has, egui::Button::new("Chapter Skip")).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
+        let b = egui::Button::new(RichText::new(label).color(if grid.is_international() { ACCENT } else { OK }));
+        if ui.add(b).on_hover_text(tip).clicked() {
+            self.sphere.open = !self.sphere.open;
+        }
+        if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
             self.chapter.open = !self.chapter.open;
-        }
-        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
-            if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
-                self.open(&p);
-            }
-        }
-        if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
-            self.show_about = !self.show_about;
         }
     }
 
@@ -440,39 +441,29 @@ impl App {
         Some((txt, color, format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it.")))
     }
 
-    /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
-    fn bar_status(&mut self, ui: &mut egui::Ui, rtl: bool) {
-        let Some(s) = self.session.as_ref() else { return };
-        let mut items: Vec<Box<dyn FnOnce(&mut egui::Ui) -> bool>> = Vec::new();
-        let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
-        let full = s.path.display().to_string();
-        items.push(Box::new(move |ui| {
-            ui.label(RichText::new(name).color(MUTED)).on_hover_text(full);
-            false
-        }));
+    /// The open file: its name, status pills, Details and Revert, then its language.
+    fn bar_file(&mut self, ui: &mut egui::Ui) {
+        let state = self.save_state();
+        let Some(s) = self.session.as_mut() else { return };
+        let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        // A long name is cut short, so the rest of the row (up to about 800 points) still fits.
+        let room = (ui.available_width() - 800.0).clamp(80.0, 420.0);
+        let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
+        ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
-        items.push(Box::new(move |ui| {
-            pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(if p.verified() {
-                "Layout verified against real saves".to_string()
-            } else {
-                p.verification_note().to_string()
-            });
-            false
-        }));
-        if let Some((txt, color, tip)) = self.save_state() {
-            items.push(Box::new(move |ui| {
-                pill(ui, txt, color).on_hover_text(tip);
-                false
-            }));
+        pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(p.verification_note());
+        if let Some((txt, color, tip)) = state {
+            pill(ui, txt, color).on_hover_text(tip);
         }
-        items.push(Box::new(|ui| ui.button("Details").clicked()));
-        if rtl {
-            items.reverse();
+        if ui.button("Details").clicked() {
+            self.show_details = !self.show_details;
         }
-        for f in items {
-            if f(ui) {
-                self.show_details = !self.show_details;
-            }
+        let revert = ui.button("Revert").on_hover_text("Reload the file from disk, dropping unsaved edits").clicked();
+        ui.separator();
+        language_picker(ui, s);
+        if revert {
+            let p = s.path.clone();
+            self.open(&p);
         }
     }
 }
@@ -495,6 +486,40 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
         tip.push_str("\nPS2 saves: only used by Export.");
     }
     r.response.on_hover_text(tip);
+}
+
+/// The status message on one line. One that doesn't fit loses its middle, which is where a long path
+/// sits, and shows in full on hover.
+fn status_line(ui: &mut egui::Ui, status: &str) {
+    let room = ui.available_width();
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let shown = elide_middle(status, |t| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
+    let r = ui.label(RichText::new(&shown).small());
+    if shown != status {
+        r.on_hover_text(status);
+    }
+}
+
+/// `text`, or as much of its start and end as `fits`, with "…" between them.
+fn elide_middle(text: &str, fits: impl Fn(&str) -> bool) -> String {
+    if fits(text) {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let keep = |n: usize| -> String {
+        let end = chars.len() - n / 2;
+        chars[..n - n / 2].iter().chain(&['…']).chain(&chars[end..]).collect()
+    };
+    let (mut lo, mut hi) = (0, chars.len());
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if fits(&keep(mid)) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    keep(lo)
 }
 
 fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
@@ -550,11 +575,10 @@ impl eframe::App for App {
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&self.status).small());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
-                });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
+                // The message gets the room that is left.
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| status_line(ui, &self.status));
             });
         });
 
@@ -949,6 +973,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A long status keeps its start and end, whatever the characters in the path.
+    #[test]
+    fn a_long_status_loses_its_middle() {
+        let within = |n: usize| move |t: &str| t.chars().count() <= n;
+        assert_eq!(elide_middle("Opened ffx_012", within(14)), "Opened ffx_012");
+        assert_eq!(elide_middle("Opened /a/long/path/ffx_012", within(14)), "Opened …fx_012");
+        assert_eq!(elide_middle("ééééゲーム", within(4)), "éé…ム");
+        assert_eq!(elide_middle("abc", within(0)), "…");
+        assert_eq!(elide_middle("", within(0)), "");
+    }
 
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]

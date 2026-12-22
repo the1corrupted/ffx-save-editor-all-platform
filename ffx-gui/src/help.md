@@ -2,8 +2,8 @@
 
 - **Save** (Ctrl+S) writes the edits from every tab and window, including pending sphere grid changes. The first time, the original is kept next to the file as a `.bak` copy.
 - **Save As** writes a new file and carries on editing that one.
-- **Revert** reloads the file and drops every unsaved edit. There is no undo for a single edit.
-- **Export** writes a copy for another platform and leaves the open file alone. Only Steam saves have been tested with real files.
+- **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
+- **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
 - **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
 - Only what you change is written. Values the editor doesn't recognise are kept.
 - An amber number is above the editor's limit. It stays as it is until you change it.
