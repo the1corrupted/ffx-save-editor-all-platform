@@ -257,6 +257,27 @@ mod tests {
         assert!(!sphere::activated(&s, n, 0).unwrap() && !sphere::activated(&s, other, 0).unwrap());
     }
 
+    /// New Game+, a chapter skip and a blitzball import copy ranges of bytes from another save. None of
+    /// them may bring in that save's grid or abilities.
+    #[test]
+    fn copying_from_another_save_keeps_both_sides() {
+        let mine = |s: &Save| {
+            let known = (0..18).flat_map(|c| s.buf[22090 + 148 * c..22102 + 148 * c].to_vec());
+            s.buf[sphere::NODES..sphere::LINKS].iter().copied().chain(known).collect::<Vec<u8>>()
+        };
+        let start = later();
+        let mut s = start.clone();
+        crate::chapter::new_game_plus(&mut s).unwrap();
+        assert!(mine(&s) == mine(&start));
+        for c in crate::chapter::all() {
+            c.apply(&mut s);
+            assert!(mine(&s) == mine(&start), "chapter {}", c.number);
+        }
+        crate::blitzball::import_players(&mut s, &early()).unwrap();
+        assert!(mine(&s) == mine(&start));
+        assert_eq!(mismatches(&s), []);
+    }
+
     /// Long random runs of every operation that touches abilities or nodes, on every grid.
     #[test]
     fn nothing_makes_them_drift() {

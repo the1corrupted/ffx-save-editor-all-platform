@@ -4,7 +4,7 @@
 //! Offsets and limits come from the original Java editor; those marked "verified" were also
 //! checked against two genuine Steam saves (see `tests/fixtures`).
 
-use crate::flags::{Flag, CHARACTER_STRIDE};
+use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
 use crate::tables::{self, Entry};
 
@@ -79,6 +79,8 @@ pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
 
 pub const ACTIVATION_OFFSET: usize = 22072;
 pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
+/// First byte of the overdrive modes learned, one bit per mode id.
+const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
 
 pub fn char_offset(base: usize, ch: usize) -> usize {
     base + CHARACTER_STRIDE * ch
@@ -130,6 +132,33 @@ pub fn overdrive_mode(save: &Save, ch: usize) -> Result<u8, String> {
 
 pub fn set_overdrive_mode(save: &mut Save, ch: usize, v: u8) -> Result<(), String> {
     save.set(char_offset(OVERDRIVE_MODE_OFFSET, ch), &[v])
+}
+
+/// Characters from this one on are aeons.
+pub const FIRST_AEON: usize = 8;
+/// The only overdrive mode an aeon has ("Aeons Only"). Every aeon has it and nobody else can.
+pub const AEON_OVERDRIVE_MODE: u8 = 19;
+
+/// Whether the character can have this overdrive mode (the id stored at `OVERDRIVE_MODE_OFFSET`):
+/// Stoic to Loner for the party and Seymour, "Aeons Only" for the aeons.
+pub fn can_use_overdrive_mode(ch: usize, id: u8) -> bool {
+    if ch < FIRST_AEON { id <= 16 } else { id == AEON_OVERDRIVE_MODE }
+}
+
+/// The entries of `OVERDRIVE_MODE_FLAGS` worth listing for a character: the modes they can learn,
+/// and any other mode the save has switched on for them. An aeon's own mode is never listed.
+pub fn listed_overdrive_modes(save: &Save, ch: usize) -> Vec<usize> {
+    (0..OVERDRIVE_MODE_FLAGS.len())
+        .filter(|&i| {
+            let f = &OVERDRIVE_MODE_FLAGS[i];
+            // The learned bits are in mode id order.
+            let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+            match can_use_overdrive_mode(ch, id) {
+                true => ch < FIRST_AEON,
+                false => character_flag(save, f, ch).unwrap_or(false),
+            }
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------- inventory
@@ -303,10 +332,33 @@ pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::fixtures::{early, later};
-    use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES};
+    use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES, OVERDRIVE_MODE_COUNTERS};
 
     fn stat_named(n: &str) -> &'static Stat {
         CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
+    }
+
+    #[test]
+    fn only_overdrive_modes_a_character_can_use_are_listed() {
+        for s in [early(), later()] {
+            for ch in 0..CHARACTER_COUNT {
+                // The game stores 65535 for exactly the modes the character can't learn.
+                for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS) {
+                    let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+                    let count = s.uint(char_offset(c.offset, ch), c.size).unwrap();
+                    assert_eq!(can_use_overdrive_mode(ch, id), count != 65535, "{} {}", CHARACTERS[ch], f.label);
+                }
+                assert!(can_use_overdrive_mode(ch, overdrive_mode(&s, ch).unwrap()));
+                let expected: Vec<usize> = if ch < FIRST_AEON { (0..17).collect() } else { vec![] };
+                assert_eq!(listed_overdrive_modes(&s, ch), expected, "{}", CHARACTERS[ch]);
+            }
+        }
+        // A mode that shouldn't be on still shows.
+        let mut s = later();
+        set_character_flag(&mut s, &OVERDRIVE_MODE_FLAGS[17], 0, true).unwrap();
+        set_character_flag(&mut s, &OVERDRIVE_MODE_FLAGS[3], 8, true).unwrap();
+        assert_eq!(listed_overdrive_modes(&s, 0), (0..18).collect::<Vec<_>>());
+        assert_eq!(listed_overdrive_modes(&s, 8), [3]);
     }
 
     #[test]

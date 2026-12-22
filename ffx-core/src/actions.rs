@@ -10,7 +10,7 @@
 
 use crate::bits::MultiFlag;
 use crate::chapter;
-use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
+use crate::edit::{self, char_offset, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
@@ -18,6 +18,9 @@ use crate::sphere;
 use crate::stat_caps;
 
 type R = Result<(), String>;
+
+/// Seymour's character number, after the seven main characters.
+const SEYMOUR: usize = 7;
 
 fn byte(s: &mut Save, off: usize, v: u8) -> R {
     s.set(off, &[v])
@@ -52,14 +55,13 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
     s.set_uint(b + 22112, 4, 10000)
 }
 
-/// Java action 7.
-pub fn max_all_stats(s: &mut Save) -> R {
-    (0..CHARACTER_COUNT).try_for_each(|c| max_stats(s, c))
-}
-
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
-/// (Stoic..Loner) and sets their counters to 0.
+/// (Stoic..Loner) and sets their counters to 0. Unlike Java, it leaves an aeon as it is, because
+/// aeons can't use those modes.
 pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
+    if ch >= FIRST_AEON {
+        return Ok(());
+    }
     for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(17) {
         edit::set_character_flag(s, f, ch, true)?;
         s.set_uint(char_offset(c.offset, ch), c.size, 0)?;
@@ -67,17 +69,10 @@ pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
     Ok(())
 }
 
-/// Java action 42 (every character): bytes 22164 and 22165 to 0xFF, bit 22166.0 on, and the 34
-/// counter bytes from 22124 to 0.
+/// Java action 42 (every character): the same for Tidus through Seymour. Java also did it to the
+/// aeons.
 pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
-    for c in 0..CHARACTER_COUNT {
-        let b = CHARACTER_STRIDE * c;
-        byte(s, b + 22164, 0xFF)?;
-        byte(s, b + 22165, 0xFF)?;
-        s.set_bit(b + 22166, 0, true)?;
-        s.set(b + 22124, &[0; 34])?;
-    }
-    Ok(())
+    (0..FIRST_AEON).try_for_each(|ch| get_all_overdrive_modes(s, ch))
 }
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
@@ -96,10 +91,24 @@ pub fn get_all_overdrives(s: &mut Save) -> R {
     Ok(())
 }
 
-/// Java action 6 ("Remove From Party"): every party-order slot to Nobody (0xFF).
+/// Tidus alone in the party. Java action 6 ("Remove From Party") emptied every party-order slot,
+/// which no game save shows.
+///
+/// In the developer saves a character is enabled (17) exactly when they are in the party order.
+/// Where Tidus is on his own, the other main characters are inactivated (0), and Seymour is
+/// disabled (16) once he has been in the party. The aeons are left alone.
 /// The Character dialog's Apply then runs `sync_party_header`.
-pub fn remove_all_from_party(s: &mut Save) -> R {
-    s.set(PARTY_ORDER_OFFSET, &[0xFF; 18])?;
+pub fn only_tidus_in_party(s: &mut Save) -> R {
+    let mut order = [0xFF; 18];
+    order[0] = 0;
+    s.set(PARTY_ORDER_OFFSET, &order)?;
+    edit::set_activation(s, 0, 17)?;
+    for ch in 1..SEYMOUR {
+        edit::set_activation(s, ch, 0)?;
+    }
+    if edit::activation(s, SEYMOUR)? == 17 {
+        edit::set_activation(s, SEYMOUR, 16)?;
+    }
     sync_party_header(s)
 }
 
@@ -276,6 +285,42 @@ mod tests {
     use super::*;
     use crate::fixtures::{early, later};
 
+    #[test]
+    fn only_tidus_in_party_matches_the_games_solo_saves() {
+        for (seymour, after) in [(0, 0), (16, 16), (17, 16)] {
+            let mut s = later();
+            edit::set_activation(&mut s, 0, 0).unwrap();
+            edit::set_activation(&mut s, SEYMOUR, seymour).unwrap();
+            let mut want = s.buf.clone();
+            only_tidus_in_party(&mut s).unwrap();
+            // The party order, and its copy in the header.
+            for start in [PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 18, 5..12] {
+                want[start.clone()].fill(0xFF);
+                want[start.start] = 0;
+            }
+            for (ch, v) in [17, 0, 0, 0, 0, 0, 0, after].into_iter().enumerate() {
+                want[22072 + CHARACTER_STRIDE * ch] = v;
+            }
+            assert_eq!(s.buf, want, "nothing else changes");
+        }
+    }
+
+    #[test]
+    fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
+        let mut s = later();
+        let before = s.buf.clone();
+        get_all_overdrive_modes(&mut s, FIRST_AEON).unwrap();
+        assert_eq!(s.buf, before, "one aeon");
+        get_all_overdrive_modes_everyone(&mut s).unwrap();
+        let mut want = before;
+        for ch in 0..FIRST_AEON {
+            let b = CHARACTER_STRIDE * ch;
+            want[b + 22124..b + 22158].fill(0);
+            want[b + 22164..b + 22166].fill(0xFF);
+            want[b + 22166] |= 1;
+        }
+        assert_eq!(s.buf, want);
+    }
 
     #[test]
     fn set_activation_everyone_matches_java_offsets() {

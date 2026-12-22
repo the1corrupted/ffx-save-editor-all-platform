@@ -70,7 +70,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.selectable_value(&mut st.page, page, RichText::new(name).size(15.0));
         }
         ui.separator();
-        ui.menu_button("Actions", |ui| dirty |= actions(ui, st, save));
+        widgets::drop_menu(ui, "Actions", |ui| dirty |= actions(ui, st, save));
         if let Some(m) = &st.message {
             ui.colored_label(if m.bad { WARN } else { ACCENT }, &m.text);
         }
