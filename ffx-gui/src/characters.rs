@@ -155,48 +155,54 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
     // A fixed-width striped list, like the Equipment list.
     egui::SidePanel::left("char_list").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
-        ui.add_space(6.0);
-        ui.label(RichText::new("CHARACTERS").small().color(MUTED));
-        ui.separator();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             // One column as wide as the panel, so every stripe and highlight runs full width.
             let row_w = ui.available_width();
-            egui::Grid::new("char_table").num_columns(1).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-                // The status dot is painted in the row's left padding.
-                ui.spacing_mut().button_padding.x = 24.0;
-                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                for i in 0..CHARACTER_COUNT {
-                    // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
-                    let original = edit::CHARACTERS[i];
-                    let saved = misc::character_name(save, i).unwrap_or_default();
-                    let renamed = !saved.is_empty() && saved != original;
-                    let act = edit::activation(save, i).unwrap_or(0);
-                    let mut text = egui::text::LayoutJob::default();
-                    let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
-                        text.append(t, space, egui::TextFormat { valign: egui::Align::Center, ..egui::TextFormat::simple(style.resolve(ui.style()), color) });
-                    };
-                    // The placeholder takes the row's own color, which changes on hover and selection.
-                    add(original, 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
-                    if renamed && saved != "????" {
-                        // Gray would be unreadable on the selected row's highlight.
-                        let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
-                        add(&saved, 14.0, egui::TextStyle::Small, color);
-                    }
-                    ui.horizontal(|ui| {
-                        ui.set_min_width(row_w);
-                        ui.set_max_width(row_w);
-                        let mut r = widgets::list_row(ui, st.ch == i, text);
-                        ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
-                        if renamed {
-                            r = r.on_hover_text(format!("Named \"{saved}\" in the save"));
-                        }
-                        if r.clicked() {
-                            st.ch = i;
-                        }
-                    });
-                    ui.end_row();
+            ui.add_space(6.0);
+            // Seymour is listed with the characters, as he isn't an aeon.
+            for (title, chars) in [("CHARACTERS", 0..edit::FIRST_AEON), ("AEONS", edit::FIRST_AEON..CHARACTER_COUNT)] {
+                if chars.start > 0 {
+                    ui.separator();
                 }
-            });
+                ui.label(RichText::new(title).small().color(MUTED));
+                ui.separator();
+                egui::Grid::new(("char_table", chars.start)).num_columns(1).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
+                    // The status dot is painted in the row's left padding.
+                    ui.spacing_mut().button_padding.x = 24.0;
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                    for i in chars {
+                        // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
+                        let original = edit::CHARACTERS[i];
+                        let saved = misc::character_name(save, i).unwrap_or_default();
+                        let renamed = !saved.is_empty() && saved != original;
+                        let act = edit::activation(save, i).unwrap_or(0);
+                        let mut text = egui::text::LayoutJob::default();
+                        let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
+                            text.append(t, space, egui::TextFormat { valign: egui::Align::Center, ..egui::TextFormat::simple(style.resolve(ui.style()), color) });
+                        };
+                        // The placeholder takes the row's own color, which changes on hover and selection.
+                        add(original, 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
+                        if renamed && saved != "????" {
+                            // Gray would be unreadable on the selected row's highlight.
+                            let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
+                            add(&saved, 14.0, egui::TextStyle::Small, color);
+                        }
+                        ui.horizontal(|ui| {
+                            ui.set_min_width(row_w);
+                            ui.set_max_width(row_w);
+                            let mut r = widgets::list_row(ui, st.ch == i, text);
+                            ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
+                            if renamed {
+                                r = r.on_hover_text(format!("Named \"{saved}\" in the save"));
+                            }
+                            if r.clicked() {
+                                st.ch = i;
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+            }
             ui.add_space(8.0);
             for (c, t) in [(OK, "enabled"), (WARN, "disabled"), (MUTED, "inactive")] {
                 ui.horizontal(|ui| {
