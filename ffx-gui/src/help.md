@@ -43,7 +43,8 @@
 
 - A half-ticked box controls several flags that disagree in the save. Clicking it sets them all.
 - A box marked **+** changes related values too. Hover the **+** for details.
-- The buttons under **Actions** change the open save at once. Only **Enable New Game+** asks first.
+- The buttons under **Actions** change the open save at once. Only **New Game+** asks first.
+- **New Game+** is a Chapter Skip back to the opening. It also takes away key items, except the Al Bhed primers, so Al Bhed is still translated.
 
 # Sphere Grid
 
@@ -55,6 +56,18 @@
 - Empty nodes can't be unlocked.
 - To move a character, type the node number in **Standing on node**.
 - The mouse wheel zooms, and dragging with the right or middle button moves the map.
+
+# Blitzball
+
+- A player is on one team at a time. Picking someone from another team swaps the two players. A free agent gets a 10-game contract, which you can change.
+- Every team keeps at least six players, and Tidus always stays with the Besaid Aurochs. Wakka can come and go, but no other team can have him.
+- Changing a level sets the technique slots that go with it. Experience is separate.
+- Equipping a technique the player doesn't know also teaches it. Forgetting one takes it off.
+- Changing a bracket team or a winner clears the later results that no longer fit. The teams for third place follow from round 2.
+- To start round 2 or 3 of a tournament, pick the winners of the earlier rounds first.
+- Fields marked **untested** come from the old Java editor. No save checked so far had anything in them, so try them on a copy.
+- Changing the league round doesn't change which teams play next.
+- **Import players from another save** replaces all players and rosters. League standings, the bracket, prizes and total wins stay.
 
 # Chapter Skip
 
