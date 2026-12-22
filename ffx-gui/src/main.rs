@@ -455,7 +455,7 @@ impl App {
         if ui.add(b).on_hover_text(tip).clicked() {
             self.sphere.open = !self.sphere.open;
         }
-        if ui.button(BLITZBALL).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
+        if ui.button(RichText::new(BLITZBALL).color(ACCENT)).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
             self.blitz.open = !self.blitz.open;
         }
         if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story").clicked() {
