@@ -488,6 +488,40 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
     r.response.on_hover_text(tip);
 }
 
+/// The status message on one line. One that doesn't fit loses its middle, which is where a long path
+/// sits, and shows in full on hover.
+fn status_line(ui: &mut egui::Ui, status: &str) {
+    let room = ui.available_width();
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let shown = elide_middle(status, |t| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
+    let r = ui.label(RichText::new(&shown).small());
+    if shown != status {
+        r.on_hover_text(status);
+    }
+}
+
+/// `text`, or as much of its start and end as `fits`, with "…" between them.
+fn elide_middle(text: &str, fits: impl Fn(&str) -> bool) -> String {
+    if fits(text) {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let keep = |n: usize| -> String {
+        let end = chars.len() - n / 2;
+        chars[..n - n / 2].iter().chain(&['…']).chain(&chars[end..]).collect()
+    };
+    let (mut lo, mut hi) = (0, chars.len());
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if fits(&keep(mid)) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    keep(lo)
+}
+
 fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
     egui::Frame::new()
         .fill(c.linear_multiply(0.18))
@@ -541,11 +575,10 @@ impl eframe::App for App {
 
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&self.status).small());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
-                });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
+                // The message gets the room that is left.
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| status_line(ui, &self.status));
             });
         });
 
@@ -940,6 +973,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A long status keeps its start and end, whatever the characters in the path.
+    #[test]
+    fn a_long_status_loses_its_middle() {
+        let within = |n: usize| move |t: &str| t.chars().count() <= n;
+        assert_eq!(elide_middle("Opened ffx_012", within(14)), "Opened ffx_012");
+        assert_eq!(elide_middle("Opened /a/long/path/ffx_012", within(14)), "Opened …fx_012");
+        assert_eq!(elide_middle("ééééゲーム", within(4)), "éé…ム");
+        assert_eq!(elide_middle("abc", within(0)), "…");
+        assert_eq!(elide_middle("", within(0)), "");
+    }
 
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]
