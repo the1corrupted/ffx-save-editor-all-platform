@@ -1,104 +1,207 @@
 # Files and saving
 
-- **Save** (Ctrl+S) writes the edits from every tab and window, including pending sphere grid changes. The first time, the original is kept next to the file as a `.bak` copy.
-- **Unsaved** at the bottom sums up what a save would change, across every tab and window. Hover it for the names. An ability with a node on the sphere grid is counted under sphere grid.
-- **Save As** writes to the file you pick and carries on editing that one. It suggests the next number up, such as `ffx_004` for `ffx_003`. If the file already exists, it gets a `.bak` copy the same way.
-- **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
-- **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
-- **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
-- Saving also sets current HP and MP to the maximum for Tidus to Rikku, once they have joined, and corrects an overdrive gauge the game would never use. Apart from that, only what you change is written. Values the editor doesn't recognise are kept.
-- **⚠** at the right end of the second row appears when the editor finds something odd in the save. Click it for the list, and click a line to go there. Nothing changes until you press **Fix** or **Combine**.
-  - **Yellow** can cause trouble in the game: a stat over its limit, a look that can freeze a battle, or an item on several lines.
-  - **Gray** is not broken, just worth a look.
-- An amber number is above the editor's limit. It stays as it is until you change it, unless a ⚠ beside it says that saving corrects it.
+Your file is only changed when you save. Until then you can try anything, then press **Revert** to go back to the last save.
+
+## Saving
+
+- **Save** writes your changes from every tab and window at once.
+- The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
+- **Save As** keeps your original as it is. After that you are editing the new file.
+- There is no undo for a single change, only **Revert** for all of them. A few places, such as the abilities list and the sphere grid, also have a **Discard** button for just their own changes.
+- Saving also corrects two things by itself. Characters from Tidus to Rikku who have joined get full HP and MP, and an overdrive gauge with an impossible value is fixed.
+
+## What you have changed
+
+**Unsaved** at the bottom sums up what will be saved. Click it for the full list:
+
+- **+** went up or was gained.
+- **−** went down or was lost.
+- **~** is simply different, such as a new name.
+
+An ability learned from the sphere grid is counted under the sphere grid.
+
+## Loading the save in the game
+
+- **Save as** (the language box) should match the language your game runs in. If it doesn't, the game resets the characters' names, except those you changed yourself.
+- **Export** makes a copy for another console or PC and leaves your open file alone. Exports for Switch, PS3 and Vita are based on older tools and haven't been checked against real saves. Exports for PS2 haven't been tried on a PS2. Keep a backup.
+
+# Warnings
+
+A **⚠** button appears near the top right when something in the save looks wrong. Click it for the list, then click a line to go to the problem.
+
+- **Yellow** can cause trouble in the game, such as a stat over its limit, a weapon look that can freeze a battle, or the same item listed twice.
+- **Gray** means nothing is broken, but you may want to look at it.
+
+**Fix** and **Combine** solve the problem for you. Point at the button first to see exactly what it will do. If a line has no button, change it yourself or leave it.
+
+An **amber number** is higher than the editor normally allows. It is left alone until you change it. Only HP, MP and overdrive gauges are corrected when you save.
+
+The gray lines about a **recommended maximum** are explained under **Characters**.
 
 # Characters
 
-- **Party order** is one list for the whole save, not per character. It offers the main characters who aren't inactivated; **Override** shows all 18 slots and allows anyone, aeons included.
-- **Aeon party members have not been tested.**
-- **All Characters**, in the party order strip, changes every character at once. **More** changes only the selected one.
-- **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
-- **Get All Overdrive Modes** skips the aeons, which can't use those modes.
-- **Stats** has the current values at the top, the base stats in the middle and the rest below. The base stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
-- **Aeons** have no base stats in the save. The game works their stats out from Yuna's stats and the number of battles, and adds what you gave them with Aeon's Soul. You can edit that bonus; the total beside it is what the aeon has. A **?** means the save doesn't say, and the game works it out when it loads the save.
-- **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
-  - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
-  - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
-- **Fix** for a stat, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
-- The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
-- Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.
-- If a save has only one of the two on, the other is switched on when you open it. The bar at the bottom lists what changed. Your file stays as it was until you save.
-- Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.
-- Attack, Item, Switch, Escape, Weapon, Armor, Shield, Boost, Dismiss and Defend aren't listed. The game sets them for each character, and the editor keeps them as they are.
-- The list on the left keeps the original names. A new name is shown beside the original.
-- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour and the aeons have no grid, so their base stats get the maximum itself. Current HP and MP are filled to the most the character can have.
-- The ⚠ list also shows when someone's current HP or MP is over or under the maximum, armor bonuses included. **Fix** sets both to the maximum for everyone. Saving does the same. Seymour and the aeons are left out: the game works out the aeons' HP and MP itself.
-- **Overdrive Gauge** fills up to the number after it: 100, or 20 for the aeons. The game never changes that number, so it can't be edited. **Max Stats** fills the gauge. If a save has a gauge over its maximum or another maximum, the ⚠ list says what it will be corrected to. **Fix** does it for everyone, and so does saving.
-- After **Max Stats**, HP and MP keep a gray ⚠ until the character wears Break HP Limit and Break MP Limit armor. Without it the game stops at 9999 HP and 999 MP.
+## How stats add up
+
+A character's stat in the game is the **base stat** plus every node of that stat they have unlocked on the sphere grid. You edit the base stat here and the nodes in the Sphere Grid window.
+
+The total can't go over **255**. For HP the limit is **99999**, and for MP **9999**.
+
+## Recommended maximum
+
+This is the highest base stat that can never go over the limit, even if the character unlocks every node of that stat later.
+
+- **How it is worked out:** the limit, minus all nodes of that stat on the grid.
+- **Strength:** the Strength nodes on the Standard grid add up to 172. 255 - 172 = **83**.
+- **MP:** the MP nodes on the Standard grid add up to 1340. 9999 - 1340 = **8659**.
+- The number is different on the Expert grid, or on a grid you have edited.
+
+A base stat above it is marked with a gray ⚠. That does no harm now, but nodes unlocked later may be wasted. A yellow ⚠ means the total is already over the limit.
+
+## HP and MP need special armor
+
+Without **Break HP Limit** armor, the game stops at 9999 HP. Without **Break MP Limit** armor, it stops at 999 MP. A gray ⚠ stays until the character wears it.
+
+The recommended maximum for HP and MP counts on that armor. There is also a number for playing without it, if one exists. On the Standard and Expert grids it doesn't, because the nodes alone go past 9999 HP and 999 MP. Armor with HP +% or MP +% raises the total further and isn't counted.
+
+## Max Stats
+
+- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit. That is why Strength may show 83 and not 255.
+- **Seymour** isn't on the sphere grid, so his base stats go straight to the limit.
+- **Aeons** get the highest bonus that fits. See below.
+- If you change the grid afterwards, press it again.
+- To take back the nodes and the stats that go with them, press **Discard** in the Sphere Grid window before you save.
+
+**Fix** on a stat warning does the same for that one stat.
+
+## Aeons
+
+The game works out an aeon's stats from Yuna's stats and the number of battles fought. You can't edit that part. You can edit the **Aeon's Soul bonus**, which the game adds on top. The total is shown beside it.
+
+- **Highest bonus:** the limit, minus what the aeon has on its own. If Valefor has 18 Strength without a bonus, the most you can add is 255 - 18 = **237**.
+- An aeon keeps growing with Yuna and with battles, so a bonus that fits today can be too high later. A gray warning reminds you.
+- **Raising Yuna too?** Raise her first, then load and save in the game, and only then use **Max Stats** on the aeons. Until then the editor can't know their new stats, so it leaves their bonuses alone.
+- **A ? instead of a total** means the save doesn't say. Load and save in the game to bring it back.
+- **Fix** lowers a bonus that is too high. If the save doesn't show the aeon's own stat, the bonus goes to 0. Load and save in the game, then use **Max Stats**.
+
+## Abilities
+
+- For Tidus to Rikku, an ability and its sphere grid node go together. Adding the ability unlocks the node, and removing it locks the node.
+- If a save has only one of the two, the editor turns on the other when you open it, and tells you so.
+- Seymour and the aeons aren't on the grid, so only the ability itself changes. The same goes for an ability that your grid has no node for, such as Full Break on the Original grid.
+- Commands every character gets from the game, such as Attack, Item and Defend, aren't listed.
+
+## Overdrives
+
+- The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
+- Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
+- A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
+
+## Party
+
+- **Party order** is for the whole save, not for the selected character. It offers the main characters who aren't inactivated.
+- **Override** lets you put anyone in the party, aeons included. **Aeons as party members haven't been tested**, so try it on a copy.
+- After **Only Tidus In Party**, bring someone back by setting their **Activation** to Enabled and adding them to the party order.
 
 # Equipment
 
-- You edit a slot, not a fixed item. Changing its character picks a compatible item and keeps the abilities.
-- **Keep character, type and look in step** moves the name and look along when you change the character or type. Picking another character's look switches the character. Untick it to set each field on its own.
-- **Equipped On** offers the item's own character or Nobody. Equipping an item takes off what that character wore before.
-- A worn weapon can't be taken off or given to someone else. Equip another weapon on that character first.
-- Looks marked ⚠ in the **Appearance** list can freeze or crash a battle.
-- Adding an ability raises the capacity if needed. Capacity can't go below the number of abilities.
-- The ability lists only offer what fits a weapon or an armor. **Show all abilities** lists the rest.
-- **Add a copy** puts the copied item, or the selected one if nothing is copied, in the first free slot. **Paste** replaces the item in the selected slot, but not who wears it.
+- **Changing the character** gives the slot a matching item for the new owner. The abilities stay.
+- **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
+- **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.
+- **Equipping an item** takes off what that character was wearing in its place.
+- **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first.
+- **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
+- **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
+- **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items
 
-- Each item has one line of up to 99. The lists leave out items that are already on another line.
-- **Add item…** uses the first empty slot. To have more of an item you own, change the quantity on its line.
-- If a save has an item on several lines, **Combine duplicates** adds them up on the first line. Anything over 99 is lost.
-- **Set owned items to 99** only raises what you have. **Get 99 of Every Item** replaces the whole inventory.
+- The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
+- If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
+- **Set owned items to 99** fills up what you already have.
+- **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
 
 # Misc / Flags
 
-- A half-ticked box controls several flags that disagree in the save. Clicking it sets them all.
-- A box marked **+** changes related values too. Hover the **+** for details.
-- The buttons under **Actions** change the open save at once. Only **New Game+** asks first.
-- **New Game+** is a Chapter Skip back to the opening. It also takes away key items, except the Al Bhed primers, so Al Bhed is still translated.
+- A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
+- A box with a **+** changes other things too. Point at the **+** to see which.
+- **Actions** take effect as soon as you click them. Only **New Game+** asks first. **Revert** undoes them if you haven't saved.
+- **New Game+** starts the story over from the opening.
+  - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
+  - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
 
 # Sphere Grid
 
-- With a character picked at the top, click a node to unlock or lock it for them. In the node list, the tick box does the same, and the name only moves the map there.
-- Clicks wait as pending changes, even if you close the window, until you save. A dashed teal ring will unlock, a dashed red one will lock.
-- **Discard** drops the pending changes, including abilities ticked on the Characters tab. After **Max Stats** it also puts the base stats, HP and MP back. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
-- **Save all** writes the whole file, including edits from the other tabs.
-- Clicking a lock removes it for everyone and leaves an empty node when you save. Click it again before that to keep it.
-- Unlocking an ability node teaches the ability, and locking it takes the ability away.
-- Changing, deleting or scrambling ability nodes changes what characters know: they have the abilities on their unlocked nodes.
-- Empty nodes can't be unlocked.
-- To move a character, type the node number in **Standing on node**.
-- The mouse wheel zooms, and dragging with the right or middle button moves the map.
+## Unlocking nodes
+
+- Pick a character at the top, then click a node to unlock it for them. Click it again to lock it.
+- **In the list**, the tick box unlocks a node. Clicking its name only shows you where it is.
+- **Ability nodes** teach the ability when unlocked, and take it away when locked.
+- **Empty nodes** can't be unlocked.
+- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
+- To move a character, type a node number in **Standing on node**.
+
+## Before you save
+
+Clicked nodes are only marked at first, and become final when you save. You can close the window without losing them.
+
+- **Dashed teal ring:** will be unlocked.
+- **Dashed red ring:** will be locked.
+- **Discard** drops all marked nodes. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
+
+The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't undo it. Only **Revert** in the main window does.
+
+**Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
+
+## Moving around
+
+Use the mouse wheel to zoom. Hold the right or middle button and drag to move the map.
 
 # Blitzball
 
-- A player is on one team at a time. Picking someone from another team swaps the two players. A free agent gets a 10-game contract, which you can change.
-- **Save all** writes the whole file, including edits from the other tabs and windows.
-- Every team keeps at least six players, and Tidus always stays with the Besaid Aurochs. Wakka can come and go, but no other team can have him.
-- The level opens the technique slots, at levels 3, 7, 12, 20 and 30. A technique in a slot that isn't open stays there until it opens. Experience is separate.
-- Equipping a technique the player hasn't learned also teaches it. Forgetting one takes it off.
-- **Learned** means the player has the technique and can equip it. **Tech Find** is a prize that lets a player learn a technique they normally couldn't. They still have to Techcopy it in a match.
-- Changing a bracket team or a winner clears the later results that no longer fit. The teams for third place follow from round 2.
-- To start round 2 or 3 of a tournament, pick the winners of the earlier rounds first.
-- **Tech Find** is marked **untested** because no save checked so far had one, so try it on a copy.
+## Techniques
+
+- **Learned** means the player has the technique and can equip it.
+- **Tech Find** is a prize. It lets a player learn a technique they normally couldn't, but doesn't teach it. They still have to **Techcopy** it from an opponent in a match.
+- Tech Finds are marked **untested** because no save checked so far had one. Try them on a copy.
+- Equipping a technique also teaches it. Removing it from **Learned** also unequips it.
+- **Technique slots** open at levels 3, 7, 12, 20 and 30. A technique in a closed slot waits there until the slot opens.
+- Level and experience are set separately. Changing one doesn't change the other.
+
+## Teams
+
+- Picking a player from another team swaps the two players.
+- A free agent joins with a contract of 10 games, which you can change. The player they replace becomes a free agent.
+- A team always has 6 to 8 players.
+- Tidus always plays for the Besaid Aurochs. Wakka can leave them, but can't join another team.
+
+## League and tournament
+
 - Changing the league round doesn't change which teams play next.
-- **Import players from another save** replaces all players and rosters. League standings, the bracket, prizes and total wins stay.
+- In a tournament, pick the winners of one round before you start the next.
+- If you change a team or a winner, later results that no longer fit are cleared.
+- **Import players from another save** replaces every player and team. Your standings, bracket, prizes and total wins stay.
 
 # Chapter Skip
 
-- The list is built into the editor. None of the game's own files are opened.
-- **You are here** marks the point your save has most likely reached, judged by its story progress, room and flags.
-- A skip replaces the place, story progress, flags, opened chests and party. Stats, sphere grid, equipment, items, gil, play time and names stay yours.
-- Key items and Al Bhed primers from that point are added to yours.
-- Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
-- Chests that count as opened don't give you what was in them.
-- Skipping back works too. Key items, primers, stats and equipment you have now stay, including ones from later in the story.
-- If you skip ahead and your party is behind the level expected there, you choose how to catch up:
-  - **Do it yourself** adds nothing.
-  - **Add levels and spheres** gives you both, to spend on the grid in the game.
-  - **Auto-build** spends all sphere levels for you, including any saved up. Characters follow their own path first, then the one they usually take next. It takes no spheres from you, opens locks only on the way, and skips Luck nodes. The new nodes are pending in the Sphere Grid window until you save, and **Discard** there drops them. Current HP and MP are filled up to match the new nodes; **Discard** puts them back too.
-- Use **Save As** with an unused slot to keep your original save.
+Moves your save to another point in the story, forward or back. **You are here** is the editor's best guess of where the save is now.
+
+## What a skip does
+
+- **Changes:** where you are, the story, side quests, opened chests, and who is in the party.
+- **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
+- **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
+- **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
+- **Chests** you would have opened by then are empty, and you don't get what was in them.
+
+Use **Save As** afterwards with an unused slot, so your original save stays as it is.
+
+## If your party is too weak
+
+When you skip ahead, the editor compares your party with the sphere levels expected at that point. If someone is behind, you choose how to catch up:
+
+- **Do it yourself** adds nothing.
+- **Add levels and spheres** gives you both, to spend on the grid in the game.
+- **Auto-build** spends the levels for you, along with any you had saved up.
+  - Each character follows their own path first, then the one they usually take next.
+  - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
+  - The new nodes wait in the Sphere Grid window until you save. **Discard** there takes them back.
