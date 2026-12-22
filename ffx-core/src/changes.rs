@@ -15,7 +15,7 @@ use crate::misc_flags::KEY_ITEMS;
 use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET};
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
-use crate::{abilities, stat_caps};
+use crate::{abilities, aeon};
 
 /// Which way a change goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -313,7 +313,7 @@ fn ignore_derived(d: &mut Diff) {
     }
     for ch in 0..CHARACTER_COUNT {
         d.bytes(equipment::worn_offset(ch, false), 2);
-        for s in [&stat_caps::MAX_HP, &stat_caps::MAX_MP] {
+        for s in edit::BASE_STATS.iter().map(aeon::total_stat) {
             d.bytes(edit::char_offset(s.offset, ch), s.size);
         }
     }
@@ -635,6 +635,12 @@ mod tests {
             Ok(())
         });
         assert_eq!(t, "Tidus: 3 stats · Valefor: 1 ability · 1 sphere grid, 2 items, 1 blitzball, 1 equipment, 1 misc");
+    }
+
+    /// The stored total that goes along with an aeon's bonus isn't a change of its own.
+    #[test]
+    fn an_aeon_bonus_counts_once() {
+        assert_eq!(text(|s| aeon::write_bonus(s, &aeon::OwnStats::read(s), 8, stat("Strength"), 5)), "Valefor: 1 stat");
     }
 
     /// Learning an ability activates its node: one change, not two.
