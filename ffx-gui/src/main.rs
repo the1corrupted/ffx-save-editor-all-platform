@@ -22,7 +22,7 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
-use ffx_core::changes::Changes;
+use ffx_core::changes::{Changes, Sign};
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
@@ -426,6 +426,11 @@ impl App {
                 }
             });
         });
+        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
+            if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
+                self.open(&p);
+            }
+        }
         if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
             self.help.toggle(if has { self.tab.name() } else { help::FILES });
         }
@@ -562,13 +567,13 @@ impl App {
         }
     }
 
-    /// The open file: its name, status pills, Details and Revert, then its language.
+    /// The open file: its name, status pills and Details, then its language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        // A long name is cut short, so the rest of the row (up to about 800 points) still fits.
-        let room = (ui.available_width() - 800.0).clamp(80.0, 420.0);
+        // A long name is cut short, so the rest of the row (up to about 730 points) still fits.
+        let room = (ui.available_width() - 730.0).clamp(80.0, 420.0);
         let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
         ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
@@ -582,7 +587,6 @@ impl App {
         if ui.button("Details").clicked() {
             self.show_details = !self.show_details;
         }
-        let revert = ui.button("Revert").on_hover_text("Reload the file from disk, dropping unsaved edits").clicked();
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -590,10 +594,6 @@ impl App {
             ui.separator();
         }
         language_picker(ui, s);
-        if revert {
-            let p = s.path.clone();
-            self.open(&p);
-        }
     }
 }
 
@@ -704,23 +704,52 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
 }
 
 /// How many changes of one kind the row of unsaved changes names on hover.
-const NAMED_CHANGES: usize = 12;
+const NAMED_ON_HOVER: usize = 12;
 
-/// What a save would change, on one line. If it doesn't fit, the characters are added up.
-fn changes_row(ui: &mut egui::Ui, changes: &Changes) {
+/// What a save would change, on one line. If it doesn't fit, the characters are added up. Returns true when clicked.
+fn changes_row(ui: &mut egui::Ui, changes: &Changes) -> bool {
     ui.horizontal(|ui| {
         ui.label(RichText::new("Unsaved:").strong().color(WARN));
         let full = changes.text();
         // `button_width` has a margin on top of the text.
         let text = if button_width(ui, &full) <= ui.available_width() { full } else { changes.short_text() };
         let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
-        ui.label(text).on_hover_ui(|ui| {
+        let r = ui.add(egui::Label::new(text).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
+        r.on_hover_ui(|ui| {
             ui.set_max_width(560.0);
-            for line in changes.details(NAMED_CHANGES) {
-                ui.label(line);
+            for (area, names) in changes.names(NAMED_ON_HOVER) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(area).strong());
+                    ui.label(RichText::new(names).color(MUTED));
+                });
             }
+            ui.label(RichText::new("Click for the full list.").small().color(ACCENT));
+        })
+        .clicked()
+    })
+    .inner
+}
+
+/// What a save would change, for the Details window: "+" is up or gained, "-" is down or lost, "~" is neither.
+fn changes_list(ui: &mut egui::Ui, changes: &Changes) {
+    for (title, lines) in changes.groups() {
+        let count = lines.len();
+        egui::CollapsingHeader::new(RichText::new(format!("{title} ({count})")).strong()).id_salt(&title).default_open(true).show(ui, |ui| {
+            // Learning everything makes thousands of lines, so a long list scrolls by itself and only draws what is in view.
+            let height = ui.text_style_height(&egui::TextStyle::Body);
+            egui::ScrollArea::vertical().id_salt(&title).max_height(280.0).min_scrolled_height(280.0).auto_shrink([false, true]).show_rows(ui, height, count, |ui, rows| {
+                // The app's font has no "→".
+                for l in &lines[rows] {
+                    let (mark, color) = match l.sign {
+                        Sign::Up => ("+", OK),
+                        Sign::Down => ("−", sphere_window::cat::RED),
+                        Sign::Other => ("~", MUTED),
+                    };
+                    ui.add(egui::Label::new(RichText::new(format!("{mark} {}", l.text.replace('→', "➡"))).color(color)).truncate());
+                }
+            });
         });
-    });
+    }
 }
 
 /// The status message on one line. One that doesn't fit loses its middle, which is where a long path
@@ -826,8 +855,15 @@ impl App {
 
         // Above the status bar, so nothing on the tab moves when it appears.
         let changes = self.changes();
+        // The row was clicked: Details opens, if it isn't, and scrolls to the list.
+        let mut to_changes = false;
         if !changes.is_empty() {
-            egui::TopBottomPanel::bottom("changes").show(ctx, |ui| changes_row(ui, &changes));
+            egui::TopBottomPanel::bottom("changes").show(ctx, |ui| {
+                if changes_row(ui, &changes) {
+                    self.show_details = true;
+                    to_changes = true;
+                }
+            });
         }
 
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -903,7 +939,7 @@ impl App {
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
                 let o = &s.opened;
-                self.show_details = !window(ctx, "details", "File details", [560.0, 420.0], Some([320.0, 200.0]), |ui| {
+                self.show_details = !window(ctx, "details", "File details", [600.0, 560.0], Some([320.0, 200.0]), |ui| {
                     egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
                         ui.label(format!("Platform: {}", o.platform.name()));
                         ui.label(format!("Layout: {:?}", o.container.format));
@@ -921,6 +957,14 @@ impl App {
                         }
                         for w in &o.detection.warnings {
                             ui.colored_label(WARN, w);
+                        }
+                        if !changes.is_empty() {
+                            ui.separator();
+                            let heading = ui.label(RichText::new("Unsaved changes").strong().color(WARN));
+                            if to_changes {
+                                heading.scroll_to_me(Some(egui::Align::Min));
+                            }
+                            changes_list(ui, &changes);
                         }
                     });
                 });

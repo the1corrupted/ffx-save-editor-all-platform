@@ -832,7 +832,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 let unlocking = st.pending.unlocking(i);
                 let new_type = st.pending.new_type(i);
                 let mut rt = RichText::new(match new_type {
-                    Some(new) => format!("{i:>3}  {name} → {}", node_name(new)),
+                    Some(new) => format!("{i:>3}  {name} ➡ {}", node_name(new)),
                     None => format!("{i:>3}  {name}"),
                 });
                 if unlocking {
@@ -1107,7 +1107,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         if let (Some(n), Some(h)) = (hovered, hover) {
             let title = format!("Node {n}");
             let name = node_name(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE));
-            let name = st.pending.new_type(n).map_or(name.clone(), |new| format!("{name} → {}", node_name(new)));
+            let name = st.pending.new_type(n).map_or(name.clone(), |new| format!("{name} ➡ {}", node_name(new)));
             let sub = format!("{name}  ·  map node {n}");
             let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
             let g1 = painter.layout_no_wrap(title, FontId::proportional(15.0), cat::TEXT);

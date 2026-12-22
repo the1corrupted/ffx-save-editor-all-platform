@@ -85,11 +85,12 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
    File details windows. **Save As** writes to the file you pick and suggests
    the next number up, such as `ffx_004` for `ffx_003`. If that file already exists, it gets the
-   same `.bak` copy. **Revert**, beside the file name, reloads the file and
+   same `.bak` copy. **Revert** reloads the file and
    drops your edits.
 
 While there are edits to save, a row at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
-2 items`. Hover it for the names. An ability with a node on the sphere grid is counted under sphere grid.
+2 items`. Hover it for the names, or click it for the full list in **Details**, where
+`+` is higher or gained, `−` is lower or lost, and `~` is neither, such as a new name. An ability with a node on the sphere grid is counted under sphere grid.
 
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
