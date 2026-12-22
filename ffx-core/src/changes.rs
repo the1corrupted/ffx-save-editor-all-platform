@@ -1,5 +1,5 @@
-//! What differs between two saves, sorted into the areas the editor shows. The row of unsaved changes
-//! in the app is made from this.
+//! What differs between two saves, sorted into the areas the editor shows. The unsaved changes at
+//! the bottom of the app are made from this.
 //!
 //! Each area counts what a person would: one inventory line, one piece of equipment, one node for one
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
@@ -154,26 +154,7 @@ impl Changes {
 
     /// "Tidus: 3 stats, 2 abilities · Yuna: 1 stat · 12 sphere grid, 2 items"
     pub fn text(&self) -> String {
-        self.with(self.characters.iter().map(|c| format!("{}: {}", c.name(), join(&c.areas))).collect())
-    }
-
-    /// The same with the characters added up: "7 characters: 70 stats · 12 sphere grid"
-    pub fn short_text(&self) -> String {
-        if self.characters.len() < 2 {
-            return self.text();
-        }
-        let mut sum: Vec<Area> = vec![];
-        for area in self.characters.iter().flat_map(|c| &c.areas) {
-            match sum.iter_mut().find(|a| a.one == area.one) {
-                Some(a) => a.changes.extend(area.changes.iter().cloned()),
-                None => sum.push(Area { counted: true, ..area.clone() }),
-            }
-        }
-        sum.sort_by_key(|a| CHARACTER_AREAS.iter().position(|c| c.0 == a.one));
-        self.with(vec![format!("{} characters: {}", self.characters.len(), join(&sum))])
-    }
-
-    fn with(&self, mut parts: Vec<String>) -> String {
+        let mut parts: Vec<String> = self.characters.iter().map(|c| format!("{}: {}", c.name(), join(&c.areas))).collect();
         if !self.areas.is_empty() {
             parts.push(join(&self.areas));
         }
@@ -666,7 +647,7 @@ mod tests {
     }
 
     #[test]
-    fn several_characters_can_be_added_up() {
+    fn each_character_is_named() {
         let before = later();
         let mut after = before.clone();
         for ch in 0..3 {
@@ -675,7 +656,6 @@ mod tests {
         misc::set_character_name(&mut after, 0, "Ace").unwrap();
         let c = between(&before, &after, &[]).unwrap();
         assert_eq!(c.text(), "Tidus: 1 stat, name · Yuna: 1 stat · Auron: 1 stat");
-        assert_eq!(c.short_text(), "3 characters: 3 stats, 1 name");
         assert_eq!(c.names(12)[0], ("Tidus: 1 stat".into(), "Luck".into()));
     }
 
