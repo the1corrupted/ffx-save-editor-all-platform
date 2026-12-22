@@ -206,7 +206,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= actions::get_all_abilities_everyone(save).is_ok();
                         ui.close_menu();
                     }
-                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner").clicked() {
+                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
                         dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
                         ui.close_menu();
                     }

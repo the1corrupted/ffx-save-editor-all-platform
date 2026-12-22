@@ -154,7 +154,7 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 ## Shortcuts for common jobs
 
 * **Characters › More:** Get All Abilities, Remove All Abilities (also removes them from the
-  sphere grid), Get All Overdrive Modes, Max Stats, and versions for every character at once: Max
+  sphere grid), Get All Overdrive Modes (not for aeons, which can't use them), Max Stats, and versions for every character at once: Max
   All Stats, Remove Everyone From Party, and Set Activation (Enabled, Disabled or Inactivated).
 * **Items:** Get All Key Items, Get 99 of Every Item (replaces the whole inventory, and asks first),
   and the gentler "Set owned items to 99".

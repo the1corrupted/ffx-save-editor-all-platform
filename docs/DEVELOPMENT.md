@@ -409,7 +409,8 @@ Rules the GUI follows so it only ever writes what you changed:
   exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
   Get All Abilities sets bits 1, 6-32, 34-85 and 88-95 from 22090. Remove All Abilities clears the list
   from the 10th ability on, and node types 42-126 on the grid. Get All Overdrive Modes sets the 17
-  modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0.
+  modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0, for Tidus through Seymour only: Java
+  also gave them to the aeons, which can't use them.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
   use it also keeps its type, and its owner when +3 is set).
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only

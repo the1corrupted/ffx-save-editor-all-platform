@@ -8,7 +8,7 @@
 //! * `saveData.c(off, byte[])` writes the array forwards.
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
-use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
+use crate::edit::{self, char_offset, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
@@ -74,8 +74,12 @@ pub fn remove_all_abilities(s: &mut Save, ch: usize) -> R {
 }
 
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
-/// (Stoic..Loner) and sets their counters to 0.
+/// (Stoic..Loner) and sets their counters to 0. Unlike Java, it leaves an aeon as it is, because
+/// aeons can't use those modes.
 pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
+    if ch >= FIRST_AEON {
+        return Ok(());
+    }
     for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(17) {
         edit::set_character_flag(s, f, ch, true)?;
         s.set_uint(char_offset(c.offset, ch), c.size, 0)?;
@@ -83,17 +87,10 @@ pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
     Ok(())
 }
 
-/// Java action 42 (every character): bytes 22164 and 22165 to 0xFF, bit 22166.0 on, and the 34
-/// counter bytes from 22124 to 0.
+/// Java action 42 (every character): the same for Tidus through Seymour. Java also did it to the
+/// aeons.
 pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
-    for c in 0..CHARACTER_COUNT {
-        let b = CHARACTER_STRIDE * c;
-        byte(s, b + 22164, 0xFF)?;
-        byte(s, b + 22165, 0xFF)?;
-        s.set_bit(b + 22166, 0, true)?;
-        s.set(b + 22124, &[0; 34])?;
-    }
-    Ok(())
+    (0..FIRST_AEON).try_for_each(|ch| get_all_overdrive_modes(s, ch))
 }
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
@@ -317,6 +314,22 @@ mod tests {
     use crate::fixtures::{early, later};
     use crate::flags::CHARACTER_ABILITIES;
 
+    #[test]
+    fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
+        let mut s = later();
+        let before = s.buf.clone();
+        get_all_overdrive_modes(&mut s, FIRST_AEON).unwrap();
+        assert_eq!(s.buf, before, "one aeon");
+        get_all_overdrive_modes_everyone(&mut s).unwrap();
+        let mut want = before;
+        for ch in 0..FIRST_AEON {
+            let b = CHARACTER_STRIDE * ch;
+            want[b + 22124..b + 22158].fill(0);
+            want[b + 22164..b + 22166].fill(0xFF);
+            want[b + 22166] |= 1;
+        }
+        assert_eq!(s.buf, want);
+    }
 
     #[test]
     fn set_activation_everyone_matches_java_offsets() {
