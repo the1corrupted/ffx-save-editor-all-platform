@@ -34,13 +34,12 @@
 - Each item has one line of up to 99. The lists leave out items that are already on another line.
 - **Add item…** uses the first empty slot. To have more of an item you own, change the quantity on its line.
 - If a save has an item on several lines, **Combine duplicates** adds them up on the first line. Anything over 99 is lost.
-- Picking **Nothing** empties the slot.
 - **Set owned items to 99** only raises what you have. **Get 99 of Every Item** replaces the whole inventory.
 
 # Misc / Flags
 
 - A half-ticked box controls several flags that disagree in the save. Clicking it sets them all.
-- A box marked **+** changes related values too. Hover the **+** to see which.
+- A box marked **+** changes related values too. Hover the **+** for details.
 - The buttons under **Actions** change the open save at once. Only **Enable New Game+** asks first.
 
 # Sphere Grid

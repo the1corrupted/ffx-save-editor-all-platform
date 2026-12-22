@@ -177,7 +177,7 @@ pub fn edition(s: &Save) -> Result<Edition, String> {
     };
     let warning = match (grid.is_international(), international_nodes) {
         (false, n) if n > 0 => Some(format!(
-            "The grid flag says Original, but {n} node(s) use International-only abilities. The flag at 15693 may be wrong."
+            "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong."
         )),
         (true, 0) => Some(format!(
             "The grid flag says {}, but none of the International-only ability nodes are present. The nodes may have been edited.",

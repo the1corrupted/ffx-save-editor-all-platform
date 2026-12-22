@@ -56,7 +56,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.label(RichText::new("Key Items").strong().size(15.0).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text("Filter…").desired_width(f32::INFINITY));
         ui.horizontal(|ui| {
-            if ui.button("Get All Key Items").on_hover_text("Java \"Get All Key Items\": everything except the Cloudy Mirror (it becomes the Celestial Mirror) and the \"-\" entry; the Rusty Sword only if bit 694.3 is clear").clicked() {
+            if ui.button("Get All Key Items").on_hover_text("Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags.").clicked() {
                 dirty |= actions::get_all_key_items(save).is_ok();
             }
         });
@@ -97,10 +97,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.label(RichText::new(format!("{used} / {INVENTORY_SLOTS} slots used")).color(MUTED));
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Set owned items to 99").on_hover_text("Only raises the quantity of slots that already hold something").clicked() {
+            if ui.button("Set owned items to 99").clicked() {
                 dirty |= edit::max_owned_quantities(save).is_ok();
             }
-            if ui.button("Get 99 of Every Item").on_hover_text("Java \"Get 99 of Every Item\": replaces the whole inventory with items 1-112 in order, 99 each").clicked() {
+            if ui.button("Get 99 of Every Item").on_hover_text("Replaces the whole inventory").clicked() {
                 st.confirm_fill = true;
             }
         });
