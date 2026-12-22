@@ -5,7 +5,7 @@ use crate::widgets::{REVIEW, WARN};
 use crate::{characters, equipment, items, name_list};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use ffx_core::blitzball;
-use ffx_core::edit::{self, Stat, CHARACTERS};
+use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::sphere;
@@ -22,6 +22,7 @@ const LIST_H: f32 = 360.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fix {
     HpMp,
+    Gauges,
     Stat { ch: usize, stat: &'static Stat },
     Combine,
 }
@@ -74,10 +75,27 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     Some(format!("{} {problem}", name_list(&names)))
 }
 
+/// "Tidus and Lulu have an overdrive gauge the game never uses".
+pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
+    let names: Vec<_> = wrong.iter().map(|w| CHARACTERS[w.ch]).collect();
+    let have = match names.len() {
+        0 => return None,
+        1 => "has",
+        _ => "have",
+    };
+    Some(format!("{} {have} an overdrive gauge the game never uses", name_list(&names)))
+}
+
+/// "255 / 100 will be corrected to 100 / 100"
+pub fn gauge_fix(w: &WrongGauge) -> String {
+    format!("{} / {} will be corrected to {} / {}", w.stored.0, w.stored.1, w.fixed.0, w.fixed.1)
+}
+
 /// Everything to warn about. `save` has the pending sphere grid changes in it.
 pub fn list(save: &Save) -> Vec<Warning> {
     let mut out = vec![];
     hp_mp(save, &mut out);
+    gauges(save, &mut out);
     stats(save, &mut out);
     gear(save, &mut out);
     let doubles = items::duplicate_list(save);
@@ -110,6 +128,13 @@ fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
     let Some(text) = hp_mp_text(&off) else { return };
     let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
     out.push(Warning { text, tip: names.join(", "), soft: true, place: Place::Character(off[0].ch), fix: Some(Fix::HpMp) });
+}
+
+fn gauges(save: &Save, out: &mut Vec<Warning>) {
+    let wrong = edit::wrong_gauges(save);
+    let Some(text) = gauge_text(&wrong) else { return };
+    let tip: Vec<_> = wrong.iter().map(|w| format!("{}: {}", CHARACTERS[w.ch], gauge_fix(w))).collect();
+    out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
@@ -220,6 +245,7 @@ impl Fix {
     pub fn tip(self, save: &Save) -> String {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
+            Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::Stat { ch, stat } => {
                 let name = stat.label.trim_start_matches("Base ");

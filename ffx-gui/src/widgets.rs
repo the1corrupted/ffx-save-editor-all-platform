@@ -120,7 +120,7 @@ pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Opti
     let over = value > max;
     let mut tip = format!("{}\nmax {max}", offset_tip(off, len));
     if over {
-        tip.push_str("\nThe stored value is above the editor's limit. It is left as it is unless you change it.");
+        tip.push_str("\nThe stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it.");
     }
     let dv = egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0);
     let r = if over {

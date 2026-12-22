@@ -5,11 +5,11 @@
 - **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
 - **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
 - **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
-- Saving also sets current HP and MP to the maximum for Tidus to Rikku, once they have joined. Apart from that, only what you change is written. Values the editor doesn't recognise are kept.
+- Saving also sets current HP and MP to the maximum for Tidus to Rikku, once they have joined, and corrects an overdrive gauge the game would never use. Apart from that, only what you change is written. Values the editor doesn't recognise are kept.
 - **⚠** at the right end of the second row appears when the editor finds something odd in the save. Click it for the list, and click a line to go there. Nothing changes until you press **Fix** or **Combine**.
   - **Yellow** can cause trouble in the game: a stat over its limit, a look that can freeze a battle, or an item on several lines.
   - **Gray** is not broken, just worth a look.
-- An amber number is above the editor's limit. It stays as it is until you change it.
+- An amber number is above the editor's limit. It stays as it is until you change it, unless a ⚠ beside it says that saving corrects it.
 - Hover a field to see where it is stored in the save.
 
 # Characters
@@ -19,7 +19,7 @@
 - **All Characters**, in the party order strip, changes every character at once. **More** changes only the selected one.
 - **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
 - **Get All Overdrive Modes** skips the aeons, which can't use those modes.
-- Stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
+- **Stats** has the current values at the top, the base stats in the middle and the rest below. The base stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
 - **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
   - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
   - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
@@ -32,6 +32,7 @@
 - The list on the left keeps the original names. A new name is shown beside the original.
 - **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour and the aeons have no grid, so their base stats get the maximum itself. Current HP and MP are filled to the most the character can have.
 - The ⚠ list also shows when someone's current HP or MP is over or under the maximum, armor bonuses included. **Fix** sets both to the maximum for everyone. Saving does the same. Seymour and the aeons are left out: the game works out the aeons' HP and MP itself.
+- **Overdrive Gauge** fills up to the number after it: 100, or 20 for the aeons. The game never changes that number, so it can't be edited. **Max Stats** fills the gauge. If a save has a gauge over its maximum or another maximum, the ⚠ list says what it will be corrected to. **Fix** does it for everyone, and so does saving.
 - After **Max Stats**, HP and MP keep a gray ⚠ until the character wears Break HP Limit and Break MP Limit armor. Without it the game stops at 9999 HP and 999 MP.
 
 # Equipment

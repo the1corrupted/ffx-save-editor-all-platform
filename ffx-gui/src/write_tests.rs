@@ -353,6 +353,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let strength = &edit::BASE_STATS[2];
     odd.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     edit::write_stat(&mut odd, strength, 0, 255).unwrap();
+    odd.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
     // Tidus's Defense is fine for now, but not with every node.
     let soft = &edit::BASE_STATS[3];
     let top = soft.max - stat_caps::grid_total(&odd, soft.label);
@@ -380,12 +381,12 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu is low on HP", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Item on more than one line"] {
+    for want in ["Lulu is low on HP", "Auron has an overdrive gauge", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu is low on HP", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP"], "last, and all of them");
+    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
@@ -401,7 +402,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let mut shown = frame(&ctx, &mut app, vec![]);
     assert!(app.low_hp.is_none(), "the bubble goes away with the click");
     // Resting on the first Fix shows what it will do.
-    let fix = shown.iter().find(|t| t.label == "Fix").expect("a button").rect.center();
+    let fix = shown.iter().filter(|t| t.label == "Fix").min_by(|a, b| a.rect.top().total_cmp(&b.rect.top())).expect("a button").rect.center();
     frame(&ctx, &mut app, vec![egui::Event::PointerMoved(fix + vec2(1.0, 0.0))]);
     let mut hover = String::new();
     for i in 0..60 {

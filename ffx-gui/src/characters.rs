@@ -15,7 +15,7 @@ Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each bas
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
 Seymour and the aeons have no sphere grid, so their base stats get the maximum itself.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
-Also sets sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000 and AP 0.";
+Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
@@ -259,30 +259,15 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
                 card(ui, "Stats", |ui| {
-                    egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
-                        for s in CHARACTER_STATS {
-                            let off = edit::char_offset(s.offset, ch);
-                            if let Ok(v) = edit::read_stat(save, s, ch) {
-                                ui.label(s.label);
-                                ui.horizontal(|ui| {
-                                    if let Some(n) = number(ui, v, s.max, off, s.size) {
-                                        dirty |= edit::write_stat(save, s, ch, n).is_ok();
-                                    }
-                                    // The game adds the activated sphere grid nodes (pending ones
-                                    // too, once saved) to the stored
-                                    // stat; flag a total over the cap. The value is kept as it is.
-                                    if let Some(o) = stat_caps::overflow(&shown, ch, s) {
-                                        // Under the limit the Break armor allows, only the armor is missing.
-                                        let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
-                                        mark(ui, &format!(
-                                            "{} {} + sphere grid {} = {}, which is over the cap of {} ({}). The game will likely cap it at {}.",
-                                            s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
-                                        ));
-                                    } else if let Some(max) = stat_caps::over_base_max(&shown, ch, s) {
-                                        ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.label.trim_start_matches("Base "), max, s.max));
-                                    }
-                                });
+                    let mut dividers = vec![];
+                    let table = egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).min_row_height(0.0).show(ui, |ui| {
+                        for (i, group) in edit::STAT_GROUPS.iter().enumerate() {
+                            if i > 0 {
+                                dividers.push(ui.allocate_exact_size(egui::vec2(1.0, 5.0), egui::Sense::hover()).0.center().y);
                                 ui.end_row();
+                            }
+                            for s in *group {
+                                dirty |= stat_row(ui, save, &shown, ch, s);
                             }
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
@@ -295,6 +280,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                             }
                         }
                     });
+                    // Drawn afterwards, once the table's width is known.
+                    let line = ui.visuals().widgets.noninteractive.bg_stroke;
+                    for y in dividers {
+                        ui.painter().hline(table.response.rect.x_range(), y, line);
+                    }
                 });
 
                 if abilities_beside {
@@ -355,6 +345,46 @@ const ABILITY_CELL: f32 = 160.0;
 const OD_CELL: f32 = 270.0;
 const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
+/// One line of the Stats card. `shown` is the save with the pending grid changes in it.
+fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, ch: usize, s: &edit::Stat) -> bool {
+    let off = edit::char_offset(s.offset, ch);
+    let Ok(v) = edit::read_stat(save, s, ch) else { return false };
+    let mut dirty = false;
+    ui.label(s.label);
+    ui.horizontal(|ui| {
+        if let Some(n) = number(ui, v, edit::stat_limit(s, ch), off, s.size) {
+            dirty |= edit::write_stat(save, s, ch, n).is_ok();
+        }
+        if *s == edit::OVERDRIVE_GAUGE {
+            gauge_max(ui, save, ch);
+        }
+        // The game adds the activated sphere grid nodes (pending ones too, once saved) to the stored
+        // stat; flag a total over the cap. The value is kept as it is.
+        if let Some(o) = stat_caps::overflow(shown, ch, s) {
+            // Under the limit the Break armor allows, only the armor is missing.
+            let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
+            mark(ui, &format!(
+                "{} {} + sphere grid {} = {}, which is over the cap of {} ({}). The game will likely cap it at {}.",
+                s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
+            ));
+        } else if let Some(max) = stat_caps::over_base_max(shown, ch, s) {
+            ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.label.trim_start_matches("Base "), max, s.max));
+        }
+    });
+    ui.end_row();
+    dirty
+}
+
+/// The "/ 100" after the overdrive gauge. It can't be edited, because the game never changes it.
+fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
+    let stat = &edit::OVERDRIVE_GAUGE_MAX;
+    let Ok(max) = edit::read_stat(save, stat, ch) else { return };
+    ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
+    if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
+        widgets::review(ui, &format!("{}. Saving does this.", crate::warnings::gauge_fix(w)));
+    }
+}
+
 /// The save as it will be with the pending grid changes in it.
 fn with_grid(save: &Save, grid: &Pending) -> Save {
     (!grid.is_empty()).then(|| grid.applied(save)).flatten().unwrap_or_else(|| save.clone())
@@ -373,7 +403,7 @@ fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
     let mut dirty = false;
     for &ch in chars {
         grid.keep_stats(save, &maxed, ch);
-        for stat in CHARACTER_STATS.iter().chain([&stat_caps::MAX_HP, &stat_caps::MAX_MP]) {
+        for stat in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX, &stat_caps::MAX_HP, &stat_caps::MAX_MP]) {
             dirty |= edit::read_stat(&maxed, stat, ch).and_then(|v| edit::write_stat(save, stat, ch, v)).is_ok();
         }
     }
@@ -449,7 +479,9 @@ mod tests {
     fn max_stats_waits_on_the_grid() {
         let everyone: Vec<usize> = (0..CHARACTER_COUNT).collect();
         for chars in [&[0][..], &[2], &[9], &everyone] {
-            let start = fixtures::save(fixtures::LATER);
+            let mut start = fixtures::save(fixtures::LATER);
+            // An edited gauge maximum, which Max Stats puts back.
+            edit::write_stat(&mut start, &edit::OVERDRIVE_GAUGE_MAX, chars[0], 255).unwrap();
             let nodes = |s: &Save| s.buf[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
             let (mut save, mut grid) = (start.clone(), Pending::default());
             assert!(max_stats(&mut save, &mut grid, chars));
