@@ -65,18 +65,19 @@ How high these can go depends on the armor the character is wearing:
 - **Break HP Limit** armor: 99999 HP.
 - **Break MP Limit** armor: 9999 MP.
 
-A gray ⚠ means the character has more than the game will count right now. Their base stat, unlocked nodes and any HP +% or MP +% on their armor are all included. You can solve it in two ways:
+A gray ⚠ beside the base stat means it was raised so high that the game can't count all of it. The warning adds up the base stat, the unlocked nodes and any HP +% or MP +% on their armor. You can solve it in one of these ways:
 
-- **Equip the Break Limit armor** to keep the high value.
-- **Fix** lowers the base stat to the highest that still counts, and leaves the nodes alone. With 120 MP from nodes and normal armor, that is 999 - 120 = **879**.
+- **Equip the Break Limit armor** to use the high value.
+- **Fix** puts the base stat back to what the character starts the game with, such as 520 HP and 12 MP for Tidus. The nodes stay.
+- **Set it yourself** to the highest number that still fits, which the warning often shows. With 120 MP from nodes and normal armor, that is 999 - 120 = **879**.
 
-If the unlocked nodes alone go over the limit, there is no **Fix**, and only the armor helps. This is normal after **Max Stats**.
+After **Max Stats** there may be no **Fix**, because the nodes alone reach the limit. Then the ⚠ only tells you to equip the armor, and goes away once you do.
 
-Point at the warning to see the base to aim for in the end, with every node unlocked and the armor on. On the Standard grid, the MP nodes add up to 1340, so that is 9999 - 1340 = **8659**.
+**Current HP and MP** follow the armor too. If you put Break Limit armor on or take it off, a warning may say they are too low or too high. **Fix** sets them right, and so does saving.
 
 ## Max Stats
 
-- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit: 99999 HP, 9999 MP and 255 for the rest. That is why Strength may show 83 and not 255. HP and MP need the Break Limit armor to count in full.
+- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit: 99999 HP, 9999 MP and 255 for the rest. That is why, on the Standard grid, base Strength becomes 83, base HP 80599 and base MP 8659. HP and MP need the Break Limit armor to count in full.
 - **Seymour** isn't on the sphere grid, so his base stats go straight to the limit.
 - **Aeons** get the highest bonus that fits. See below.
 - If you change the grid afterwards, press it again.
