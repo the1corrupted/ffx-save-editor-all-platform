@@ -141,7 +141,7 @@ Per character, + 148 each:
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22112 | enemies defeated (4 bytes) |
-| 22124-22163 | overdrive mode counters, 2 bytes each |
+| 22124-22163 | overdrive mode counters, 2 bytes each: actions left, 0 exactly when learned. A new game's are in `overdrive_modes::START` |
 | 22164-22166 | overdrive modes learned, one bit each |
 
 Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 178" are 34-199; records

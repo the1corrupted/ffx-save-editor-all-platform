@@ -7,6 +7,7 @@ use crate::edit::CHARACTERS;
 use crate::format::Export;
 use crate::language::{self, Language};
 use crate::platform::Platform;
+use crate::save::Save;
 use std::path::{Path, PathBuf};
 
 /// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
@@ -33,6 +34,8 @@ pub fn next_slot(name: &str) -> Option<String> {
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
+    /// The save as it was last opened or saved, for the Discard buttons to go back to.
+    pub saved: Save,
     pub dirty: bool,
     /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
     pub cleared: Vec<usize>,
@@ -50,7 +53,7 @@ impl Session {
         let mut opened = detect::open(raw, name, forced)?;
         let language = language::default_choice(&opened.save);
         let synced = abilities::sync(&mut opened.save)?;
-        Ok(Session { path: path.to_path_buf(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
+        Ok(Session { path: path.to_path_buf(), saved: opened.save.clone(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
     }
 
     /// A language was picked that saving in place would write. For a PS2 save the choice only
@@ -90,6 +93,7 @@ impl Session {
         }
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
+        self.saved = self.opened.save.clone();
         self.dirty = false;
         msgs.push("Saved".to_string());
         msgs.extend(self.cleared_note());
