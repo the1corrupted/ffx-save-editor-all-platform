@@ -14,7 +14,7 @@
 - **Party order** is one list for the whole save, not per character. It offers the main characters who aren't inactivated; **Override** shows all 18 slots and allows anyone, aeons included.
 - **Aeon party members have not been tested.**
 - Stats are the values before the sphere grid adds to them. A ⚠ means the stat goes over the game's limit once the character's activated nodes are added. Hover it for the numbers.
-- The number next to an overdrive mode is how many more times it is needed, so 0 means learned.
+- The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
 - **Remove All Abilities** also turns off the character's ability nodes on the sphere grid.
 - The list on the left keeps the original names. A new name is shown beside the original.
 

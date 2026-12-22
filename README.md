@@ -104,7 +104,8 @@ is a save.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned. The party order is
+  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned
+  (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
   the aeons. Anyone unusual already in your party order is kept and marked with a ⚠.
