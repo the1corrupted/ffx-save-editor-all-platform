@@ -148,7 +148,7 @@ is a save.
 
 A value shown in amber is above the editor's normal limit. It is left exactly as stored until you
 change it. A checkbox shown half-ticked controls several flags that currently disagree in the save.
-Checkboxes marked `+` change related flags too; hover the `+` to see which.
+Checkboxes marked `+` change related flags too; hover the `+` for details.
 
 ## Shortcuts for common jobs
 

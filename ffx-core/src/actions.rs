@@ -290,24 +290,22 @@ pub fn sync_misc_header(s: &mut Save) -> R {
 /// Every misc-tab action, for listing in a front end.
 pub struct MiscAction {
     pub label: &'static str,
-    pub java_id: u8,
     pub run: fn(&mut Save) -> R,
     /// Ask before running.
     pub confirm: Option<&'static str>,
 }
 
 pub static MISC_ACTIONS: &[MiscAction] = &[
-    MiscAction { label: "Capture All Monsters", java_id: 21, run: capture_all_monsters, confirm: None },
-    MiscAction { label: "Unlock Extra Airship Destinations", java_id: 18, run: unlock_airship_destinations, confirm: None },
-    MiscAction { label: "Get All Luca Theater Spheres", java_id: 25, run: luca_theater_spheres, confirm: None },
-    MiscAction { label: "Get All Lightning Dodging Prizes", java_id: 9, run: lightning_prizes, confirm: None },
-    MiscAction { label: "Reset Bikanel Island Sandragoras", java_id: 56, run: reset_sandragoras, confirm: None },
-    MiscAction { label: "Reset Omega Ruins Treasure", java_id: 24, run: reset_omega_treasure, confirm: None },
-    MiscAction { label: "Fix Dark Valefor Glitch", java_id: 57, run: fix_dark_valefor, confirm: None },
-    MiscAction { label: "Get All Overdrives", java_id: 4, run: get_all_overdrives, confirm: None },
+    MiscAction { label: "Capture All Monsters", run: capture_all_monsters, confirm: None },
+    MiscAction { label: "Unlock Extra Airship Destinations", run: unlock_airship_destinations, confirm: None },
+    MiscAction { label: "Get All Luca Theater Spheres", run: luca_theater_spheres, confirm: None },
+    MiscAction { label: "Get All Lightning Dodging Prizes", run: lightning_prizes, confirm: None },
+    MiscAction { label: "Reset Bikanel Island Sandragoras", run: reset_sandragoras, confirm: None },
+    MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure, confirm: None },
+    MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor, confirm: None },
+    MiscAction { label: "Get All Overdrives", run: get_all_overdrives, confirm: None },
     MiscAction {
         label: "Enable New Game+",
-        java_id: 55,
         run: new_game_plus,
         confirm: Some("Set game coordinates to the beginning (room 132, spawn 0, storyline 0) and clear the New Game+ story flags?"),
     },

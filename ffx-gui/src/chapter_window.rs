@@ -97,10 +97,9 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
             let c = st.selected.map(|i| &st.chapters[i]);
             let label = c.map_or("Pick a chapter".to_string(), |c| format!("Chapter skip to {}: {}", c.number, c.place()));
             go = ui.add_enabled(c.is_some() && st.done.is_none(), egui::Button::new(label)).clicked();
-            match &st.done {
-                Some(d) => ui.colored_label(ACCENT, *d),
-                None => ui.label(RichText::new("Nothing is written until you save.").small().color(MUTED)),
-            };
+            if let Some(d) = &st.done {
+                ui.colored_label(ACCENT, *d);
+            }
         });
     });
     egui::CentralPanel::default().show_inside(ui, |ui| {

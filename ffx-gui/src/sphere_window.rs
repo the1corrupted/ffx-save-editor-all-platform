@@ -5,7 +5,7 @@
 //! `assets/source/game_layout_to_map.py` builds from the game's own layout tables (see
 //! `assets/source/game_layout/`): map node i is save node i.
 
-use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
 use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
@@ -410,9 +410,6 @@ fn node_name(t: u8) -> String {
     widgets::entry_label(tables::SPHERE_GRID_NODES, &[t])
 }
 
-/// Shown under the Save all button.
-const SAVE_ALL_NOTE: &str = "Save all writes the whole file, so it also saves pending changes from the other tabs. Closing this window keeps pending grid changes until you save or discard them.";
-
 /// Draw the window contents. Returns true if the save changed.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
@@ -435,7 +432,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 }
             }
             ui.separator();
-            ui.menu_button("Actions", |ui| dirty |= actions_menu(ui, st, save, grid));
+            ui.menu_button("Actions", |ui| dirty |= actions_menu(ui, st, save));
         });
         if let Ok(e) = sphere::edition(save) {
             ui.label(RichText::new(&e.summary).small().color(MUTED));
@@ -466,18 +463,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.separator();
             if ui.button("Clean empty nodes").on_hover_text("Clear character bits on empty nodes as the game leaves them").clicked() {
                 let n = st.pending.clean_empty(save);
-                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared when you save.") };
+                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared.") };
             }
             if st.save_failed {
                 ui.label(RichText::new(&st.save_msg).small().color(WARN));
             } else if !st.save_msg.is_empty() && !st.unsaved {
                 ui.label(RichText::new(&st.save_msg).small().color(MUTED));
             }
-            ui.separator();
             if has {
+                ui.separator();
                 let on = st.pending.act.values().filter(|v| **v).count();
                 let off = st.pending.act.len() - on;
-                ui.label(RichText::new(format!("{n} pending, not saved yet:")).color(cat::YELLOW));
+                ui.label(RichText::new(format!("{n} pending:")).color(cat::YELLOW));
                 if on > 0 {
                     ui.label(RichText::new(format!("{on} will unlock")).color(Unlock::TurningOn.color()).strong());
                 }
@@ -487,8 +484,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 for (&c, &n) in &st.pending.pos {
                     ui.label(RichText::new(format!("{} moves to node {n}", NAMES[c])).color(cat::PEACH));
                 }
-            } else {
-                ui.label(RichText::new("No pending changes. Everything shown is what the save holds.").color(MUTED));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 for u in [Unlock::TurningOff, Unlock::TurningOn, Unlock::On] {
@@ -498,7 +493,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 }
             });
         });
-        ui.label(RichText::new(SAVE_ALL_NOTE).color(MUTED));
         ui.add_space(4.0);
     });
 
@@ -518,18 +512,20 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     dirty
 }
 
-fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool {
+fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     let ch = st.ch;
     let mut run = |ui: &mut Ui, label: &str, tip: &str, f: &mut dyn FnMut(&mut Save) -> Result<(), String>| {
-        if ui.button(label).on_hover_text(tip).clicked() {
+        let r = ui.button(label);
+        let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
+        if r.clicked() {
             dirty |= f(save).is_ok();
             ui.close_menu();
         }
     };
     ui.label(RichText::new(format!("{} only", NAMES[ch])).small().color(MUTED));
-    run(ui, "Activate All Nodes", "Java 22: this character's bit on every stat and ability node", &mut |s| sphere::activate_all(s, Some(ch)));
-    run(ui, "Deactivate All Nodes", "Java 23", &mut |s| sphere::deactivate_all(s, Some(ch)));
+    run(ui, "Activate All Nodes", "Every stat and ability node", &mut |s| sphere::activate_all(s, Some(ch)));
+    run(ui, "Deactivate All Nodes", "", &mut |s| sphere::deactivate_all(s, Some(ch)));
     ui.menu_button("Activate / Deactivate by type", |ui| {
         for (name, lo, hi) in CATEGORIES {
             ui.horizontal(|ui| {
@@ -539,41 +535,37 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> boo
             });
         }
     });
-    run(ui, "Activate All Links", "Java 37", &mut |s| sphere::set_all_links(s, Some(ch), true));
-    run(ui, "Deactivate All Links", "Java 38", &mut |s| sphere::set_all_links(s, Some(ch), false));
+    run(ui, "Activate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), true));
+    run(ui, "Deactivate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), false));
     ui.separator();
     ui.label(RichText::new("All characters").small().color(MUTED));
-    run(ui, "Activate All Nodes (everyone)", "Java 15", &mut |s| sphere::activate_all(s, None));
-    run(ui, "Deactivate All Nodes (everyone)", "Java 16", &mut |s| sphere::deactivate_all(s, None));
-    run(ui, "Activate All Links (everyone)", "Java 35", &mut |s| sphere::set_all_links(s, None, true));
+    run(ui, "Activate All Nodes (everyone)", "", &mut |s| sphere::activate_all(s, None));
+    run(ui, "Deactivate All Nodes (everyone)", "", &mut |s| sphere::deactivate_all(s, None));
+    run(ui, "Activate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, true));
     ui.menu_button("Activate / Deactivate by type (everyone)", |ui| {
         for (name, lo, hi) in CATEGORIES {
             ui.horizontal(|ui| {
                 ui.label(name);
-                run(ui, "On", "Java type 1: activation byte 127", &mut |s| sphere::set_category(s, None, lo, hi, true));
-                run(ui, "Off", "Java type 2: activation byte 0", &mut |s| sphere::set_category(s, None, lo, hi, false));
+                run(ui, "On", "", &mut |s| sphere::set_category(s, None, lo, hi, true));
+                run(ui, "Off", "", &mut |s| sphere::set_category(s, None, lo, hi, false));
             });
         }
     });
-    run(ui, "Deactivate All Links (everyone)", "Java 36", &mut |s| sphere::set_all_links(s, None, false));
+    run(ui, "Deactivate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, false));
     ui.separator();
     ui.label(RichText::new("Grid contents").small().color(MUTED));
-    run(ui, "Max Sphere Grid", &format!("Java 19: fill non-ability nodes with +4 stats ({} grid counts)", grid.name()), &mut |s| sphere::max_sphere_grid(s));
-    run(ui, "Maximize All Stat Nodes", "Java 17", &mut |s| sphere::maximize_stat_nodes(s));
-    run(ui, "Minimize All Stat Nodes", "Java 33", &mut |s| sphere::minimize_stat_nodes(s));
-    run(ui, "Delete All Nodes", "Java 11", &mut |s| sphere::delete_all_nodes(s));
-    run(ui, "Delete All Non-Ability Nodes", "Java 12", &mut |s| sphere::delete_non_ability_nodes(s));
-    run(ui, "Delete All Stat Nodes", "Java 14", &mut |s| sphere::delete_stat_nodes(s));
-    run(ui, "Delete All Ability Nodes", "Java 32", &mut |s| sphere::delete_ability_nodes(s));
-    run(ui, "Delete All Lock Nodes", "Java 13", &mut |s| sphere::delete_lock_nodes(s));
+    run(ui, "Max Sphere Grid", "Fills every node that isn't an ability with +4 stats", &mut |s| sphere::max_sphere_grid(s));
+    run(ui, "Maximize All Stat Nodes", "", &mut |s| sphere::maximize_stat_nodes(s));
+    run(ui, "Minimize All Stat Nodes", "", &mut |s| sphere::minimize_stat_nodes(s));
+    run(ui, "Delete All Nodes", "", &mut |s| sphere::delete_all_nodes(s));
+    run(ui, "Delete All Non-Ability Nodes", "", &mut |s| sphere::delete_non_ability_nodes(s));
+    run(ui, "Delete All Stat Nodes", "", &mut |s| sphere::delete_stat_nodes(s));
+    run(ui, "Delete All Ability Nodes", "", &mut |s| sphere::delete_ability_nodes(s));
+    run(ui, "Delete All Lock Nodes", "", &mut |s| sphere::delete_lock_nodes(s));
     ui.separator();
     ui.label(RichText::new("Scramble (shuffle types among their own nodes)").small().color(MUTED));
     for (label, (_, lo, hi)) in [("Scramble Stat Nodes", CATEGORIES[0]), ("Scramble Ability Nodes", CATEGORIES[1])] {
-        let tip = format!(
-            "Java Scramble: types {lo}..={hi} are shuffled among the nodes that already hold them. \
-             Only node type bytes change; unlocks, links and positions stay. Like the other Actions it edits the loaded save at once; nothing reaches disk until you save."
-        );
-        run(ui, label, &tip, &mut |s| {
+        run(ui, label, "Unlocks, links and positions stay.", &mut |s| {
             let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
             let mut rng = sphere::SplitMix(seed);
             sphere::scramble(s, lo, hi, &mut |n| rng.below(n))
@@ -595,6 +587,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
     let mut dirty = false;
     let i = st.node;
     card(ui, &format!("Node {i}"), |ui| {
+        ui.set_min_width(ui.available_width());
         let Ok(t) = sphere::node_type(save, i) else { return };
         let off = sphere::node_offset(i);
         ui.horizontal(|ui| {
@@ -607,11 +600,11 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.horizontal(|ui| {
                 let staged = st.pending.unlocking(i);
                 let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
-                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. The activation bits stay as saved.").clicked() {
+                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node.").clicked() {
                     st.pending.toggle_lock(save, i);
                 }
                 if staged {
-                    ui.label(RichText::new("Becomes an empty node when you save").small().color(Unlock::TurningOn.color()));
+                    ui.label(RichText::new("Becomes an empty node").small().color(Unlock::TurningOn.color()));
                 }
             });
         }
@@ -634,17 +627,10 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         if i >= grid.node_count() {
             ui.label(RichText::new(format!("Beyond the {} grid's {} nodes.", grid.name(), grid.node_count())).small().color(WARN));
         }
-        ui.separator();
-        if st.grid_map.at(i).is_some() {
-            ui.label(RichText::new("On the map at its place in the game's grid").color(OK));
-        } else {
+        if st.grid_map.at(i).is_none() {
+            ui.separator();
             ui.label(RichText::new("Not a node on this grid (unused slot)").color(MUTED));
         }
-        ui.label(
-            RichText::new("Node positions and links come from the game's own grid data, so every node is already in place.")
-                .small()
-                .color(MUTED),
-        );
     });
     dirty
 }
@@ -972,7 +958,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         if let Some(n) = hovered.filter(|_| resp.clicked()) {
             st.node = n;
             if st.pending.toggle_lock(save, n) {
-                st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node when you save." } else { "Lock put back." }.into();
+                st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node." } else { "Lock put back." }.into();
             } else if st.pending.can_set(save, n, st.ch) {
                 st.pending.toggle(save, n, st.ch);
             } else {

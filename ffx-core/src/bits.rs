@@ -91,13 +91,13 @@ impl MultiFlag {
     /// One-line description of the handler's side effect, for tooltips.
     pub fn handler_note(&self) -> Option<&'static str> {
         Some(match self.java_handler? {
-            1 => "Unticking also clears the whole byte that holds this flag.",
-            2 => "Ticking also clears the whole byte that holds this flag before setting it.",
-            3 => "Also sets bit 698.3 and clears 694.3 when ticked; when unticked both copy bit 3193.3.",
-            4 => "Also writes bit 961.0.",
-            5 => "Also writes bit 741.0.",
-            6 => "Ticking also sets bit 3271.1; unticking clears it unless the Celestial Mirror is held.",
-            7 => "Ticking also sets bits 3271.1 and 710.2-4; unticking clears 3271.1 unless the Cloudy Mirror is held.",
+            1 => "Unticking also clears the flags stored next to this one.",
+            2 => "Ticking also clears the flags stored next to this one.",
+            3 => "Also updates two story flags about the sword.",
+            4 => "Also sets or clears a second flag about this fight.",
+            5 => "Also sets or clears a second flag about this race.",
+            6 => "Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held.",
+            7 => "Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held.",
             _ => return None,
         })
     }

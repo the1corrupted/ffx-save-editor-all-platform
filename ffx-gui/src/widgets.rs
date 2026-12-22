@@ -307,14 +307,14 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
         tip.push("Mixed: these bits currently disagree. Ticking sets all of them.".into());
     }
     if let Some(note) = f.handler_note() {
-        tip.push(format!("Side effect ported from the Java editor: {note}"));
+        tip.push(format!("{note}"));
     }
     let mut changed = false;
     ui.horizontal(|ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, f.label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
         if let Some(note) = f.handler_note() {
-            ui.label(RichText::new("+").color(ACCENT).strong()).on_hover_text(format!("Also changes other bytes. {note}"));
+            ui.label(RichText::new("+").color(ACCENT).strong()).on_hover_text(note);
         }
         if r.changed() {
             changed = f.write(save, on).unwrap_or(false);

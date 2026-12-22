@@ -68,7 +68,7 @@ impl Session {
         }
         std::fs::write(&self.path, bytes).map_err(|e| format!("{}: {e}", self.path.display()))?;
         self.dirty = false;
-        msgs.push(format!("Saved {}", self.path.display()));
+        msgs.push("Saved".to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)
     }
@@ -78,7 +78,7 @@ impl Session {
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
         self.dirty = false;
-        let mut msgs = vec![format!("Saved {}", path.display())];
+        let mut msgs = vec!["Saved".to_string()];
         msgs.extend(self.cleared_note());
         Ok(msgs)
     }
