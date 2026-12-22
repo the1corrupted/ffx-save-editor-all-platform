@@ -25,6 +25,7 @@ pub enum Fix {
     Gauges,
     Stat { ch: usize, stat: &'static Stat },
     Combine,
+    BlitzSlots,
 }
 
 /// Where a line's text leads when clicked.
@@ -112,6 +113,18 @@ pub fn list(save: &Save) -> Vec<Warning> {
     party(save, &mut out);
     if let Some(w) = sphere::edition(save).ok().and_then(|e| e.warning) {
         out.push(Warning { text: "The sphere grid looks converted from another release".into(), tip: w, soft: true, place: Place::SphereGrid, fix: None });
+    }
+    let wrong = blitzball::wrong_slots(save);
+    if !wrong.is_empty() {
+        let line = |&p: &usize| {
+            let level = blitzball::LEVEL.read(save, p);
+            format!("{}: {} open, level {level} opens {}", blitzball::player_name(p), blitzball::slots(save, p), blitzball::slots_at(level))
+        };
+        let text = match wrong[..] {
+            [p] => format!("Blitzball: {}'s technique slots don't match the level", blitzball::player_name(p)),
+            _ => format!("Blitzball: technique slots don't match the level for {} players", wrong.len()),
+        };
+        out.push(Warning { text, tip: wrong.iter().map(line).collect::<Vec<_>>().join("\n"), soft: true, place: Place::Blitzball, fix: Some(Fix::BlitzSlots) });
     }
     let blitz = blitzball::problems(save);
     if let Some(first) = blitz.first() {
@@ -247,6 +260,7 @@ impl Fix {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
+            Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {
                 let name = stat.label.trim_start_matches("Base ");
                 let (who, limit) = (CHARACTERS[ch], stat.max);

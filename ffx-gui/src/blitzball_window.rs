@@ -295,15 +295,20 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     let open = blitz::slots(save, p);
     egui::Grid::new("equipped").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         ui.label("Open slots");
-        if let Some(n) = number(ui, open as u32, blitz::TECH_SLOTS as u32, blitz::SLOTS + p, 1) {
-            dirty |= st.did(blitz::set_slots(save, p, n as usize), "");
-        }
+        ui.horizontal(|ui| {
+            ui.label(open.to_string()).on_hover_text(offset_tip(blitz::SLOTS + p, 1));
+            let level = blitz::LEVEL.read(save, p);
+            let right = blitz::slots_at(level);
+            if open != right {
+                ui.label(RichText::new(format!("level {level} opens {right}")).small().color(widgets::REVIEW)).on_hover_text("Changing the level sets the slots. So does Fix in the ⚠ list.");
+            }
+        });
         ui.end_row();
         for slot in 0..blitz::TECH_SLOTS {
             ui.label(format!("Slot {}", slot + 1));
             let now = blitz::equipped(save, p, slot);
             if slot >= open {
-                let text = if now == 0 { format!("Opens at level {}", blitz::SLOT_LEVELS[slot]) } else { format!("{} (slot not open)", blitz::tech_name(now as usize)) };
+                let text = if now == 0 { format!("Opens at level {}", blitz::SLOT_LEVELS[slot]) } else { format!("{}, opens at level {}", blitz::tech_name(now as usize), blitz::SLOT_LEVELS[slot]) };
                 ui.label(RichText::new(text).color(MUTED)).on_hover_text(offset_tip(blitz::equipped_offset(p, slot), 1));
             } else {
                 let tip = offset_tip(blitz::equipped_offset(p, slot), 1);

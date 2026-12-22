@@ -406,6 +406,45 @@ fn the_ability_tabs_edit_their_own_kind() {
     assert!(folder.untouched());
 }
 
+/// Tidus starts with Sphere Shot in a slot that isn't open yet. It has to be there when the slot opens,
+/// also after typing a level like 12 over another, which passes through level 1.
+#[test]
+fn a_technique_stays_in_its_slot_while_the_slot_is_closed() {
+    use ffx_core::blitzball as blitz;
+    const SPHERE_SHOT: u8 = 3;
+    let folder = Folder::new("blitz-slot", &[("ffx_000", fixtures::EARLY)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_000"));
+    app.blitz.open = true;
+    let now = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        (blitz::slots(save, blitz::TIDUS), blitz::equipped(save, blitz::TIDUS, 0))
+    };
+    assert_eq!(now(&app), (0, SPHERE_SHOT));
+    let shown = tap(&ctx, &mut app, pos2(1500.0, 1300.0));
+    // The number fields have no label. The level is the top one of those above and right of this button.
+    let below = shown.iter().find(|t| t.label == "Max level").expect("the player page").rect;
+    let is_field = |t: &&Target| t.label.is_empty() && t.rect.width() < 50.0 && t.rect.left() > below.right() && t.rect.left() < below.right() + 100.0;
+    let fields = shown.iter().filter(is_field).filter(|t| (below.top() - 150.0..below.top()).contains(&t.rect.top()));
+    let level = fields.map(|t| t.rect.center()).min_by(|a, b| a.y.total_cmp(&b.y)).expect("the level");
+    let enter = |app: &mut App, text: &str| {
+        let key = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
+        tap(&ctx, app, level);
+        for c in text.chars() {
+            frame(&ctx, app, vec![egui::Event::Text(c.into())]);
+        }
+        frame(&ctx, app, vec![key(true), key(false)]);
+        frame(&ctx, app, vec![]);
+        now(app)
+    };
+    assert_eq!(enter(&mut app, "3"), (1, SPHERE_SHOT), "opened");
+    assert_eq!(enter(&mut app, "2"), (0, SPHERE_SHOT), "closed");
+    assert_eq!(enter(&mut app, "12"), (3, SPHERE_SHOT), "past level 1");
+    assert_eq!(enter(&mut app, "20"), (4, SPHERE_SHOT), "past level 2");
+}
+
 /// Every kind of warning shows up in the ⚠ menu, its button makes it go away, and none of that writes to disk.
 #[test]
 fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
@@ -429,6 +468,8 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     odd.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
     edit::set_slot_quantity(&mut odd, free, 1).unwrap();
+    // Tidus is at level 3, which opens one slot.
+    odd.set(ffx_core::blitzball::SLOTS, &[4]).unwrap();
     odd.finalize(true);
 
     let folder = Folder::new("warnings", &[("ffx_012", &odd.buf)]);
@@ -443,12 +484,12 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu is low on HP", "Auron has an overdrive gauge", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Item on more than one line"] {
+    for want in ["Lulu is low on HP", "Auron has an overdrive gauge", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP"], "last, and all of them");
+    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

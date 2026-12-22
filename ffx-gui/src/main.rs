@@ -176,8 +176,8 @@ impl App {
         self.status = s.synced_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.low_hp = Bubble::new(&s.opened.save);
+        self.chars = characters::State::new(&s.opened.save);
         self.session = Some(s);
-        self.chars = Default::default();
         self.equip = Default::default();
         self.items = Default::default();
         let open = self.sphere.open;
@@ -527,6 +527,7 @@ impl App {
                 let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
                 (done, self.sphere.pending.fix_stat(save, ch, stat))
             }
+            warnings::Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), ffx_core::blitzball::fix_slots(save)),
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

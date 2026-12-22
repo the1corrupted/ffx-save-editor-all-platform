@@ -9,6 +9,9 @@ pub const LATER: &[u8] = include_bytes!("../tests/fixtures/ffx_012");
 /// The same save before and after a Key Sphere was used in the game.
 pub const KEYSPHERE_BEFORE: &[u8] = include_bytes!("../tests/fixtures/keysphere_before");
 pub const KEYSPHERE_AFTER: &[u8] = include_bytes!("../tests/fixtures/keysphere_after");
+/// The same save before and after one Aeon's Soul use on Valefor's Strength.
+pub const AEON_SOUL_BEFORE: &[u8] = include_bytes!("../tests/fixtures/aeon_soul_before");
+pub const AEON_SOUL_AFTER: &[u8] = include_bytes!("../tests/fixtures/aeon_soul_after");
 
 pub fn save(file: &[u8]) -> Save {
     Save::from_bytes(&file[..SAVE_LEN]).unwrap()

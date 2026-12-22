@@ -130,7 +130,8 @@ is a save.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
-  kept as it is; hover the ⚠ for the numbers.
+  kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul, with the resulting
+  stat beside it, because the game works out the rest from Yuna.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
