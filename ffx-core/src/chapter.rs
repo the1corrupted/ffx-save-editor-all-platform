@@ -32,9 +32,11 @@ const COPIED: [Range<usize>; 7] = [
     30..31, // load screen
     64..108,
     220..252,  // room, entrance and the previous ones
-    256..4652, // location, then story, area, chest and side quest flags
+    FLAGS,
     PARTY_ORDER_BASE..PARTY_ORDER_BASE + 20,
 ];
+/// Location, then story, area, chest and side quest flags.
+const FLAGS: Range<usize> = 256..4652;
 const BLITZBALL: Range<usize> = 4652..7212;
 /// The Luca tournament is over from this story value on.
 const AFTER_TOURNAMENT: u32 = 610;
@@ -121,6 +123,24 @@ pub fn story(save: &Save) -> u32 {
 /// Where a load puts the player.
 pub fn current_place(save: &Save) -> &'static str {
     place(save.uint(ROOM, 2).unwrap_or(0))
+}
+
+/// The chapter `save` most likely is at, as an index into `chapters` (in story order): the last one
+/// its story progress has reached. If several share that progress, one in the same room wins, then
+/// the one whose flags are most like the save's. If none is in the same room but the very next
+/// chapter is, the save is just short of that one. A save from before the first chapter counts as
+/// the first. `None` only if there are no chapters.
+pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
+    let mine = story(save);
+    let room = save.uint(ROOM, 2).unwrap_or(0);
+    let next = chapters.iter().position(|c| c.story() > mine);
+    let end = next.unwrap_or(chapters.len());
+    let Some(last) = end.checked_sub(1) else { return next };
+    let start = chapters.iter().position(|c| c.story() == chapters[last].story()).unwrap_or(last);
+    let differing = |c: &Chapter| save.buf[FLAGS].iter().zip(&c.save.buf[FLAGS]).filter(|(a, b)| a != b).count();
+    let best = (start..end).min_by_key(|&i| (chapters[i].room() != room, differing(&chapters[i])))?;
+    let just_short = next.filter(|&n| chapters[best].room() != room && chapters[n].room() == room);
+    Some(just_short.unwrap_or(best))
 }
 
 /// Read the developer saves from `FFX_Data.vbf`, or from a folder that holds them as `1` to `110`.
@@ -243,6 +263,50 @@ mod tests {
         s.set_uint(STORY, 2, story).unwrap();
         s.refresh_crc(true);
         Chapter::new(1, &s.buf).unwrap()
+    }
+
+    #[test]
+    fn finds_the_chapter_a_save_is_at() {
+        let at = |story: u32, room: u32, flag: u8| {
+            let mut s = later();
+            s.set_uint(STORY, 2, story).unwrap();
+            s.set_uint(ROOM, 2, room).unwrap();
+            s.buf[FLAGS.start + 500..][..10].fill(flag);
+            s
+        };
+        let list: Vec<Chapter> = [(100, 5, 0), (200, 6, 0), (200, 7, 1), (200, 7, 2), (300, 7, 0)]
+            .into_iter()
+            .map(|(story, room, flag)| Chapter { number: 0, save: at(story, room, flag), goal: Goal::default() })
+            .collect();
+        let find = |story, room, flag| closest(&list, &at(story, room, flag));
+        assert_eq!(find(100, 5, 0), Some(0));
+        assert_eq!(find(199, 99, 0), Some(0), "200 isn't reached yet, although it is closer");
+        assert_eq!(find(199, 6, 0), Some(1), "but it is if the save is in its room already");
+        assert_eq!(find(299, 7, 1), Some(2), "unless the last one is in that room too");
+        assert_eq!(find(250, 6, 2), Some(1), "the room comes before the flags");
+        assert_eq!((find(200, 7, 1), find(200, 7, 2)), (Some(2), Some(3)), "the flags tell them apart");
+        assert_eq!(find(200, 99, 2), Some(3), "in none of the rooms");
+        assert_eq!(find(9999, 5, 0), Some(4));
+        assert_eq!(find(20, 5, 0), Some(0), "before the first");
+        assert_eq!(closest(&[], &later()), None);
+    }
+
+    #[test]
+    fn going_back_undoes_the_later_chapter() {
+        let (first, second) = (Chapter::new(1, &early().buf).unwrap(), Chapter::new(2, &later().buf).unwrap());
+        let mut direct = later();
+        direct.buf[17616] = 0;
+        let mut back = direct.clone();
+        let mut ahead = second;
+        ahead.save.buf[17616] = 0b10; // a key item from the later chapter
+        ahead.apply(&mut back);
+        first.apply(&mut back);
+        first.apply(&mut direct);
+        assert_eq!(back.buf[17616] & 0b10, 0b10, "key items stay");
+        for i in COMBINED.into_iter().flatten() {
+            back.buf[i] = direct.buf[i];
+        }
+        assert!(back.buf == direct.buf);
     }
 
     #[test]

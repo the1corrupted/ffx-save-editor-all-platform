@@ -1,6 +1,6 @@
 //! Chapter skip window: pick one of the developers' saves as the point to move the open save to.
 
-use crate::widgets::{ACCENT, MUTED, WARN};
+use crate::widgets::{ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
 use ffx_core::chapter::{self, Chapter};
@@ -18,6 +18,8 @@ pub struct State {
     error: Option<String>,
     filter: String,
     selected: Option<usize>,
+    /// The list was scrolled to the save's own chapter since the window or the save was opened.
+    scrolled: bool,
     /// The skip was asked for and the party is behind: asking whether to add resources.
     asking: Option<CatchUp>,
     /// Shown after a skip, until another chapter is picked.
@@ -37,7 +39,8 @@ impl State {
 
     /// Move a copy of `save` to the selected chapter, adding resources if given.
     fn skip(&mut self, save: &Save, catch_up: Option<CatchUp>) -> Option<(Save, &Chapter)> {
-        let c = &self.chapters[self.selected?];
+        let i = self.selected?;
+        let c = &self.chapters[i];
         let mut moved = save.clone();
         c.apply(&mut moved);
         if let Some(Err(e)) = catch_up.map(|g| g.give(&mut moved)) {
@@ -46,19 +49,27 @@ impl State {
         }
         self.error = None;
         self.done = Some(DONE);
-        Some((moved, c))
+        // Nothing stays selected, so the row turns green: the save is there now.
+        self.selected = None;
+        Some((moved, &self.chapters[i]))
     }
 
     /// Another save was opened: the last skip's message no longer applies.
     pub fn new_save(&mut self) {
         self.done = None;
         self.asking = None;
+        self.scrolled = false;
+    }
+
+    pub fn toggle(&mut self) {
+        self.open = !self.open;
+        self.scrolled = false;
     }
 }
 
 const DONE: &str = "Moved. Use Save As with an unused slot, so your original save stays as it is.";
 
-const COLUMNS: [(&str, f32); 5] = [("", 30.0), ("Place", 190.0), ("Story", 50.0), ("Time", 50.0), ("Joined", 0.0)];
+const COLUMNS: [(&str, f32); 5] = [("", 30.0), ("Place", 260.0), ("Story", 50.0), ("Time", 50.0), ("Joined", 0.0)];
 
 /// Draws the window. Returns the save moved to a chapter, and that chapter, once the user has
 /// asked for it and answered whether to add resources.
@@ -69,7 +80,14 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
             st.load(&p);
         }
     }
-    ui.label(format!("This save is at: {} (story {})", chapter::current_place(save), chapter::story(save)));
+    let here = chapter::closest(&st.chapters, save);
+    ui.horizontal(|ui| {
+        ui.label(format!("This save is at: {} (story {})", chapter::current_place(save), chapter::story(save)));
+        if let Some(i) = here {
+            ui.colored_label(OK, format!("Closest chapter: {}", st.chapters[i].number))
+                .on_hover_text("A guess from the save's story progress, room and flags: the last chapter it has reached.");
+        }
+    });
     ui.add_space(4.0);
     if st.chapters.is_empty() {
         ui.label("Chapter skip uses 110 saves that the developers left in the game's own files. It needs FFX_Data.vbf, from the data folder of the Steam version of FINAL FANTASY X/X-2 HD Remaster.");
@@ -132,19 +150,33 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
                     continue;
                 }
                 let selected = st.selected == Some(i);
+                let is_here = here == Some(i);
                 let row = egui::Frame::new()
-                    .fill(if selected { ui.visuals().selection.bg_fill } else if i % 2 == 0 { ui.visuals().faint_bg_color } else { egui::Color32::TRANSPARENT })
+                    .fill(if selected { ui.visuals().selection.bg_fill } else if is_here { OK.gamma_multiply(0.3) } else if i % 2 == 0 { ui.visuals().faint_bg_color } else { egui::Color32::TRANSPARENT })
                     .inner_margin(egui::Margin::symmetric(0, 3))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let texts = [c.number.to_string(), c.place().to_string(), c.story().to_string(), c.play_time(), joined.clone()];
-                            for ((_, width), text) in COLUMNS.into_iter().zip(texts) {
+                            for ((title, width), text) in COLUMNS.into_iter().zip(texts) {
                                 let text = RichText::new(text);
-                                cell(ui, width, if selected { text.color(egui::Color32::WHITE) } else { text });
+                                let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
+                                if is_here && title == "Place" {
+                                    let mark = RichText::new("You are here").strong().color(if selected { egui::Color32::WHITE } else { OK });
+                                    in_cell(ui, width, |ui| {
+                                        ui.add(egui::Label::new(text).selectable(false));
+                                        ui.add(egui::Label::new(mark).selectable(false));
+                                    });
+                                } else {
+                                    cell(ui, width, text);
+                                }
                             }
                         });
                     });
                 let r = ui.interact(row.response.rect, ui.id().with(("chapter", i)), egui::Sense::click()).on_hover_text(joined);
+                if is_here && !st.scrolled {
+                    st.scrolled = true;
+                    r.scroll_to_me(Some(egui::Align::Center));
+                }
                 if r.clicked() {
                     st.selected = Some(i);
                     st.done = None;
@@ -156,9 +188,11 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
     if !go {
         return None;
     }
-    let c = &st.chapters[st.selected?];
-    let catch_up = c.catch_up(save);
-    if !catch_up.is_empty() {
+    // Only a skip ahead leaves a gap in what the party had the chance to earn.
+    let i = st.selected?;
+    let ahead = here.is_none_or(|h| i > h);
+    let catch_up = st.chapters[i].catch_up(save);
+    if ahead && !catch_up.is_empty() {
         st.asking = Some(catch_up);
         return None;
     }
@@ -258,9 +292,15 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
 
 /// One table cell of a fixed width, or the rest of the row if `width` is 0. Long text is cut off.
 fn cell(ui: &mut Ui, width: f32, text: RichText) {
+    in_cell(ui, width, |ui| {
+        ui.add(egui::Label::new(text).truncate().selectable(false));
+    });
+}
+
+fn in_cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
     let width = if width > 0.0 { width } else { ui.available_width() };
     ui.allocate_ui_with_layout(egui::vec2(width, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_min_width(width);
-        ui.add(egui::Label::new(text).truncate().selectable(false));
+        add(ui);
     });
 }

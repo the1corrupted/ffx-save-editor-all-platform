@@ -204,6 +204,9 @@ and warns if a save seems to have been converted from another release.
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
 
+The list opens at the point your save has most likely reached, marked **You are here** in green. This is a
+guess from its story progress, room and flags.
+
 The points come from saves the developers left in the game's own files, so you need the Steam version
 of the HD Remaster installed. The editor looks for it in your Steam folders; if it isn't found, pick
 `FFX_Data.vbf` from the game's `data` folder. The file is only read, never changed.
@@ -219,9 +222,13 @@ characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. T
 average of Tidus and Wakka in the developers' save, and it is the same for everyone who has joined, so
 the party ends up evenly levelled.
 
-If anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
+If you skip ahead and anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
 characters, and spheres in the party inventory, for you to spend on the grid in the game. Spheres only go
 onto stacks you have or into empty slots. If some don't fit, it tells you which.
+
+You can also go back to an earlier point. The story, flags, chests and party go back to how they were
+there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have
+stay too, including ones from later in the story.
 
 The game holds 99 of each item. If a long jump calls for more, the editor fills the stack to 99 and
 suggests activating nodes in the sphere grid editor before you skip. The sphere levels are added in full.

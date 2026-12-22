@@ -57,9 +57,11 @@
 # Chapter Skip
 
 - The list comes from the game's own `FFX_Data.vbf`, so the Steam version has to be installed. The file is only read.
+- **You are here** marks the point your save has most likely reached, judged by its story progress, room and flags.
 - A skip replaces the place, story progress, flags, opened chests and party. Stats, sphere grid, equipment, items, gil, play time and names stay yours.
 - Key items and Al Bhed primers from that point are added to yours.
 - Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
 - Chests that count as opened don't give you what was in them.
-- If your party is behind the level expected there, you can add sphere levels and spheres. You spend them on the grid in the game.
+- Skipping back works too. Key items, primers, stats and equipment you have now stay, including ones from later in the story.
+- If you skip ahead and your party is behind the level expected there, you can add sphere levels and spheres. You spend them on the grid in the game.
 - Use **Save As** with an unused slot to keep your original save.
