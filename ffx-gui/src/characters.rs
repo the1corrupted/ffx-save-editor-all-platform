@@ -15,6 +15,9 @@ const ABILITIES_TIP: &str = "Every ability except Attack, Switch, Weapon, Armor,
 const REMOVE_TIP: &str = "Clears every ability from the 10th in the list on, and for party members also \
 deactivates their ability nodes on the sphere grid";
 
+const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
+as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
+
 #[derive(Default)]
 pub struct State {
     pub ch: usize,
@@ -218,8 +221,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             }
                         }
                     });
-                    if ui.button("Remove Everyone From Party").clicked() {
-                        dirty |= actions::remove_all_from_party(save).is_ok();
+                    if ui.button("Only Tidus In Party").on_hover_text(ONLY_TIDUS_TIP).clicked() {
+                        dirty |= actions::only_tidus_in_party(save).is_ok();
                         ui.close_menu();
                     }
                 });

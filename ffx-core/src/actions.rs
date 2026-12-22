@@ -16,6 +16,9 @@ use crate::sphere;
 
 type R = Result<(), String>;
 
+/// Seymour's character number, after the seven main characters.
+const SEYMOUR: usize = 7;
+
 fn byte(s: &mut Save, off: usize, v: u8) -> R {
     s.set(off, &[v])
 }
@@ -109,10 +112,24 @@ pub fn get_all_overdrives(s: &mut Save) -> R {
     Ok(())
 }
 
-/// Java action 6 ("Remove From Party"): every party-order slot to Nobody (0xFF).
+/// Tidus alone in the party. Java action 6 ("Remove From Party") emptied every party-order slot,
+/// which no game save shows.
+///
+/// In the developer saves a character is enabled (17) exactly when they are in the party order.
+/// Where Tidus is on his own, the other main characters are inactivated (0), and Seymour is
+/// disabled (16) once he has been in the party. The aeons are left alone.
 /// The Character dialog's Apply then runs `sync_party_header`.
-pub fn remove_all_from_party(s: &mut Save) -> R {
-    s.set(PARTY_ORDER_OFFSET, &[0xFF; 18])?;
+pub fn only_tidus_in_party(s: &mut Save) -> R {
+    let mut order = [0xFF; 18];
+    order[0] = 0;
+    s.set(PARTY_ORDER_OFFSET, &order)?;
+    edit::set_activation(s, 0, 17)?;
+    for ch in 1..SEYMOUR {
+        edit::set_activation(s, ch, 0)?;
+    }
+    if edit::activation(s, SEYMOUR)? == 17 {
+        edit::set_activation(s, SEYMOUR, 16)?;
+    }
     sync_party_header(s)
 }
 
@@ -313,6 +330,26 @@ mod tests {
     use super::*;
     use crate::fixtures::{early, later};
     use crate::flags::CHARACTER_ABILITIES;
+
+    #[test]
+    fn only_tidus_in_party_matches_the_games_solo_saves() {
+        for (seymour, after) in [(0, 0), (16, 16), (17, 16)] {
+            let mut s = later();
+            edit::set_activation(&mut s, 0, 0).unwrap();
+            edit::set_activation(&mut s, SEYMOUR, seymour).unwrap();
+            let mut want = s.buf.clone();
+            only_tidus_in_party(&mut s).unwrap();
+            // The party order, and its copy in the header.
+            for start in [PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 18, 5..12] {
+                want[start.clone()].fill(0xFF);
+                want[start.start] = 0;
+            }
+            for (ch, v) in [17, 0, 0, 0, 0, 0, 0, after].into_iter().enumerate() {
+                want[22072 + CHARACTER_STRIDE * ch] = v;
+            }
+            assert_eq!(s.buf, want, "nothing else changes");
+        }
+    }
 
     #[test]
     fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
