@@ -688,8 +688,8 @@ and no league.
 | 5792, 5793 | 1 | winner of the match of team 1, of team 4 | yes |
 | 5794, 5795, 5796 | 1 | teams of the match for third place, and its winner | yes |
 | 5797 | 1 | champion | yes |
-| 5798 + t, 5804 + t | 1 | league games won, lost | no, always 0 |
-| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1" | no, always 0 |
+| 5798 + t, 5804 + t | 1 | league games won, lost. Karifean/FFXDataParser has the same places | no, always 0 |
+| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1". Karifean/FFXDataParser has the same place | no, always 0 |
 | 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
 | 5958 | 14 x 1 | markers for won matches, see below | yes |
 | 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |

@@ -82,7 +82,7 @@
 - **Learned** means the player has the technique and can equip it. **Tech Find** is a prize that lets a player learn a technique they normally couldn't. They still have to Techcopy it in a match.
 - Changing a bracket team or a winner clears the later results that no longer fit. The teams for third place follow from round 2.
 - To start round 2 or 3 of a tournament, pick the winners of the earlier rounds first.
-- Fields marked **untested** come from the old Java editor. No save checked so far had anything in them, so try them on a copy.
+- **Tech Find** is marked **untested** because no save checked so far had one, so try it on a copy.
 - Changing the league round doesn't change which teams play next.
 - **Import players from another save** replaces all players and rosters. League standings, the bracket, prizes and total wins stay.
 

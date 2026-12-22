@@ -24,9 +24,8 @@ const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Tea
 const LEARNED: &str = "Techniques the player has and can equip.";
 const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
 const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
-const UNTESTED_FIND: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
+const UNTESTED: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
 const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
-const UNTESTED: &str = "Taken from the old Java editor. No save checked so far had anything here, so try it on a copy first.";
 
 #[derive(Default)]
 pub struct State {
@@ -155,10 +154,6 @@ fn scroll(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui) -> bool) -> bool {
         add(ui)
     })
     .inner
-}
-
-fn untested(ui: &mut Ui) {
-    ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED);
 }
 
 /// A drag field for a player's or team's number. Returns the new value if it changed.
@@ -337,7 +332,7 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
             ui.selectable_value(&mut st.finds, found, format!("{name} ({n})")).on_hover_text(tip);
         }
         if st.finds {
-            ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED_FIND);
+            ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED);
         }
     });
     let found = st.finds;
@@ -462,7 +457,6 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if let Some(e) = pick {
             dirty |= st.did(save.set(blitz::LEAGUE_ROUND, e.code), "");
         }
-        untested(ui);
     });
     if started {
         ui.label(RichText::new("The round's match-ups are stored separately and aren't changed. How the game picks them isn't known, so the next match may not be the one you expect.").small().color(WARN));
@@ -476,7 +470,6 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for f in [blitz::WINS, blitz::LOSSES] {
             ui.label(RichText::new(f.label).small().color(MUTED));
         }
-        untested(ui);
         ui.end_row();
         for t in [blitz::AUROCHS, 0, 1, 2, 3, 4] {
             ui.label(blitz::TEAMS[t]);
