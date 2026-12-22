@@ -16,6 +16,7 @@ mod help;
 mod items;
 mod misc_tab;
 mod sphere_window;
+mod warnings;
 mod widgets;
 #[cfg(test)]
 mod write_tests;
@@ -28,7 +29,7 @@ use ffx_core::save::Save;
 use ffx_core::session::Session;
 use ffx_core::stat_caps::{self, Mismatch};
 use std::path::{Path, PathBuf};
-use widgets::{ACCENT, MUTED, OK, WARN};
+use widgets::{ACCENT, MUTED, OK, REVIEW, WARN};
 
 const EXPORT_TARGETS: [Platform; 5] = [Platform::Steam, Platform::Switch, Platform::Ps3, Platform::Vita, Platform::Ps2];
 
@@ -360,7 +361,7 @@ impl App {
         });
         if self.session.is_some() {
             ui.add_space(2.0);
-            ui.horizontal_wrapped(|ui| self.bar_file(ui));
+            self.file_row(ui);
         }
         ui.add_space(6.0);
         if self.session.is_some() {
@@ -479,10 +480,84 @@ impl App {
         Some((txt, color, Some(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."))))
     }
 
+    /// The open file, with the warnings pinned to the right edge of the window. Their room stays free when
+    /// there are none, so nothing moves when they appear.
+    fn file_row(&mut self, ui: &mut egui::Ui) {
+        let (right, room) = (ui.max_rect().right(), warnings::BUTTON_W);
+        let row = ui.horizontal_wrapped(|ui| {
+            ui.set_max_width(ui.available_width() - room - ui.spacing().item_spacing.x);
+            self.bar_file(ui);
+        });
+        let top = row.response.rect.top();
+        let rect = egui::Rect::from_min_max(egui::pos2(right - room, top), egui::pos2(right, top + ui.spacing().interact_size.y));
+        // Not allocated: the row above already has the space.
+        let mut ui = ui.new_child(egui::UiBuilder::new().id_salt("warnings").max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        self.warnings(&mut ui);
+    }
+
+    fn warnings(&mut self, ui: &mut egui::Ui) {
+        let Some(s) = self.session.as_ref() else { return };
+        let shown = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        let list = warnings::list(&shown);
+        if !list.iter().any(|w| w.fix == Some(warnings::Fix::HpMp)) {
+            self.low_hp = None;
+        }
+        // The bubble and the hover text would cover each other.
+        let Some((button, action)) = warnings::menu(ui, &shown, &list, self.low_hp.is_none()) else { return };
+        if button.clicked() || self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), button.rect)) {
+            self.low_hp = None;
+        }
+        match action {
+            Some(warnings::Action::Fix(f)) => self.fix(f),
+            Some(warnings::Action::Go(p)) => self.go_to(p),
+            None => {}
+        }
+    }
+
+    /// Run the button of one warning.
+    fn fix(&mut self, fix: warnings::Fix) {
+        let Some(s) = self.session.as_mut() else { return };
+        let save = &mut s.opened.save;
+        let (done, result) = match fix {
+            warnings::Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
+            warnings::Fix::Stat { ch, stat } => {
+                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
+                (done, self.sphere.pending.fix_stat(save, ch, stat))
+            }
+            warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
+        };
+        self.status = match result {
+            Ok(()) => {
+                s.dirty = true;
+                done
+            }
+            Err(e) => format!("Could not fix this: {e}"),
+        };
+    }
+
+    /// Show what a warning is about.
+    fn go_to(&mut self, place: warnings::Place) {
+        match place {
+            warnings::Place::Character(ch) => {
+                self.tab = Tab::Characters;
+                self.chars.ch = ch;
+            }
+            warnings::Place::Equipment(record) => {
+                self.tab = Tab::Equipment;
+                self.equip.select(record);
+            }
+            warnings::Place::Item(name) => {
+                self.tab = Tab::Items;
+                self.items.find(name);
+            }
+            warnings::Place::SphereGrid => self.sphere.open = true,
+            warnings::Place::Blitzball => self.blitz.open = true,
+        }
+    }
+
     /// The open file: its name, status pills, Details and Revert, then its language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
-        let off = self.session.as_ref().map(|s| self.sphere.pending.mismatched(&s.opened.save)).unwrap_or_default();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         // A long name is cut short, so the rest of the row (up to about 800 points) still fits.
@@ -496,24 +571,6 @@ impl App {
             if let Some(tip) = tip {
                 r.on_hover_text(tip);
             }
-        }
-        let fix = !off.is_empty() && {
-            // The bubble and the hover text would cover each other.
-            let r = fill_button(ui, &off, self.low_hp.is_none());
-            if self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), r.rect)) {
-                self.low_hp = None;
-            }
-            r.clicked()
-        };
-        if off.is_empty() || fix {
-            self.low_hp = None;
-        }
-        if fix {
-            match self.sphere.pending.fix_hp_mp(&mut s.opened.save) {
-                Ok(_) => self.status = "Current HP and MP now match the maximum".into(),
-                Err(e) => self.status = format!("Could not fill HP: {e}"),
-            }
-            s.dirty = true;
         }
         if ui.button("Details").clicked() {
             self.show_details = !self.show_details;
@@ -533,20 +590,6 @@ impl App {
     }
 }
 
-/// The warning that current HP or MP is over or under the maximum, as a button that fixes it.
-/// A narrow window gets a shorter text.
-fn fill_button(ui: &mut egui::Ui, off: &[Mismatch], tip: bool) -> egui::Response {
-    let what = if off.iter().any(|m| m.hp) { "HP" } else { "MP" };
-    let names: Vec<_> = off.iter().map(|m| edit::CHARACTERS[m.ch]).collect();
-    let says = if ui.ctx().screen_rect().width() < 1100.0 { format!("{what} not at max") } else { format!("Current {what} does not match max {what}") };
-    let text = RichText::new(format!("⚠ {says}. Click for {what}")).strong().color(Color32::BLACK);
-    let r = ui.add(egui::Button::new(text).fill(WARN)).on_hover_cursor(egui::CursorIcon::PointingHand);
-    if !tip {
-        return r;
-    }
-    r.on_hover_text(format!("Fix mismatched {what}: {}\nSets their current HP and MP to the maximum, armor included. Saving does this too.", names.join(", ")))
-}
-
 /// "Tidus", "Tidus and Lulu", "Tidus, Yuna and Lulu", "Tidus, Yuna and 3 others".
 fn name_list(names: &[&str]) -> String {
     match names {
@@ -558,7 +601,7 @@ fn name_list(names: &[&str]) -> String {
     }
 }
 
-/// A note under the "Click for HP" button, shown once when a save is opened with someone's HP or MP over
+/// A note under the ⚠ button, shown once when a save is opened with someone's HP or MP over
 /// or under the maximum. It goes away by itself, or when it or the button is clicked.
 struct Bubble {
     text: String,
@@ -574,23 +617,7 @@ impl Bubble {
     }
 
     fn text(off: &[Mismatch]) -> Option<String> {
-        let names: Vec<_> = off.iter().map(|m| edit::CHARACTERS[m.ch]).collect();
-        let one = match names.len() {
-            0 => return None,
-            n => n == 1,
-        };
-        let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
-            (true, true) => "HP and MP",
-            (true, false) => "HP",
-            _ => "MP",
-        };
-        let problem = if off.iter().any(|m| m.over) {
-            let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
-            format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
-        } else {
-            format!("{} low on {what}", if one { "is" } else { "are" })
-        };
-        Some(format!("{} {problem}. Saving or exporting this will restore them to their maximum values.", name_list(&names)))
+        Some(format!("{}. Saving or exporting this will restore them to their maximum values.", warnings::hp_mp_text(off)?))
     }
 
     /// Draw it with its tip on `target`. Returns true once it is over.
@@ -604,16 +631,16 @@ impl Bubble {
         let tip = target.center_bottom() + egui::vec2(0.0, 2.0);
         let fill = ctx.style().visuals.window_fill;
         let area = egui::Area::new("low_hp".into()).order(egui::Order::Foreground).sense(egui::Sense::click()).pivot(egui::Align2::CENTER_TOP).fixed_pos(tip + egui::vec2(0.0, 7.0)).show(ctx, |ui| {
-            egui::Frame::popup(ui.style()).fill(fill).stroke(egui::Stroke::new(1.0_f32, WARN)).show(ui, |ui| {
+            egui::Frame::popup(ui.style()).fill(fill).stroke(egui::Stroke::new(1.0_f32, REVIEW)).show(ui, |ui| {
                 ui.set_max_width(360.0);
-                ui.add(egui::Label::new(RichText::new(&self.text).color(WARN)).selectable(false).wrap());
+                ui.add(egui::Label::new(RichText::new(&self.text).color(REVIEW)).selectable(false).wrap());
             });
             let base = tip.y + 8.0;
             let (left, right) = (egui::pos2(tip.x - 7.0, base), egui::pos2(tip.x + 7.0, base));
             let p = ui.ctx().layer_painter(ui.layer_id());
             p.add(egui::Shape::convex_polygon(vec![tip, right, left], fill, egui::Stroke::NONE));
-            p.line_segment([left, tip], egui::Stroke::new(1.0_f32, WARN));
-            p.line_segment([tip, right], egui::Stroke::new(1.0_f32, WARN));
+            p.line_segment([left, tip], egui::Stroke::new(1.0_f32, REVIEW));
+            p.line_segment([tip, right], egui::Stroke::new(1.0_f32, REVIEW));
         });
         area.response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
     }

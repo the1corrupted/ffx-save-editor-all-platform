@@ -6,7 +6,7 @@
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
-use ffx_core::abilities;
+use ffx_core::{abilities, actions};
 use ffx_core::auto_build::Build;
 use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
@@ -388,6 +388,23 @@ impl Pending {
         Ok(())
     }
 
+    /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
+    /// stat goes into the save, for Discard to take back.
+    pub fn fix_stat(&mut self, save: &mut Save, ch: usize, stat: &Stat) -> Result<(), String> {
+        let mut new = None;
+        self.stage(save, |s| {
+            actions::fix_stat(s, ch, stat)?;
+            new = Some(s.clone());
+            Ok(())
+        })?;
+        let new = new.ok_or("nothing was fixed")?;
+        self.keep_stats(save, &new, ch);
+        for stat in kept_stats() {
+            edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+        }
+        Ok(())
+    }
+
     /// Remember one character's stats before Max Stats or Auto-build replaces them with those in `new`, if nodes it
     /// counts on are only pending. After a second time, the first "before" still holds.
     pub fn keep_stats(&mut self, save: &Save, new: &Save, ch: usize) {
@@ -409,12 +426,13 @@ impl Pending {
     }
 
     /// The characters whose current HP or MP isn't at the maximum they have with the pending changes.
+    #[cfg(test)]
     pub fn mismatched(&self, save: &Save) -> Vec<Mismatch> {
         self.applied(save).map(|new| stat_caps::mismatched(&new)).unwrap_or_default()
     }
 
-    /// Set current HP and MP in the save to that maximum for everyone `mismatched`, and return them.
-    /// The button in the main window and every save run this. Discard puts the old values back for those
+    /// Set current HP and MP in the save to the maximum with the pending changes, for everyone `stat_caps::mismatched`, and return them.
+    /// The main window's warnings menu and every save run this. Discard puts the old values back for those
     /// with pending changes.
     pub fn fix_hp_mp(&mut self, save: &mut Save) -> Result<Vec<Mismatch>, String> {
         let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
@@ -589,7 +607,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if let Ok(e) = sphere::edition(save) {
             ui.label(RichText::new(&e.summary).small().color(MUTED));
             if let Some(w) = e.warning {
-                ui.label(RichText::new(w).small().color(WARN));
+                ui.label(RichText::new(w).small().color(widgets::REVIEW));
             }
         }
         if !st.msg.is_empty() {

@@ -1,0 +1,294 @@
+//! The ⚠ menu at the right end of the open save's row: everything the app finds odd in the save, in one list.
+//! Most of it is also marked beside its field. Nothing here changes the save until a button is clicked.
+
+use crate::widgets::{REVIEW, WARN};
+use crate::{characters, equipment, items, name_list};
+use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
+use ffx_core::blitzball;
+use ffx_core::edit::{self, Stat, CHARACTERS};
+use ffx_core::equipment::{self as eq, Record};
+use ffx_core::save::Save;
+use ffx_core::sphere;
+use ffx_core::stat_caps::{self, Mismatch};
+
+/// The room the button takes in its row, kept free when there is nothing to warn about.
+pub const BUTTON_W: f32 = 52.0;
+/// Width of a line's text, and of the button after it.
+const TEXT_W: f32 = 450.0;
+const FIX_W: f32 = 72.0;
+/// The list scrolls when it is higher than this.
+const LIST_H: f32 = 360.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fix {
+    HpMp,
+    Stat { ch: usize, stat: &'static Stat },
+    Combine,
+}
+
+/// Where a line's text leads when clicked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Place {
+    Character(usize),
+    /// An equipment record.
+    Equipment(usize),
+    /// The name of an item.
+    Item(String),
+    SphereGrid,
+    Blitzball,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Warning {
+    pub text: String,
+    pub tip: String,
+    /// Nothing is broken yet, but worth a look: grey. Otherwise it can break something in the game: yellow.
+    pub soft: bool,
+    pub place: Place,
+    pub fix: Option<Fix>,
+}
+
+pub enum Action {
+    Fix(Fix),
+    Go(Place),
+}
+
+/// "Tidus and Lulu are low on HP", for those whose current HP or MP isn't at the maximum.
+pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
+    let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
+    let one = match names.len() {
+        0 => return None,
+        n => n == 1,
+    };
+    let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
+        (true, true) => "HP and MP",
+        (true, false) => "HP",
+        _ => "MP",
+    };
+    let problem = if off.iter().any(|m| m.over) {
+        let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
+        format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
+    } else {
+        format!("{} low on {what}", if one { "is" } else { "are" })
+    };
+    Some(format!("{} {problem}", name_list(&names)))
+}
+
+/// Everything to warn about. `save` has the pending sphere grid changes in it.
+pub fn list(save: &Save) -> Vec<Warning> {
+    let mut out = vec![];
+    hp_mp(save, &mut out);
+    stats(save, &mut out);
+    gear(save, &mut out);
+    let doubles = items::duplicate_list(save);
+    if let Some(first) = doubles.first() {
+        let more = if doubles.len() > 1 { format!(", and {} more", doubles.len() - 1) } else { String::new() };
+        out.push(Warning {
+            text: format!("Item on more than one line: {}{more}", first),
+            tip: format!("{}\n\n{}", doubles.join("\n"), items::ONE_LINE),
+            soft: false,
+            place: Place::Item(if doubles.len() == 1 { first.split(": ").next().unwrap_or_default().into() } else { String::new() }),
+            fix: Some(Fix::Combine),
+        });
+    }
+    party(save, &mut out);
+    if let Some(w) = sphere::edition(save).ok().and_then(|e| e.warning) {
+        out.push(Warning { text: "The sphere grid looks converted from another release".into(), tip: w, soft: true, place: Place::SphereGrid, fix: None });
+    }
+    let blitz = blitzball::problems(save);
+    if let Some(first) = blitz.first() {
+        let text = if blitz.len() == 1 { format!("Blitzball: {first}") } else { format!("Blitzball: {} things don't look like a normal save", blitz.len()) };
+        out.push(Warning { text, tip: blitz.join("\n"), soft: true, place: Place::Blitzball, fix: None });
+    }
+    // The grey ones go last. The sort keeps the order otherwise.
+    out.sort_by_key(|w| w.soft);
+    out
+}
+
+fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
+    let off = stat_caps::mismatched(save);
+    let Some(text) = hp_mp_text(&off) else { return };
+    let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
+    out.push(Warning { text, tip: names.join(", "), soft: true, place: Place::Character(off[0].ch), fix: Some(Fix::HpMp) });
+}
+
+fn stats(save: &Save, out: &mut Vec<Warning>) {
+    for ch in 0..edit::CHARACTER_COUNT {
+        let who = CHARACTERS[ch];
+        let mut nodes_alone = vec![];
+        for stat in edit::BASE_STATS {
+            let name = stat.label.trim_start_matches("Base ");
+            let place = Place::Character(ch);
+            let fix = Some(Fix::Stat { ch, stat });
+            match stat_caps::overflow(save, ch, stat).filter(|o| o.total() > stat.max) {
+                Some(o) if o.bonus >= stat.max => nodes_alone.push(name),
+                Some(o) => out.push(Warning {
+                    text: format!("{who}: {name} {}, maximum {}", o.total(), stat.max),
+                    tip: format!("Base {} + sphere grid {}.", o.base, o.bonus),
+                    soft: false,
+                    place,
+                    fix,
+                }),
+                None => {
+                    if let Some(max) = stat_caps::over_base_max(save, ch, stat) {
+                        let base = edit::read_stat(save, stat, ch).unwrap_or(0);
+                        out.push(Warning {
+                            text: format!("{who}: base {name} {base}. {}", recommended(max)),
+                            tip: soft_tip(name, max, stat.max),
+                            soft: true,
+                            place,
+                            fix,
+                        });
+                    }
+                }
+            }
+        }
+        if !nodes_alone.is_empty() {
+            out.push(Warning {
+                text: format!("{who}: the sphere grid alone goes over the maximum for {}", nodes_alone.join(", ")),
+                tip: "A lower base stat doesn't change that. The game likely stops at the maximum.".into(),
+                soft: false,
+                place: Place::Character(ch),
+                fix: None,
+            });
+        }
+    }
+    // Over what the game allows without the armor, but not over what it allows with it.
+    for (stat, what) in edit::BASE_STATS.iter().zip(["HP", "MP"]) {
+        let over = |&ch: &usize| stat_caps::overflow(save, ch, stat).filter(|o| o.total() <= stat.max);
+        let who: Vec<_> = (0..sphere::PARTY).filter(|ch| over(ch).is_some()).collect();
+        let Some(cap) = who.first().and_then(over).map(|o| o.cap) else { continue };
+        let names: Vec<_> = who.iter().map(|&ch| CHARACTERS[ch]).collect();
+        out.push(Warning {
+            text: format!("{} {} Break {what} Limit armor to go over {cap} {what}", name_list(&names), if names.len() == 1 { "needs" } else { "need" }),
+            tip: format!("{}\n\nEquip armor with the Break {what} Limit ability. Without it, the game stops at {cap} {what}.", names.join(", ")),
+            soft: true,
+            place: Place::Character(who[0]),
+            fix: None,
+        });
+    }
+}
+
+fn recommended(max: u32) -> String {
+    format!("{max} is the recommended maximum. See Help.")
+}
+
+/// What there is to say about a base stat above `max` whose total is fine for now.
+pub fn soft_tip(name: &str, max: u32, limit: u32) -> String {
+    format!("{}\n{limit} - {} from every {name} node on this sphere grid = {max}", recommended(max), limit - max)
+}
+
+fn gear(save: &Save, out: &mut Vec<Warning>) {
+    for e in eq::list() {
+        let Ok(r) = Record::read(save, e.record) else { continue };
+        if !r.occupied() {
+            continue;
+        }
+        let item = if e.fixed { e.label } else { format!("{} in equipment {}", equipment::label(&r), e.label.to_lowercase()) };
+        let mut add = |text: String, tip: String, soft: bool| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix: None });
+        if r.owner() < 7 && eq::risky_look(r.appearance_code()) {
+            add(format!("{item}: this look can freeze a battle"), equipment::NOT_PARTY_LOOK.into(), false);
+        }
+        let mut why: Vec<_> = (0..eq::AUTO_ABILITY_SLOTS).filter_map(|i| Some(format!("Ability {}: {}", i + 1, equipment::ability_caution(&r, i)?))).collect();
+        why.extend(equipment::capacity_caution(&r).map(String::from));
+        if !why.is_empty() {
+            add(format!("{item}: abilities that don't fit"), why.join("\n"), true);
+        }
+    }
+}
+
+fn party(save: &Save, out: &mut Vec<Warning>) {
+    for slot in 0..18 {
+        let Some((id, why)) = edit::party_member(save, slot).ok().and_then(|id| Some((id, characters::party_caution(save, id)?))) else { continue };
+        let who = CHARACTERS.get(id as usize).copied().unwrap_or("Someone unknown");
+        out.push(Warning {
+            text: format!("{who} is in party slot {}", slot + 1),
+            tip: why.into(),
+            soft: true,
+            place: Place::Character((id as usize).min(CHARACTERS.len() - 1)),
+            fix: None,
+        });
+    }
+}
+
+impl Fix {
+    fn label(self) -> &'static str {
+        if self == Fix::Combine { "Combine" } else { "Fix" }
+    }
+
+    /// What the button does, with the numbers. Shown on hover.
+    pub fn tip(self, save: &Save) -> String {
+        match self {
+            Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
+            Fix::Combine => items::COMBINE_TIP.into(),
+            Fix::Stat { ch, stat } => {
+                let name = stat.label.trim_start_matches("Base ");
+                let (who, limit) = (CHARACTERS[ch], stat.max);
+                let base = edit::read_stat(save, stat, ch).unwrap_or(0);
+                // The same choice as `actions::fix_stat`: every node, or if those are too many, the activated ones.
+                let (all, active) = (stat_caps::grid_total(save, stat.label), stat_caps::sphere_bonus(save, ch, stat.label));
+                if ch >= sphere::PARTY {
+                    format!("Lowers {who}'s base {name} from {base} to the maximum of {limit}.")
+                } else if all >= limit {
+                    format!("Lowers {who}'s base {name} from {base} to {}. With +{active} from the activated nodes, the total is {limit}.", limit.saturating_sub(active))
+                } else {
+                    format!(
+                        "Activates every {name} node on the sphere grid for {who} (+{all}) and lowers base {name} from {base} to {}, for a total of {limit}.\nThe nodes show as pending until you save.",
+                        limit - all
+                    )
+                }
+            }
+        }
+    }
+}
+
+fn button_tip(list: &[Warning]) -> String {
+    let soft = list.iter().filter(|w| w.soft).count();
+    let count = |n: usize, what: &str| (n > 0).then(|| format!("{n} {what}"));
+    [count(list.len() - soft, "can cause trouble in the game"), count(soft, "to review, nothing is broken")].into_iter().flatten().collect::<Vec<_>>().join("\n")
+}
+
+/// The button with its list, at the right end of `ui`. Draws nothing without warnings.
+/// `tip` allows its hover text.
+/// Its background is yellow if anything in the list can break something, and grey if it's all to review.
+pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(egui::Response, Option<Action>)> {
+    if list.is_empty() {
+        return None;
+    }
+    let level = |soft: bool| if soft { REVIEW } else { WARN };
+    let button = egui::Button::new(RichText::new("⚠ ⏷").color(Color32::BLACK)).fill(level(list.iter().all(|w| w.soft)));
+    // egui hands on what the closure returns only when the menu closes, so the click comes out this way.
+    let (mut action, mut open) = (None, false);
+    let r = egui::menu::menu_custom_button(ui, button, |ui| {
+        open = true;
+        ui.set_width(TEXT_W + FIX_W + 2.0 * ui.spacing().item_spacing.x);
+        // Menus take the padding away.
+        ui.spacing_mut().button_padding = egui::vec2(8.0, 5.0);
+        // As high as the list up to the limit. Without the minimum it stays at the height it first opened with.
+        egui::ScrollArea::vertical().max_height(LIST_H).min_scrolled_height(LIST_H).show(ui, |ui| {
+            for w in list {
+                ui.horizontal_top(|ui| {
+                    ui.allocate_ui_with_layout(egui::vec2(TEXT_W, 0.0), Layout::top_down_justified(Align::Min), |ui| {
+                        let color = level(w.soft);
+                        if ui.add(egui::Button::new(RichText::new(&w.text).color(color)).wrap()).on_hover_text(&w.tip).clicked() {
+                            action = Some(Action::Go(w.place.clone()));
+                        }
+                    });
+                    if let Some(fix) = w.fix {
+                        // Menus draw buttons without a background; these should stand out from the text.
+                        let b = egui::Button::new(RichText::new(fix.label()).strong().color(Color32::BLACK)).fill(level(w.soft)).min_size(egui::vec2(FIX_W, 0.0));
+                        if ui.add(b).on_hover_text(fix.tip(save)).clicked() {
+                            action = Some(Action::Fix(fix));
+                        }
+                    }
+                });
+            }
+        });
+        // After a fix the list stays open for the next one.
+        if matches!(action, Some(Action::Go(_))) || (action.is_some() && list.len() == 1) {
+            ui.close_menu();
+        }
+    });
+    let response = if open || !tip { r.response } else { r.response.on_hover_text(button_tip(list)) };
+    Some((response, action))
+}

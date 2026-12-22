@@ -91,8 +91,18 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 ![The Help window, open on Files and saving](docs/screenshots/help.png)
 
-When someone's current HP or MP is over or under the maximum, a **Click for HP** button beside the file name
-sets both to the maximum. Saving and exporting do the same. A small note says who when you open a save.
+When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
+the list, click a line to go there, or use its **Fix** button if it has one:
+
+* **Yellow** can cause trouble in the game: a stat total over its limit, a look that can freeze a battle, or an item
+  on more than one line.
+* **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
+  HP or MP that isn't at the maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
+  someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
+
+**Fix** for a stat works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
+lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum by
+themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
 
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -112,10 +122,10 @@ is a save.
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
-  the aeons. Anyone unusual already in your party order is kept and marked with a ⚠.
+  the aeons. Anyone unusual already in your party order is kept and marked with a gray ⚠.
   The list always shows each character's original name; a renamed character's save name appears
-  beside it. A small yellow ⚠ next to a stat means that, with the sphere grid nodes the character
-  has activated, it adds up to more than the game allows (255, or the HP/MP limit). Your value is
+  beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
+  has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
   kept as it is; hover the ⚠ for the numbers.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
@@ -140,7 +150,7 @@ is a save.
   equip another weapon on its wearer first. Worn armor given to another character comes off.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
-  ability on a weapon, is kept as it is and marked with a small yellow ⚠.
+  ability on a weapon, is kept as it is and marked with a gray ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
   key items. The game keeps one line of up to 99 per item, so the lists leave out items that are
   already on another line. The **Add item…** row at the bottom puts a new item in the first empty

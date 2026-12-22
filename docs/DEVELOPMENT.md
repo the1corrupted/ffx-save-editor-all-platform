@@ -415,7 +415,16 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
   yellow warning triangle appeared next to a stat whose base plus activated nodes went over 255
   (Strength..Accuracy), 9999 HP / 999 MP, or 99999 HP / 9999 MP with Break HP/MP Limit armor
-  equipped. The value itself was never changed.
+  equipped. The value itself was never changed. The triangle is gray where only the armor is missing.
+  A small gray one marks a base stat above `stat_caps::over_base_max`: the limit less every node of the stat on
+  the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
+  limit on their own.
+* **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
+  grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
+  gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
+  the game in yellow and the rest in gray. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
+  stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix. Seymour and the
+  aeons get no Break armor line.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
@@ -436,7 +445,7 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   The Java editor offered all 125 auto-abilities on every item. In reference to Java source, the
   port split them by item type (`ffx_core::ability_types`, generated from monster drop pools and
   equipment naming rules; see THIRD_PARTY_NOTICES). The ability lists showed only the item's type
-  unless "Show all abilities" was ticked. A stored ability that didn't fit got a yellow warning
+  unless "Show all abilities" was ticked. A stored ability that didn't fit got a gray warning
   triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
@@ -605,7 +614,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. It then runs `Pending::fix_hp_mp`, as the "Click for HP" button does: Tidus to Rikku, if
+  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
   their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
   0 as their base HP and MP and works out the rest from Yuna. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"

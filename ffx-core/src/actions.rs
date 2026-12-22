@@ -10,7 +10,7 @@
 
 use crate::bits::MultiFlag;
 use crate::chapter;
-use crate::edit::{self, char_offset, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
+use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
@@ -41,18 +41,44 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// the ones with Break HP / MP Limit armor, so the total is right whenever it is put on.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     let b = CHARACTER_STRIDE * ch;
-    let (_, lo, hi) = sphere::CATEGORIES[0];
-    sphere::set_category(s, Some(ch), lo, hi, true)?;
-    for stat in edit::BASE_STATS {
-        let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
-        edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(1))?;
-    }
+    edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
     stat_caps::fill(s, ch)?;
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
     s.set_uint(b + 22052, 4, 0)?;
     byte(s, b + 22085, 255)?;
     s.set_uint(b + 22112, 4, 10000)
+}
+
+/// The part of `max_stats` for one of the `edit::BASE_STATS`: activates every node of that stat on the whole
+/// grid, then sets the base stat to what is missing to the limit. Nothing else changes.
+fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    let ids: Vec<u8> = (0..=u8::MAX).filter(|&t| stat_caps::node_bonus(t).is_some_and(|(label, _)| label == stat.label)).collect();
+    if let (Some(&lo), Some(&hi)) = (ids.first(), ids.last()) {
+        sphere::set_category(s, Some(ch), lo, hi, true)?;
+    }
+    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(1)).map(drop)
+}
+
+/// Bring a stat that adds up to more than its limit back to the limit, the way `max_stats` reaches it.
+/// If all the stat's nodes together are too much for that, the nodes stay as they are and only the
+/// base stat goes down. HP and MP also fill up. Fails without a change if the activated nodes reach the limit
+/// on their own.
+pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    if nodes >= stat.max {
+        return Err(format!("the sphere grid alone reaches the {} limit", stat.label));
+    }
+    if stat_caps::grid_total(s, stat.label) < stat.max {
+        max_stat(s, ch, stat)?;
+    } else {
+        edit::write_stat(s, stat, ch, stat.max - nodes)?;
+    }
+    if matches!(stat.label, "Base HP" | "Base MP") {
+        stat_caps::fill(s, ch)?;
+    }
+    Ok(())
 }
 
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
@@ -303,6 +329,60 @@ mod tests {
             }
             assert_eq!(s.buf, want, "nothing else changes");
         }
+    }
+
+    #[test]
+    fn fixing_a_stat_does_what_max_stats_does_to_it() {
+        for (i, stat) in edit::BASE_STATS.iter().enumerate() {
+            for ch in [0, 5, FIRST_AEON] {
+                let mut s = later();
+                let raw_max = if stat.size == 1 { 255 } else { 120_000 };
+                s.set_uint(char_offset(stat.offset, ch), stat.size, raw_max).unwrap();
+                let (mut fixed, mut maxed) = (s.clone(), s.clone());
+                fix_stat(&mut fixed, ch, stat).unwrap();
+                max_stats(&mut maxed, ch).unwrap();
+                let total = |s: &Save| edit::read_stat(s, stat, ch).unwrap() + stat_caps::sphere_bonus(s, ch, stat.label);
+                assert_eq!((total(&fixed), total(&maxed)), (stat.max, stat.max), "{} of {ch}", stat.label);
+                assert_eq!(edit::read_stat(&fixed, stat, ch), edit::read_stat(&maxed, stat, ch));
+                // The other stats and their nodes, and everyone else's nodes, stay.
+                for other in edit::BASE_STATS.iter().filter(|o| o.label != stat.label) {
+                    assert_eq!(edit::read_stat(&fixed, other, ch), edit::read_stat(&s, other, ch));
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, ch, other.label), stat_caps::sphere_bonus(&s, ch, other.label));
+                }
+                for c in (0..sphere::PARTY).filter(|&c| c != ch) {
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, c, stat.label), stat_caps::sphere_bonus(&s, c, stat.label));
+                }
+                // Sphere levels, AP, gauge and kills too.
+                for o in [22052, 22085, 22087, 22088, 22112] {
+                    assert_eq!(fixed.uint(char_offset(o, ch), 1), s.uint(char_offset(o, ch), 1));
+                }
+                if i > 1 {
+                    assert_eq!(fixed.uint(char_offset(22056, ch), 4), s.uint(char_offset(22056, ch), 4), "current HP");
+                }
+            }
+        }
+    }
+
+    /// A grid with too many Strength nodes: only the base goes down, or nothing does.
+    #[test]
+    fn fixing_a_stat_with_too_many_nodes() {
+        let strength = &edit::BASE_STATS[2];
+        let mut s = later();
+        (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
+        assert!(stat_caps::grid_total(&s, "Strength") >= 255);
+        for n in 0..10 {
+            sphere::set_activated(&mut s, n, 0, true).unwrap();
+        }
+        edit::write_stat(&mut s, strength, 0, 255).unwrap();
+        let nodes = stat_caps::sphere_bonus(&s, 0, "Strength");
+        fix_stat(&mut s, 0, strength).unwrap();
+        assert_eq!(stat_caps::sphere_bonus(&s, 0, "Strength"), nodes);
+        assert_eq!(edit::read_stat(&s, strength, 0), Ok(255 - nodes));
+        (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 1]).unwrap());
+        assert_eq!(stat_caps::over_base_max(&s, 0, strength), None, "no base stat would do");
+        let before = s.buf.clone();
+        assert!(fix_stat(&mut s, 0, strength).is_err());
+        assert_eq!(s.buf, before);
     }
 
     #[test]
