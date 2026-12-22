@@ -22,6 +22,9 @@ const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes o
 const DISCARD_TIP: &str = "Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept.";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
+const FIXED_ABILITIES_TIP: &str = "The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything. \
+You can still change their abilities here, but whether they work in the game is untested.";
+
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
 
@@ -536,6 +539,11 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, on_disk: &Save, 
     ];
     // `Some(None)` is Discard.
     let edited: Option<Option<(Vec<_>, bool)>> = widgets::card_fill_with_note(ui, "Abilities", &counts, note, |ui| {
+        if edit::has_fixed_abilities(ch) {
+            let text = format!("⚠ Normally, {}'s abilities can't be changed in the game.", edit::CHARACTERS[ch]);
+            ui.label(RichText::new(text).small().color(widgets::REVIEW)).on_hover_text(FIXED_ABILITIES_TIP);
+            ui.add_space(4.0);
+        }
         ui.horizontal_wrapped(|ui| {
             let count = |kind: Option<abilities::Kind>| abilities::all().iter().filter(|a| kind.is_none_or(|k| a.kind == k) && knows(a)).count();
             widgets::kind_tabs(ui, &mut st.ability_kind, &abilities::Kind::ALL, abilities::Kind::name, count);
