@@ -175,11 +175,11 @@ from your save.
   lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
   save. Click it again to keep the lock. A lock's unlock bits aren't used for this
   and are left as they are.
-* **Move a character:** type the node number in "Standing on node". The mouse never moves
-  characters.
+* **Move a character:** type the node number in "Standing on node". You can't drag
+  characters to a new spot on the map.
 * **Save:** **Save all** (or Ctrl+S) saves the whole file, including pending changes from the other
-  tabs. **Discard** drops the pending grid changes. If you close the grid window, they're still
-  there when you open it again.
+  tabs. Closing the grid window keeps its pending changes for when you open it again. **Discard**
+  drops them.
 * **Ring colours:** solid green is unlocked, dashed teal with "+" will unlock when you save, and
   dashed red with "-" will lock.
 * **Grid-wide actions:** activate or deactivate everything (or by node type, for one character or
@@ -204,6 +204,17 @@ get that platform verified.
 Like the original Java editor, saving or exporting marks the file in the same way that editor did,
 so an edited save is never byte-for-byte what the game wrote. This is intentional.
 
+### Save language
+
+The top bar shows the **detected language** of the open save, next to the save buttons, and a box to
+pick the language to write. Set it to the language your game runs in: if the two differ, the game says
+the characters' names will be reset because the save is from a different language. Names you changed
+yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
+that. PS2 saves are exported as English unless you pick another language.
+
+English and Japanese have been checked against real saves. The other languages are marked
+"(unverified)" until a real save in that language confirms them.
+
 ## Command-line tool
 
 The Linux download also includes `ffx-save-editor`, a command-line version:
@@ -212,6 +223,7 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor verify  ffx_001                  # check the save's checksum
     ffx-save-editor export  ffx_001 --to switch      # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
+    ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.
 * `verify` confirms the save's checksum is consistent. The game's checksum is weak, so a pass

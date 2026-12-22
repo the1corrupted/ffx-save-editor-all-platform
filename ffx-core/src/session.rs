@@ -3,6 +3,7 @@
 
 use crate::detect::{self, Opened};
 use crate::format::Export;
+use crate::language::{self, Language};
 use crate::platform::Platform;
 use std::path::{Path, PathBuf};
 
@@ -12,6 +13,8 @@ pub struct Session {
     pub dirty: bool,
     /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
     pub cleared: Vec<usize>,
+    /// The language to write (see `language::default_choice`). `None` leaves it as it is.
+    pub language: Option<Language>,
 }
 
 impl Session {
@@ -19,7 +22,14 @@ impl Session {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let opened = detect::open(raw, name, forced)?;
-        Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![] })
+        let language = language::default_choice(&opened.save, opened.platform);
+        Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![], language })
+    }
+
+    /// A language was picked that saving in place would write. For a PS2 save the choice only
+    /// matters to an export.
+    pub fn language_changed(&self) -> bool {
+        self.opened.platform != Platform::Ps2 && self.language.is_some_and(|l| l.byte() != language::stored(&self.opened.save))
     }
 
     /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC, see
@@ -27,6 +37,10 @@ impl Session {
     /// through here, so a slot with no item ID is never written with a quantity.
     pub fn render(&mut self) -> Vec<u8> {
         self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
+        let platform = self.opened.platform;
+        if language::apply(&mut self.opened.save, platform, platform, self.language).is_some() {
+            self.dirty = true;
+        }
         let with_crc = self.opened.container.writes_crc(self.opened.container.format);
         self.opened.save.finalize(with_crc);
         self.opened.container.render_in_place(&self.opened.save)
@@ -74,7 +88,10 @@ impl Session {
     pub fn export(&self, target: Platform) -> Result<Export, String> {
         let mut save = self.opened.save.clone();
         let _ = crate::edit::clear_empty_slot_quantities(&mut save);
-        self.opened.container.export(&save, target, None)
+        let custom = language::apply(&mut save, self.opened.platform, target, self.language);
+        let mut ex = self.opened.container.export(&save, target, None)?;
+        ex.notes.extend(custom.and_then(|_| self.language).map(language::note));
+        Ok(ex)
     }
 }
 
@@ -156,6 +173,43 @@ mod tests {
         let ex = Session::open(&p, None).unwrap().export(Platform::Ps2).unwrap();
         assert_eq!(ex.bytes.len(), 25848);
         assert!(matches!(crate::save::crc_status(&ex.bytes), crate::save::CrcStatus::Valid(_)));
+    }
+
+    #[test]
+    fn picked_language_is_written() {
+        let dir = temp("lang");
+        let p = dir.join("x");
+        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        let mut s = Session::open(&p, None).unwrap();
+        assert_eq!((s.language, s.language_changed()), (Some(Language::English), false));
+        s.language = Some(Language::Japanese);
+        assert!(s.language_changed());
+        // An export has it without touching the open save.
+        let ex = s.export(Platform::Switch).unwrap();
+        assert_eq!(ex.bytes[8 + language::LANGUAGE_OFFSET], 0);
+        assert!(s.language_changed());
+        s.save().unwrap();
+        assert!(!s.dirty && !s.language_changed());
+        let back = Session::open(&p, None).unwrap();
+        assert_eq!(back.language, Some(Language::Japanese));
+        assert!(matches!(crate::save::crc_status(&back.opened.save.buf), crate::save::CrcStatus::Valid(_)));
+    }
+
+    #[test]
+    fn ps2_export_is_english_unless_another_language_is_picked() {
+        let dir = temp("lang-ps2");
+        let p = dir.join("x");
+        let mut raw = include_bytes!("../tests/fixtures/ffx_012")[..25848].to_vec();
+        raw[language::LANGUAGE_OFFSET] = 0;
+        std::fs::write(&p, raw).unwrap();
+        let mut s = Session::open(&p, None).unwrap();
+        assert_eq!(s.opened.platform, Platform::Ps2);
+        assert!(!s.language_changed());
+        assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 1);
+        s.language = Some(Language::Spanish);
+        assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 3);
+        s.save().unwrap();
+        assert_eq!(std::fs::read(&p).unwrap()[language::LANGUAGE_OFFSET], 0, "a PS2 save keeps its own");
     }
 
     #[test]

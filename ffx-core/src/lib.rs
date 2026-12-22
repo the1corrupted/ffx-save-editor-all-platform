@@ -11,6 +11,7 @@ pub mod stat_caps;
 pub mod fields;
 pub mod flags;
 pub mod format;
+pub mod language;
 pub mod misc;
 pub mod misc_flags;
 pub mod platform;
