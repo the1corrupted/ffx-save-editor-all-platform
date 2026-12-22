@@ -21,11 +21,10 @@ enum Page {
 const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
 
 /// Shown next to fields whose place is only known from the Java editor.
-/// The two boxes of a technique: whether it is the Tech Find, header, width, and what it means.
-const TECH_BOXES: [(bool, &str, f32, &str); 2] = [
-    (false, "Learned", 48.0, "The player has this technique and can equip it."),
-    (true, "Tech Find", 56.0, "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match."),
-];
+const LEARNED: &str = "Techniques the player has and can equip.";
+const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
+const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
+const UNTESTED_FIND: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
 const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
 const UNTESTED: &str = "Taken from the old Java editor. No save checked so far had anything here, so try it on a copy first.";
 
@@ -39,6 +38,8 @@ pub struct State {
     combo_filter: String,
     /// Offer techniques the player doesn't know in the equip lists.
     all_techs: bool,
+    /// The techniques card shows the Tech Finds.
+    finds: bool,
     /// Edit the league round though the save has no league to go with it.
     any_round: bool,
     message: Option<Message>,
@@ -172,9 +173,10 @@ fn team_name(t: Option<usize>) -> &'static str {
 // ------------------------------------------------------------------ players
 
 fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    // A striped list like those of the Characters and Equipment tabs.
     egui::SidePanel::left("blitz_players").resizable(false).exact_width(290.0).show_inside(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Filter by name…").desired_width(110.0));
+            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Search players…").desired_width(ui.available_width() - 154.0));
             egui::ComboBox::from_id_salt("team_filter").width(130.0).selected_text(st.team.map_or("All players", |t| team_name((t < 6).then_some(t)))).show_ui(ui, |ui| {
                 ui.selectable_value(&mut st.team, None, "All players");
                 for t in 0..=6 {
@@ -184,17 +186,42 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
         let q = st.filter.trim().to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).scroll_bar_visibility(ScrollBarVisibility::AlwaysVisible).show(ui, |ui| {
-            egui::Grid::new("player_list").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+            ui.spacing_mut().button_padding.x = 6.0;
+            // The team column takes the rest of the panel, so every stripe runs full width.
+            let (name_w, level_w, gap) = (108.0, 38.0, 10.0);
+            let team_w = (ui.available_width() - name_w - level_w - 2.0 * gap).max(100.0);
+            let cell = |ui: &mut Ui, width: f32, add: &mut dyn FnMut(&mut Ui)| {
+                ui.horizontal(|ui| {
+                    ui.set_min_width(width);
+                    ui.set_max_width(width);
+                    add(ui);
+                });
+            };
+            egui::Grid::new("player_list").num_columns(3).striped(true).spacing([gap, 4.0]).show(ui, |ui| {
+                for (title, width, indent) in [("Player", name_w, 6.0), ("Level", level_w, 0.0), ("Team", team_w, 0.0)] {
+                    cell(ui, width, &mut |ui| {
+                        ui.add_space(indent);
+                        ui.label(RichText::new(title).color(MUTED));
+                    });
+                }
+                ui.end_row();
                 for p in 0..blitz::PLAYERS {
                     let team = blitz::team_of(save, p);
                     if !blitz::player_name(p).to_lowercase().contains(&q) || st.team.is_some_and(|t| team.unwrap_or(6) != t) {
                         continue;
                     }
-                    if ui.selectable_label(st.player == p, blitz::player_name(p)).clicked() {
-                        st.player = p;
-                    }
-                    ui.label(RichText::new(format!("Lv. {}", blitz::LEVEL.read(save, p))).small());
-                    ui.label(RichText::new(team_name(team)).small().color(MUTED));
+                    cell(ui, name_w, &mut |ui| {
+                        if ui.selectable_label(st.player == p, blitz::player_name(p)).clicked() {
+                            st.player = p;
+                        }
+                    });
+                    cell(ui, level_w, &mut |ui| {
+                        ui.label(blitz::LEVEL.read(save, p).to_string());
+                    });
+                    cell(ui, team_w, &mut |ui| {
+                        let name = RichText::new(team_name(team));
+                        ui.label(if team.is_none() { name.color(MUTED) } else { name });
+                    });
                     ui.end_row();
                 }
             });
@@ -289,7 +316,7 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
                 let tip = offset_tip(blitz::equipped_offset(p, slot), 1);
                 let all = st.all_techs;
                 let width = (ui.available_width() - 20.0).clamp(100.0, 170.0);
-                let keep = |e: &tables::Entry| all || e.id() == 0 || blitz::knows(save, p, e.id() as usize);
+                let keep = |e: &tables::Entry| e.id() == 0 || blitz::knows(save, p, e.id() as usize) || all && blitz::can_learn(p, e.id() as usize);
                 let pick = widgets::table_combo_where(ui, ("equip", slot), tables::BLITZ_TECHNIQUES, &[now], width, &mut st.combo_filter, tip, keep);
                 if let Some(e) = pick {
                     dirty |= st.did(blitz::equip(save, p, slot, e.id()), "");
@@ -302,62 +329,55 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     dirty
 }
 
+/// The techniques a player has learned, or their Tech Finds: a list of what is there, and a picker with the rest.
 fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
+    let has = |save: &Save, t: usize, found: bool| if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Learn All Techniques").on_hover_text("All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)").clicked() {
-            dirty |= st.did(blitz::learn_all(save, p..p + 1), "");
+        for (found, name, tip) in [(false, "Learned", LEARNED), (true, "Tech Find", TECH_FIND)] {
+            let n = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).count();
+            ui.selectable_value(&mut st.finds, found, format!("{name} ({n})")).on_hover_text(tip);
         }
-        if ui.button("Get All Tech Finds").on_hover_text(FIND_ALL).clicked() {
-            dirty |= st.did(blitz::find_all(save, p..p + 1), "");
+        if st.finds {
+            ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED_FIND);
         }
-        untested_finds(ui);
+    });
+    let found = st.finds;
+    let set = |save: &mut Save, t: usize, on: bool| if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
+    let free = |save: &Save, t: usize| (if found { blitz::can_find(t) } else { blitz::can_learn(p, t) }) && !has(save, t, found);
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        let any = (1..=blitz::TECHS).any(|t| free(save, t));
+        let hint = if found { "Add Tech Find…" } else { "Add technique…" };
+        let pick = ui.add_enabled_ui(any, |ui| {
+            widgets::table_picker(ui, "add_tech", tables::BLITZ_TECHNIQUES, hint, 170.0, &mut st.combo_filter, String::new(), "No match. Techniques on the\nlist aren't offered.", |e| free(save, e.id() as usize))
+        });
+        if let Some(e) = pick.inner {
+            dirty |= st.did(set(save, e.id() as usize, true), "");
+        }
+        let (label, tip) = if found { ("Get all", FIND_ALL) } else { ("Learn all", LEARN_ALL) };
+        if ui.add_enabled(any, egui::Button::new(label)).on_hover_text(tip).clicked() {
+            let r = if found { blitz::find_all(save, p..p + 1) } else { blitz::learn_all(save, p..p + 1) };
+            dirty |= st.did(r, "");
+        }
     });
     ui.add_space(4.0);
-    let (cols, col_w) = widgets::fill_columns(ui, 215.0);
-    // A row of headers, then the techniques.
-    let list: Vec<Option<usize>> = std::iter::repeat_n(None, cols).chain((1..=blitz::TECHS).map(Some)).collect();
-    widgets::columns_grid(ui, "techs", &list, cols, col_w, |ui, t| {
+    let list: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).collect();
+    if list.is_empty() {
+        ui.label(RichText::new("None").color(MUTED));
+    }
+    widgets::columns_grid_fill(ui, "techs", &list, 150.0, |ui, &t| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            for (found, title, width, tip) in TECH_BOXES {
-                let (cell, _) = ui.allocate_exact_size(egui::vec2(width, ui.spacing().interact_size.y), egui::Sense::hover());
-                // Drawn apart, so that every cell keeps exactly the width of its header.
-                let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(cell));
-                let Some(t) = *t else {
-                    ui.put(cell, egui::Label::new(RichText::new(title).small().color(MUTED))).on_hover_text(tip);
-                    continue;
-                };
-                let (o, b) = blitz::tech_flag(p, t, found);
-                let mut on = if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
-                let hover = format!("{tip}\n{} bit {}", offset_tip(o + b / 8, 1), b % 8);
-                if centered_checkbox(&mut ui, cell, &mut on).on_hover_text(hover).changed() {
-                    let r = if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
-                    dirty |= st.did(r, "");
-                }
+            let tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
+            if ui.add(egui::Button::new("×").small()).on_hover_text(tip).clicked() {
+                dirty |= st.did(set(save, t, false), "");
             }
-            if let Some(t) = *t {
-                ui.label(blitz::tech_name(t));
-            }
+            let (o, b) = blitz::tech_flag(p, t, found);
+            ui.label(blitz::tech_name(t)).on_hover_text(format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8));
         });
     });
     dirty
 }
-
-/// A checkbox without a label, with its box in the middle of `cell`.
-fn centered_checkbox(ui: &mut Ui, cell: egui::Rect, on: &mut bool) -> egui::Response {
-    // The box is at the left end of the widget, which is as wide as it is high.
-    let size = ui.spacing().interact_size.y;
-    let left = cell.center().x - ui.spacing().icon_width / 2.0;
-    let rect = egui::Rect::from_min_size(egui::pos2(left, cell.center().y - size / 2.0), egui::Vec2::splat(size));
-    ui.put(rect, egui::Checkbox::without_text(on))
-}
-
-fn untested_finds(ui: &mut Ui) {
-    ui.label(RichText::new("Tech Finds are untested").small().color(WARN)).on_hover_text(UNTESTED);
-}
-
-// ------------------------------------------------------------------ teams
 
 fn teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;

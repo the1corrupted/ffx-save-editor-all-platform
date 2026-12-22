@@ -702,7 +702,7 @@ and no league.
 | 6716, 6718, 6720 | 2 | league prizes, 1st to 3rd | yes |
 | 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | no, always 0 |
 | 6728, 6730 | 2 | top scorer prizes, league and tournament | league only |
-| 6732 + 4p, 6972 + 4p | 4 | Tech Finds, same bits as the techniques known. The meaning is taken from the Java name and the prize of that name | no, always 0 |
+| 6732 + 4p, 6972 + 4p | 4 | Tech Finds, same bits as the techniques known. Karifean/FFXDataParser has the same place as "?BlitzballPlayerUncoveredTechs", question mark included. The meaning is taken from the prize called Tech Find | no, always 0 |
 
 Not editable. The names are from Karifean/FFXDataParser, whose offsets are 64 lower:
 
