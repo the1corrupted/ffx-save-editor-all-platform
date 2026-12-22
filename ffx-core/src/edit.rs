@@ -184,6 +184,11 @@ pub fn set_overdrive_mode(save: &mut Save, ch: usize, v: u8) -> Result<(), Strin
 
 /// Characters from this one on are aeons.
 pub const FIRST_AEON: usize = 8;
+
+/// Whether the game's Aeons menu won't teach them anything: Yojimbo and the Magus Sisters are grayed out there.
+pub fn has_fixed_abilities(ch: usize) -> bool {
+    (14..CHARACTER_COUNT).contains(&ch)
+}
 /// The only overdrive mode an aeon has ("Aeons Only"). Every aeon has it and nobody else can.
 pub const AEON_OVERDRIVE_MODE: u8 = 19;
 
@@ -633,5 +638,11 @@ mod tests {
         }
         let empty = inventory(&s).unwrap().into_iter().filter(|x| x.is_empty()).count();
         assert!(empty > 0);
+    }
+
+    #[test]
+    fn yojimbo_and_the_sisters_have_fixed_abilities() {
+        let fixed: Vec<_> = (0..CHARACTER_COUNT).filter(|&ch| has_fixed_abilities(ch)).map(|ch| CHARACTERS[ch]).collect();
+        assert_eq!(fixed, ["Yojimbo", "Cindy", "Sandy", "Mindy"]);
     }
 }
