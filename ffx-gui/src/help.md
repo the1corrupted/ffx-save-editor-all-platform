@@ -13,8 +13,11 @@
 
 - **Party order** is one list for the whole save, not per character. It offers the main characters who aren't inactivated; **Override** shows all 18 slots and allows anyone, aeons included.
 - **Aeon party members have not been tested.**
+- **All Characters**, in the party order strip, changes every character at once. **More** changes only the selected one.
+- **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
+- **Get All Overdrive Modes** skips the aeons, which can't use those modes.
 - Stats are the values before the sphere grid adds to them. A ⚠ means the stat goes over the game's limit once the character's activated nodes are added. Hover it for the numbers.
-- The number next to an overdrive mode is how many more times it is needed, so 0 means learned.
+- The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
 - Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.
 - If a save has only one of the two on, the other is switched on when you open it. The bar at the bottom lists what changed. Your file stays as it was until you save.
 - Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.

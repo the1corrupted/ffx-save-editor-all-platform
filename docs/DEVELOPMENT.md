@@ -351,7 +351,7 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, the 85
-  abilities of the sphere grid, the 20 overdrive modes with their counters (times left until learned, falling to 0), and the 18-slot party order.
+  abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
@@ -426,16 +426,20 @@ Rules the GUI follows so it only ever writes what you changed:
 
 ### Bulk actions: what each writes
 
-* Characters › More: Get All Abilities, Remove All Abilities (both with the character's sphere
-  grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
-  Max All Stats, Remove Everyone From Party and Set Activation (everyone): Enabled / Disabled /
+* Characters › More, with the all-character versions in Party Order › All Characters: Get All Abilities, Remove All Abilities (both with the character's
+  sphere grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
+  Max All Stats, Only Tidus In Party and Set Activation: Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
   ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
   exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
   Get All Abilities and Remove All Abilities set and clear the 85 abilities of the sphere grid, and node
   types 42-126 on the grid. In reference to Java source, which also set Item, Shield and Boost and
   cleared Defend, the port leaves the ten fixed abilities as saved. Get All Overdrive Modes sets the 17
-  modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0.
+  modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0, for Tidus through Seymour only: Java
+  also gave them to the aeons, which can't use them. Only Tidus In Party writes the party order as
+  Tidus then 0xFF, sets his activation to 17 and the other main characters' to 0, turns an enabled
+  Seymour to 16, and refreshes bytes 5-11. Java's version emptied the order and left activation
+  alone, but in the 110 developer saves a character is enabled exactly when they are in the order.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
   use it also keeps its type, and its owner when +3 is set).
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
@@ -453,7 +457,7 @@ The Java editor's number for each action, for finding it in the Java source:
 | Remove All Abilities | 10 |
 | Get All Overdrive Modes: one character, everyone | 43, 42 |
 | Max Stats: one character, everyone | 44, 7 |
-| Remove Everyone From Party | 6 |
+| Only Tidus In Party (Java: Remove From Party) | 6 |
 | Get All Key Items, Get 99 of Every Item | 0, 5 |
 | Capture All Monsters | 21 |
 | Unlock Extra Airship Destinations | 18 |

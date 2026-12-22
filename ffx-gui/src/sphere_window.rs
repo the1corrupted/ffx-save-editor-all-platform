@@ -482,7 +482,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 }
             }
             ui.separator();
-            ui.menu_button("Actions", |ui| dirty |= actions_menu(ui, st, save));
+            widgets::drop_menu(ui, "Actions", |ui| dirty |= actions_menu(ui, st, save));
         });
         if let Ok(e) = sphere::edition(save) {
             ui.label(RichText::new(&e.summary).small().color(MUTED));
