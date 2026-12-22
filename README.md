@@ -175,8 +175,8 @@ from your save.
   lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
   click Apply changes. Click it again to keep the lock. A lock's unlock bits aren't used for this
   and are left as they are.
-* **Move a character:** type the node number in "Standing on node". The mouse never moves
-  characters.
+* **Move a character:** type the node number in "Standing on node". You can't drag
+  characters to a new spot on the map.
 * **Grid changes wait in the window until you apply or save them.** **Apply changes** in the bar at
   the bottom puts them into the loaded save; **Discard** drops them. **Save all** next to it (or
   Ctrl+S in the grid window) writes the file to disk, the same as **Save** in the main window.
