@@ -378,7 +378,11 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         }
         // The game adds the activated sphere grid nodes (pending ones too, once saved) to the stored
         // stat; flag a total over the cap. The value is kept as it is.
-        if let Some(o) = stat_caps::overflow(shown, ch, s) {
+        if let Some(cap) = stat_caps::needs_break_armor(shown, ch, s) {
+            let what = s.label.trim_start_matches("Base ");
+            let (text, tip) = crate::warnings::break_armor(shown, s, cap);
+            widgets::review(ui, &format!("Without Break {what} Limit armor, the game stops at {cap} {what}. {text}\n{tip}"));
+        } else if let Some(o) = stat_caps::overflow(shown, ch, s) {
             // Under the limit the Break armor allows, only the armor is missing.
             let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
             mark(ui, &format!(

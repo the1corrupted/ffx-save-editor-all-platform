@@ -579,7 +579,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP. Recommended maximum for base HP with it: 80599. See Help.", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

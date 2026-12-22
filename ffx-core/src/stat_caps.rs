@@ -62,6 +62,30 @@ pub fn grid_total(save: &Save, label: &str) -> u32 {
     (0..sphere::NODE_SLOTS).filter_map(|i| node_bonus(sphere::node_type(save, i).ok()?)).filter(|(stat, _)| *stat == label).map(|(_, v)| v).sum()
 }
 
+/// The highest base stat that stays within `limit` with every node of the stat on the save's grid active. `None` if
+/// the nodes reach it on their own.
+pub fn recommended_base(save: &Save, stat: &Stat, limit: u32) -> Option<u32> {
+    limit.checked_sub(grid_total(save, stat.label)).filter(|&m| m > 0)
+}
+
+/// Whether a party member's HP or MP can go over the limit that only Break HP / MP Limit armor lifts, without wearing
+/// it: with the nodes that are active, or with all of them if some base stays under it then.
+/// Returns that limit. `None` too if the total is over even the limit with the armor.
+pub fn needs_break_armor(save: &Save, ch: usize, stat: &Stat) -> Option<u32> {
+    let (code, cap) = match stat.label {
+        "Base HP" => (BREAK_HP, HP_CAP),
+        "Base MP" => (BREAK_MP, MP_CAP),
+        _ => return None,
+    };
+    if ch >= sphere::PARTY || armor_has(save, ch, code) {
+        return None;
+    }
+    let base = edit::read_stat(save, stat, ch).ok()?;
+    let total = base + sphere_bonus(save, ch, stat.label);
+    let over = total > cap || recommended_base(save, stat, cap).is_some_and(|r| base > r);
+    (over && total <= stat.max).then_some(cap)
+}
+
 /// The highest base stat that makes sense for a character on the sphere grid: the limit less every node of
 /// the stat on the save's grid. `Some` with it when the base stat is higher, so that some of
 /// the nodes add nothing once they are all activated. `None` too if the nodes reach the limit on their own, since no base stat avoids that.
@@ -69,7 +93,7 @@ pub fn over_base_max(save: &Save, ch: usize, stat: &Stat) -> Option<u32> {
     if ch >= sphere::PARTY || !edit::BASE_STATS.contains(stat) {
         return None;
     }
-    let max = stat.max.checked_sub(grid_total(save, stat.label)).filter(|&m| m > 0)?;
+    let max = recommended_base(save, stat, stat.max)?;
     (edit::read_stat(save, stat, ch).ok()? > max).then_some(max)
 }
 
@@ -187,7 +211,7 @@ pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
 mod tests {
     use super::*;
     use crate::fixtures::later;
-    use crate::edit::CHARACTER_STATS;
+    use crate::edit::{CHARACTERS, CHARACTER_STATS};
 
     fn stat(n: &str) -> &'static Stat {
         CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
@@ -249,6 +273,34 @@ mod tests {
         let now = |stat| edit::read_stat(&s, stat, 3).unwrap();
         assert_eq!((now(stat("Current HP")), now(&MAX_HP)), (HP_CAP, HP_CAP));
         assert_eq!((now(stat("Current MP")), now(&MAX_MP)), (MP_CAP, MP_CAP));
+    }
+
+    #[test]
+    fn hp_and_mp_need_the_armor_above_the_lower_limit() {
+        let mut s = later();
+        let (hp, mp) = (stat("Base HP"), stat("Base MP"));
+        // The nodes of this grid: HP 19400, MP 1340.
+        assert_eq!([(hp, HP_CAP), (mp, MP_CAP)].map(|(st, cap)| recommended_base(&s, st, cap)), [None, None]);
+        assert_eq!([hp, mp].map(|st| recommended_base(&s, st, st.max)), [Some(80599), Some(8659)]);
+        assert!((0..CHARACTERS.len()).all(|ch| needs_break_armor(&s, ch, hp).is_none() && needs_break_armor(&s, ch, mp).is_none()));
+        // Tidus has 120 MP from nodes.
+        edit::write_stat(&mut s, mp, 0, 879).unwrap();
+        assert_eq!(needs_break_armor(&s, 0, mp), None);
+        edit::write_stat(&mut s, mp, 0, 880).unwrap();
+        assert_eq!(needs_break_armor(&s, 0, mp), Some(999));
+        // With few enough nodes there is a base that stays under the limit whatever is activated.
+        for n in 0..sphere::NODE_SLOTS {
+            if sphere::node_type(&s, n).is_ok_and(|t| node_bonus(t).is_some_and(|(l, _)| l == "Base MP")) {
+                s.set(sphere::node_offset(n), &[1, 0]).unwrap();
+            }
+        }
+        let node = (0..=u8::MAX).find(|&t| node_bonus(t) == Some(("Base MP", 40))).unwrap();
+        s.set(sphere::node_offset(0), &[node, 0]).unwrap();
+        assert_eq!(recommended_base(&s, mp, MP_CAP), Some(959));
+        for (base, want) in [(959, None), (960, Some(999))] {
+            edit::write_stat(&mut s, mp, 0, base).unwrap();
+            assert_eq!(needs_break_armor(&s, 0, mp), want);
+        }
     }
 
     #[test]

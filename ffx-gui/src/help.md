@@ -29,6 +29,9 @@
 - **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
   - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
   - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
+  - **HP and MP** have two limits: 9999 HP and 999 MP, or 99999 and 9999 with Break HP Limit or Break MP Limit armor. The ⚠ gives the recommended maximum with the armor, and the one without it if there is one. On the Standard and Expert grids there isn't: all the HP nodes together already pass 9999, and all the MP nodes pass 999.
+  - Example: the MP nodes on a Standard grid add up to 1340. 9999 - 1340 = 8659, so 8659 is the recommended maximum for base MP with the armor.
+  - HP +% and MP +% armor raises the total further. These numbers leave that out.
 - **Fix** for a stat, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
 - The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
 - Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.

@@ -425,7 +425,9 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   equipped. The value itself was never changed. The triangle is gray where only the armor is missing.
   A small gray one marks a base stat above `stat_caps::over_base_max`: the limit less every node of the stat on
   the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
-  limit on their own.
+  limit on their own. Base HP and MP without Break Limit armor (`stat_caps::needs_break_armor`) get one gray line for
+  everyone, with the recommended base for both limits where there is one (`stat_caps::recommended_base`). HP +% and MP +% armor isn't
+  counted in it.
   An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
   took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
   shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the

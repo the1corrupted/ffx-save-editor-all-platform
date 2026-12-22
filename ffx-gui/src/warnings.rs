@@ -195,19 +195,40 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
         }
     }
     // Over what the game allows without the armor, but not over what it allows with it.
-    for (stat, what) in edit::BASE_STATS.iter().zip(["HP", "MP"]) {
-        let over = |&ch: &usize| stat_caps::overflow(save, ch, stat).filter(|o| o.total() <= stat.max);
-        let who: Vec<_> = (0..sphere::PARTY).filter(|ch| over(ch).is_some()).collect();
-        let Some(cap) = who.first().and_then(over).map(|o| o.cap) else { continue };
+    for stat in &edit::BASE_STATS[..2] {
+        let what = stat.label.trim_start_matches("Base ");
+        let need = |ch: usize| stat_caps::needs_break_armor(save, ch, stat);
+        let who: Vec<_> = (0..sphere::PARTY).filter(|&ch| need(ch).is_some()).collect();
+        let Some(cap) = who.first().and_then(|&ch| need(ch)) else { continue };
         let names: Vec<_> = who.iter().map(|&ch| CHARACTERS[ch]).collect();
+        let (text, tip) = break_armor(save, stat, cap);
         out.push(Warning {
-            text: format!("{} {} Break {what} Limit armor to go over {cap} {what}", name_list(&names), if names.len() == 1 { "needs" } else { "need" }),
-            tip: format!("{}\n\nEquip armor with the Break {what} Limit ability. Without it, the game stops at {cap} {what}.", names.join(", ")),
+            text: format!("{} {} Break {what} Limit armor to go over {cap} {what}. {text}", name_list(&names), if names.len() == 1 { "needs" } else { "need" }),
+            tip: format!("{}\n\n{tip}", names.join(", ")),
             soft: true,
             place: Place::Character(who[0]),
             fix: None,
         });
     }
+}
+
+/// The recommended maximum for base HP or MP without and with Break Limit armor, and how it comes about.
+/// `cap` is the limit without the armor.
+pub fn break_armor(save: &Save, stat: &Stat, cap: u32) -> (String, String) {
+    let what = stat.label.trim_start_matches("Base ");
+    let nodes = stat_caps::grid_total(save, stat.label);
+    let (without, with) = (stat_caps::recommended_base(save, stat, cap), stat_caps::recommended_base(save, stat, stat.max));
+    let text = match (without, with) {
+        (Some(a), Some(b)) => format!("Recommended maximum for base {what}: {a}, or {b} with the armor. See Help."),
+        (None, Some(b)) => format!("Recommended maximum for base {what} with it: {b}. See Help."),
+        _ => format!("The {what} nodes alone reach the limit even with it."),
+    };
+    let line = |limit: u32, base: Option<u32>| match base {
+        Some(b) => format!("{limit} - {nodes} from every {what} node on this sphere grid = {b}"),
+        None => format!("the {what} nodes on this sphere grid add up to {nodes}, so they reach {limit} without any base {what}"),
+    };
+    let tip = format!("Without the armor: {}.\nWith the armor: {}.\n{what} +% armor raises the total further.", line(cap, without), line(stat.max, with));
+    (text, tip)
 }
 
 /// Aeon's Soul bonuses over the limit, and those that may be by now.
