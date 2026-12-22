@@ -274,10 +274,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats take about 260 px; the abilities card fits beside them when at least two
-            // ability columns do.
+            // Stats take about 260 px; the other cards fit beside them when at least two
+            // ability columns do. Overdrive modes come first: abilities can be a long list.
             let beside_w = ui.available_width() - 260.0;
-            let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
+            let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
                 let own = st.own.get_or_insert_with(|| OwnStats::read(save));
@@ -314,51 +314,19 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                     }
                 });
 
-                if abilities_beside {
-                    dirty |= abilities_card(ui, st, save, grid, ch);
+                if beside {
+                    ui.vertical(|ui| {
+                        dirty |= overdrive_modes_card(ui, save, ch);
+                        dirty |= abilities_card(ui, st, save, grid, ch);
+                    });
                 }
             });
             ui.add_space(10.0);
 
-            // Abilities go beside Stats when there is room, otherwise below.
-            if !abilities_beside {
+            if !beside {
+                dirty |= overdrive_modes_card(ui, save, ch);
                 dirty |= abilities_card(ui, st, save, grid, ch);
                 ui.add_space(10.0);
-            }
-
-            // ---------------------------------------------------------------- overdrive modes
-            let rows = edit::listed_overdrive_modes(save, ch);
-            if !rows.is_empty() {
-                card_fill(ui, "Overdrive Modes", |ui| {
-                    widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
-                        let f = &OVERDRIVE_MODE_FLAGS[i];
-                        let c = &OVERDRIVE_MODE_COUNTERS[i];
-                        ui.horizontal(|ui| {
-                            if let Ok(on) = edit::character_flag(save, f, ch) {
-                                let off = f.offset + CHARACTER_STRIDE * ch;
-                                if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
-                                    dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
-                                }
-                            }
-                            let coff = edit::char_offset(c.offset, ch);
-                            if let Ok(n) = save.uint(coff, c.size) {
-                                if let Some(v) = number(ui, n, 65535, coff, c.size) {
-                                    dirty |= save.set_uint(coff, c.size, v).is_ok();
-                                }
-                                // The game counts down to 0 and then the mode is learned. 65535 is
-                                // stored for modes a character can't learn by using them.
-                                let (text, tip) = match n {
-                                    0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
-                                    65535 => ("can't be learned", "The game stores 65535 for a mode this character can't learn."),
-                                    1 => ("more time to learn", TO_LEARN_TIP),
-                                    _ => ("more times to learn", TO_LEARN_TIP),
-                                };
-                                ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
-                            }
-                        });
-                    });
-                });
-                ui.add_space(6.0);
             }
             ui.label(RichText::new("Hover any control to see the exact save offset it writes.").small().color(ACCENT));
         });
@@ -369,7 +337,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
 /// Minimum width of one cell in the abilities grid and the overdrive modes grid (label + checkbox,
 /// and label + counter). The cards fill the window and the columns stretch to fill the cards.
 const ABILITY_CELL: f32 = 160.0;
-const OD_CELL: f32 = 270.0;
+const OD_CELL: f32 = 186.0;
+/// Room for the longest mode name, so that the counters line up.
+const OD_NAME: f32 = 86.0;
 const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
 /// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
@@ -476,6 +446,49 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
             dirty |= edit::set_character_flag(save, a.flag, ch, on).is_ok();
         }
     }
+    dirty
+}
+
+/// The modes the character can learn, with the space below the card. Nothing for an aeon.
+fn overdrive_modes_card(ui: &mut Ui, save: &mut Save, ch: usize) -> bool {
+    let mut dirty = false;
+    let rows = edit::listed_overdrive_modes(save, ch);
+    if rows.is_empty() {
+        return false;
+    }
+    card_fill(ui, "Overdrive Modes", |ui| {
+        widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
+            let f = &OVERDRIVE_MODE_FLAGS[i];
+            let c = &OVERDRIVE_MODE_COUNTERS[i];
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                if let Ok(on) = edit::character_flag(save, f, ch) {
+                    let off = f.offset + CHARACTER_STRIDE * ch;
+                    let left = ui.cursor().left();
+                    if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                        dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+                    }
+                    ui.add_space((left + OD_NAME - ui.cursor().left()).max(0.0));
+                }
+                let coff = edit::char_offset(c.offset, ch);
+                if let Ok(n) = save.uint(coff, c.size) {
+                    if let Some(v) = number(ui, n, 65535, coff, c.size) {
+                        dirty |= save.set_uint(coff, c.size, v).is_ok();
+                    }
+                    // The game counts down to 0 and then the mode is learned. 65535 is
+                    // stored for modes a character can't learn by using them.
+                    let (text, tip) = match n {
+                        0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
+                        65535 => ("can't learn", "The game stores 65535 for a mode this character can't learn."),
+                        1 => ("time left", TO_LEARN_TIP),
+                        _ => ("times left", TO_LEARN_TIP),
+                    };
+                    ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
+                }
+            });
+        });
+    });
+    ui.add_space(2.0);
     dirty
 }
 
