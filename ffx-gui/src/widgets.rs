@@ -38,11 +38,13 @@ fn card_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut
                 if note.is_empty() {
                     ui.label(title);
                 } else {
-                    ui.horizontal(|ui| {
+                    ui.scope(|ui| {
                         // As high as a title without a note.
                         ui.spacing_mut().interact_size.y = 0.0;
-                        ui.label(title);
-                        ui.label(RichText::new(note).color(MUTED));
+                        ui.horizontal(|ui| {
+                            ui.label(title);
+                            ui.label(RichText::new(note).color(MUTED));
+                        });
                     });
                 }
                 ui.add_space(4.0);
