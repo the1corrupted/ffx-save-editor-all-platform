@@ -265,11 +265,6 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
-            if filter {
-                ui.label("");
-                ui.label(RichText::new("Picks a compatible item, keeps the abilities").small().color(MUTED));
-                ui.end_row();
-            }
 
             ui.label("Type");
             if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
