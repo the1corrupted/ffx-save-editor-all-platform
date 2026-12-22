@@ -8,7 +8,7 @@ Your file is only changed when you save. Until then you can try anything, then p
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
 - There is no undo for a single change, only **Revert** for all of them. A few places, such as the abilities list and the sphere grid, also have a **Discard** button for just their own changes.
-- Saving also corrects two things by itself. Characters from Tidus to Rikku who have joined get full HP and MP, and an overdrive gauge with an impossible value is fixed.
+- Saving also corrects two things by itself. Everyone who has joined, except Seymour, gets full HP and MP, and an overdrive gauge with an impossible value is fixed.
 
 ## What you have changed
 
@@ -79,19 +79,21 @@ After **Max Stats** there may be no **Fix**, because the nodes alone reach the l
 
 - **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit: 99999 HP, 9999 MP and 255 for the rest. That is why, on the Standard grid, base Strength becomes 83, base HP 80599 and base MP 8659. HP and MP need the Break Limit armor to count in full.
 - **Seymour** isn't on the sphere grid, so his base stats go straight to the limit.
-- **Aeons** get the highest bonus that fits. See below.
+- **Aeons** get the highest bonus that still counts. See below.
 - If you change the grid afterwards, press it again.
 - To take back the nodes and the stats that go with them, press **Discard** in the Sphere Grid window before you save.
 
 ## Aeons
 
-The game works out an aeon's stats from Yuna's stats and the number of battles fought. You can't edit that part. You can edit the **Aeon's Soul bonus**, which the game adds on top. The total is shown beside it.
+An aeon's stats are shown as **base + bonus = total**, such as 129 + 200 = 255.
 
-- **Highest bonus:** the limit, minus what the aeon has on its own. If Valefor has 18 Strength without a bonus, the most you can add is 255 - 18 = **237**.
-- An aeon keeps growing with Yuna and with battles, so a bonus that fits today can be too high later. A gray warning reminds you.
-- **Raising Yuna too?** Raise her first, then load and save in the game, and only then use **Max Stats** on the aeons. Until then the editor can't know their new stats, so it leaves their bonuses alone.
-- **A ? instead of a total** means the save doesn't say. Load and save in the game to bring it back.
-- **Fix** lowers a bonus that is too high. If the save doesn't show the aeon's own stat, the bonus goes to 0. Load and save in the game, then use **Max Stats**.
+- **Base** comes from Yuna's stats and the number of battles fought, as in the game. You can't edit it, but it changes as soon as you change Yuna. Luck is the same as Yuna's.
+- **Bonus** is what the aeon was given with **Aeon's Soul**. This is the part you edit.
+- **Total** stops at 255, 99999 HP or 9999 MP. In the example, 129 + 200 is more than 255, so the extra points do nothing.
+- **Highest useful bonus:** the limit, minus the base. With a base of 129 that is 255 - 129 = **126**.
+- **Gray ⚠:** the bonus is higher than that. It does no harm, and **Fix** lowers it to the highest that counts.
+
+Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Break HP Limit.
 
 ## Abilities
 
