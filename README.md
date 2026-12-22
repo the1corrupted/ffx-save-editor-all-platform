@@ -83,8 +83,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    next to it as a `.bak` copy. Closing the app with unsaved edits asks first, in a system alert:
    save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
-   File details windows. **Save As** writes a new file, and **Revert**, beside the file name,
-   reloads the file and drops your edits.
+   File details windows. **Save As** writes to the file you pick, with the
+   same `.bak` copy if it already exists. **Revert**, beside the file name, reloads the file and
+   drops your edits.
 
 **Help** in the top bar explains how the editor behaves, tab by tab.
 

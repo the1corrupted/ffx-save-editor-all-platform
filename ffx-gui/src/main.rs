@@ -17,6 +17,8 @@ mod items;
 mod misc_tab;
 mod sphere_window;
 mod widgets;
+#[cfg(test)]
+mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::language::{self, Language};
@@ -235,11 +237,7 @@ impl App {
     }
 
     fn save_as(&mut self) {
-        if let Err(e) = self.commit_staged() {
-            self.status = format!("Save failed, nothing written: {e}");
-            return;
-        }
-        let Some(s) = self.session.as_mut() else { return };
+        let Some(s) = self.session.as_ref() else { return };
         let mut d = rfd::FileDialog::new().set_title("Save as");
         if let Some(dir) = s.path.parent() {
             d = d.set_directory(dir);
@@ -247,25 +245,50 @@ impl App {
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
             d = d.set_file_name(name);
         }
-        if let Some(p) = d.save_file() {
-            self.status = match s.save_as(&p) {
-                Ok(m) => m.join(" · "),
-                Err(e) => format!("Save failed: {e}"),
-            };
-            self.chars.reload_name();
+        // Staged edits only go into the save once there is a file to write, so that they can still be
+        // discarded after the dialog is cancelled.
+        let Some(p) = d.save_file() else { return };
+        if let Err(e) = self.commit_staged() {
+            self.status = format!("Save failed, nothing written: {e}");
+            return;
         }
+        let Some(s) = self.session.as_mut() else { return };
+        self.status = match s.save_as(&p) {
+            Ok(m) => m.join(" · "),
+            Err(e) => format!("Save failed: {e}"),
+        };
+        self.chars.reload_name();
     }
 
     fn export(&mut self, target: Platform) {
+        let Some(s) = self.session.as_ref() else { return };
+        if target == s.opened.platform {
+            self.status = "That is the platform this save is already in. Use Save instead.".into();
+            return;
+        }
+        // Only for the file name to suggest.
+        let name = match s.export(target) {
+            Ok(ex) => ex.file_name,
+            Err(e) => {
+                self.status = format!("Export failed: {e}");
+                return;
+            }
+        };
+        let mut d = rfd::FileDialog::new().set_title(format!("Export for {}", target.name())).set_file_name(name);
+        if let Some(dir) = s.path.parent() {
+            d = d.set_directory(dir);
+        }
+        let Some(out) = d.save_file() else { return };
+        if out == s.path {
+            self.status = "Refusing to overwrite the open file with an export.".into();
+            return;
+        }
+        // As in `save_as`, not before there is a file to write.
         if let Err(e) = self.commit_staged() {
             self.status = format!("Export failed, nothing written: {e}");
             return;
         }
         let Some(s) = self.session.as_mut() else { return };
-        if target == s.opened.platform {
-            self.status = "That is the platform this save is already in. Use Save instead.".into();
-            return;
-        }
         // Apply the Java stamp first so the export carries the current edits (same as Save).
         let _ = s.render();
         self.chars.reload_name();
@@ -276,15 +299,6 @@ impl App {
                 return;
             }
         };
-        let mut d = rfd::FileDialog::new().set_title(format!("Export for {}", target.name())).set_file_name(ex.file_name);
-        if let Some(dir) = s.path.parent() {
-            d = d.set_directory(dir);
-        }
-        let Some(out) = d.save_file() else { return };
-        if out == s.path {
-            self.status = "Refusing to overwrite the open file with an export.".into();
-            return;
-        }
         match std::fs::write(&out, &ex.bytes) {
             Ok(()) => {
                 self.status = format!("Exported for {} to {}", target.name(), out.display());
@@ -574,6 +588,13 @@ fn style(ctx: &egui::Context) {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
+        self.frame(ctx);
+    }
+}
+
+impl App {
+    /// One frame of the whole app. Apart from `update` so that the tests can run it without a window.
+    fn frame(&mut self, ctx: &egui::Context) {
         // Drag and drop a save onto the window.
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
             self.request_open(p);
