@@ -6,6 +6,7 @@
 //!     cargo run --release -p ffx-gui -- [save-file]
 
 mod about;
+mod chapter_window;
 mod characters;
 mod equipment;
 mod items;
@@ -16,6 +17,7 @@ mod widgets;
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
+use ffx_core::save::Save;
 use ffx_core::session::Session;
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, WARN};
@@ -57,6 +59,18 @@ struct App {
     items: items::State,
     misc: misc_tab::State,
     sphere: sphere_window::State,
+    chapter: chapter_window::State,
+}
+
+/// The save as the user sees it, with the sphere grid's pending changes in it, and what is still
+/// pending after that. Chapter skip works on this, so nodes just activated count towards the party's
+/// level. If the changes can't be applied, both come back as they were.
+fn with_pending(save: &Save, pending: &sphere_window::Pending) -> (Save, sphere_window::Pending) {
+    let (mut new, mut left) = (save.clone(), pending.clone());
+    match left.apply(&mut new) {
+        Ok(_) => (new, left),
+        Err(_) => (save.clone(), pending.clone()),
+    }
 }
 
 impl App {
@@ -87,6 +101,7 @@ impl App {
             items: Default::default(),
             misc: Default::default(),
             sphere: Default::default(),
+            chapter: Default::default(),
         }
     }
 
@@ -120,6 +135,7 @@ impl App {
         let open = self.sphere.open;
         self.sphere = Default::default();
         self.sphere.open = open;
+        self.chapter.new_save();
     }
 
     /// Edits held outside the save until something applies them: the sphere grid's staged
@@ -240,11 +256,43 @@ impl App {
         }
     }
 
+    /// The chapter skip window, and the skip itself when the user asks for one.
+    fn chapter_window(&mut self, ctx: &egui::Context) {
+        let Some(s) = self.session.as_ref() else {
+            self.chapter.open = false;
+            return;
+        };
+        let (save, pending) = with_pending(&s.opened.save, &self.sphere.pending);
+        let (st, save) = (&mut self.chapter, &save);
+        let (mut skip, mut close) = (None, false);
+        ctx.show_viewport_immediate(
+            egui::ViewportId::from_hash_of("chapter_skip"),
+            egui::ViewportBuilder::default().with_title("Chapter Skip").with_inner_size([860.0, 640.0]).with_min_inner_size([560.0, 360.0]),
+            |ctx, _class| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    if let Some((moved, c)) = chapter_window::show(ui, st, save) {
+                        skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
+                    }
+                });
+                close = ctx.input(|i| i.viewport().close_requested());
+            },
+        );
+        if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
+            s.opened.save = moved;
+            self.sphere.pending = pending;
+            s.dirty = true;
+            self.status = status;
+        }
+        if close {
+            self.chapter.open = false;
+        }
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         // Wide window: buttons on the left, file status on the right of one row. Narrow window:
         // the status moves to its own row, and both rows wrap instead of overlapping.
-        let wide = ui.available_width() >= 1500.0;
+        let wide = ui.available_width() >= 1620.0;
         if wide {
             ui.horizontal(|ui| {
                 self.bar_buttons(ui);
@@ -337,6 +385,9 @@ impl App {
                 self.sphere.open = !self.sphere.open;
             }
         }
+        if ui.add_enabled(has, egui::Button::new("Chapter Skip")).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
+            self.chapter.open = !self.chapter.open;
+        }
         if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
             if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
                 self.open(&p);
@@ -347,9 +398,25 @@ impl App {
         }
     }
 
+    /// The pill for the state of the save: text, color, tooltip. Any edit leaves the stored CRC out of
+    /// date until Save recomputes it, which is no fault, so the CRC only shows for a file as it is on
+    /// disk.
+    fn save_state(&self) -> Option<(&'static str, Color32, String)> {
+        let s = self.session.as_ref()?;
+        if self.unsaved() {
+            return Some(("Unsaved", WARN, "Nothing is written until you save.".to_string()));
+        }
+        if !s.opened.container.format.has_crc() {
+            return None;
+        }
+        let (stored, _) = s.opened.save.stored_crc();
+        let computed = s.opened.save.computed_crc();
+        let (txt, color) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
+        Some((txt, color, format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it.")))
+    }
+
     /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
     fn bar_status(&mut self, ui: &mut egui::Ui, rtl: bool) {
-        let unsaved = self.unsaved();
         let Some(s) = self.session.as_ref() else { return };
         let mut items: Vec<Box<dyn FnOnce(&mut egui::Ui) -> bool>> = Vec::new();
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
@@ -358,12 +425,6 @@ impl App {
             ui.label(RichText::new(name).color(MUTED)).on_hover_text(full);
             false
         }));
-        if unsaved {
-            items.push(Box::new(|ui| {
-                pill(ui, "unsaved", WARN);
-                false
-            }));
-        }
         let p = s.opened.platform;
         items.push(Box::new(move |ui| {
             pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(if p.verified() {
@@ -373,12 +434,9 @@ impl App {
             });
             false
         }));
-        if s.opened.container.format.has_crc() {
-            let (stored, _) = s.opened.save.stored_crc();
-            let computed = s.opened.save.computed_crc();
+        if let Some((txt, color, tip)) = self.save_state() {
             items.push(Box::new(move |ui| {
-                let (txt, c) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
-                pill(ui, txt, c).on_hover_text(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."));
+                pill(ui, txt, color).on_hover_text(tip);
                 false
             }));
         }
@@ -518,6 +576,10 @@ impl eframe::App for App {
                 self.sphere.save_msg = self.status.clone();
                 self.sphere.save_failed = self.unsaved();
             }
+        }
+
+        if self.chapter.open {
+            self.chapter_window(ctx);
         }
 
         if self.show_about {
@@ -815,7 +877,6 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ffx_core::save::Save;
 
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]
@@ -871,6 +932,61 @@ mod tests {
                 assert!(save.buf == before, "tab {tab} changed bytes just by being drawn");
             }
         }
+    }
+
+    /// Chapter skip suggests changing the sphere grid first, so changes that aren't saved yet count.
+    #[test]
+    fn chapter_skip_counts_pending_grid_changes() {
+        use ffx_core::{sphere, strength};
+        let save = Save::from_bytes(&include_bytes!("../../ffx-core/tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let mut pending = sphere_window::Pending::default();
+        let stat = |n: &usize| sphere::node_type(&save, *n).is_ok_and(sphere::is_stat) && !sphere::activated(&save, *n, 0).unwrap();
+        for n in (0..sphere::NODE_SLOTS).filter(stat).take(20) {
+            pending.toggle(&save, n, 0);
+        }
+        let before = strength::party(&save)[0].level();
+        let (new, left) = with_pending(&save, &pending);
+        assert_eq!(strength::party(&new)[0].spent, 20);
+        assert!(strength::party(&new)[0].level() > before);
+        assert!(left.is_empty() && pending.len() == 20, "applied to the copy only");
+    }
+
+    /// "CRC mismatch" is for a file that was already bad when opened, never for an edit.
+    #[test]
+    fn edits_show_as_unsaved_not_as_a_crc_mismatch() {
+        let dir = std::env::temp_dir().join(format!("ffx-save-state-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        let state = |a: &App| a.save_state().unwrap().0;
+        let mut app = App::empty();
+        assert!(app.save_state().is_none());
+        app.open(&path);
+        assert_eq!(state(&app), "CRC ok");
+        // A pending sphere grid change.
+        app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+        assert_eq!(state(&app), "Unsaved");
+        app.save();
+        assert_eq!(state(&app), "CRC ok");
+        // An edit in the save itself.
+        let s = app.session.as_mut().unwrap();
+        ffx_core::edit::set_affection(&mut s.opened.save, 1, 77).unwrap();
+        s.dirty = true;
+        assert_eq!(state(&app), "Unsaved");
+        app.save();
+        assert_eq!(state(&app), "CRC ok");
+        // A language picked for the next save.
+        app.session.as_mut().unwrap().language = Some(Language::German);
+        assert_eq!(state(&app), "Unsaved");
+        // A file that is damaged on disk says so, until it is edited.
+        let mut raw = std::fs::read(&path).unwrap();
+        raw[9000] ^= 1;
+        std::fs::write(&path, raw).unwrap();
+        app.show_session(Session::open(&path, Some(Platform::Steam)).unwrap());
+        assert_eq!(state(&app), "CRC mismatch");
+        app.session.as_mut().unwrap().dirty = true;
+        assert_eq!(state(&app), "Unsaved");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Staged grid changes outlive the grid window: closing it keeps them, the main window's Save

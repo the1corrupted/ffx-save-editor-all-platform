@@ -22,7 +22,7 @@ impl Session {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let opened = detect::open(raw, name, forced)?;
-        let language = language::default_choice(&opened.save, opened.platform);
+        let language = language::default_choice(&opened.save);
         Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![], language })
     }
 
@@ -196,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    fn ps2_export_is_english_unless_another_language_is_picked() {
+    fn ps2_export_keeps_the_detected_language_unless_another_is_picked() {
         let dir = temp("lang-ps2");
         let p = dir.join("x");
         let mut raw = include_bytes!("../tests/fixtures/ffx_012")[..25848].to_vec();
@@ -205,7 +205,8 @@ mod tests {
         let mut s = Session::open(&p, None).unwrap();
         assert_eq!(s.opened.platform, Platform::Ps2);
         assert!(!s.language_changed());
-        assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 1);
+        assert_eq!(s.language, Some(Language::Japanese));
+        assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 0);
         s.language = Some(Language::Spanish);
         assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 3);
         s.save().unwrap();
