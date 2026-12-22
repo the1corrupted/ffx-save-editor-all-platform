@@ -206,7 +206,7 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         continue;
                     }
                     cell(ui, name_w, &mut |ui| {
-                        if ui.selectable_label(st.player == p, blitz::player_name(p)).clicked() {
+                        if widgets::list_row(ui, st.player == p, blitz::player_name(p)).clicked() {
                             st.player = p;
                         }
                     });
