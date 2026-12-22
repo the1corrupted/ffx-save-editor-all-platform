@@ -86,9 +86,77 @@ finishes.
 
 ## Save structure and data notes
 
-Things to remember about the save structure and the underlying data. These sections were moved
-from the README, which now only explains how to use the editor. Offsets are decimal unless
+Things to remember about the save structure and the underlying data. This is the place for what the
+bytes and bits mean: the app itself describes things in plain words, and shows an offset only when you
+hover a field. The README only explains how to use the editor. Offsets are decimal unless
 written as hex.
+
+### Byte map
+
+Offsets are into the 25,848-byte save data. "+ 148 per character" counts from Tidus (0) to Mindy (17),
+in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means bit 3 of byte 694.
+
+| Bytes | What |
+|-------|------|
+| 5-11 | copy of party slots 1-7 (7 is written as 8; 6 as 7 while Rikku wears the wetsuit, bit 273.0) |
+| 12 | text language |
+| 16-19 | copy of the game time |
+| 26-27, 25844-25845 | the CRC, stored twice |
+| 32-47 | the editor stamp's text |
+| 108-135 | affection, 4 bytes for each of the seven party members (the 4-byte step is inferred from real saves: the Java code for this field is missing) |
+| 248, 250-251 | spawn point, room |
+| 252-255 | game time in seconds |
+| 556-4651 | story and side quest flags (`misc_flags`); story progress is 3116-3117 |
+| 3212 | number of Al Bhed primers held |
+| 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
+| 11308-12188 | sphere grid links, one byte each with the same bits |
+| 12588-12601 | node each party member stands on, 2 bytes each |
+| 15693 | grid: bit 6 Standard, bit 7 Expert, neither Original |
+| 15700-15703, 15752-15755 | battles fought, gil |
+| 15768-15785 | party order, 18 slots, 0xFF = nobody |
+| 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
+| 16384 | the editor stamp's marker |
+| 16652-16763 | inventory quantities |
+| 17612-17618 | key items, one bit each |
+| 17628-22027 | equipment, 200 records of 22 bytes (below) |
+| 25484-25843 | names, 20 bytes per character |
+
+Per character, + 148 each:
+
+| Bytes | What |
+|-------|------|
+| 22032, 22036 | base HP, base MP (4 bytes each) |
+| 22040-22047 | Strength, Defense, Magic, Magic Defense, Agility, Luck, Evasion, Accuracy |
+| 22052 | AP (4 bytes) |
+| 22056, 22060 | current HP, current MP (4 bytes each) |
+| 22072 | activation: 17 enabled, 16 disabled, 0 inactivated |
+| 22073, 22074 | record number of the worn weapon and armor, 255 = none |
+| 22083 | poison damage % |
+| 22084-22086 | overdrive mode, gauge, gauge maximum |
+| 22087, 22088 | sphere levels unspent, spent |
+| 22090-22101 | abilities, one bit each |
+| 22112 | enemies defeated (4 bytes) |
+| 22124-22163 | overdrive mode counters, 2 bytes each |
+| 22164-22166 | overdrive modes learned, one bit each |
+
+Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 178" are 34-199; records
+12-33 are the gear of Seymour, the aeons and the Magus Sisters:
+
+| Byte | What |
+|------|------|
+| +0, +1 | name: index in the owner's list, then 0x50 (0 for none) |
+| +2 | bit 0: slot occupied |
+| +3 | unknown and never written; anything but 0 counts as in use |
+| +4 | character it belongs to |
+| +5 | 0 weapon, 1 armor |
+| +6 | who wears it, 0xFF = nobody |
+| +7 | unknown, never written |
+| +8 to +10 | damage formula, attack power, critical hit % |
+| +11 | auto-ability capacity |
+| +12, +13 | appearance |
+| +14 to +21 | four auto-abilities, 2 bytes each |
+
+Every other single field is in `misc::GROUPS`, `misc_flags` and `flags`.
 
 ### Opening a file
 
@@ -311,13 +379,25 @@ Rules the GUI follows so it only ever writes what you changed:
 * Java checkboxes write only when their state really changes, and run the same side effects as
   `ConditionalCheckboxPanel` (the mirrors share bit 3271.1, Rusty Sword updates 694.3/698.3,
   Dark Ifrit and Dark Magus Sisters clear their whole byte, Geosgaeno and Catcher Chocobo write a
-  second bit). Those boxes carry a `+` marker; hover it for the exact bytes. Equipment
+  second bit). Those boxes carry a `+` marker, and "Checkboxes with side effects" below has the exact bits. Equipment
   "Slot Occupied" is locked unless the item is unequipped and byte +3 is 0, as in Java.
 * Some Java buttons also changed summary bytes every time their dialog was applied. These run
   after an edit in the matching tab: key items recount the Al Bhed Primers into byte 3212, party
   edits refresh bytes 5-11, and Misc edits copy the game time to bytes 16-19. The primer count and
   time copy already match both real saves. The party rule writes all seven slots, though the early
   real save shows the game filling only the first three.
+
+### Checkboxes with side effects
+
+| Checkbox | Also writes |
+|----------|-------------|
+| Cloudy Mirror | ticked: sets 3271.1; unticked: clears it unless the Celestial Mirror is held |
+| Celestial Mirror | ticked: sets 3271.1 and 710.2 to 710.4; unticked: clears 3271.1 unless the Cloudy Mirror is held |
+| Rusty Sword | ticked: sets 698.3, clears 694.3; unticked: both copy 3193.3 |
+| Geosgaeno Defeated | the same value to 961.0 |
+| Catcher Chocobo Complete | the same value to 741.0 |
+| Dark Ifrit Defeated | ticked: clears the rest of byte 3274 |
+| Dark Magus Sisters Defeated | unticked: clears all of byte 3280 |
 
 ### Bulk actions: what each writes
 
@@ -327,10 +407,14 @@ Rules the GUI follows so it only ever writes what you changed:
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
   ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
   exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
+  Get All Abilities sets bits 1, 6-32, 34-85 and 88-95 from 22090. Remove All Abilities clears the list
+  from the 10th ability on, and node types 42-126 on the grid. Get All Overdrive Modes sets the 17
+  modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
   use it also keeps its type, and its owner when +3 is set).
-* Items: Get All Key Items, Get 99 of Every Item (replaces the inventory, asks first), and the
-  gentler "Set owned items to 99".
+* Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
+  if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
+  asks first), and the gentler "Set owned items to 99".
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
   New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
@@ -340,6 +424,33 @@ Rules the GUI follows so it only ever writes what you changed:
   Game+ button. So `ap.h` is already 0 when the button reads it, and Java always clears the bit.
   The port matches that. (This relies on `ContainerPanel` applying its children in order. That
   class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
+
+The Java editor's number for each action, for finding it in the Java source:
+
+| Action | Java |
+|--------|------|
+| Get All Abilities: one character, everyone | 1, 8 |
+| Remove All Abilities | 10 |
+| Get All Overdrive Modes: one character, everyone | 43, 42 |
+| Max Stats: one character, everyone | 44, 7 |
+| Remove Everyone From Party | 6 |
+| Get All Key Items, Get 99 of Every Item | 0, 5 |
+| Capture All Monsters | 21 |
+| Unlock Extra Airship Destinations | 18 |
+| Get All Luca Theater Spheres | 25 |
+| Get All Lightning Dodging Prizes | 9 |
+| Reset Bikanel Island Sandragoras, Reset Omega Ruins Treasure | 56, 24 |
+| Fix Dark Valefor Glitch | 57 |
+| Get All Overdrives | 4 |
+| Enable New Game+ | 55 |
+| Activate All Nodes: one character, everyone | 22, 15 |
+| Deactivate All Nodes: one character, everyone | 23, 16 |
+| Activate All Links: one character, everyone | 37, 35 |
+| Deactivate All Links: one character, everyone | 38, 36 |
+| Max Sphere Grid | 19 |
+| Maximize, Minimize All Stat Nodes | 17, 33 |
+| Delete All Nodes, Non-Ability, Lock, Stat, Ability | 11, 12, 13, 14, 32 |
+| ComboActionButtonPanel: activate, deactivate by type (everyone), Set Activation, Scramble | types 1, 2, 5, 7 |
 
 ### Sphere grid: data and maps
 

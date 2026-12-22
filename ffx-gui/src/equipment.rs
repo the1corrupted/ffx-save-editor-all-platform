@@ -54,6 +54,8 @@ fn label(r: &Record) -> String {
     }
 }
 
+/// Why "Slot Occupied" can't be changed: see `eq::can_toggle_occupied`.
+const OCCUPIED_LOCKED: &str = "Locked while the item is equipped, or when the save itself marks the slot as in use.";
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
 /// Java `objectArray`: the 18 characters, without "Nobody".
 fn owners() -> &'static [Entry] {
@@ -178,10 +180,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                 ui.heading(RichText::new(slot).strong());
                 let item = if r.occupied() { label(&r) } else { "Empty".into() };
                 ui.label(RichText::new(item).size(16.0).color(ACCENT));
-                ui.label(RichText::new(format!("record {rec} · offset {base}")).color(MUTED));
+                ui.label(RichText::new(format!("record {rec}")).color(MUTED));
             });
             ui.horizontal(|ui| {
-                if ui.button("Copy").on_hover_text("Copy all 22 bytes of this record").clicked() {
+                if ui.button("Copy").clicked() {
                     st.clipboard = Some((label(&r), r));
                     *status = format!("Copied {}", label(&r));
                 }
@@ -190,7 +192,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     None => "Paste".into(),
                 };
                 if ui.add_enabled(st.clipboard.is_some(), egui::Button::new(paste_label))
-                    .on_hover_text("Java Paste: keeps this slot's byte +3, +7 and wearer; if it's in use also keeps its type, and its owner when it's equipped or +3 is set")
+                    .on_hover_text("Keeps who wears the item in this slot. If someone does, its character and type stay too.")
                     .clicked()
                 {
                     if let Some((_, c)) = &st.clipboard {
@@ -227,7 +229,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             ui.collapsing("Raw bytes", |ui| {
                 let hex: Vec<String> = r.raw.iter().map(|b| format!("{b:02X}")).collect();
                 ui.monospace(hex.join(" "));
-                ui.label(RichText::new("Bytes +3 and +7 are not edited by the Java editor and are left as they are.").small().color(ACCENT));
             });
         });
     });
@@ -250,11 +251,9 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             let tip = if can {
                 format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
             } else {
-                "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0".to_string()
+                OCCUPIED_LOCKED.to_string()
             };
-            if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(
-                "Locked, as in the Java editor: only changeable when the item isn't equipped and byte +3 is 0",
-            ).changed() {
+            if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(OCCUPIED_LOCKED).changed() {
                 dirty |= eq::set_occupied(save, rec, occ).is_ok();
             }
             ui.end_row();

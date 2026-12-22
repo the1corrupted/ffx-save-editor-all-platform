@@ -9,11 +9,11 @@ use ffx_core::save::Save;
 use ffx_core::tables::Entry;
 use ffx_core::{actions, misc, tables};
 
-const MAX_STATS_TIP: &str = "Java \"Max Stats\": base and current HP 99999, base and current MP 9999, \
+const MAX_STATS_TIP: &str = "Base and current HP 99999, base and current MP 9999, \
 the eight base stats 255, sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000, AP 0";
-const ABILITIES_TIP: &str = "Java \"Get All\": every ability except Attack, Switch, Weapon, Armor, Escape and Dismiss";
-const REMOVE_TIP: &str = "Java \"Remove All\": clears every ability from the 10th on, and for party members also \
-deactivates their sphere grid ability nodes (types 42-126)";
+const ABILITIES_TIP: &str = "Every ability except Attack, Switch, Weapon, Armor, Escape and Dismiss";
+const REMOVE_TIP: &str = "Clears every ability from the 10th in the list on, and for party members also \
+deactivates their ability nodes on the sphere grid";
 
 #[derive(Default)]
 pub struct State {
@@ -190,7 +190,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= actions::remove_all_abilities(save, ch).is_ok();
                         ui.close_menu();
                     }
-                    if ui.button("Get All Overdrive Modes").on_hover_text("Ticks Stoic..Loner and sets their counters to 0").clicked() {
+                    if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
                         dirty |= actions::get_all_overdrive_modes(save, ch).is_ok();
                         ui.close_menu();
                     }
@@ -204,14 +204,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= actions::get_all_abilities_everyone(save).is_ok();
                         ui.close_menu();
                     }
-                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Bytes 22164-22165 to 0xFF, bit 22166.0 on, counters to 0, for all 18").clicked() {
+                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner").clicked() {
                         dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
                         ui.close_menu();
                     }
                     ui.menu_button("Set Activation (everyone)", |ui| {
                         for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
-                            let tip = format!("Java Set Activation: byte {v} at 22072 + 148 x k for all 18 characters");
-                            if ui.button(name).on_hover_text(tip).clicked() {
+                            if ui.button(name).clicked() {
                                 dirty |= actions::set_activation_everyone(save, v).is_ok();
                                 ui.close_menu();
                             }
@@ -255,7 +254,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
                             if let Ok(v) = edit::affection(save, ch) {
-                                ui.label("Affection").on_hover_text("4-byte stride from offset 108 is inferred from real saves");
+                                ui.label("Affection");
                                 if let Some(n) = number(ui, v, u32::MAX, edit::AFFECTION_OFFSET + 4 * ch, 4) {
                                     dirty |= edit::set_affection(save, ch, n).is_ok();
                                 }

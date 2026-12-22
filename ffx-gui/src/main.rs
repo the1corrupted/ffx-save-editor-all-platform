@@ -122,7 +122,7 @@ impl App {
         App {
             session: None,
             tab: Tab::Characters,
-            status: "Open a save file to begin (File › Open, or drop it on the window).".into(),
+            status: String::new(),
             show_details: false,
             show_about: false,
             about: Default::default(),
@@ -165,7 +165,7 @@ impl App {
     }
 
     fn show_session(&mut self, s: Session) {
-        self.status = format!("Opened {} as {}", s.path.display(), s.opened.platform.name());
+        self.status.clear();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.session = Some(s);
         self.chars = Default::default();
@@ -307,7 +307,7 @@ impl App {
         let mut skip = None;
         let close = window(ctx, "chapter_skip", "Chapter Skip", [860.0, 640.0], Some([560.0, 360.0]), |ui| {
             if let Some((moved, c)) = chapter_window::show(ui, st, save) {
-                skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
+                skip = Some((moved, format!("Moved to {} (story {})", c.place(), c.story())));
             }
         });
         if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
@@ -354,7 +354,7 @@ impl App {
                     .corner_radius(14.0)
                     .min_size(egui::vec2(120.0, 30.0));
                     let r = ui.add(b);
-                    let r = if selected { r } else { r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(format!("Open the {n} tab")) };
+                    let r = if selected { r } else { r.on_hover_cursor(egui::CursorIcon::PointingHand) };
                     if r.clicked() {
                         self.tab = t;
                     }
@@ -375,7 +375,7 @@ impl App {
         }
         let has = self.session.is_some();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Saves every edit, including pending sphere grid changes. A .bak of the original is kept the first time.").clicked() {
+        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.").clicked() {
             self.save();
         }
         if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
@@ -407,15 +407,15 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
         let (mut label, mut tip) = if grid.is_international() {
-            (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid. Opens the node editor in its own window.".to_string())
+            (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid".to_string())
         } else {
-            ("Sphere Grid (Original)".to_string(), "First PS2 release grid. Opens the map editor in its own window.".to_string())
+            ("Sphere Grid (Original)".to_string(), "First PS2 release grid".to_string())
         };
         // The grid's staged changes outlive its window, so say so here while they wait.
         let pending = self.sphere.pending.len();
         if pending > 0 {
             label.push_str(&format!(" · {pending} pending"));
-            tip.push_str("\nPending grid changes are kept when that window is closed. Save writes them too.");
+            tip.push_str("\nPending changes are kept when the grid window is closed.");
         }
         const BLITZBALL: &str = "Blitzball";
         const CHAPTER: &str = "Chapter Skip";
@@ -432,21 +432,21 @@ impl App {
         if ui.add(b).on_hover_text(tip).clicked() {
             self.sphere.open = !self.sphere.open;
         }
-        if ui.button(BLITZBALL).on_hover_text("Players, teams, league, tournament and prizes. Opens in its own window.").clicked() {
+        if ui.button(BLITZBALL).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
             self.blitz.open = !self.blitz.open;
         }
-        if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
+        if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story").clicked() {
             self.chapter.toggle();
         }
     }
 
-    /// The pill for the state of the save: text, color, tooltip. Any edit leaves the stored CRC out of
+    /// The pill for the state of the save: text, color and, for the CRC, a tooltip. Any edit leaves the stored CRC out of
     /// date until Save recomputes it, which is no fault, so the CRC only shows for a file as it is on
     /// disk.
-    fn save_state(&self) -> Option<(&'static str, Color32, String)> {
+    fn save_state(&self) -> Option<(&'static str, Color32, Option<String>)> {
         let s = self.session.as_ref()?;
         if self.unsaved() {
-            return Some(("Unsaved", WARN, "Nothing is written until you save.".to_string()));
+            return Some(("Unsaved", WARN, None));
         }
         if !s.opened.container.format.has_crc() {
             return None;
@@ -454,7 +454,7 @@ impl App {
         let (stored, _) = s.opened.save.stored_crc();
         let computed = s.opened.save.computed_crc();
         let (txt, color) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
-        Some((txt, color, format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it.")))
+        Some((txt, color, Some(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."))))
     }
 
     /// The open file: its name, status pills, Details and Revert, then its language.
@@ -469,7 +469,10 @@ impl App {
         let p = s.opened.platform;
         pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(p.verification_note());
         if let Some((txt, color, tip)) = state {
-            pill(ui, txt, color).on_hover_text(tip);
+            let r = pill(ui, txt, color);
+            if let Some(tip) = tip {
+                r.on_hover_text(tip);
+            }
         }
         if ui.button("Details").clicked() {
             self.show_details = !self.show_details;
@@ -592,7 +595,7 @@ impl eframe::App for App {
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new("Saving applies the Java editor's stamp: byte 16384 = 0xFE, \"Edited by FFXSE\" at 32, fresh CRC").small().color(MUTED));
+                ui.label(RichText::new("Saving applies the Editor stamp").small().color(MUTED));
                 // The message gets the room that is left.
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| status_line(ui, &self.status));
             });
@@ -630,8 +633,9 @@ impl eframe::App for App {
             }
             if std::mem::take(&mut self.sphere.save_requested) {
                 self.save();
-                self.sphere.save_msg = self.status.clone();
                 self.sphere.save_failed = self.unsaved();
+                // The status bar has the details of a save that worked.
+                self.sphere.save_msg = if self.sphere.save_failed { self.status.clone() } else { "Saved".into() };
             }
         }
 
@@ -666,8 +670,7 @@ impl eframe::App for App {
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
                 let o = &s.opened;
-                let title = format!("File details: {}", s.path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default());
-                self.show_details = !window(ctx, "details", &title, [560.0, 420.0], Some([320.0, 200.0]), |ui| {
+                self.show_details = !window(ctx, "details", "File details", [560.0, 420.0], Some([320.0, 200.0]), |ui| {
                     egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
                         ui.label(format!("Platform: {}", o.platform.name()));
                         ui.label(format!("Layout: {:?}", o.container.format));
@@ -714,7 +717,7 @@ impl eframe::App for App {
                 ui.set_max_width(460.0);
                 ui.label(RichText::new(&name).strong());
                 ui.label(why);
-                ui.label(RichText::new("Nothing has been changed. If you open it anyway, the editor may show nonsense values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.label(RichText::new("If you open it anyway, the editor may show nonsense values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {
                         choice = Some(false);

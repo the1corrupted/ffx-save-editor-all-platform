@@ -121,7 +121,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         card_fill(ui, "Actions", |ui| {
             ui.horizontal_wrapped(|ui| {
                 for (i, a) in MISC_ACTIONS.iter().enumerate() {
-                    if ui.button(a.label).on_hover_text(format!("Java action {}", a.java_id)).clicked() {
+                    if ui.button(a.label).clicked() {
                         if a.confirm.is_some() {
                             st.confirm = Some(i);
                         } else {
