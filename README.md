@@ -211,9 +211,8 @@ from Baaj Temple to the inside of Sin, each with the place, story progress and w
 The list opens at the point your save has most likely reached, marked **You are here** in green. This is a
 guess from its story progress, room and flags.
 
-The points come from saves the developers left in the game's own files, so you need the Steam version
-of the HD Remaster installed. The editor looks for it in your Steam folders; if it isn't found, pick
-`FFX_Data.vbf` from the game's `data` folder. The file is only read, never changed.
+The points are built into the editor. It doesn't open or need any of the game's own files, so this works
+for saves from every platform.
 
 * **Changes:** where you are, story progress, story and side quest flags, opened chests, the party and
   who has joined. Al Bhed primers and key items from that point are added to yours. Blitzball data is
@@ -223,7 +222,7 @@ of the HD Remaster installed. The editor looks for it in your Steam folders; if 
 When you pick a point, the window compares your party with the level expected there. This game shows no
 character levels, so the editor counts the sphere levels each character has earned, spent or not. Some
 characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. The level expected is the
-average of Tidus and Wakka in the developers' save, and it is the same for everyone who has joined, so
+average of Tidus and Wakka at that point of the playthrough the table was made from, and it is the same for everyone who has joined, so
 the party ends up evenly levelled.
 
 If you skip ahead and anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
@@ -237,7 +236,7 @@ stay too, including ones from later in the story.
 The game holds 99 of each item. If a long jump calls for more, the editor fills the stack to 99 and
 suggests activating nodes in the sphere grid editor before you skip. The sphere levels are added in full.
 
-Chests the developers had opened by then count as opened, and you don't get what was in them. Use
+Chests opened by that point of the playthrough count as opened, and you don't get what was in them. Use
 **Save As** with an unused slot to keep your original save.
 
 ## Converting between platforms
@@ -273,8 +272,8 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor verify  ffx_001                  # check the save's checksum
     ffx-save-editor export  ffx_001 --to switch      # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
-    ffx-save-editor chapters FFX_Data.vbf            # list the points for chapter skip
-    ffx-save-editor chapter ffx_001 32 FFX_Data.vbf --catch-up -o ffx_101
+    ffx-save-editor chapters                         # list the points for chapter skip
+    ffx-save-editor chapter ffx_001 32 --catch-up -o ffx_101
     ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.

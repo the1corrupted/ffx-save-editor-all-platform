@@ -20,4 +20,3 @@ pub mod save;
 pub mod tables;
 pub mod strength;
 pub mod text;
-mod vbf;

@@ -135,6 +135,40 @@ impl Goal {
     }
 }
 
+impl Goal {
+    /// The goal as one line of the chapter table; `parse` reads it back. The mix is the same for
+    /// every chapter and has its own line.
+    pub fn line(&self) -> String {
+        let joined: String = self.joined.map(|j| if j { '1' } else { '0' }).iter().collect();
+        format!("level {} nodes {} joined {joined} keys {}", self.level, self.nodes_per_100, join(&self.keys))
+    }
+
+    pub fn mix_line(&self) -> String {
+        join(self.mix.as_flattened())
+    }
+
+    pub fn parse(line: &str, mix: &str) -> Option<Goal> {
+        let numbers = |s: &str| s.split_whitespace().map(|n| n.parse().ok()).collect::<Option<Vec<u32>>>();
+        let (level, rest) = line.strip_prefix("level ")?.split_once(" nodes ")?;
+        let (nodes, rest) = rest.split_once(" joined ")?;
+        let (joined, keys) = rest.split_once(" keys ")?;
+        let joined: Vec<bool> = joined.chars().map(|c| c == '1').collect();
+        let mix = numbers(mix)?;
+        let mix: Vec<[u32; 5]> = mix.chunks(5).map(|c| c.try_into().ok()).collect::<Option<_>>()?;
+        Some(Goal {
+            level: level.parse().ok()?,
+            joined: joined.try_into().ok()?,
+            nodes_per_100: nodes.parse().ok()?,
+            mix: mix.try_into().ok()?,
+            keys: numbers(keys)?.try_into().ok()?,
+        })
+    }
+}
+
+fn join(n: &[u32]) -> String {
+    n.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ")
+}
+
 /// What it takes to bring a party up to a goal.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CatchUp {

@@ -95,11 +95,11 @@ fn int(b: &[u8], off: usize, size: usize) -> Result<u64, String> {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
 
     /// An archive holding `files`, each block compressed when that makes it smaller.
-    pub(crate) fn build(files: &[(String, Vec<u8>)]) -> Vec<u8> {
+    fn build(files: &[(String, Vec<u8>)]) -> Vec<u8> {
         let (mut names, mut sizes, mut data, mut recs) = (vec![], vec![], vec![], vec![]);
         for (name, body) in files {
             recs.push((sizes.len() / 2, body.len(), data.len(), names.len()));

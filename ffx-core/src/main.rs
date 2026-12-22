@@ -14,9 +14,8 @@ commands:
   info <file>                       detected platform, the checks behind it, CRC status, characters
   verify <file>                     check the stored CRC against a fresh computation
   export <file> --to <platform>     convert for another platform (alias: convert)
-  chapters <source>                 list the story points `chapter` can move a save to
-  chapter <file> <number> <source>  move the save to one of them; <source> is the game's own
-                                    FFX_Data.vbf, or a folder with the saves from it (1 to 110)
+  chapters                          list the story points `chapter` can move a save to
+  chapter <file> <number>           move the save to one of them;
                                     --catch-up also adds sphere levels and spheres to bring the
                                     whole party to that point's level
   get <file> <offset> [len]         hex dump (default len 16)
@@ -160,15 +159,15 @@ fn run() -> Result<(), String> {
     if o.language.is_some() && !matches!(cmd.as_str(), "export" | "convert") {
         return Err("--language only works with export".into());
     }
-    let file = PathBuf::from(o.pos.first().ok_or("missing <file>")?);
-    let arg = |i: usize| o.pos.get(i).ok_or_else(|| "missing argument".to_string());
-
     if cmd == "chapters" {
-        for c in chapter::load(&file)? {
+        for c in chapter::all() {
             println!("{:>3}  {:<26} story {:<5} {:>5}  level {:<4} {}", c.number, c.place(), c.story(), c.play_time(), c.goal.level, c.joined().join(" "));
         }
         return Ok(());
     }
+
+    let file = PathBuf::from(o.pos.first().ok_or("missing <file>")?);
+    let arg = |i: usize| o.pos.get(i).ok_or_else(|| "missing argument".to_string());
 
     let raw = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
     let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -243,7 +242,7 @@ fn run() -> Result<(), String> {
         }
         "chapter" => {
             let n = num(arg(1)?)?;
-            let chapters = chapter::load(Path::new(arg(2)?))?;
+            let chapters = chapter::all();
             let c = chapters.iter().find(|c| c.number == n).ok_or(format!("chapters go from 1 to {}", chapters.len()))?;
             let catch_up = c.catch_up(&op.save);
             c.apply(&mut op.save);

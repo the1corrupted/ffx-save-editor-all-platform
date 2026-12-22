@@ -14,6 +14,6 @@ path = "src/lib.rs"
 name = "ffx-save-editor"
 path = "src/main.rs"
 
-[dependencies]
-# Reads the zlib-compressed blocks of the game's own archive (chapter skip).
+[dev-dependencies]
+# Reads the zlib-compressed blocks of the game's own archive (examples/chapter_table).
 miniz_oxide = "0.8"

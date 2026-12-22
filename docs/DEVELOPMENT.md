@@ -170,12 +170,19 @@ these bytes. The PS2 region isn't in the save itself: it is in the name of the m
 
 ### Chapter skip
 
-`ffx_core::chapter`, with `ffx_core::vbf` reading the archive. The game's `FFX_Data.vbf` holds 110
-developer saves in `ffx_data/gamedata/ps3data/savesforviewer/` (`1` to `110`, PS2 size, valid
-checksums, story 42 to 3210). They are Square Enix's data: read them from the user's install, and
-never commit them or saves built from them. Tests use stand-ins made from the fixtures.
+`ffx_core::chapter` works from `ffx-core/src/chapters.txt`, a table that lists what changes from one of
+110 story points to the next. The editor never opens the game's files: a player's copy could be modded.
 
-Copied from the developer save:
+The table comes from 110 developer saves in the Steam version's `FFX_Data.vbf`
+(`ffx_data/gamedata/ps3data/savesforviewer/`, `1` to `110`, PS2 size, valid checksums, story 42 to 3210).
+To make it again: `cargo run -p ffx-core --example chapter_table -- <FFX_Data.vbf> > chapters.txt`, then
+move the file to `ffx-core/src/`. The saves themselves are Square Enix's data: never commit them or saves
+built from them. Only that example needs `miniz_oxide`.
+
+Of the 4,096 bytes at 556-4651, 3,793 are 0 at every point, 8 have one other value and 295 change. Those
+hold about 1,030 switches, of which 27 have a known name (see `misc_flags`).
+
+Written by a skip:
 
 | Bytes | What |
 |-------|------|

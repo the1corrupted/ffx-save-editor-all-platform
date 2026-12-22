@@ -1,4 +1,4 @@
-//! Chapter skip window: pick one of the developers' saves as the point to move the open save to.
+//! Chapter skip window: pick a point of the story to move the open save to.
 
 use crate::widgets::{ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
@@ -7,13 +7,11 @@ use ffx_core::chapter::{self, Chapter};
 use ffx_core::fields::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::strength::{self, CatchUp};
-use std::path::Path;
 
 #[derive(Default)]
 pub struct State {
     pub open: bool,
-    /// Looked for the game's files once already.
-    searched: bool,
+    /// Filled when the window is first shown.
     chapters: Vec<Chapter>,
     error: Option<String>,
     filter: String,
@@ -27,16 +25,6 @@ pub struct State {
 }
 
 impl State {
-    fn load(&mut self, path: &Path) {
-        match chapter::load(path) {
-            Ok(c) => {
-                self.chapters = c;
-                self.error = None;
-            }
-            Err(e) => self.error = Some(e),
-        }
-    }
-
     /// Move a copy of `save` to the selected chapter, adding resources if given.
     fn skip(&mut self, save: &Save, catch_up: Option<CatchUp>) -> Option<(Save, &Chapter)> {
         let i = self.selected?;
@@ -74,11 +62,8 @@ const COLUMNS: [(&str, f32); 5] = [("", 30.0), ("Place", 260.0), ("Story", 50.0)
 /// Draws the window. Returns the save moved to a chapter, and that chapter, once the user has
 /// asked for it and answered whether to add resources.
 pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'a Chapter)> {
-    if !st.searched {
-        st.searched = true;
-        if let Some(p) = chapter::find_archive() {
-            st.load(&p);
-        }
+    if st.chapters.is_empty() {
+        st.chapters = chapter::all();
     }
     let here = chapter::closest(&st.chapters, save);
     ui.horizontal(|ui| {
@@ -89,22 +74,6 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
         }
     });
     ui.add_space(4.0);
-    if st.chapters.is_empty() {
-        ui.label("Chapter skip uses 110 saves that the developers left in the game's own files. It needs FFX_Data.vbf, from the data folder of the Steam version of FINAL FANTASY X/X-2 HD Remaster.");
-        if st.error.is_none() {
-            ui.label(RichText::new("The game wasn't found in this computer's Steam folders.").color(MUTED));
-        }
-        if let Some(e) = &st.error {
-            ui.colored_label(WARN, e);
-        }
-        if ui.button("Find FFX_Data.vbf…").clicked() {
-            if let Some(p) = rfd::FileDialog::new().set_title("Find FFX_Data.vbf").add_filter("Game archive", &["vbf"]).pick_file() {
-                st.load(&p);
-            }
-        }
-        return None;
-    }
-
     if let (Some(catch_up), Some(i)) = (&st.asking, st.selected) {
         let answer = ask(ui, &st.chapters[i], catch_up)?;
         let catch_up = st.asking.take().filter(|_| matches!(answer, Answer::Add));
