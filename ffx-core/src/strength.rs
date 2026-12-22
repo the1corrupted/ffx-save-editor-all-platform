@@ -322,10 +322,17 @@ mod tests {
         assert!(all.no_room.is_empty());
         // Every slot holds something else, except a stack of Mana Spheres.
         let mut s = early();
+        let empty = tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap();
         for i in 0..edit::INVENTORY_SLOTS {
-            edit::set_slot_item(&mut s, i, item("Potion")).unwrap();
+            edit::set_slot_item(&mut s, i, empty).unwrap();
+        }
+        let wanted = |e: &tables::Entry| NODE_SPHERES.contains(&e.name) || KEY_SPHERES.contains(&e.name);
+        let others = tables::ITEMS.iter().filter(|e| e.code.len() == 2 && e.memory_bytes()[..] != edit::EMPTY_SLOT && !wanted(e));
+        for (i, e) in others.take(edit::INVENTORY_SLOTS).enumerate() {
+            edit::set_slot_item(&mut s, i, e).unwrap();
             edit::set_slot_quantity(&mut s, i, 1).unwrap();
         }
+        assert_eq!(free_slots(&s), 0);
         edit::set_slot_item(&mut s, 50, item("Mana Sphere")).unwrap();
         let c = CatchUp::new(&s, &goal(&later()));
         assert_eq!(c.levels, all.levels, "levels don't take inventory room");
@@ -336,7 +343,7 @@ mod tests {
         c.give(&mut s).unwrap();
         assert!(codes(&s) == before, "no item is replaced");
         // One free slot takes one more kind.
-        edit::set_slot_item(&mut s, 7, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap()).unwrap();
+        edit::set_slot_item(&mut s, 7, empty).unwrap();
         s.buf[SPHERE_LEVEL] = 0;
         let c = CatchUp::new(&s, &goal(&later()));
         assert!(c.spheres.iter().any(|x| x.0 == "Power Sphere"));
