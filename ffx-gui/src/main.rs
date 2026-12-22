@@ -165,7 +165,7 @@ impl App {
     }
 
     fn show_session(&mut self, s: Session) {
-        self.status.clear();
+        self.status = s.synced_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.session = Some(s);
         self.chars = Default::default();
@@ -610,7 +610,7 @@ impl eframe::App for App {
             };
             let save = &mut s.opened.save;
             let changed = match self.tab {
-                Tab::Characters => characters::show(ui, &mut self.chars, save),
+                Tab::Characters => characters::show(ui, &mut self.chars, save, &mut self.sphere.pending),
                 Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
                 Tab::Items => items::show(ui, &mut self.items, save),
                 Tab::Misc => misc_tab::show(ui, &mut self.misc, save),
@@ -1010,7 +1010,7 @@ mod tests {
                         let _ = ctx.run(raw, |ctx| {
                             egui::CentralPanel::default().show(ctx, |ui| {
                                 let changed = match tab {
-                                    0 => characters::show(ui, &mut chars, &mut save),
+                                    0 => characters::show(ui, &mut chars, &mut save, &mut Default::default()),
                                     1 => equipment::show(ui, &mut equip, &mut save, &mut status),
                                     2 => items::show(ui, &mut items_st, &mut save),
                                     _ => misc_tab::show(ui, &mut misc_st, &mut save),
@@ -1104,8 +1104,12 @@ mod tests {
             });
         };
         let (node, yuna) = (6, 1);
+        // Something pending before the window is first opened, as from the Characters tab, stays.
+        app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, node, yuna);
         app.sphere.open = true;
         draw(&mut app);
+        assert_eq!(app.sphere.pending.len(), 1);
+        app.sphere.pending = Default::default();
         let save = &app.session.as_ref().unwrap().opened.save;
         let was = ffx_core::sphere::activated(save, node, yuna).unwrap();
         app.sphere.pending.toggle(save, node, yuna);

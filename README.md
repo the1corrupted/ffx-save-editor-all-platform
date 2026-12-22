@@ -153,8 +153,8 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 
 ## Shortcuts for common jobs
 
-* **Characters › More:** for the selected character: Get All Abilities, Remove All Abilities (also
-  removes them from the sphere grid) and Get All Overdrive Modes (not for aeons, which can't use
+* **Characters › More:** for the selected character: Get All Abilities, Remove All Abilities (both on
+  the sphere grid too) and Get All Overdrive Modes (not for aeons, which can't use
   them). Max Stats has its own button.
 * **Characters › Party Order › All Characters:** Max All Stats, Get All Abilities, Get All Overdrive
   Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other main

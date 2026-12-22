@@ -10,10 +10,15 @@
 //! * links: 881 bytes from 11308 with the same per-character bits (Java "Activate All Links").
 //! * where each party member stands: 7 little-endian u16 node numbers from 12588.
 //!
+//! Every change made here keeps what the characters know in step with their activated ability nodes
+//! (see `abilities`).
+//!
 //! The save holds no geometry: nodes are a numbered list. Drawing them on a map needs a separate
 //! position table per grid.
 
+use crate::abilities::{follow_node, grid_edit};
 use crate::save::Save;
+use std::collections::BTreeMap;
 
 pub const NODES: usize = 8748;
 pub const NODE_SLOTS: usize = 860;
@@ -74,6 +79,20 @@ pub fn node_type(s: &Save, i: usize) -> Result<u8, String> {
 
 pub fn set_node_type(s: &mut Save, i: usize, t: u8) -> Result<(), String> {
     check_node(i)?;
+    grid_edit(s, |s| write_type(s, i, t))
+}
+
+/// Make a set of changes to the grid at once: node -> new type, and (node, character) -> activated.
+pub fn change_nodes(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(usize, usize), bool>) -> Result<(), String> {
+    types.keys().chain(act.keys().map(|(i, _)| i)).try_for_each(|&i| check_node(i))?;
+    grid_edit(s, |s| {
+        types.iter().try_for_each(|(&i, &t)| write_type(s, i, t))?;
+        act.iter().try_for_each(|(&(i, ch), &on)| write_bit(s, i, ch, on))
+    })
+}
+
+/// The type byte alone, for use inside `grid_edit`.
+fn write_type(s: &mut Save, i: usize, t: u8) -> Result<(), String> {
     s.set(node_offset(i), &[t])
 }
 
@@ -86,6 +105,12 @@ pub fn set_activated(s: &mut Save, i: usize, ch: usize, on: bool) -> Result<(), 
     if ch >= PARTY {
         return Err("only the seven party members have sphere grid bits".into());
     }
+    write_bit(s, i, ch, on)?;
+    follow_node(s, i, ch)
+}
+
+/// The activation bit alone, for use inside `grid_edit` and by `abilities`.
+pub(crate) fn write_bit(s: &mut Save, i: usize, ch: usize, on: bool) -> Result<(), String> {
     s.set_bit(node_offset(i) + 1, ch, on)
 }
 
@@ -192,22 +217,26 @@ pub fn edition(s: &Save) -> Result<Edition, String> {
 
 /// Change the type of every node that `f` gives a new one for.
 fn retype(s: &mut Save, f: impl Fn(u8) -> Option<u8>) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        if let Some(t) = f(node_type(s, i)?) {
-            set_node_type(s, i, t)?;
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            if let Some(t) = f(node_type(s, i)?) {
+                write_type(s, i, t)?;
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 /// Turn every matching node into an empty one with no activation.
 fn delete_nodes(s: &mut Save, matching: impl Fn(u8) -> bool) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        if matching(node_type(s, i)?) {
-            s.set(node_offset(i), &[EMPTY_NODE, 0])?;
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            if matching(node_type(s, i)?) {
+                s.set(node_offset(i), &[EMPTY_NODE, 0])?;
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 /// Everything but ability nodes and unused slots: types 0..=41, 127 and 0x81.
@@ -289,34 +318,39 @@ pub fn max_sphere_grid(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
-/// Set one character's bit on a node, or everyone's (`ch = None`, which writes 127 / 0).
+/// Set one character's bit on a node, or everyone's (`ch = None`, which writes 127 / 0). For use
+/// inside `grid_edit`.
 fn activate(s: &mut Save, i: usize, ch: Option<usize>, on: bool) -> Result<(), String> {
     match ch {
         None => s.set(node_offset(i) + 1, &[if on { 127 } else { 0 }]),
-        Some(c) => set_activated(s, i, c, on),
+        Some(c) => write_bit(s, i, c, on),
     }
 }
 
 /// "Activate", All Nodes: every stat and ability node, for one character (Java 22,
 /// `FFXSaveEditor.a(int)`) or for everyone (`ch = None`, Java 15).
 pub fn activate_all(s: &mut Save, ch: Option<usize>) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        let t = node_type(s, i)?;
-        if is_stat(t) || is_ability(t) {
-            activate(s, i, ch, true)?;
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            let t = node_type(s, i)?;
+            if is_stat(t) || is_ability(t) {
+                activate(s, i, ch, true)?;
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 /// "Deactivate", All Nodes, for one character (Java 23) or for everyone (`ch = None`, Java 16).
 /// In reference to Java source, empty nodes are skipped: their bits stay as saved.
 pub fn deactivate_all(s: &mut Save, ch: Option<usize>) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        if node_type(s, i)? != EMPTY_NODE {
-            activate(s, i, ch, false)?;
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            if node_type(s, i)? != EMPTY_NODE {
+                activate(s, i, ch, false)?;
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 /// `FFXSaveEditor.a(ch, range, on)`: (de)activate nodes whose type is in `lo..=hi`, for one
@@ -325,13 +359,15 @@ pub fn set_category(s: &mut Save, ch: Option<usize>, lo: u8, hi: u8, on: bool) -
     if ch.is_some_and(|c| c >= PARTY) {
         return Ok(());
     }
-    for i in 0..NODE_SLOTS {
-        let t = signed(node_type(s, i)?);
-        if t >= lo as i8 && t <= hi as i8 {
-            activate(s, i, ch, on)?;
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            let t = signed(node_type(s, i)?);
+            if t >= lo as i8 && t <= hi as i8 {
+                activate(s, i, ch, on)?;
+            }
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 /// Java 35 / 36: every link byte to 127 / 0. Java 37 / 38: one character's bit on every link.
@@ -349,8 +385,9 @@ pub fn set_all_links(s: &mut Save, ch: Option<usize>, on: bool) -> Result<(), St
 /// index `aw` directly: 0 = types 2..=38, 1 = types 42..=126). Walks every node slot
 /// (8748..=10466 step 2), collects the type bytes whose *signed* value is in `lo..=hi`, then
 /// gives each of those slots a type drawn without replacement from that list. The result is a
-/// shuffle: the same multiset of types on the same slots. Only type bytes change; activation
-/// bytes, links and positions are untouched. `pick(n)` must return an index below `n` (Java
+/// shuffle: the same multiset of types on the same slots. On the grid only type bytes change;
+/// activation bytes, links and positions are untouched, so characters end up knowing whatever landed
+/// on their activated nodes. `pick(n)` must return an index below `n` (Java
 /// uses `Random.nextInt`).
 pub fn scramble(s: &mut Save, lo: u8, hi: u8, pick: &mut dyn FnMut(usize) -> usize) -> Result<(), String> {
     let in_range = |t: u8| signed(t) >= lo as i8 && signed(t) <= hi as i8;
@@ -361,16 +398,18 @@ pub fn scramble(s: &mut Save, lo: u8, hi: u8, pick: &mut dyn FnMut(usize) -> usi
             pool.push(t);
         }
     }
-    for i in 0..NODE_SLOTS {
-        if in_range(node_type(s, i)?) {
-            if pool.is_empty() {
-                return Err("scramble ran out of node types".into());
+    grid_edit(s, |s| {
+        for i in 0..NODE_SLOTS {
+            if in_range(node_type(s, i)?) {
+                if pool.is_empty() {
+                    return Err("scramble ran out of node types".into());
+                }
+                let k = pick(pool.len()).min(pool.len() - 1);
+                write_type(s, i, pool.remove(k))?;
             }
-            let k = pick(pool.len()).min(pool.len() - 1);
-            let t = pool.remove(k);
-            set_node_type(s, i, t)?;
         }
-    }
+        Ok(())
+    })?;
     if !pool.is_empty() {
         // Java: "ERROR: Some nodes were not unloaded!"
         return Err("some nodes were not unloaded".into());
@@ -435,8 +474,10 @@ mod tests {
             let mut a = Vec::new();
             let mut b = Vec::new();
             let mut moved = 0;
+            // What characters know follows their activated nodes (tested in `abilities`).
+            let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12;
             for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
-                if x != y {
+                if x != y && !known(o) {
                     assert!(o >= NODES && o < NODES + 2 * NODE_SLOTS && (o - NODES) % 2 == 0, "offset {o} changed");
                     assert!((*x as i8) >= lo as i8 && (*x as i8) <= hi as i8);
                     moved += 1;

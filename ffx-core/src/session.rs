@@ -1,7 +1,9 @@
 //! File-level session logic shared by the GUI (and testable without a display):
 //! open, edit, save in place (with a one-time backup), save as, and export.
 
+use crate::abilities;
 use crate::detect::{self, Opened};
+use crate::edit::CHARACTERS;
 use crate::format::Export;
 use crate::language::{self, Language};
 use crate::platform::Platform;
@@ -26,6 +28,9 @@ pub struct Session {
     pub dirty: bool,
     /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
     pub cleared: Vec<usize>,
+    /// Abilities and sphere grid nodes that didn't agree in the file and were matched when it was
+    /// opened (see `abilities::sync`).
+    pub synced: Vec<(usize, &'static str)>,
     /// The language to write (see `language::default_choice`). `None` leaves it as it is.
     pub language: Option<Language>,
 }
@@ -34,9 +39,10 @@ impl Session {
     pub fn open(path: &Path, forced: Option<Platform>) -> Result<Session, String> {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        let opened = detect::open(raw, name, forced)?;
+        let mut opened = detect::open(raw, name, forced)?;
         let language = language::default_choice(&opened.save);
-        Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![], language })
+        let synced = abilities::sync(&mut opened.save)?;
+        Ok(Session { path: path.to_path_buf(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
     }
 
     /// A language was picked that saving in place would write. For a PS2 save the choice only
@@ -83,6 +89,15 @@ impl Session {
         Ok(msgs)
     }
 
+    /// A status line naming what `open` matched between abilities and the sphere grid, if anything.
+    pub fn synced_note(&self) -> Option<String> {
+        if self.synced.is_empty() {
+            return None;
+        }
+        let list: Vec<String> = self.synced.iter().map(|&(ch, name)| format!("{} {name}", CHARACTERS[ch])).collect();
+        Some(format!("Switched on to match abilities and sphere grid: {}", list.join(", ")))
+    }
+
     /// A status line naming the empty slots the last `render` cleared, if any.
     pub fn cleared_note(&self) -> Option<String> {
         if self.cleared.is_empty() {
@@ -117,6 +132,22 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ffx-session-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    /// A mismatched save is matched in memory, shows as unsaved, and reaches the file only on save.
+    #[test]
+    fn opening_matches_abilities_and_grid() {
+        let dir = temp("sync");
+        let p = dir.join("ffx_000");
+        std::fs::write(&p, crate::fixtures::KEYSPHERE_BEFORE).unwrap();
+        let mut s = Session::open(&p, None).unwrap();
+        assert!(s.dirty);
+        assert_eq!(s.synced_note().unwrap(), "Switched on to match abilities and sphere grid: Tidus Cheer, Lulu Focus");
+        assert_eq!(std::fs::read(&p).unwrap(), crate::fixtures::KEYSPHERE_BEFORE);
+        s.save().unwrap();
+        let again = Session::open(&p, None).unwrap();
+        assert!(!again.dirty && again.synced_note().is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
