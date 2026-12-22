@@ -428,8 +428,89 @@ when a non-PS2 save uses the Original grid.
 
 ### Not ported yet: Java source references
 
-Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Import dialog (26-30,
-40, 41, 45, 54, 58, 59).
+The Import dialog (26-28, 30, 40, 41, 45, 54, 58, 59). Its action 29, for blitzball players, is ported.
+
+## Blitzball
+
+`ffx_core::blitzball` ports the Java Blitzball dialog and ActionButtonPanel 3, 29 and 48 to 52. Offsets are
+decimal, numbers are little-endian, `p` is a player (0 to 59) and `t` a team: 0 Goers, 1 Beasts, 2 Psyches,
+3 Fangs, 4 Glories, 5 Aurochs.
+
+"Real saves" below are the Steam fixtures and the points of the chapter table, which hold the blitzball
+data of one whole playthrough: 11 different states and 660 player records, with one finished tournament
+and no league.
+
+| Offset | Size | Meaning | Seen in real saves |
+|--------|------|---------|--------------------|
+| 3252 + t | 1 | team size | yes |
+| 4652 + 4p, 4892 + 4p | 4 | techniques known: 1 to 30, then 31 to 60, in bits 1 to 30 | yes |
+| 5266 + 5p | 5 x 1 | equipped techniques, 0 for none | yes |
+| 5566 + p | 1 | open technique slots | yes, 0 to 2 |
+| 5626 + p | 1 | level | yes, 1 to 7 |
+| 5702 + 8t | 8 x 1 | roster: left and right forward, midfielder, left and right defense, goalkeeper, two on the bench; 60 is empty | yes |
+| 5784 | 6 x 1 | bracket teams 1 to 6; 1 and 4 have a bye | yes |
+| 5790, 5791 | 1 | winner of 2 and 3, of 5 and 6; 29 is undecided | yes, but never 29 |
+| 5792, 5793 | 1 | winner of the match of team 1, of team 4 | yes |
+| 5794, 5795, 5796 | 1 | teams of the match for third place, and its winner | yes |
+| 5797 | 1 | champion | yes |
+| 5798 + t, 5804 + t | 1 | league games won, lost | no, always 0 |
+| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1" | no, always 0 |
+| 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
+| 5958 | 14 x 1 | markers for won matches, see below | yes |
+| 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |
+| 5974 + p | 1 | contract, games left; 255 is no limit (Tidus, Wakka) | yes |
+| 6034 | 2 | total games won | yes |
+| 6036 + 2p | 2 | experience, in total | yes |
+| 6356 + 2p | 2 | league goals | no, always 0 |
+| 6476 + 2p | 2 | tournament goals | yes |
+| 6596 + 2p | 2 | salary per game | yes |
+| 6716, 6718, 6720 | 2 | league prizes, 1st to 3rd | yes |
+| 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | no, always 0 |
+| 6728, 6730 | 2 | top scorer prizes, league and tournament | league only |
+| 6732 + 4p, 6972 + 4p | 4 | tech finds, same bits as the techniques known | no, always 0 |
+
+Not editable. The names are from Karifean/FFXDataParser, whose offsets are 64 lower:
+
+| Offset | Meaning |
+|--------|---------|
+| 5132, 5196 | techniques being learned in the current match (marked uncertain there) |
+| 5686 | experience to be added after the match |
+| 5758, 5759 | score, Aurochs and opponent (2 and 1 in `ffx_012`) |
+| 5777 | opponent |
+| 5778 | league line-up, 6 teams; all 0 without a league |
+| 5811 | teams of the current matches, in pairs |
+| 5818 | mode: 0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data |
+| 5857, 5858, 6156 | goals of the match, their scorers and times |
+
+**Prize codes:** 0 random, 1 to 100 items, 101 to 160 techniques (100 + technique), 187 to 189 Attack,
+Status and Aurochs Reels. The item codes come from the Java list. Several share an item, and the editor adds
+the code to the name of those. The Java list has a second set for the reels (287 to 289) and for "Tech Find"
+(186, 286), and also holds formations, team names and blanks (65, 69, 85, 96, 161 to 185, 190 to 199). None
+of these are confirmed as prizes, so the editor shows them if a save has them but doesn't offer them. The
+reels at 187 to 189 match Fahrenheit's notes.
+
+**Rules**, all of which hold in every real save:
+
+* A player is on one team at most, a roster has no gaps, and the team size is its number of players.
+* Free agents have no contract games left. Tidus and Wakka have 255 either way (Wakka's drops to 0 late in
+  the playthrough). Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
+  team too.
+* Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
+* Equipped techniques are known and in open slots. The exception is Tidus, who starts with Sphere Shot
+  equipped and no slot.
+
+The editor keeps these when it edits (`sign`, `release`, `set_level`, `equip`), and `problems` lists the ones
+a save already breaks. Java kept none of them. It also rewrote 5973 and, during a tournament, 5958 to 5971 on
+every Apply; the port writes them only with the fields they follow from. Two rules are the editor's own:
+Tidus and Wakka play for the Aurochs only, and a team keeps six players.
+
+**Markers:** 5958 to 5967 are 1 for, in order: 3 beat 2, 2 beat 3, 1 won its match, the winner of 2 and 3
+beat 1, the winner of that match won the final; then the same five for 6, 5, 4. All ten match the finished
+tournament. 5968 to 5971 are unexplained and are cleared only while a tournament is on, as in Java.
+
+**Not known:** the experience for each level (seen: level 1 up to 4, 2 from 5 to 11, 3 from 12 to 20, 4 from
+22 to 29, 5 from 31 to 33, 6 from 46 to 54, 7 from 56 to 64), whether the game recalculates levels from it,
+and how the league's match-ups follow from the round. The editor leaves the match-ups alone and says so.
 
 ## README screenshots
 
