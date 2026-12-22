@@ -1,6 +1,6 @@
 //! Blitzball window: players, teams, league and tournament, and prizes.
 
-use crate::widgets::{self, card_fill, number, offset_tip, ACCENT, MUTED, WARN};
+use crate::widgets::{self, card_fill, number, offset_tip, ListEdit, ACCENT, MUTED, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
 use ffx_core::blitzball::{self as blitz, Match, Stat};
@@ -325,7 +325,6 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
 /// The techniques a player has learned, or their Tech Finds: a list of what is there, and a picker with the rest.
 fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     let has = |save: &Save, t: usize, found: bool| if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
-    let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (found, name, tip) in [(false, "Learned", LEARNED), (true, "Tech Find", TECH_FIND)] {
             let n = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).count();
@@ -339,37 +338,24 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     let set = |save: &mut Save, t: usize, on: bool| if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
     let free = |save: &Save, t: usize| (if found { blitz::can_find(t) } else { blitz::can_learn(p, t) }) && !has(save, t, found);
     ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        let any = (1..=blitz::TECHS).any(|t| free(save, t));
-        let hint = if found { "Add Tech Find…" } else { "Add technique…" };
-        let pick = ui.add_enabled_ui(any, |ui| {
-            widgets::table_picker(ui, "add_tech", tables::BLITZ_TECHNIQUES, hint, 170.0, &mut st.combo_filter, String::new(), "No match. Techniques on the\nlist aren't offered.", |e| free(save, e.id() as usize))
-        });
-        if let Some(e) = pick.inner {
-            dirty |= st.did(set(save, e.id() as usize, true), "");
-        }
-        let (label, tip) = if found { ("Get all", FIND_ALL) } else { ("Learn all", LEARN_ALL) };
-        if ui.add_enabled(any, egui::Button::new(label)).on_hover_text(tip).clicked() {
-            let r = if found { blitz::find_all(save, p..p + 1) } else { blitz::learn_all(save, p..p + 1) };
-            dirty |= st.did(r, "");
-        }
-    });
-    ui.add_space(4.0);
-    let list: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).collect();
-    if list.is_empty() {
-        ui.label(RichText::new("None").color(MUTED));
-    }
-    widgets::columns_grid_fill(ui, "techs", &list, 150.0, |ui, &t| {
-        ui.horizontal(|ui| {
-            let tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
-            if ui.add(egui::Button::new("×").small()).on_hover_text(tip).clicked() {
-                dirty |= st.did(set(save, t, false), "");
-            }
-            let (o, b) = blitz::tech_flag(p, t, found);
-            ui.label(blitz::tech_name(t)).on_hover_text(format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8));
-        });
-    });
-    dirty
+    let known: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).collect();
+    let line = |&t: &usize| {
+        let (o, b) = blitz::tech_flag(p, t, found);
+        widgets::Listed { name: blitz::tech_name(t), tip: format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8), color: None }
+    };
+    let list: Vec<_> = known.iter().map(line).collect();
+    let (add, all, all_tip) = if found { ("Add Tech Find…", "Get all", FIND_ALL) } else { ("Add technique…", "Learn all", LEARN_ALL) };
+    let text = widgets::ListText { add, none: "No match. Techniques on the\nlist aren't offered.", all, all_tip };
+    let remove_tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
+    let offered = |e: &tables::Entry| free(save, e.id() as usize);
+    let r = match widgets::add_list(ui, "techs", tables::BLITZ_TECHNIQUES, &text, &mut st.combo_filter, &list, remove_tip, offered) {
+        Some(ListEdit::Add(e)) => set(save, e.id() as usize, true),
+        Some(ListEdit::All) if found => blitz::find_all(save, p..p + 1),
+        Some(ListEdit::All) => blitz::learn_all(save, p..p + 1),
+        Some(ListEdit::Remove(i)) => set(save, known[i], false),
+        None => return false,
+    };
+    st.did(r, "")
 }
 
 fn teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {

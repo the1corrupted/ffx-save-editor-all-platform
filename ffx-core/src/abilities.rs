@@ -22,6 +22,29 @@ pub struct GridAbility {
     pub flag: &'static Flag,
     /// The type of the nodes that teach it.
     pub node: u8,
+    pub kind: Kind,
+}
+
+/// The menu an ability is under in a battle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Skill,
+    Special,
+    WhiteMagic,
+    BlackMagic,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 4] = [Kind::Skill, Kind::Special, Kind::WhiteMagic, Kind::BlackMagic];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Skill => "Skill",
+            Kind::Special => "Special",
+            Kind::WhiteMagic => "White Magic",
+            Kind::BlackMagic => "Black Magic",
+        }
+    }
 }
 
 /// The 85 abilities on the sphere grid, in the order of `CHARACTER_ABILITIES`.
@@ -35,7 +58,18 @@ pub fn all() -> &'static [GridAbility] {
     static ALL: OnceLock<Vec<GridAbility>> = OnceLock::new();
     ALL.get_or_init(|| {
         let node = |f: &Flag| SPHERE_GRID_NODES.iter().find(|e| sphere::is_ability(e.id()) && e.name == f.label);
-        CHARACTER_ABILITIES.iter().filter_map(|flag| Some(GridAbility { flag, node: node(flag)?.id() })).collect()
+        // `CHARACTER_ABILITIES` lists one kind after the other.
+        let mut kind = Kind::Skill;
+        let ability = |flag: &'static Flag| {
+            kind = match flag.label {
+                "Steal" => Kind::Special,
+                "Cure" => Kind::WhiteMagic,
+                "Fire" => Kind::BlackMagic,
+                _ => kind,
+            };
+            Some(GridAbility { flag, node: node(flag)?.id(), kind })
+        };
+        CHARACTER_ABILITIES.iter().filter_map(ability).collect()
     })
 }
 
@@ -150,6 +184,15 @@ mod tests {
 
     fn mismatches(s: &Save) -> Vec<(usize, &'static str)> {
         sync(&mut s.clone()).unwrap()
+    }
+
+    #[test]
+    fn abilities_are_sorted_into_the_battle_menus() {
+        let count = |k| all().iter().filter(|a| a.kind == k).count();
+        assert_eq!(Kind::ALL.map(count), [22, 22, 22, 19]);
+        for (name, kind) in [("Full Break", Kind::Skill), ("Nab Gil", Kind::Skill), ("Pilfer Gil", Kind::Special), ("Doublecast", Kind::Special), ("Scan", Kind::WhiteMagic), ("Auto-Life", Kind::WhiteMagic), ("Blizzard", Kind::BlackMagic), ("Ultima", Kind::BlackMagic)] {
+            assert_eq!(ability(name).kind, kind, "{name}");
+        }
     }
 
     #[test]

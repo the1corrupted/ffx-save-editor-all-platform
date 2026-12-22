@@ -1,7 +1,7 @@
 //! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
 
-use crate::sphere_window::Pending;
-use crate::widgets::{self, card, card_fill, number, offset_tip, ACCENT, MUTED, OK, WARN};
+use crate::sphere_window::{Pending, Unlock};
+use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
 use ffx_core::stat_caps;
@@ -17,6 +17,7 @@ Seymour and the aeons have no sphere grid, so their base stats get the maximum i
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
+const PENDING_TIP: &str = "Pending on the sphere grid until you save.";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
@@ -25,7 +26,8 @@ as in the game's own saves where he is alone. To bring someone back, set their A
 #[derive(Default)]
 pub struct State {
     pub ch: usize,
-    ability_filter: String,
+    /// The kind of ability the Abilities card lists. `None` is all of them.
+    ability_kind: Option<abilities::Kind>,
     name_buf: String,
     name_for: Option<usize>,
     combo_filter: String,
@@ -428,29 +430,55 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
     dirty
 }
 
+/// What the character knows, once the pending grid changes are saved: a list of what is there, and a picker with the rest.
 fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending, ch: usize) -> bool {
-    let mut dirty = false;
     let shown = with_grid(save, grid);
     let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
+    let saved = |a: &abilities::GridAbility| edit::character_flag(save, a.flag, ch).unwrap_or(false);
     // Seymour and the aeons aren't on the grid.
     let note = if ch < ffx_core::sphere::PARTY { "(mapped to sphere grid values)" } else { "" };
-    widgets::card_fill_with_note(ui, "Abilities", note, |ui| {
-        ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
-            let known = abilities::all().iter().filter(|a| knows(a)).count();
-            ui.label(RichText::new(format!("{known} / {} learned", abilities::all().len())).color(MUTED));
-        });
-        ui.add_space(4.0);
-        let q = st.ability_filter.to_lowercase();
-        let list: Vec<_> = abilities::all().iter().filter(|a| q.is_empty() || a.flag.label.to_lowercase().contains(&q)).collect();
-        widgets::columns_grid_fill(ui, "abilities", &list, ABILITY_CELL, |ui, a| {
-            let f = a.flag;
-            if let Some(v) = widgets::bit_checkbox(ui, f.label, knows(a), f.offset + CHARACTER_STRIDE * ch, f.bit) {
-                dirty |= set_abilities(save, grid, &[ch], std::slice::from_ref(*a), v);
+    let edited = widgets::card_fill_with_note(ui, "Abilities", note, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            for kind in std::iter::once(None).chain(abilities::Kind::ALL.map(Some)) {
+                let n = abilities::all().iter().filter(|a| kind.is_none_or(|k| a.kind == k) && knows(a)).count();
+                ui.selectable_value(&mut st.ability_kind, kind, format!("{} ({n})", kind.map_or("All", |k| k.name())));
+            }
+            for (state, what, on) in [(Unlock::TurningOn, "to add", true), (Unlock::TurningOff, "to remove", false)] {
+                let names: Vec<_> = abilities::all().iter().filter(|a| knows(a) == on && saved(a) != on).map(|a| a.flag.label).collect();
+                if !names.is_empty() {
+                    let tip = format!("{}\n\n{PENDING_TIP}", names.join(", "));
+                    ui.label(RichText::new(format!("{} {what}", names.len())).small().color(state.color())).on_hover_text(tip);
+                }
             }
         });
+        ui.add_space(4.0);
+        let of_kind: Vec<_> = abilities::all().iter().filter(|a| st.ability_kind.is_none_or(|k| a.kind == k)).copied().collect();
+        let known: Vec<_> = of_kind.iter().filter(|a| knows(a)).collect();
+        let line = |a: &&abilities::GridAbility| {
+            let bit = a.flag.bit;
+            let mut tip = format!("{} bit {}", offset_tip(a.flag.offset + CHARACTER_STRIDE * ch + bit / 8, 1), bit % 8);
+            if !saved(a) {
+                tip = format!("{PENDING_TIP}\n{tip}");
+            }
+            widgets::Listed { name: a.flag.label, tip, color: (!saved(a)).then(|| Unlock::TurningOn.color()) }
+        };
+        let list: Vec<_> = known.iter().map(line).collect();
+        let all_tip = match st.ability_kind {
+            Some(k) => format!("Every {} ability. {ABILITIES_TIP}.", k.name()),
+            None => format!("Every ability. {ABILITIES_TIP}."),
+        };
+        let text = widgets::ListText { add: "Add ability…", none: "No match. Abilities on the\nlist aren't offered.", all: "Learn all", all_tip: &all_tip };
+        let remove_tip = if ch < ffx_core::sphere::PARTY { "Remove. Also locks its node on the sphere grid." } else { "Remove" };
+        let free = |e: &Entry| of_kind.iter().any(|a| a.node == e.id() && !knows(a));
+        let edit = widgets::add_list(ui, "abilities", tables::SPHERE_GRID_NODES, &text, &mut st.combo_filter, &list, remove_tip, free)?;
+        Some(match edit {
+            ListEdit::Add(e) => (of_kind.iter().filter(|a| a.node == e.id()).copied().collect(), true),
+            ListEdit::All => (of_kind.clone(), true),
+            ListEdit::Remove(i) => (vec![*known[i]], false),
+        })
     });
-    dirty
+    let Some((changed, on)): Option<(Vec<_>, bool)> = edited else { return false };
+    set_abilities(save, grid, &[ch], &changed, on)
 }
 
 /// A name typed into the Name box but not yet applied (it applies on Enter or when the box loses
