@@ -579,7 +579,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu is low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

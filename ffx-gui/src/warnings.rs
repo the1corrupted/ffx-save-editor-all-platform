@@ -248,9 +248,9 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
             format!("{}: {}", CHARACTERS[ch], stats.collect::<Vec<_>>().join(", "))
         };
         out.push(Warning {
-            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum", names(&who), if who.len() == 1 { "has" } else { "have" }),
-            tip: who.iter().map(|&ch| line(ch)).collect::<Vec<_>>().join("\n"),
-            soft: false,
+            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum. The extra does nothing", names(&who), if who.len() == 1 { "has" } else { "have" }),
+            tip: format!("The game stops at the maximum, so nothing breaks.\n{}", who.iter().map(|&ch| line(ch)).collect::<Vec<_>>().join("\n")),
+            soft: true,
             place: Place::Character(who[0]),
             fix: Some(Fix::AeonBonus),
         });

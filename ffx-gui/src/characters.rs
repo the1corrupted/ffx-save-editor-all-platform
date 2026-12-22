@@ -367,7 +367,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         if bonus {
             aeon_total(ui, "total ", own.total(ch, s, now));
             if now > own.limit(ch, s) {
-                widgets::caution(ui, &format!("The aeon's own value plus this bonus is over the game's limit of {}. The ⚠ list has a Fix.", s.max));
+                widgets::review(ui, &format!("The aeon's own value plus this bonus is over the game's limit of {}. The game stops there, so the extra does nothing. The ⚠ list has a Fix.", s.max));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];

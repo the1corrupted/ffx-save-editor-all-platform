@@ -3,7 +3,9 @@
 //! only that bonus, and the stat itself is stored a second time as a total.
 //!
 //! Verified with one save before and after a single use on Valefor's Strength
-//! (`tests/fixtures/aeon_soul_*`): bonus 0 to 1, total 18 to 19. The other nine are taken to work the same way.
+//! (`tests/fixtures/aeon_soul_*`): bonus 0 to 1, total 18 to 19. All ten were then
+//! checked in the game with edited bonuses on Valefor: it adds each of them, and works the totals out again when the save is
+//! loaded. A Strength of 329 for Bahamut showed as 255, so the game stops at the limit and the points above it do nothing.
 
 use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON};
 use crate::save::Save;

@@ -431,13 +431,15 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
   starting value is never flagged. A higher one, as after Max Stats, gets a line without Fix (`OverNow::needs_armor`): only
   Break armor is missing. With that armor on, a base up to what Max Stats sets is not flagged, whatever HP +% is worn too.
-  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
-  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
+  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). One use on Valefor
+  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. All ten bonuses were then edited on Valefor and checked in the
+  game, which adds each one and works the totals out again when it loads the save. The tab
   shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
   bonus when the save was opened. If that is less than in the earliest save checked (`START`), the total is older than the
   bonus and is taken as the own part. If the total is at the limit, the own part is hidden, and only a lower bound is known.
-  The highest bonus is the limit less the own part; the field, Max Stats and Fix (`aeon::fix`) stop there, so the game
-  never has to add up more than 255. Where it is hidden, Max Stats leaves the bonus alone and Fix sets one that is too high for sure to
+  The highest bonus is the limit less the own part; the field, Max Stats and Fix (`aeon::fix`) stop there, so no
+  points are wasted. The game stops at the limit by itself: Bahamut's Strength of 329 (own part plus a bonus of 200) showed as 255.
+  So a bonus that is too high is only a gray warning. Whether the game keeps such a bonus when it saves is not known. Where it is hidden, Max Stats leaves the bonus alone and Fix sets one that is too high for sure to
   0, for the game to store the own part again. `aeon::may_have_outgrown` gives the gray reminder: the own part grows, and a
   capped total doesn't show it. Max Stats also leaves the bonuses alone while `aeon::yuna_raised` (her base plus nodes is
   above her stored totals), as after Max All Stats: her new stats raise theirs once the game loads the save.
