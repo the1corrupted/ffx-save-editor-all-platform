@@ -612,7 +612,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid
   window keeps them, and the main window's Sphere Grid button shows how many are waiting. "Save all"
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
-  Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
+  Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
   their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
@@ -688,8 +688,8 @@ and no league.
 | 5792, 5793 | 1 | winner of the match of team 1, of team 4 | yes |
 | 5794, 5795, 5796 | 1 | teams of the match for third place, and its winner | yes |
 | 5797 | 1 | champion | yes |
-| 5798 + t, 5804 + t | 1 | league games won, lost | no, always 0 |
-| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1" | no, always 0 |
+| 5798 + t, 5804 + t | 1 | league games won, lost. Karifean/FFXDataParser has the same places | no, always 0 |
+| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1". Karifean/FFXDataParser has the same place | no, always 0 |
 | 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
 | 5958 | 14 x 1 | markers for won matches, see below | yes |
 | 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |
@@ -702,7 +702,7 @@ and no league.
 | 6716, 6718, 6720 | 2 | league prizes, 1st to 3rd | yes |
 | 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | no, always 0 |
 | 6728, 6730 | 2 | top scorer prizes, league and tournament | league only |
-| 6732 + 4p, 6972 + 4p | 4 | tech finds, same bits as the techniques known | no, always 0 |
+| 6732 + 4p, 6972 + 4p | 4 | Tech Finds, same bits as the techniques known. Karifean/FFXDataParser has the same place as "?BlitzballPlayerUncoveredTechs", question mark included. The meaning is taken from the prize called Tech Find | no, always 0 |
 
 Not editable. The names are from Karifean/FFXDataParser, whose offsets are 64 lower:
 

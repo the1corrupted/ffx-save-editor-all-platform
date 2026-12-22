@@ -455,7 +455,7 @@ impl App {
         if ui.add(b).on_hover_text(tip).clicked() {
             self.sphere.open = !self.sphere.open;
         }
-        if ui.button(BLITZBALL).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
+        if ui.button(RichText::new(BLITZBALL).color(ACCENT)).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
             self.blitz.open = !self.blitz.open;
         }
         if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story").clicked() {
@@ -814,7 +814,7 @@ impl App {
             if let Some(s) = self.session.as_mut() {
                 let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
                 let st = &mut self.sphere;
-                st.unsaved = unsaved;
+                st.save_all.unsaved = unsaved;
                 let close = window(ctx, "sphere_grid", &format!("Sphere Grid ({})", grid.name()), [1300.0, 900.0], None, |ui| {
                     s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
                 });
@@ -822,23 +822,27 @@ impl App {
             } else {
                 self.sphere.open = false;
             }
-            if std::mem::take(&mut self.sphere.save_requested) {
+            if std::mem::take(&mut self.sphere.save_all.requested) {
                 self.save();
-                self.sphere.save_failed = self.unsaved();
-                // The status bar has the details of a save that worked.
-                self.sphere.save_msg = if self.sphere.save_failed { self.status.clone() } else { "Saved".into() };
+                self.sphere.save_all.report(self.unsaved(), &self.status);
             }
         }
 
         if self.blitz.open {
+            let unsaved = self.unsaved();
             if let Some(s) = self.session.as_mut() {
                 let st = &mut self.blitz;
+                st.save_all.unsaved = unsaved;
                 let close = window(ctx, "blitzball", "Blitzball", [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
                     s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save);
                 });
                 st.open &= !close;
             } else {
                 self.blitz.open = false;
+            }
+            if std::mem::take(&mut self.blitz.save_all.requested) {
+                self.save();
+                self.blitz.save_all.report(self.unsaved(), &self.status);
             }
         }
 

@@ -237,20 +237,25 @@ pub fn set_level(s: &mut Save, p: usize, level: u32) -> R {
     set_slots(s, p, slots_at(level))
 }
 
-/// Techniques a player gets from "learn all": the Jecht Shots are Tidus's and Aurochs Spirit is
+/// Whether a player can have a technique: the Jecht Shots are Tidus's and Aurochs Spirit is
 /// Wakka's (Java actions 3 and 49).
-fn learnable(p: usize) -> impl Iterator<Item = usize> {
-    (1..=TECHS).filter(move |&t| match t {
+pub fn can_learn(p: usize, tech: usize) -> bool {
+    match tech {
         1 | 2 => p == TIDUS,
         60 => p == WAKKA,
-        _ => true,
-    })
+        _ => (1..=TECHS).contains(&tech),
+    }
+}
+
+/// Whether there is a Tech Find for a technique: not for the Jecht Shots and Aurochs Spirit.
+pub fn can_find(tech: usize) -> bool {
+    (3..TECHS).contains(&tech)
 }
 
 /// Java action 3 (one player) and 49 (all).
 pub fn learn_all(s: &mut Save, players: Range<usize>) -> R {
     for p in players {
-        for t in learnable(p) {
+        for t in (1..=TECHS).filter(|&t| can_learn(p, t)) {
             set_known(s, p, t, true)?;
         }
     }
@@ -260,7 +265,7 @@ pub fn learn_all(s: &mut Save, players: Range<usize>) -> R {
 /// Java action 51 (one player) and 50 (all): every tech find but the Jecht Shots and Aurochs Spirit.
 pub fn find_all(s: &mut Save, players: Range<usize>) -> R {
     for p in players {
-        for t in 3..TECHS {
+        for t in (1..=TECHS).filter(|&t| can_find(t)) {
             set_found(s, p, t, true)?;
         }
     }

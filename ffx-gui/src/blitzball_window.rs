@@ -21,7 +21,11 @@ enum Page {
 const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
 
 /// Shown next to fields whose place is only known from the Java editor.
-const UNTESTED: &str = "Taken from the old Java editor. No save checked so far had anything here, so try it on a copy first.";
+const LEARNED: &str = "Techniques the player has and can equip.";
+const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
+const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
+const UNTESTED: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
+const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
 
 #[derive(Default)]
 pub struct State {
@@ -33,11 +37,14 @@ pub struct State {
     combo_filter: String,
     /// Offer techniques the player doesn't know in the equip lists.
     all_techs: bool,
+    /// The techniques card shows the Tech Finds.
+    finds: bool,
     /// Edit the league round though the save has no league to go with it.
     any_round: bool,
     message: Option<Message>,
     /// A save picked to import players from.
     import: Option<PathBuf>,
+    pub save_all: widgets::SaveAll,
 }
 
 struct Message {
@@ -64,6 +71,17 @@ impl State {
 
 /// Draws the window. Returns true if the save was changed.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    egui::TopBottomPanel::bottom("blitz_save").show_inside(ui, |ui| {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            st.save_all.button(ui);
+            st.save_all.message(ui);
+        });
+    });
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| pages(ui, st, save)).inner
+}
+
+fn pages(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (page, name) in PAGES {
@@ -112,7 +130,7 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let list: [(&str, &str, &str, Run); 4] = [
         ("Max All Levels", "Level 99, 9,999 experience and five technique slots for all 60 players", "Every player is at level 99.", |s| blitz::max_levels(s, ALL)),
         ("Learn All Techniques (everyone)", "The Jecht Shots stay Tidus's and Aurochs Spirit stays Wakka's", "Every player learned their techniques.", |s| blitz::learn_all(s, ALL)),
-        ("Get All Tech Finds (everyone)", "Every technique except the Jecht Shots and Aurochs Spirit", "Every tech find is unlocked.", |s| blitz::find_all(s, ALL)),
+        ("Get All Tech Finds (everyone)", FIND_ALL, "Every player has every Tech Find.", |s| blitz::find_all(s, ALL)),
         ("Reset Tournament", "Back to round 1 with the same teams, no winners and no tournament goals", "The tournament is back at round 1.", blitz::reset_tournament),
     ];
     let mut dirty = false;
@@ -138,10 +156,6 @@ fn scroll(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui) -> bool) -> bool {
     .inner
 }
 
-fn untested(ui: &mut Ui) {
-    ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED);
-}
-
 /// A drag field for a player's or team's number. Returns the new value if it changed.
 fn stat(ui: &mut Ui, save: &Save, f: &Stat, i: usize) -> Option<u32> {
     number(ui, f.read(save, i), f.max, f.offset(i), f.size)
@@ -154,9 +168,10 @@ fn team_name(t: Option<usize>) -> &'static str {
 // ------------------------------------------------------------------ players
 
 fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    // A striped list like those of the Characters and Equipment tabs.
     egui::SidePanel::left("blitz_players").resizable(false).exact_width(290.0).show_inside(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Filter by name…").desired_width(110.0));
+            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Search players…").desired_width(ui.available_width() - 154.0));
             egui::ComboBox::from_id_salt("team_filter").width(130.0).selected_text(st.team.map_or("All players", |t| team_name((t < 6).then_some(t)))).show_ui(ui, |ui| {
                 ui.selectable_value(&mut st.team, None, "All players");
                 for t in 0..=6 {
@@ -166,17 +181,42 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
         let q = st.filter.trim().to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).scroll_bar_visibility(ScrollBarVisibility::AlwaysVisible).show(ui, |ui| {
-            egui::Grid::new("player_list").num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
+            ui.spacing_mut().button_padding.x = 6.0;
+            // The team column takes the rest of the panel, so every stripe runs full width.
+            let (name_w, level_w, gap) = (108.0, 38.0, 10.0);
+            let team_w = (ui.available_width() - name_w - level_w - 2.0 * gap).max(100.0);
+            let cell = |ui: &mut Ui, width: f32, add: &mut dyn FnMut(&mut Ui)| {
+                ui.horizontal(|ui| {
+                    ui.set_min_width(width);
+                    ui.set_max_width(width);
+                    add(ui);
+                });
+            };
+            egui::Grid::new("player_list").num_columns(3).striped(true).spacing([gap, 4.0]).show(ui, |ui| {
+                for (title, width, indent) in [("Player", name_w, 6.0), ("Level", level_w, 0.0), ("Team", team_w, 0.0)] {
+                    cell(ui, width, &mut |ui| {
+                        ui.add_space(indent);
+                        ui.label(RichText::new(title).color(MUTED));
+                    });
+                }
+                ui.end_row();
                 for p in 0..blitz::PLAYERS {
                     let team = blitz::team_of(save, p);
                     if !blitz::player_name(p).to_lowercase().contains(&q) || st.team.is_some_and(|t| team.unwrap_or(6) != t) {
                         continue;
                     }
-                    if ui.selectable_label(st.player == p, blitz::player_name(p)).clicked() {
-                        st.player = p;
-                    }
-                    ui.label(RichText::new(format!("Lv. {}", blitz::LEVEL.read(save, p))).small());
-                    ui.label(RichText::new(team_name(team)).small().color(MUTED));
+                    cell(ui, name_w, &mut |ui| {
+                        if ui.selectable_label(st.player == p, blitz::player_name(p)).clicked() {
+                            st.player = p;
+                        }
+                    });
+                    cell(ui, level_w, &mut |ui| {
+                        ui.label(blitz::LEVEL.read(save, p).to_string());
+                    });
+                    cell(ui, team_w, &mut |ui| {
+                        let name = RichText::new(team_name(team));
+                        ui.label(if team.is_none() { name.color(MUTED) } else { name });
+                    });
                     ui.end_row();
                 }
             });
@@ -239,8 +279,6 @@ fn stats(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize, team: Option<us
                     ui.label(RichText::new("doesn't follow the level").small().color(MUTED)).on_hover_text("The experience each level needs isn't known, so the two are set separately.");
                 } else if f == blitz::CONTRACT && f.read(save, p) == blitz::NO_LIMIT as u32 {
                     ui.label(RichText::new("no limit").small().color(MUTED));
-                } else if f == blitz::LEAGUE_GOALS {
-                    untested(ui);
                 }
             });
             ui.end_row();
@@ -271,7 +309,7 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
                 let tip = offset_tip(blitz::equipped_offset(p, slot), 1);
                 let all = st.all_techs;
                 let width = (ui.available_width() - 20.0).clamp(100.0, 170.0);
-                let keep = |e: &tables::Entry| all || e.id() == 0 || blitz::knows(save, p, e.id() as usize);
+                let keep = |e: &tables::Entry| e.id() == 0 || blitz::knows(save, p, e.id() as usize) || all && blitz::can_learn(p, e.id() as usize);
                 let pick = widgets::table_combo_where(ui, ("equip", slot), tables::BLITZ_TECHNIQUES, &[now], width, &mut st.combo_filter, tip, keep);
                 if let Some(e) = pick {
                     dirty |= st.did(blitz::equip(save, p, slot, e.id()), "");
@@ -280,46 +318,59 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
             ui.end_row();
         }
     });
-    ui.checkbox(&mut st.all_techs, "Offer techniques they don't know").on_hover_text("Picking one also teaches it.");
+    ui.checkbox(&mut st.all_techs, "Offer techniques they haven't learned").on_hover_text("Picking one also teaches it.");
     dirty
 }
 
+/// The techniques a player has learned, or their Tech Finds: a list of what is there, and a picker with the rest.
 fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
+    let has = |save: &Save, t: usize, found: bool| if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Learn All Techniques").on_hover_text("All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)").clicked() {
-            dirty |= st.did(blitz::learn_all(save, p..p + 1), "");
+        for (found, name, tip) in [(false, "Learned", LEARNED), (true, "Tech Find", TECH_FIND)] {
+            let n = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).count();
+            ui.selectable_value(&mut st.finds, found, format!("{name} ({n})")).on_hover_text(tip);
         }
-        if ui.button("Get All Tech Finds").clicked() {
-            dirty |= st.did(blitz::find_all(save, p..p + 1), "");
+        if st.finds {
+            ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED);
         }
-        ui.label(RichText::new("The first box is known, the second is tech find").small().color(MUTED));
-        untested_finds(ui);
     });
-    let list: Vec<usize> = (1..=blitz::TECHS).collect();
-    widgets::columns_grid_fill(ui, "techs", &list, 165.0, |ui, &t| {
+    let found = st.finds;
+    let set = |save: &mut Save, t: usize, on: bool| if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
+    let free = |save: &Save, t: usize| (if found { blitz::can_find(t) } else { blitz::can_learn(p, t) }) && !has(save, t, found);
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        let any = (1..=blitz::TECHS).any(|t| free(save, t));
+        let hint = if found { "Add Tech Find…" } else { "Add technique…" };
+        let pick = ui.add_enabled_ui(any, |ui| {
+            widgets::table_picker(ui, "add_tech", tables::BLITZ_TECHNIQUES, hint, 170.0, &mut st.combo_filter, String::new(), "No match. Techniques on the\nlist aren't offered.", |e| free(save, e.id() as usize))
+        });
+        if let Some(e) = pick.inner {
+            dirty |= st.did(set(save, e.id() as usize, true), "");
+        }
+        let (label, tip) = if found { ("Get all", FIND_ALL) } else { ("Learn all", LEARN_ALL) };
+        if ui.add_enabled(any, egui::Button::new(label)).on_hover_text(tip).clicked() {
+            let r = if found { blitz::find_all(save, p..p + 1) } else { blitz::learn_all(save, p..p + 1) };
+            dirty |= st.did(r, "");
+        }
+    });
+    ui.add_space(4.0);
+    let list: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).collect();
+    if list.is_empty() {
+        ui.label(RichText::new("None").color(MUTED));
+    }
+    widgets::columns_grid_fill(ui, "techs", &list, 150.0, |ui, &t| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 2.0;
-            for found in [false, true] {
-                let (o, b) = blitz::tech_flag(p, t, found);
-                let mut on = if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
-                let what = if found { "Tech find" } else { "Known" };
-                if ui.checkbox(&mut on, "").on_hover_text(format!("{what}\n{} bit {}", offset_tip(o + b / 8, 1), b % 8)).changed() {
-                    let r = if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
-                    dirty |= st.did(r, "");
-                }
+            let tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
+            if ui.add(egui::Button::new("×").small()).on_hover_text(tip).clicked() {
+                dirty |= st.did(set(save, t, false), "");
             }
-            ui.label(blitz::tech_name(t));
+            let (o, b) = blitz::tech_flag(p, t, found);
+            ui.label(blitz::tech_name(t)).on_hover_text(format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8));
         });
     });
     dirty
 }
-
-fn untested_finds(ui: &mut Ui) {
-    ui.label(RichText::new("tech finds are untested").small().color(WARN)).on_hover_text(UNTESTED);
-}
-
-// ------------------------------------------------------------------ teams
 
 fn teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
@@ -406,7 +457,6 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if let Some(e) = pick {
             dirty |= st.did(save.set(blitz::LEAGUE_ROUND, e.code), "");
         }
-        untested(ui);
     });
     if started {
         ui.label(RichText::new("The round's match-ups are stored separately and aren't changed. How the game picks them isn't known, so the next match may not be the one you expect.").small().color(WARN));
@@ -420,7 +470,6 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for f in [blitz::WINS, blitz::LOSSES] {
             ui.label(RichText::new(f.label).small().color(MUTED));
         }
-        untested(ui);
         ui.end_row();
         for t in [blitz::AUROCHS, 0, 1, 2, 3, 4] {
             ui.label(blitz::TEAMS[t]);

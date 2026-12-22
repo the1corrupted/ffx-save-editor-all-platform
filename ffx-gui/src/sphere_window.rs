@@ -524,14 +524,7 @@ pub struct State {
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
-    /// Set by the main window each frame: there are edits (in the save or staged) not yet on disk.
-    pub unsaved: bool,
-    /// Set here when Save all (or Ctrl+S) wants the main window to save the file.
-    pub save_requested: bool,
-    /// The main window's report of the last save, shown in the bottom bar.
-    pub save_msg: String,
-    /// The last save asked for here didn't reach the disk, so `save_msg` says why.
-    pub save_failed: bool,
+    pub save_all: widgets::SaveAll,
 }
 
 impl Default for State {
@@ -550,10 +543,7 @@ impl Default for State {
             msg: String::new(),
             wheel_events: 0,
             center_on: None,
-            unsaved: false,
-            save_requested: false,
-            save_msg: String::new(),
-            save_failed: false,
+            save_all: Default::default(),
         }
     }
 }
@@ -620,11 +610,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.horizontal(|ui| {
             let n = st.pending.len();
             let has = !st.pending.is_empty();
-            let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
-            let save_tip = "Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.";
-            if ui.add_enabled(st.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
-                st.save_requested = true;
-            }
+            st.save_all.button(ui);
             let discard_tip = "Forget the pending grid changes, including Auto-build, abilities ticked and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
             if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
                 dirty |= st.pending.discard(save);
@@ -637,11 +623,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 let n = st.pending.clean_empty(save);
                 st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared.") };
             }
-            if st.save_failed {
-                ui.label(RichText::new(&st.save_msg).small().color(WARN));
-            } else if !st.save_msg.is_empty() && !st.unsaved {
-                ui.label(RichText::new(&st.save_msg).small().color(MUTED));
-            }
+            st.save_all.message(ui);
             if has {
                 ui.separator();
                 let on = st.pending.act.values().filter(|v| **v).count();

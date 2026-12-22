@@ -21,6 +21,43 @@ pub fn offset_tip(off: usize, len: usize) -> String {
     }
 }
 
+/// The "Save all" button of an extra window. It only asks: the main window runs its own Save.
+#[derive(Default)]
+pub struct SaveAll {
+    /// Set by the main window each frame: there are edits (in the save or staged) not yet on disk.
+    pub unsaved: bool,
+    /// Set when the button (or Ctrl+S) wants the main window to save the file.
+    pub requested: bool,
+    /// The main window's report of the last save asked for here.
+    msg: String,
+    /// That save didn't reach the disk, so `msg` says why.
+    failed: bool,
+}
+
+impl SaveAll {
+    pub fn button(&mut self, ui: &mut Ui) {
+        let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
+        let tip = "Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.";
+        if ui.add_enabled(self.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(tip).clicked() || ctrl_s && self.unsaved {
+            self.requested = true;
+        }
+    }
+
+    pub fn message(&self, ui: &mut Ui) {
+        if self.failed {
+            ui.label(RichText::new(&self.msg).small().color(WARN));
+        } else if !self.msg.is_empty() && !self.unsaved {
+            ui.label(RichText::new(&self.msg).small().color(MUTED));
+        }
+    }
+
+    /// Note how the save went. The status bar has the details of one that worked.
+    pub fn report(&mut self, unsaved: bool, status: &str) {
+        self.failed = unsaved;
+        self.msg = if unsaved { status.into() } else { "Saved".into() };
+    }
+}
+
 /// A titled card.
 pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     card_with_note(ui, title, "", add)

@@ -74,12 +74,17 @@ fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Ta
     nodes.into_iter().filter_map(target).filter(|t| SCREEN.contains(t.rect.center())).collect()
 }
 
+/// Click, and return what is on screen after that.
+fn tap(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(ctx, app, vec![egui::Event::PointerMoved(pos), button(true), button(false)]);
+    frame(ctx, app, vec![])
+}
+
 /// Click, then type a digit and Enter if that put the cursor in a field. Returns what is on screen after that.
 fn click(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
-    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
-    frame(ctx, app, vec![egui::Event::PointerMoved(pos), button(true), button(false)]);
-    let shown = frame(ctx, app, vec![]);
+    let shown = tap(ctx, app, pos);
     if !ctx.wants_keyboard_input() {
         return shown;
     }
@@ -129,7 +134,11 @@ fn click_everything(view: &str) {
             }
             None => break,
         };
-        if writes.iter().any(|r| r.contains(pos)) {
+        // A row scrolled out of sight can lie under a save button, and egui also takes clicks just beside one.
+        if writes.iter().any(|r| r.expand(8.0).contains(pos)) {
+            if let Some(t) = target {
+                *things.entry(t.id).or_default() += 1;
+            }
             continue;
         }
         let after = click(&ctx, &mut app, pos);
@@ -255,6 +264,84 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(app.allow_close);
     drop(app);
     assert!(folder.untouched(), "quitting without saving");
+}
+
+/// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
+#[test]
+fn save_all_in_blitzball_saves_everything() {
+    use ffx_core::blitzball as blitz;
+    let folder = Folder::new("blitz-save", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.blitz.open = true;
+    let button = |ts: &[Target]| ts.iter().find(|t| t.label == "Save all").map(|t| t.rect.center());
+    frame(&ctx, &mut app, vec![]);
+    assert!(button(&frame(&ctx, &mut app, vec![])).is_none(), "nothing to save yet");
+
+    let s = app.session.as_mut().unwrap();
+    blitz::set_level(&mut s.opened.save, 5, 42).unwrap();
+    s.dirty = true;
+    app.sphere.pending.set_position(&app.session.as_ref().unwrap().opened.save, 0, 3);
+    frame(&ctx, &mut app, vec![]);
+    let at = button(&frame(&ctx, &mut app, vec![])).expect("the button");
+    assert!(folder.untouched());
+    click(&ctx, &mut app, at);
+    assert!(!app.unsaved(), "{}", app.status);
+    assert!(folder.dir.read_dir().unwrap().count() > 1, "a backup is kept");
+    app.open(&path);
+    let saved = &app.session.as_ref().unwrap().opened.save;
+    assert_eq!(blitz::LEVEL.read(saved, 5), 42);
+    assert_eq!(app.sphere.pending.position(saved, 0), Some(3));
+}
+
+/// The techniques card adds and removes what its tab says, and nothing else.
+#[test]
+fn the_technique_tabs_edit_their_own_list() {
+    use ffx_core::blitzball as blitz;
+    let folder = Folder::new("blitz-techs", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.blitz.open = true;
+    frame(&ctx, &mut app, vec![]);
+    let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect;
+    let bytes = |app: &App| app.session.as_ref().unwrap().opened.save.buf.clone();
+    let lists = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        [false, true].map(|f| (1..=blitz::TECHS).filter(|&t| if f { blitz::found(save, blitz::TIDUS, t) } else { blitz::knows(save, blitz::TIDUS, t) }).collect::<Vec<_>>())
+    };
+    // Tidus knows the Jecht Shot and the Sphere Shot.
+    let start = bytes(&app);
+    assert_eq!(lists(&app), [vec![1, 3], vec![]]);
+    let mut shown = frame(&ctx, &mut app, vec![]);
+    for (tab, all, add, want) in [("Learned (", "Learn all", 1, [vec![1, 3], vec![]]), ("Tech Find (", "Get all", 3, [vec![1, 3], vec![3]])] {
+        click(&ctx, &mut app, at(&shown, tab).center());
+        shown = frame(&ctx, &mut app, vec![]);
+        if add == 1 {
+            click(&ctx, &mut app, at(&shown, "×").center());
+            assert_eq!(lists(&app), [vec![3], vec![]]);
+            assert_eq!(blitz::equipped(&app.session.as_ref().unwrap().opened.save, blitz::TIDUS, 0), 0, "it was equipped");
+            shown = frame(&ctx, &mut app, vec![]);
+        }
+        // The picker is left of the button. Its first entry is the first technique not on the list.
+        let picker = at(&shown, all).left_center() - vec2(40.0, 0.0);
+        tap(&ctx, &mut app, picker);
+        let open = frame(&ctx, &mut app, vec![]);
+        // The list on the page may have the same name further up, so take the last.
+        let entry = open.iter().rfind(|t| t.label == blitz::tech_name(add)).expect("an entry in the picker").rect.center();
+        tap(&ctx, &mut app, entry);
+        assert_eq!(lists(&app), want);
+        shown = frame(&ctx, &mut app, vec![]);
+    }
+    click(&ctx, &mut app, at(&shown, "×").center());
+    let mut end = bytes(&app);
+    end[blitz::equipped_offset(blitz::TIDUS, 0)] = 1;
+    assert!(end == start, "back where it began, but for the slot");
+    assert!(folder.untouched());
 }
 
 /// Every kind of warning shows up in the ⚠ menu, its button makes it go away, and none of that writes to disk.
