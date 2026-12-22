@@ -1,5 +1,6 @@
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::fields::*;
+use ffx_core::language::{self, Language};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
 use ffx_core::platform::Platform;
 use std::path::{Path, PathBuf};
@@ -21,6 +22,8 @@ commands:
 options:
   --from <platform>        override detection (needed when a 26,880-byte file can't be verified)
   --to <platform>          export target
+  --language <language>    language to export as (default: the save's own, English for PS2 saves):
+                           english, french, german, italian, spanish, japanese, chinese, korean
   -o <path>                output file (edits write in place with a .bak unless given)
   --force                  let export overwrite an existing file, and let edits and exports
                            write a file that doesn't look like a Final Fantasy X save
@@ -66,10 +69,11 @@ struct Opts {
     out: Option<PathBuf>,
     force: bool,
     switch_header: Option<[u8; 8]>,
+    language: Option<Language>,
 }
 
 fn parse_args(args: Vec<String>) -> Result<Opts, String> {
-    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None };
+    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None, language: None };
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -83,6 +87,10 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
                 }
             }
             "-o" => o.out = Some(PathBuf::from(it.next().ok_or("missing value after -o")?)),
+            "--language" => {
+                let v = it.next().ok_or("missing value after --language")?;
+                o.language = Some(Language::parse(&v).ok_or(format!("unknown language '{v}'"))?);
+            }
             "--force" => o.force = true,
             "--switch-header" => o.switch_header = Some(parse_header(&it.next().ok_or("missing value after --switch-header")?)?),
             _ => o.pos.push(a),
@@ -141,6 +149,9 @@ fn run() -> Result<(), String> {
     }
     let cmd = args.remove(0);
     let o = parse_args(args)?;
+    if o.language.is_some() && !matches!(cmd.as_str(), "export" | "convert") {
+        return Err("--language only works with export".into());
+    }
     let file = PathBuf::from(o.pos.first().ok_or("missing <file>")?);
     let arg = |i: usize| o.pos.get(i).ok_or_else(|| "missing argument".to_string());
 
@@ -163,6 +174,7 @@ fn run() -> Result<(), String> {
         "info" => {
             println!("using:     {}", op.platform.name());
             println!("status:    {}", op.platform.verification_note());
+            println!("language:  {}", language::stored_name(&op.save));
             if let Ok(e) = ffx_core::sphere::edition(&op.save) {
                 println!("edition:   {} ({} International-only ability nodes)", e.summary, e.international_nodes);
                 if let Some(w) = e.warning {
@@ -193,7 +205,10 @@ fn run() -> Result<(), String> {
         }
         "export" | "convert" => {
             let to = o.to.ok_or("export needs --to <platform>")?;
-            let ex = op.container.export(&op.save, to, o.switch_header)?;
+            let lang = o.language.or(language::default_choice(&op.save, op.platform));
+            let relabelled = language::apply(&mut op.save, op.platform, to, lang).is_some();
+            let mut ex = op.container.export(&op.save, to, o.switch_header)?;
+            ex.notes.extend(lang.filter(|_| relabelled).map(language::note));
             let out = match &o.out {
                 Some(p) => p.clone(),
                 None => file.with_file_name(ex.file_name),

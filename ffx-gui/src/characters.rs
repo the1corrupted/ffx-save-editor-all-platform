@@ -25,6 +25,13 @@ pub struct State {
     party_override: bool,
 }
 
+impl State {
+    /// Read the name again on the next draw, after something else wrote names into the save.
+    pub fn reload_name(&mut self) {
+        self.name_for = None;
+    }
+}
+
 fn activation_color(v: u8) -> egui::Color32 {
     match v {
         17 => OK,

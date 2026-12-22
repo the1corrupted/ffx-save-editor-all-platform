@@ -140,6 +140,32 @@ PlayStation encryption) differs. Those wrappers are carried over from the Java e
 converter script and have not been checked against real files. Keep a backup before editing or
 exporting one of them.
 
+### Save language
+
+`ffx_core::language`. The HD Remaster stores the text language in byte 12 (outside the CRC range):
+
+| Byte | Language | Source |
+|------|----------|--------|
+| 0  | Japanese | real save written by the Steam version in Japanese |
+| 1  | English  | real Steam saves (tests/fixtures) |
+| 2, 3, 4, 5 | French, Spanish, German, Italian | unverified: Fahrenheit and ffx-rust |
+| 9, 10 | Korean, Traditional Chinese | unverified: Fahrenheit and ffx-rust |
+
+6 to 8 are unused. Fahrenheit also lists 11 (debug, reused for Simplified Chinese in newer
+releases), which the Steam launcher doesn't offer. Unknown values are shown as a number and left
+alone.
+
+Each 20-byte name slot (from 25484) ends with the name's language (+18) and 1 while the name is the
+default one (+19). According to ffx-rust, the game rewrites names marked as default on load, and
+resets all names if byte 12 isn't the language it runs in. So a rename clears +19, and changing the
+language writes byte 12 and both name bytes, and clears two copies of an "English" option (byte 31
+and byte 15,694 bit 0), which the Steam version sets to 0 when it saves.
+
+PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
+names with the known defaults instead. The 110 developer saves in the HD Remaster hold 0 in byte 12
+next to English names, which is why PS2 exports default to English. Writing a PS2 save never changes
+these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
+
 ### Java stamp (platform marker)
 
 Both `export` and edits (`set`, `bit`, `setname`) follow the original Java editor's save rules:
@@ -164,7 +190,7 @@ marker at 16,384 was kept exactly as Java wrote it.
 Four tabs, plus Open / Save / Save As / Export / Revert in the top bar (drag a save onto the window
 to open it; Ctrl+S saves). Hover any control to see the exact offset and size it writes.
 
-* **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; the slot's last 3 bytes are never written; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
+* **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
   abilities, the 20 overdrive modes with their counters (times left until learned, falling to 0), and the 18-slot party order.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified

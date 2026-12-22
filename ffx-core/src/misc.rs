@@ -135,14 +135,18 @@ pub static GROUPS: &[Group] = &[
 
 /// Character names: one fixed 20-byte slot per character from 25484 (Java `TextWithFontField`
 /// "Name:" allowed 19 characters). Bytes after the terminator are leftovers and are not touched.
-/// The last 2 bytes of every slot are 01 01 in both real saves (purpose unknown). Names are
-/// capped at 16 characters: one byte each in this single-byte encoding, plus the terminator, so
-/// a rename writes at most bytes 0..=16 of the slot and leaves room before those 2 bytes.
+/// The last 2 bytes of every slot are the name's language and whether it is still the default
+/// name (see `language`). Names are capped at 16 characters: one byte each in this single-byte
+/// encoding, plus the terminator, so the text takes at most bytes 0..=16 of the slot.
 /// Verified on both real saves: "Tidus" at 25484, "Yuna" at 25504, ... "Mindy" at 25824, which
 /// ends right before the second CRC slot at 25844.
 pub const NAMES_OFFSET: usize = 25484;
 pub const NAME_SLOT: usize = 20;
 pub const NAME_MAX_CHARS: usize = 16;
+/// Within a slot: the language the name was written in (same values as the save's own).
+pub const NAME_LANGUAGE: usize = 18;
+/// Within a slot: 1 while the name is the default one, which the game writes again on load.
+pub const NAME_IS_DEFAULT: usize = 19;
 
 pub fn name_offset(ch: usize) -> usize {
     NAMES_OFFSET + NAME_SLOT * ch
@@ -155,7 +159,8 @@ pub fn character_name(save: &Save, ch: usize) -> Result<String, String> {
 }
 
 /// Write a name (at most 16 characters, plus the terminator), like `SaveDataManager.a(int, String)`
-/// but with the editor's own 16-character cap.
+/// but with the editor's own 16-character cap. The name is also marked as no longer the default,
+/// or the game would undo the rename on load.
 pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), String> {
     if ch >= crate::edit::CHARACTER_COUNT {
         return Err(format!("character {ch} is out of range"));
@@ -163,7 +168,13 @@ pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), 
     if name.chars().count() > NAME_MAX_CHARS {
         return Err(format!("names are limited to {NAME_MAX_CHARS} characters"));
     }
-    save.set_text(name_offset(ch), name)
+    save.set_text(name_offset(ch), name)?;
+    let slot = name_offset(ch);
+    // Anything else in these two bytes is a leftover (PS2-size saves don't use them).
+    if crate::language::Language::from_byte(save.u8(slot + NAME_LANGUAGE)?).is_some() && save.u8(slot + NAME_IS_DEFAULT)? == 1 {
+        save.set(slot + NAME_IS_DEFAULT, &[0])?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -206,8 +217,10 @@ mod tests {
         set_character_name(&mut s, 17, "Abcdefghijklmnop").unwrap();
         assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopq").is_err(), "17 characters are refused");
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-        // 16 characters + terminator: bytes 0..=16 at most, never the slot's last 3 bytes.
-        assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + 17).contains(&i)));
+        // 16 characters + terminator: bytes 0..=16 at most, and the "default name" mark.
+        let mark = name_offset(17) + NAME_IS_DEFAULT;
+        assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + 17).contains(&i) || i == mark));
+        assert_eq!(s.buf[mark], 0);
         assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnop");
         assert_eq!(character_name(&s, 16).unwrap(), "Sandy");
     }
