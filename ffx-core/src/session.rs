@@ -67,24 +67,23 @@ impl Session {
 
     /// Overwrite the opened file, keeping a `.bak` copy of the original the first time.
     pub fn save(&mut self) -> Result<Vec<String>, String> {
-        let bytes = self.render();
-        let mut msgs = vec![];
-        if let Some(bak) = back_up(&self.path)? {
-            msgs.push(format!("Backup written to {}", bak.display()));
-        }
-        std::fs::write(&self.path, bytes).map_err(|e| format!("{}: {e}", self.path.display()))?;
-        self.dirty = false;
-        msgs.push("Saved".to_string());
-        msgs.extend(self.cleared_note());
-        Ok(msgs)
+        self.save_as(&self.path.clone())
     }
 
+    /// Write to `path` and carry on editing that file. One that is already there gets a `.bak` copy the
+    /// first time.
     pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
         let bytes = self.render();
+        let mut msgs = vec![];
+        if path.exists() {
+            if let Some(bak) = back_up(path)? {
+                msgs.push(format!("Backup written to {}", bak.display()));
+            }
+        }
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
         self.dirty = false;
-        let mut msgs = vec!["Saved".to_string()];
+        msgs.push("Saved".to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)
     }
@@ -268,6 +267,30 @@ mod tests {
         s.save_as(&q).unwrap();
         assert_eq!(s.path, q);
         assert!(Session::open(&q, None).is_ok());
+    }
+
+    /// Save As follows the same backup rule as Save, for the open file and for any other.
+    #[test]
+    fn save_as_backs_up_a_file_it_overwrites() {
+        let dir = temp("save-as-bak");
+        let (p, other, new) = (dir.join("x"), dir.join("other"), dir.join("new"));
+        std::fs::write(&p, EARLY).unwrap();
+        std::fs::write(&other, LATER).unwrap();
+        for (path, original) in [(&p, EARLY), (&other, LATER)] {
+            let bak = path.with_extension("bak");
+            let mut s = Session::open(&p, None).unwrap();
+            gil().write(&mut s.opened.save, 12345).unwrap();
+            assert!(s.save_as(path).unwrap().iter().any(|m| m.starts_with("Backup")));
+            assert_eq!(std::fs::read(&bak).unwrap(), original);
+            // The first backup stays.
+            gil().write(&mut s.opened.save, 54321).unwrap();
+            assert!(!s.save_as(path).unwrap().iter().any(|m| m.starts_with("Backup")));
+            assert_eq!(std::fs::read(&bak).unwrap(), original);
+        }
+        let mut s = Session::open(&p, None).unwrap();
+        s.save_as(&new).unwrap();
+        assert!(new.exists() && !new.with_extension("bak").exists(), "nothing to back up");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
