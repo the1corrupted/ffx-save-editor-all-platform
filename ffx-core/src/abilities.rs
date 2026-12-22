@@ -1,0 +1,333 @@
+//! The link between what a character knows (one bit per ability from 22090) and the ability nodes
+//! they have activated on the sphere grid. The save stores both, and the game keeps them the same.
+//!
+//! For the seven party members, an ability with a node on the save's grid is known exactly when a
+//! node with it is activated. `set` changes both, `sphere` runs every change to the grid through
+//! `grid_edit` or `follow_node`, and `sync` repairs a save that comes in mismatched.
+//!
+//! Two kinds of ability have nothing to be linked to and stand on their own: those of Seymour and the
+//! aeons, who aren't on the grid, and those with no node on this save's grid (the
+//! International-only ones on the Original grid, for example).
+
+use crate::edit::{character_flag, set_character_flag};
+use crate::flags::{Flag, CHARACTER_ABILITIES};
+use crate::save::Save;
+use crate::sphere::{self, Grid, PARTY};
+use crate::tables::SPHERE_GRID_NODES;
+use std::sync::OnceLock;
+
+/// An ability that the sphere grid teaches.
+#[derive(Debug, Clone, Copy)]
+pub struct GridAbility {
+    pub flag: &'static Flag,
+    /// The type of the nodes that teach it.
+    pub node: u8,
+}
+
+/// The 85 abilities on the sphere grid, in the order of `CHARACTER_ABILITIES`.
+///
+/// The other 10 there (Attack, Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss, Defend) are
+/// fixed per character: they are the same in every save seen, so the editor leaves them alone.
+///
+/// Paired by name, because the two numberings don't run in step: bits go Aim, Focus, Reflex and
+/// node types go Focus, Reflex, Aim.
+pub fn all() -> &'static [GridAbility] {
+    static ALL: OnceLock<Vec<GridAbility>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let node = |f: &Flag| SPHERE_GRID_NODES.iter().find(|e| sphere::is_ability(e.id()) && e.name == f.label);
+        CHARACTER_ABILITIES.iter().filter_map(|flag| Some(GridAbility { flag, node: node(flag)?.id() })).collect()
+    })
+}
+
+/// The nodes on this save's grid that teach an ability. The game's grids have one per ability, but an
+/// edited grid can have several or none.
+fn nodes(s: &Save, a: &GridAbility) -> Result<Vec<usize>, String> {
+    let mut found = vec![];
+    for i in 0..Grid::read(s)?.node_count() {
+        if sphere::node_type(s, i)? == a.node {
+            found.push(i);
+        }
+    }
+    Ok(found)
+}
+
+fn any_active(s: &Save, nodes: &[usize], ch: usize) -> Result<bool, String> {
+    for &i in nodes {
+        if sphere::activated(s, i, ch)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Teach a character an ability or take it away, on the sphere grid too. If several nodes teach it,
+/// learning activates the first and forgetting turns all of them off.
+pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
+    set_character_flag(s, a.flag, ch, on)?;
+    if ch >= PARTY {
+        return Ok(());
+    }
+    let nodes = nodes(s, a)?;
+    if !on {
+        return nodes.iter().try_for_each(|&i| sphere::write_bit(s, i, ch, false));
+    }
+    match nodes.first() {
+        Some(&i) if !any_active(s, &nodes, ch)? => sphere::write_bit(s, i, ch, true),
+        _ => Ok(()),
+    }
+}
+
+/// After node `i` was switched for `ch`: the character knows its ability if any node with it is on.
+pub(crate) fn follow_node(s: &mut Save, i: usize, ch: usize) -> Result<(), String> {
+    let t = sphere::node_type(s, i)?;
+    if i >= Grid::read(s)?.node_count() {
+        return Ok(());
+    }
+    let Some(a) = all().iter().find(|a| a.node == t) else { return Ok(()) };
+    let on = any_active(s, &nodes(s, a)?, ch)?;
+    set_character_flag(s, a.flag, ch, on)
+}
+
+/// Per ability in `all()`: whether the grid has a node for it, and the characters (as bits) with one on.
+fn on_grid(s: &Save) -> Result<Vec<(bool, u8)>, String> {
+    let mut by_type = [(false, 0u8); 256];
+    for i in 0..Grid::read(s)?.node_count() {
+        let e = &mut by_type[sphere::node_type(s, i)? as usize];
+        *e = (true, e.1 | s.u8(sphere::node_offset(i) + 1)?);
+    }
+    Ok(all().iter().map(|a| by_type[a.node as usize]).collect())
+}
+
+/// Make any change to the grid, then let what each character knows follow it: an ability whose last
+/// active node went is forgotten, one that gained an active node is learned.
+pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+    let before = on_grid(s)?;
+    change(s)?;
+    let after = on_grid(s)?;
+    for (a, (b, n)) in all().iter().zip(before.iter().zip(&after)) {
+        for ch in (0..PARTY).filter(|ch| (b.1 ^ n.1) >> ch & 1 == 1) {
+            set_character_flag(s, a.flag, ch, n.1 >> ch & 1 == 1)?;
+        }
+    }
+    // A new node for an ability that someone already knew without one.
+    sync(s).map(|_| ())
+}
+
+/// Switch on whichever side is missing where a party member's abilities and activated nodes differ.
+/// Nothing is ever switched off. Returns the character and ability of each repair.
+pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
+    let mut fixed = vec![];
+    let grid = on_grid(s)?;
+    for ch in 0..PARTY {
+        for (a, &(exists, active)) in all().iter().zip(&grid) {
+            if exists && character_flag(s, a.flag, ch)? != (active >> ch & 1 == 1) {
+                set(s, ch, a, true)?;
+                fixed.push((ch, a.flag.label));
+            }
+        }
+    }
+    Ok(fixed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures::{early, later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
+    use crate::sphere::{node_type, set_activated, set_node_type, SplitMix, CATEGORIES, EMPTY_NODE};
+
+    fn ability(name: &str) -> &'static GridAbility {
+        all().iter().find(|a| a.flag.label == name).unwrap()
+    }
+
+    fn knows(s: &Save, ch: usize, name: &str) -> bool {
+        character_flag(s, ability(name).flag, ch).unwrap()
+    }
+
+    /// The node that teaches an ability in an unedited grid.
+    fn node(s: &Save, name: &str) -> usize {
+        nodes(s, ability(name)).unwrap()[0]
+    }
+
+    fn mismatches(s: &Save) -> Vec<(usize, &'static str)> {
+        sync(&mut s.clone()).unwrap()
+    }
+
+    #[test]
+    fn every_ability_node_type_has_one_ability() {
+        let mut types: Vec<u8> = all().iter().map(|a| a.node).collect();
+        types.sort();
+        assert_eq!(types, (42..=126).collect::<Vec<u8>>());
+        let rest: Vec<&str> = CHARACTER_ABILITIES.iter().map(|f| f.label).filter(|l| all().iter().all(|a| a.flag.label != *l)).collect();
+        assert_eq!(rest, ["Attack", "Switch", "Item", "Weapon", "Armor", "Escape", "Shield", "Boost", "Dismiss", "Defend"]);
+        assert_eq!([ability("Aim").node, ability("Focus").node, ability("Reflex").node], [65, 63, 64]);
+    }
+
+    #[test]
+    fn saves_from_the_game_already_match() {
+        for mut s in [early(), later(), save(KEYSPHERE_AFTER)] {
+            let before = s.buf.clone();
+            assert_eq!(sync(&mut s).unwrap(), []);
+            assert!(s.buf == before);
+        }
+    }
+
+    /// Two nodes were activated by hand in the first save, without teaching the ability. The game taught
+    /// both by the time it wrote the second.
+    #[test]
+    fn sync_does_what_the_game_does() {
+        let (mut s, game) = (save(KEYSPHERE_BEFORE), save(KEYSPHERE_AFTER));
+        assert_eq!(sync(&mut s).unwrap(), [(0, "Cheer"), (5, "Focus")]);
+        for a in all() {
+            for ch in 0..PARTY {
+                assert_eq!(character_flag(&s, a.flag, ch), character_flag(&game, a.flag, ch), "{ch} {}", a.flag.label);
+            }
+        }
+    }
+
+    #[test]
+    fn sync_switches_on_whichever_side_is_missing() {
+        let mut s = early();
+        let (holy, ultima) = (node(&s, "Holy"), node(&s, "Ultima"));
+        set_character_flag(&mut s, ability("Holy").flag, 4, true).unwrap();
+        sphere::write_bit(&mut s, ultima, 5, true).unwrap();
+        assert_eq!(sync(&mut s).unwrap(), [(4, "Holy"), (5, "Ultima")]);
+        assert!(sphere::activated(&s, holy, 4).unwrap() && knows(&s, 5, "Ultima"));
+        assert_eq!(mismatches(&s), []);
+    }
+
+    #[test]
+    fn either_side_changes_the_other() {
+        let mut s = early();
+        let before = s.buf.clone();
+        let n = node(&s, "Ultima");
+        set(&mut s, 5, ability("Ultima"), true).unwrap();
+        assert!(sphere::activated(&s, n, 5).unwrap());
+        set_activated(&mut s, n, 5, false).unwrap();
+        assert!(!knows(&s, 5, "Ultima"));
+        assert!(s.buf == before);
+        set_activated(&mut s, n, 5, true).unwrap();
+        assert!(knows(&s, 5, "Ultima"));
+        set(&mut s, 5, ability("Ultima"), false).unwrap();
+        assert!(s.buf == before);
+    }
+
+    #[test]
+    fn seymour_and_the_aeons_have_no_link() {
+        for ch in [7, 14] {
+            let mut s = early();
+            let grid = s.buf[sphere::NODES..sphere::LINKS].to_vec();
+            set(&mut s, ch, ability("Protect"), true).unwrap();
+            assert!(knows(&s, ch, "Protect"));
+            all().iter().for_each(|a| set(&mut s, ch, a, true).unwrap());
+            assert!(s.buf[sphere::NODES..sphere::LINKS] == grid);
+            assert_eq!(mismatches(&s), []);
+        }
+    }
+
+    #[test]
+    fn an_ability_without_a_node_stands_alone() {
+        let mut s = early();
+        let n = node(&s, "Full Break");
+        set_node_type(&mut s, n, EMPTY_NODE).unwrap();
+        set(&mut s, 0, ability("Full Break"), true).unwrap();
+        assert!(knows(&s, 0, "Full Break") && !sphere::activated(&s, n, 0).unwrap());
+        assert_eq!(mismatches(&s), []);
+        // Another change to the grid doesn't take it away, and a node for it comes activated.
+        let cheer = node(&s, "Cheer");
+        set_node_type(&mut s, cheer, EMPTY_NODE).unwrap();
+        assert!(knows(&s, 0, "Full Break"));
+        set_node_type(&mut s, n, ability("Full Break").node).unwrap();
+        assert!(sphere::activated(&s, n, 0).unwrap());
+    }
+
+    #[test]
+    fn a_changed_node_teaches_its_new_ability() {
+        let mut s = early();
+        let n = node(&s, "Flee");
+        set_activated(&mut s, n, 0, true).unwrap();
+        set_node_type(&mut s, n, ability("Holy").node).unwrap();
+        assert!(!knows(&s, 0, "Flee") && knows(&s, 0, "Holy"));
+        // Holy is on two nodes now: it is known while either is on, and forgetting turns off both.
+        let other = nodes(&s, ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
+        set_activated(&mut s, other, 0, true).unwrap();
+        set_activated(&mut s, n, 0, false).unwrap();
+        assert!(knows(&s, 0, "Holy"));
+        set_activated(&mut s, n, 0, true).unwrap();
+        set(&mut s, 0, ability("Holy"), false).unwrap();
+        assert!(!sphere::activated(&s, n, 0).unwrap() && !sphere::activated(&s, other, 0).unwrap());
+    }
+
+    /// New Game+, a chapter skip and a blitzball import copy ranges of bytes from another save. None of
+    /// them may bring in that save's grid or abilities.
+    #[test]
+    fn copying_from_another_save_keeps_both_sides() {
+        let mine = |s: &Save| {
+            let known = (0..18).flat_map(|c| s.buf[22090 + 148 * c..22102 + 148 * c].to_vec());
+            s.buf[sphere::NODES..sphere::LINKS].iter().copied().chain(known).collect::<Vec<u8>>()
+        };
+        let start = later();
+        let mut s = start.clone();
+        crate::chapter::new_game_plus(&mut s).unwrap();
+        assert!(mine(&s) == mine(&start));
+        for c in crate::chapter::all() {
+            c.apply(&mut s);
+            assert!(mine(&s) == mine(&start), "chapter {}", c.number);
+        }
+        crate::blitzball::import_players(&mut s, &early()).unwrap();
+        assert!(mine(&s) == mine(&start));
+        assert_eq!(mismatches(&s), []);
+    }
+
+    /// Long random runs of every operation that touches abilities or nodes, on every grid.
+    #[test]
+    fn nothing_makes_them_drift() {
+        type Op = fn(&mut Save, usize) -> Result<(), String>;
+        let bulk: [Op; 12] = [
+            |s, _| sphere::delete_all_nodes(s),
+            |s, _| sphere::delete_non_ability_nodes(s),
+            |s, _| sphere::delete_ability_nodes(s),
+            |s, _| sphere::max_sphere_grid(s),
+            |s, c| sphere::activate_all(s, Some(c)),
+            |s, _| sphere::activate_all(s, None),
+            |s, c| sphere::deactivate_all(s, Some(c)),
+            |s, _| sphere::deactivate_all(s, None),
+            |s, c| all().iter().try_for_each(|a| set(s, c, a, true)),
+            |s, c| all().iter().try_for_each(|a| set(s, c, a, false)),
+            |s, _| (0..18).try_for_each(|c| all().iter().try_for_each(|a| set(s, c, a, true))),
+            |s, _| sphere::maximize_stat_nodes(s),
+        ];
+        for grid_bits in [0b01, 0b10, 0b00] {
+            for seed in 0..12 {
+                let mut rng = SplitMix(seed);
+                let mut s = later();
+                s.set_bit(sphere::GRID_FLAGS, 6, grid_bits & 1 != 0).unwrap();
+                s.set_bit(sphere::GRID_FLAGS, 7, grid_bits & 2 != 0).unwrap();
+                sync(&mut s).unwrap();
+                for step in 0..150 {
+                    let (i, ch, on) = (rng.below(sphere::NODE_SLOTS), rng.below(PARTY), rng.below(2) == 1);
+                    let op = rng.below(25);
+                    match op {
+                        0 => bulk[rng.below(bulk.len())](&mut s, ch),
+                        1 => {
+                            let (_, lo, hi) = CATEGORIES[1];
+                            sphere::scramble(&mut s, lo, hi, &mut |n| rng.below(n))
+                        }
+                        24 => {
+                            let types = (0..5).map(|_| (rng.below(sphere::NODE_SLOTS), 42 + rng.below(85) as u8)).collect();
+                            sphere::change_nodes(&mut s, &types, &[((i, ch), on)].into())
+                        }
+                        2 => {
+                            let (_, lo, hi) = CATEGORIES[rng.below(CATEGORIES.len())];
+                            sphere::set_category(&mut s, on.then_some(ch), lo, hi, rng.below(2) == 1)
+                        }
+                        3..=9 => set_node_type(&mut s, i, SPHERE_GRID_NODES[rng.below(SPHERE_GRID_NODES.len())].id()),
+                        10..=16 => set_activated(&mut s, i, ch, on),
+                        _ => set(&mut s, rng.below(18), &all()[rng.below(all().len())], on),
+                    }
+                    .unwrap();
+                    assert_eq!(mismatches(&s), [], "grid {grid_bits} seed {seed} step {step} op {op} node {i} type {:?}", node_type(&s, i));
+                }
+            }
+        }
+    }
+}
