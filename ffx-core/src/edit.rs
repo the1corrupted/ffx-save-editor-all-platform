@@ -66,8 +66,8 @@ pub static CHARACTER_STATS: &[Stat] = &[
 /// Base HP to Accuracy: the stats the sphere grid adds to. `max` is the game's highest limit.
 pub static BASE_STATS: &[Stat] = CHARACTER_STATS.split_at(3).1.split_at(10).0;
 
-/// `CHARACTER_STATS` as shown, with a divider between: the current values, the base stats, the rest.
-pub static STAT_GROUPS: [&[Stat]; 3] = [CHARACTER_STATS.split_at(3).0, BASE_STATS, CHARACTER_STATS.split_at(13).1];
+/// `CHARACTER_STATS` as shown, with a divider between: the current values, base HP and MP, the other base stats, the rest.
+pub static STAT_GROUPS: [&[Stat]; 4] = [CHARACTER_STATS.split_at(3).0, BASE_STATS.split_at(2).0, BASE_STATS.split_at(2).1, CHARACTER_STATS.split_at(13).1];
 
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
@@ -554,7 +554,7 @@ mod tests {
     #[test]
     fn the_stat_groups_hold_every_stat() {
         assert_eq!(STAT_GROUPS.concat(), CHARACTER_STATS);
-        assert_eq!(STAT_GROUPS.map(|g| g[0].label), ["Current HP", "Base HP", "Sphere Level"]);
+        assert_eq!(STAT_GROUPS.map(|g| g[0].label), ["Current HP", "Base HP", "Strength", "Sphere Level"]);
         assert_eq!(BASE_STATS.last().unwrap().label, "Accuracy");
     }
 

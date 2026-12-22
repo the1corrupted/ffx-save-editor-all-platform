@@ -22,6 +22,7 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
+use ffx_core::aeon;
 use ffx_core::changes::{Changes, Sign};
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
@@ -546,9 +547,20 @@ impl App {
             warnings::Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
             warnings::Fix::Stat { ch, stat } => {
                 let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
-                (done, self.sphere.pending.fix_stat(save, ch, stat))
+                let result = self.sphere.pending.fix_stat(save, ch, stat);
+                match stat.label {
+                    "Base HP" | "Base MP" if ch < ffx_core::sphere::PARTY => {
+                        (format!("{}'s {} is now {}", edit::CHARACTERS[ch], stat.label.replace("Base", "base"), edit::read_stat(save, stat, ch).unwrap_or(0)), result)
+                    }
+                    _ => (done, result),
+                }
             }
             warnings::Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), ffx_core::blitzball::fix_slots(save)),
+            warnings::Fix::AeonBonus => {
+                let lost = aeon::too_high(save).iter().any(|t| t.full.is_none());
+                let done = if lost { "Lowered the bonuses, some to 0: load and save in the game, then use Max Stats" } else { "The aeons' bonuses now just reach the maximum" };
+                (done.to_string(), aeon::fix(save).map(|_| ()))
+            }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

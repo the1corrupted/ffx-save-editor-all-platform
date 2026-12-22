@@ -1432,4 +1432,70 @@ mod tests {
         assert!(names(&p, &save).is_empty());
         assert!(!p.discard(&mut save) && names(&p, &save).is_empty());
     }
+
+    /// Both Fix buttons go by the same maximum: resetting a base fills HP and MP to what is left, pending nodes included.
+    #[test]
+    fn a_reset_base_and_low_hp_use_the_same_maximum() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let (hp, mp) = (&edit::BASE_STATS[0], &edit::BASE_STATS[1]);
+        let mut p = Pending::default();
+        for kind in [34, 36] {
+            let node = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(kind) && sphere::activated(&save, n, 0) == Ok(false)).unwrap();
+            p.toggle(&save, node, 0);
+        }
+        edit::write_stat(&mut save, hp, 0, 20_000).unwrap();
+        edit::write_stat(&mut save, mp, 0, 1_500).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
+        assert_eq!(now(&save), (9999, 999));
+        for stat in [hp, mp] {
+            p.fix_stat(&mut save, 0, stat).unwrap();
+            assert!(p.mismatched(&save).is_empty(), "{} doesn't leave the other warning behind", stat.label);
+        }
+        let new = p.applied(&save).unwrap();
+        let bonus = |s: &Stat| stat_caps::sphere_bonus(&new, 0, s.label);
+        assert!(bonus(hp) > 400 && bonus(mp) > 120, "the pending nodes count");
+        let full = (520 + bonus(hp), 12 + bonus(mp));
+        assert_eq!(now(&save), full);
+        save.set_uint(22056, 4, 1).unwrap();
+        save.set_uint(22060, 4, 1).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), stat_caps::maximum(&new, 0).unwrap()), (full, full));
+    }
+
+    /// Break Limit armor put on or taken off, with nodes still pending: current HP and MP are flagged as under or over
+    /// the new maximum, and Fix brings them to it.
+    #[test]
+    fn current_hp_and_mp_follow_the_break_limit_armor() {
+        use ffx_core::equipment::{self as eq, Record};
+        let mut save = fixtures::save(fixtures::LATER);
+        let mut p = Pending::default();
+        assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
+        let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
+        let ability = |name: &str| ffx_core::tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+        let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
+        let stops = |s: &Save, p: &Pending| {
+            let new = p.applied(s).unwrap();
+            edit::BASE_STATS[..2].iter().filter(|st| stat_caps::over_now(&new, 0, st).is_some_and(|o| o.needs_armor())).count()
+        };
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((9999, 999), 0, 2));
+
+        let old = save.clone();
+        eq::set_auto_ability(&mut save, worn, 0, ability("Break HP Limit")).unwrap();
+        eq::set_auto_ability(&mut save, worn, 1, ability("Break MP Limit")).unwrap();
+        let m = p.mismatched(&save);
+        assert!(m.len() == 1 && m[0].hp && m[0].mp && !m[0].over, "{m:?}");
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((99999, 9999), 0, 0));
+
+        // Off again: the save from before, with the high HP and MP kept.
+        let high = std::mem::replace(&mut save, old);
+        for stat in kept_stats().filter(|s| s.label.ends_with(" HP") || s.label.ends_with(" MP")) {
+            edit::write_stat(&mut save, stat, 0, edit::read_stat(&high, stat, 0).unwrap()).unwrap();
+        }
+        let m = p.mismatched(&save);
+        assert!(m.len() == 1 && m[0].hp && m[0].mp && m[0].over, "{m:?}");
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((9999, 999), 0, 2));
+    }
 }

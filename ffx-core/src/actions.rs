@@ -8,6 +8,7 @@
 //! * `saveData.c(off, byte[])` writes the array forwards.
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
+use crate::aeon;
 use crate::bits::MultiFlag;
 use crate::chapter;
 use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
@@ -39,11 +40,19 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// Java writes the limits (HP 99999, MP 9999, the others 255) as the base stats. The game adds the
 /// activated stat nodes on top, so for the seven characters on the sphere grid this also activates
 /// every stat node and lowers each base stat by what those nodes add. Where the nodes reach the
-/// limit on their own (after "Max Sphere Grid", say), the base stat is 1. The HP and MP limits are
-/// the ones with Break HP / MP Limit armor, so the total is right whenever it is put on.
+/// limit on their own (after "Max Sphere Grid", say), the base stat is 1, or for HP and MP where the
+/// game starts them (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
+/// total is right whenever it is put on.
+///
+/// An aeon's base stats are only a bonus on top of what the game works out, so they get what is missing to
+/// the limit (`aeon::max_bonuses`). With everyone maxed that is nothing yet, because Yuna's new stats raise theirs.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     let b = CHARACTER_STRIDE * ch;
-    edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+    if ch >= FIRST_AEON {
+        aeon::max_bonuses(s, ch)?;
+    } else {
+        edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+    }
     stat_caps::fill(s, ch)?;
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
@@ -55,21 +64,30 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
 }
 
 /// The part of `max_stats` for one of the `edit::BASE_STATS`: activates every node of that stat on the whole
-/// grid, then sets the base stat to what is missing to the limit. Nothing else changes.
+/// grid, then sets the base stat to what is missing to the limit, but not below the
+/// starting value of HP and MP. Nothing else changes.
 fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
     let ids: Vec<u8> = (0..=u8::MAX).filter(|&t| stat_caps::node_bonus(t).is_some_and(|(label, _)| label == stat.label)).collect();
     if let (Some(&lo), Some(&hi)) = (ids.first(), ids.last()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
     }
     let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
-    edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(1)).map(drop)
+    let lowest = stat_caps::start_base(ch, stat).unwrap_or(1);
+    edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(lowest)).map(drop)
 }
 
 /// Bring a stat that adds up to more than its limit back to the limit, the way `max_stats` reaches it.
 /// If all the stat's nodes together are too much for that, the nodes stay as they are and only the
 /// base stat goes down. HP and MP also fill up. Fails without a change if the activated nodes reach the limit
 /// on their own.
+///
+/// HP and MP of Tidus to Rikku are different: their limit depends on the armor, and the nodes can pass it on their
+/// own, so if they are over it now (`stat_caps::over_now`), only the base goes back to where the game starts it.
 pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    if let Some(over) = stat_caps::over_now(s, ch, stat) {
+        edit::write_stat(s, stat, ch, over.start)?;
+        return stat_caps::fill(s, ch);
+    }
     let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
     if nodes >= stat.max {
         return Err(format!("the sphere grid alone reaches the {} limit", stat.label));
@@ -338,7 +356,8 @@ mod tests {
     #[test]
     fn fixing_a_stat_does_what_max_stats_does_to_it() {
         for (i, stat) in edit::BASE_STATS.iter().enumerate() {
-            for ch in [0, 5, FIRST_AEON] {
+            // HP and MP of the party have a rule of their own.
+            for ch in [0, 5, SEYMOUR].into_iter().filter(|&ch| i > 1 || ch == SEYMOUR) {
                 let mut s = later();
                 let raw_max = if stat.size == 1 { 255 } else { 120_000 };
                 s.set_uint(char_offset(stat.offset, ch), stat.size, raw_max).unwrap();
@@ -365,6 +384,32 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn fixing_hp_or_mp_resets_the_base() {
+        for (i, label) in ["Base HP", "Base MP"].into_iter().enumerate() {
+            let stat = &edit::BASE_STATS[i];
+            assert_eq!(stat.label, label);
+            for ch in 0..sphere::PARTY {
+                let mut s = later();
+                edit::write_stat(&mut s, stat, ch, stat.max).unwrap();
+                let start = edit::read_stat(&later(), stat, ch).unwrap();
+                let mut want = s.clone();
+                edit::write_stat(&mut want, stat, ch, start).unwrap();
+                stat_caps::fill(&mut want, ch).unwrap();
+                fix_stat(&mut s, ch, stat).unwrap();
+                assert!(s.buf == want.buf && stat_caps::over_now(&s, ch, stat).is_none());
+            }
+        }
+        // With every node too, where the nodes stay and pass the limit on their own.
+        let mut s = later();
+        max_stats(&mut s, 0).unwrap();
+        let nodes = stat_caps::sphere_bonus(&s, 0, "Base HP");
+        fix_stat(&mut s, 0, &edit::BASE_STATS[0]).unwrap();
+        assert_eq!((edit::read_stat(&s, &edit::BASE_STATS[0], 0), stat_caps::sphere_bonus(&s, 0, "Base HP")), (Ok(520), nodes));
+        assert_eq!(edit::read_stat(&s, &edit::BASE_STATS[1], 0), Ok(8659), "MP stays");
+        assert_eq!(stat_caps::over_now(&s, 0, &edit::BASE_STATS[0]), None);
     }
 
     /// A grid with too many Strength nodes: only the base goes down, or nothing does.
@@ -438,6 +483,7 @@ mod tests {
     #[test]
     fn max_stats_without_a_grid_matches_java_but_for_the_real_maximum() {
         for ch in sphere::PARTY..CHARACTER_COUNT {
+            let total = |stat: &Stat| edit::read_stat(&later(), &aeon::total_stat(stat), ch).unwrap();
             let mut s = later();
             let mut want = s.buf.clone();
             // An edited gauge maximum is put back.
@@ -450,6 +496,17 @@ mod tests {
                 want[b + o..b + o + 4].copy_from_slice(&v.to_le_bytes());
             }
             want[b + 22040..=b + 22047].fill(255);
+            if ch >= FIRST_AEON {
+                // Java wrote the limits themselves as the bonus.
+                for (i, stat) in edit::BASE_STATS.iter().enumerate() {
+                    let bonus = stat.max - total(stat);
+                    match i {
+                        0 | 1 => want[b + stat.offset..][..4].copy_from_slice(&bonus.to_le_bytes()),
+                        _ => want[b + stat.offset] = bonus as u8,
+                    }
+                }
+                want[b + 22075..=b + 22082].fill(255);
+            }
             want[b + 22085] = if ch >= FIRST_AEON { 20 } else { 100 };
             want[b + 22087] = 99;
             want[b + 22088] = 101;
@@ -475,6 +532,10 @@ mod tests {
                 for stat in edit::BASE_STATS {
                     let base = edit::read_stat(&s, stat, ch).unwrap();
                     assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
+                    // Without the armor, only the armor is missing: the nodes reach 9999 and 999 alone.
+                    if edit::BASE_STATS[..2].contains(&stat) {
+                        assert!(stat_caps::over_now(&s, ch, stat).unwrap().needs_armor());
+                    }
                     for other in (0..CHARACTER_COUNT).filter(|&c| c != ch) {
                         assert_eq!(edit::read_stat(&s, stat, other), edit::read_stat(&before, stat, other));
                     }
@@ -489,7 +550,7 @@ mod tests {
         // The standard grid's own nodes, as a check on the numbers.
         let mut s = later();
         max_stats(&mut s, 0).unwrap();
-        assert_eq!((s.uint(22032, 4).unwrap(), s.u8(22040).unwrap()), (99999 - 19400, 255 - 172));
+        assert_eq!((s.uint(22032, 4), s.uint(22036, 4), s.u8(22040)), (Ok(99999 - 19400), Ok(9999 - 1340), Ok(255 - 172)));
     }
 
     #[test]
@@ -498,7 +559,7 @@ mod tests {
         sphere::max_sphere_grid(&mut s).unwrap();
         max_stats(&mut s, 0).unwrap();
         let base = |l: &str| edit::read_stat(&s, edit::BASE_STATS.iter().find(|x| x.label == l).unwrap(), 0).unwrap();
-        assert_eq!((base("Base HP"), base("Strength")), (1, 1));
+        assert_eq!((base("Base HP"), base("Base MP"), base("Strength")), (520, 9999 - 1020, 1));
         assert_eq!(base("Accuracy"), 255, "no accuracy nodes are left on the grid");
     }
 

@@ -4,12 +4,13 @@
 use crate::widgets::{REVIEW, WARN};
 use crate::{characters, equipment, items, name_list};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
+use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::sphere;
-use ffx_core::stat_caps::{self, Mismatch};
+use ffx_core::stat_caps::{self, Mismatch, OverNow};
 
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
@@ -26,6 +27,7 @@ pub enum Fix {
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
+    AeonBonus,
 }
 
 /// Where a line's text leads when clicked.
@@ -98,6 +100,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     hp_mp(save, &mut out);
     gauges(save, &mut out);
     stats(save, &mut out);
+    aeons(save, &mut out);
     gear(save, &mut out);
     let doubles = items::duplicate_list(save);
     if let Some(first) = doubles.first() {
@@ -151,10 +154,11 @@ fn gauges(save: &Save, out: &mut Vec<Warning>) {
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
-    for ch in 0..edit::CHARACTER_COUNT {
+    for ch in 0..edit::FIRST_AEON {
         let who = CHARACTERS[ch];
         let mut nodes_alone = vec![];
-        for stat in edit::BASE_STATS {
+        // HP and MP of the party come below.
+        for stat in edit::BASE_STATS.iter().filter(|s| ch >= sphere::PARTY || edit::BASE_STATS[2..].contains(s)) {
             let name = stat.label.trim_start_matches("Base ");
             let place = Place::Character(ch);
             let fix = Some(Fix::Stat { ch, stat });
@@ -191,15 +195,71 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
             });
         }
     }
-    // Over what the game allows without the armor, but not over what it allows with it.
-    for (stat, what) in edit::BASE_STATS.iter().zip(["HP", "MP"]) {
-        let over = |&ch: &usize| stat_caps::overflow(save, ch, stat).filter(|o| o.total() <= stat.max);
-        let who: Vec<_> = (0..sphere::PARTY).filter(|ch| over(ch).is_some()).collect();
-        let Some(cap) = who.first().and_then(over).map(|o| o.cap) else { continue };
-        let names: Vec<_> = who.iter().map(|&ch| CHARACTERS[ch]).collect();
+    // HP and MP of the party, by what they have now.
+    for stat in &edit::BASE_STATS[..2] {
+        for ch in 0..sphere::PARTY {
+            let Some(o) = stat_caps::over_now(save, ch, stat) else { continue };
+            let (text, tip) = over_now(save, stat, &o);
+            out.push(Warning { text: format!("{}: {text}", CHARACTERS[ch]), tip, soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
+        }
+    }
+}
+
+fn short(stat: &Stat) -> &'static str {
+    stat.label.trim_start_matches("Base ")
+}
+
+/// The base HP or MP to aim for in the end.
+fn long_run(save: &Save, stat: &Stat) -> String {
+    let what = short(stat);
+    let nodes = stat_caps::grid_total(save, stat.label);
+    match stat_caps::recommended_base(save, stat, stat.max) {
+        Some(max) => format!("In the long run, with every {what} node active and Break {what} Limit armor: {} - {nodes} = {max} is the highest base that still counts. Max Stats sets that.", stat.max),
+        None => format!("The {what} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {what} Limit armor."),
+    }
+}
+
+/// What to say about base HP or MP that comes out over the limit now, and the numbers behind it.
+pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
+    let (what, limit) = (short(stat), o.limit);
+    let out = if o.break_armor { format!("Fix resets it to {}.", o.start) } else { format!("Equip Break {what} Limit armor, or reset it to {}.", o.start) };
+    let text = match o.highest {
+        Some(b) => format!("base {what} {} goes over {limit}, up to {b} fits now. {out} See Help.", o.base),
+        None if o.needs_armor() => format!("base {what} {} needs Break {what} Limit armor to count in full. Without it, {what} stops at {limit}. See Help.", o.base),
+        None => format!("base {what} {} is not needed, the active nodes reach {limit}. {out} See Help.", o.base),
+    };
+    let percent = if o.percent > 0 { format!(", and {}% more from armor", o.percent) } else { String::new() };
+    let tip = format!("Now: base {} + {} from active nodes{percent} = {}. The game stops at {limit}.\n{}", o.base, o.nodes, o.total(), long_run(save, stat));
+    (text, tip)
+}
+
+/// Aeon's Soul bonuses over the limit, and those that may be by now.
+fn aeons(save: &Save, out: &mut Vec<Warning>) {
+    let list = aeon::too_high(save);
+    let mut who: Vec<usize> = list.iter().map(|t| t.ch).collect();
+    who.dedup();
+    let names = |who: &[usize]| name_list(&who.iter().map(|&ch| CHARACTERS[ch]).collect::<Vec<_>>());
+    if !who.is_empty() {
+        let line = |ch: usize| {
+            let stats = list.iter().filter(|t| t.ch == ch).map(|t| {
+                let to = t.full.map_or("not known, see Fix".to_string(), |f| f.to_string());
+                format!("{} {} (highest: {to})", t.stat.label.trim_start_matches("Base "), t.bonus)
+            });
+            format!("{}: {}", CHARACTERS[ch], stats.collect::<Vec<_>>().join(", "))
+        };
         out.push(Warning {
-            text: format!("{} {} Break {what} Limit armor to go over {cap} {what}", name_list(&names), if names.len() == 1 { "needs" } else { "need" }),
-            tip: format!("{}\n\nEquip armor with the Break {what} Limit ability. Without it, the game stops at {cap} {what}.", names.join(", ")),
+            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum", names(&who), if who.len() == 1 { "has" } else { "have" }),
+            tip: who.iter().map(|&ch| line(ch)).collect::<Vec<_>>().join("\n"),
+            soft: false,
+            place: Place::Character(who[0]),
+            fix: Some(Fix::AeonBonus),
+        });
+    }
+    let who = aeon::may_have_outgrown(save);
+    if !who.is_empty() {
+        out.push(Warning {
+            text: format!("{}: maxed Aeon's Soul bonuses can become too high later", names(&who)),
+            tip: "An aeon's own stats grow with Yuna and with battles, and the save doesn't show by how much while the total is at the maximum, or after you raised Yuna here.\nTo adjust a bonus, set it to 0, load and save in the game, then use Max Stats.".into(),
             soft: true,
             place: Place::Character(who[0]),
             fix: None,
@@ -259,12 +319,23 @@ impl Fix {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
+            Fix::AeonBonus => {
+                let known = "Lowers each bonus to what just reaches the maximum.";
+                match aeon::too_high(save).iter().any(|t| t.full.is_none()) {
+                    false => known.into(),
+                    true => format!("{known}\nWhere the total is already stored at the maximum, the save doesn't show the aeon's own stat, so that bonus goes to 0. Load and save in the game, then use Max Stats."),
+                }
+            }
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {
                 let name = stat.label.trim_start_matches("Base ");
                 let (who, limit) = (CHARACTERS[ch], stat.max);
                 let base = edit::read_stat(save, stat, ch).unwrap_or(0);
+                if let Some(o) = stat_caps::over_now(save, ch, stat) {
+                    let armor = if o.break_armor { "" } else { "\nTo use the high value instead, equip the armor and leave this." };
+                    return format!("Resets {who}'s base {name} from {base} to {}, the game's starting value. The nodes stay.{armor}", o.start);
+                }
                 // The same choice as `actions::fix_stat`: every node, or if those are too many, the activated ones.
                 let (all, active) = (stat_caps::grid_total(save, stat.label), stat_caps::sphere_bonus(save, ch, stat.label));
                 if ch >= sphere::PARTY {
