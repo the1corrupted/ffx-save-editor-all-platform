@@ -413,7 +413,7 @@ pub struct State {
     /// save node number -> map node index
     map: BTreeMap<usize, usize>,
     msg: String,
-    /// Save node to pan the map to on the next frame (set when a character is picked).
+    /// Save node to pan the map to on the next frame (set when a character, or a name in the node list, is picked).
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
@@ -923,8 +923,12 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
                         st.pending.set_active(save, i, st.ch, v);
                     }
-                    if ui.selectable_label(st.node == i, rt).clicked() {
+                    // The name never changes the save: it selects the node and shows it on the map.
+                    let r = ui.selectable_label(st.node == i, rt);
+                    let r = if st.circle_of(i).is_some() { r.on_hover_text("Show this node on the map") } else { r };
+                    if r.clicked() {
                         st.node = i;
+                        st.center_on = Some(i);
                     }
                 });
             }
@@ -1026,7 +1030,8 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
             ui.ctx().request_repaint();
         }
     }
-    // Centre on a character's node after they were picked at the top (zoomed in enough to see it).
+    // Centre on a node picked from the list, or on a character's node after they were picked at the
+    // top (zoomed in enough to see it).
     if let Some(n) = st.center_on.take() {
         if let Some(&(pos, _)) = st.circle_of(n).and_then(|ci| st.grid_map.nodes.get(ci)) {
             st.zoom = st.zoom.max(1.0);
@@ -1282,6 +1287,64 @@ mod tests {
         }
         // The Standard grid has as many links as the save has link bytes.
         assert_eq!(881, sphere::LINK_COUNT);
+    }
+
+    /// Clicking a filtered node's name centres the map on it and changes nothing; the tick box
+    /// next to it stages the unlock and leaves the view alone.
+    #[test]
+    fn list_name_shows_the_node_and_tick_box_toggles_it() {
+        let bytes = include_bytes!("../../ffx-core/tests/fixtures/ffx_012");
+        let mut save = Save::from_bytes(&bytes[..25848]).unwrap();
+        let before = save.buf.clone();
+        let mut st = State::default();
+        st.ensure_map(Grid::read(&save).unwrap());
+        let n = (300..).find(|&i| st.circle_of(i).is_some() && st.pending.can_set(&save, i, 0) && !st.pending.active(&save, i, 0)).unwrap();
+        st.filter = n.to_string();
+        let row = format!("{n:>3}  {}", node_name(sphere::node_type(&save, n).unwrap()));
+
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(1400.0, 1400.0));
+        let frame = |save: &mut Save, st: &mut State, events: Vec<egui::Event>| {
+            let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| assert!(!show(ui, st, save)));
+            })
+        };
+        let click = |pos: Pos2| {
+            let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            [vec![egui::Event::PointerMoved(pos)], vec![button(true)], vec![button(false)], vec![]]
+        };
+        frame(&mut save, &mut st, vec![]);
+        let out = frame(&mut save, &mut st, vec![]);
+        let name = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == row => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+            .expect("the filtered row is drawn");
+
+        let start = (st.pan, st.zoom);
+        for e in click(Pos2::new(name.left() - 18.0, name.center().y)) {
+            frame(&mut save, &mut st, e);
+        }
+        assert!(st.pending.active(&save, n, 0), "the tick box stages the unlock");
+        assert_eq!((st.pan, st.zoom), start, "the tick box leaves the view alone");
+
+        let staged = st.pending.len();
+        for e in click(name.center()) {
+            frame(&mut save, &mut st, e);
+        }
+        assert_eq!(st.node, n);
+        assert_eq!(st.pending.len(), staged, "the name toggles nothing");
+        assert!(st.pending.active(&save, n, 0));
+        assert_eq!(st.zoom, 1.0);
+        // `mid` is where the node sits in the view: its middle, so twice that is the view's size.
+        let mid = st.pan + st.grid_map.nodes[st.circle_of(n).unwrap()].0.to_vec2() * st.zoom;
+        let view = mid * 2.0;
+        assert!(view.x > 600.0 && view.x < screen.width() && view.y > 600.0 && view.y < screen.height(), "node is not in the middle: {mid:?}");
+        assert!(save.buf == before);
     }
 
     #[test]

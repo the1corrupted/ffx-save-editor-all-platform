@@ -164,6 +164,8 @@ from your save.
   node to see its number.
 * **Find a character:** pick a character at the top. The map centres on the node they stand on and
   labels it. Every party member has a pin with their initial.
+* **Find a node:** filter the node list by number or type, then click a node's name. The map
+  centres on it and rings it. Only the tick box next to the name unlocks or locks the node.
 * **Unlock or lock nodes:** with a character picked, click a node to toggle it for them. Small dots
   show which other characters have a node too. Every row in the node list also has a switch.
   Empty nodes can't be unlocked, by clicking or by the bulk actions. If your save has a character
