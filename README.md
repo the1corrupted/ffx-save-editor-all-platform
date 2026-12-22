@@ -136,7 +136,7 @@ is a save.
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
   kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul. The base before it is
-  worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. The bonus can't take the total over the limit.
+  worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. For the others, the part from the sphere grid stands before the base stat, with the total after it. An aeon's bonus can't take the total over the limit.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item

@@ -27,10 +27,12 @@ as in the game's own saves where he is alone. To bring someone back, set their A
 
 const BONUS_TIP: &str = "The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.";
 const BASE_TIP: &str = "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.";
+const PARTY_TIP: &str = "The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too.";
+const GRID_TIP: &str = "From this character's activated sphere grid nodes, pending ones included";
 const TOTAL_TIP: &str = "The base plus the bonus, up to the game's limit.";
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
 const STATS_WIDTH: f32 = 232.0;
-/// Its columns: the name with an aeon's base at the end, the field (up to "99999"), and an aeon's total.
+/// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
 const NAME_WIDTH: f32 = 114.0;
 const FIELD_WIDTH: f32 = 48.0;
 const TOTAL_WIDTH: f32 = 38.0;
@@ -302,8 +304,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 dividers.push(ui.allocate_exact_size(egui::vec2(1.0, 5.0), egui::Sense::hover()).0.center().y);
                                 ui.end_row();
                             }
-                            if i == 1 && ch >= edit::FIRST_AEON {
-                                aeon_heading(ui);
+                            if i == 1 {
+                                stats_heading(ui, ch >= edit::FIRST_AEON);
                             }
                             for s in *group {
                                 dirty |= stat_row(ui, save, &shown, own, ch, s);
@@ -359,12 +361,16 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let off = edit::char_offset(s.offset, ch);
     let Ok(v) = edit::read_stat(save, s, ch) else { return false };
     let mut dirty = false;
-    let bonus = ch >= edit::FIRST_AEON && edit::BASE_STATS.contains(s);
+    let base_stat = edit::BASE_STATS.contains(s);
+    let bonus = ch >= edit::FIRST_AEON && base_stat;
     let name = ui.allocate_exact_size(egui::vec2(NAME_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
-    in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(if bonus { s.label.trim_start_matches("Base ") } else { s.label }));
-    if let Some(base) = own.base(ch, s).filter(|_| bonus) {
-        let text = RichText::new(base.to_string()).color(MUTED);
-        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(BASE_TIP);
+    in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(s.label.trim_start_matches("Base ")));
+    // What is added to the field: an aeon's own part, or the sphere grid.
+    let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
+    if let Some(added) = added {
+        let text = RichText::new(added.to_string()).color(MUTED);
+        let tip = if bonus { BASE_TIP } else { GRID_TIP };
+        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     }
     ui.horizontal(|ui| {
         let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
@@ -378,14 +384,16 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             }
             None => v,
         };
-        if bonus {
+        if base_stat {
             ui.spacing_mut().item_spacing.x = 3.0;
-            if let Some(total) = own.total(ch, s, now) {
+            let party = stat_caps::total(shown, ch, s, now);
+            if let Some(total) = party.map(|t| t.value()).or_else(|| own.total(ch, s, now)) {
+                let tip = party.map_or(TOTAL_TIP.to_string(), |t| total_tip(s, &t));
                 let text = RichText::new(total.to_string()).color(MUTED);
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
-                in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(TOTAL_TIP);
+                in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
             }
-            if now > own.limit(ch, s) {
+            if bonus && now > own.limit(ch, s) {
                 widgets::review(ui, &format!("Over the game's limit of {}. The game stops there, so the extra does nothing. The highest bonus that counts is {}. The ⚠ list has a Fix.", s.max, own.limit(ch, s)));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
@@ -422,13 +430,29 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
     add(&mut ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout)))
 }
 
-/// The heading of an aeon's stats. It goes across the whole card without making the first column wider.
-fn aeon_heading(ui: &mut Ui) {
+/// How the total of a party member's stat comes about, for the hover text. HP and MP need it, since armor counts there too.
+fn total_tip(s: &edit::Stat, t: &stat_caps::Total) -> String {
+    let name = s.label.trim_start_matches("Base ");
+    let armor = if t.percent > 0 { format!(", and {}% more from {name} +% armor", t.percent) } else { String::new() };
+    let mut tip = format!("Base {} + {} from the sphere grid{armor} = {}", t.base, t.nodes, t.uncut());
+    if t.uncut() > t.limit {
+        let without = if t.limit < s.max { format!(" without Break {name} Limit armor") } else { String::new() };
+        tip.push_str(&format!("\nThe game stops at {}{without}.", t.limit));
+    }
+    tip
+}
+
+/// The heading of the base stats, which names the three columns. It goes across the whole card without making the first column wider.
+fn stats_heading(ui: &mut Ui, aeon: bool) {
+    let (text, tip) = match aeon {
+        true => ("BASE + AEON'S SOUL BONUS = TOTAL", BONUS_TIP),
+        false => ("SPHERE GRID + BASE = TOTAL", PARTY_TIP),
+    };
     let height = ui.text_style_height(&egui::TextStyle::Small);
     let start = ui.allocate_exact_size(egui::vec2(1.0, height), egui::Sense::hover()).0.min;
     let rect = egui::Rect::from_min_size(start, egui::vec2(STATS_WIDTH, height));
-    let text = RichText::new("BASE + AEON'S SOUL BONUS = TOTAL").small().color(MUTED);
-    in_rect(ui, rect, Layout::left_to_right(Align::Center), |ui| ui.label(text)).on_hover_text(BONUS_TIP);
+    let text = RichText::new(text).small().color(MUTED);
+    in_rect(ui, rect, Layout::left_to_right(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     ui.end_row();
 }
 

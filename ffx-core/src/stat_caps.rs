@@ -117,20 +117,56 @@ fn percent_more(sum: u32, percent: u32) -> u32 {
     (sum as u64 * (100 + percent) as u64 / 100) as u32
 }
 
+/// How the game gets from one of the `BASE_STATS` to the stat it uses, for Tidus to Seymour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Total {
+    pub base: u32,
+    /// From the activated nodes. None for Seymour.
+    pub nodes: u32,
+    /// From HP +% or MP +% armor, 0 for the other stats.
+    pub percent: u32,
+    /// Where the game stops, with the armor they wear.
+    pub limit: u32,
+}
+
+impl Total {
+    /// What it would be if there was no limit.
+    pub fn uncut(&self) -> u32 {
+        percent_more(self.base + self.nodes, self.percent)
+    }
+
+    pub fn value(&self) -> u32 {
+        self.uncut().min(self.limit)
+    }
+}
+
+/// The total of a base stat with this value, and the nodes and armor in `save`. `None` for the aeons (see `aeon::OwnStats`)
+/// and for other stats.
+pub fn total(save: &Save, ch: usize, stat: &Stat, base: u32) -> Option<Total> {
+    if ch >= edit::FIRST_AEON || !edit::BASE_STATS.contains(stat) {
+        return None;
+    }
+    let (percent, limit) = match stat.label {
+        "Base HP" => armor_effect(save, ch, HP_PERCENT, BREAK_HP, (HP_CAP, HP_CAP_BREAK)),
+        "Base MP" => armor_effect(save, ch, MP_PERCENT, BREAK_MP, (MP_CAP, MP_CAP_BREAK)),
+        _ => (0, stat.max),
+    };
+    Some(Total { base, nodes: sphere_bonus(save, ch, stat.label), percent, limit })
+}
+
+/// What the equipped armor adds to HP or MP in percent, and the limit with it.
+fn armor_effect(save: &Save, ch: usize, percents: [(u8, u32); 4], code: [u8; 2], (normal, broken): (u32, u32)) -> (u32, u32) {
+    let armor = armor_abilities(save, ch);
+    (armor_percent(&armor, percents), if armor.contains(&code) { broken } else { normal })
+}
+
 /// `OverNow` for "Base HP" or "Base MP" of Tidus to Rikku, if it is over. With the starting base or less it isn't worth a
 /// word: the nodes can pass the limit in normal play. Nor is what Max Stats sets, or less, once they wear Break Limit
 /// armor: it can only be over because of HP +% or MP +% armor, which they may take off again.
 pub fn over_now(save: &Save, ch: usize, stat: &Stat) -> Option<OverNow> {
-    let (percents, code, normal) = match stat.label {
-        "Base HP" => (HP_PERCENT, BREAK_HP, HP_CAP),
-        "Base MP" => (MP_PERCENT, BREAK_MP, MP_CAP),
-        _ => return None,
-    };
     let start = start_base(ch, stat)?;
-    let armor = armor_abilities(save, ch);
-    let break_armor = armor.contains(&code);
-    let limit = if break_armor { stat.max } else { normal };
-    let (base, nodes, percent) = (edit::read_stat(save, stat, ch).ok()?, sphere_bonus(save, ch, stat.label), armor_percent(&armor, percents));
+    let Total { base, nodes, percent, limit } = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    let break_armor = limit == stat.max;
     // The highest sum that is still within the limit once the armor's share is added and rounded down.
     let sum = ((limit + 1) * 100 - 1) / (100 + percent);
     let highest = sum.checked_sub(nodes).filter(|&b| b >= start);
@@ -176,17 +212,8 @@ pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
     if ch >= edit::FIRST_AEON {
         return OwnStats::read(save).hp_and_mp(save, ch);
     }
-    let armor = armor_abilities(save, ch);
-    let total = |label: &str, percents: [(u8, u32); 4], cap: u32| -> Result<u32, String> {
-        let stat = edit::BASE_STATS.iter().find(|s| s.label == label).ok_or("no such stat")?;
-        let sum = edit::read_stat(save, stat, ch)? + sphere_bonus(save, ch, label);
-        Ok(percent_more(sum, armor_percent(&armor, percents)).min(cap))
-    };
-    let cap = |code, normal, broken| if armor.contains(&code) { broken } else { normal };
-    Ok((
-        total("Base HP", HP_PERCENT, cap(BREAK_HP, HP_CAP, HP_CAP_BREAK))?,
-        total("Base MP", MP_PERCENT, cap(BREAK_MP, MP_CAP, MP_CAP_BREAK))?,
-    ))
+    let most = |stat| Ok::<_, String>(total(save, ch, stat, edit::read_stat(save, stat, ch)?).ok_or("no such stat")?.value());
+    Ok((most(&edit::BASE_STATS[0])?, most(&edit::BASE_STATS[1])?))
 }
 
 /// Set a character's current HP and MP to their `maximum`, and store that maximum too.
@@ -308,6 +335,25 @@ mod tests {
                 assert_eq!(maximum(&s, ch).unwrap(), (stored(&MAX_HP), stored(&MAX_MP)), "character {ch}");
             }
         }
+    }
+
+    #[test]
+    fn totals_match_what_the_game_stored() {
+        let s = later();
+        for ch in 0..edit::FIRST_AEON {
+            for st in edit::BASE_STATS {
+                let t = total(&s, ch, st, edit::read_stat(&s, st, ch).unwrap()).unwrap();
+                assert_eq!((t.nodes == 0 || ch < sphere::PARTY, t.value()), (true, t.uncut()), "nobody is at a limit");
+                if edit::activation(&s, ch).unwrap() & 1 == 1 && ch < sphere::PARTY {
+                    assert_eq!(edit::read_stat(&s, &crate::aeon::total_stat(st), ch), Ok(t.value()), "{} of {ch}", st.label);
+                }
+            }
+        }
+        let strength = stat("Strength");
+        assert_eq!(total(&s, 0, strength, 255).map(|t| (t.nodes, t.uncut(), t.value())), Some((6, 261, 255)));
+        assert_eq!(total(&s, 1, stat("Base HP"), 475).map(|t| (t.percent, t.limit)), Some((5, HP_CAP)));
+        assert_eq!(total(&s, edit::FIRST_AEON, strength, 1), None);
+        assert_eq!(total(&s, 0, stat("Current HP"), 1), None);
     }
 
     #[test]
