@@ -144,6 +144,14 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
   - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
   - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
 
+## Unmapped values
+
+For experiments, not for everyday editing. Open **Advanced** at the bottom, then **Unmapped values**. These are the parts of the save that nobody has fully worked out.
+
+- **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
+- **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
+- A wrong value could break the save, so use **Save As** and try it on a copy.
+
 # Sphere Grid
 
 ## Unlocking nodes
