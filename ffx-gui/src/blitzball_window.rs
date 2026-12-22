@@ -1,9 +1,10 @@
 //! Blitzball window: players, teams, league and tournament, and prizes.
 
-use crate::widgets::{self, card_fill, number, offset_tip, ListEdit, ACCENT, MUTED, WARN};
+use crate::sphere_window::Unlock;
+use crate::widgets::{self, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
-use ffx_core::blitzball::{self as blitz, Match, Stat};
+use ffx_core::blitzball::{self as blitz, Match, Stat, TechKind};
 use ffx_core::misc_flags;
 use ffx_core::save::Save;
 use ffx_core::tables;
@@ -24,6 +25,7 @@ const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Tea
 const LEARNED: &str = "Techniques the player has and can equip.";
 const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
 const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
+const DISCARD: &str = "Forget the unsaved changes to this player's techniques and Tech Finds. Other edits are kept.";
 const UNTESTED: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
 const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
 
@@ -39,6 +41,8 @@ pub struct State {
     all_techs: bool,
     /// The techniques card shows the Tech Finds.
     finds: bool,
+    /// The kind of technique the card lists. `None` is all of them.
+    kind: Option<TechKind>,
     /// Edit the league round though the save has no league to go with it.
     any_round: bool,
     message: Option<Message>,
@@ -70,7 +74,7 @@ impl State {
 }
 
 /// Draws the window. Returns true if the save was changed.
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     egui::TopBottomPanel::bottom("blitz_save").show_inside(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
@@ -78,10 +82,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             st.save_all.message(ui);
         });
     });
-    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| pages(ui, st, save)).inner
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| pages(ui, st, save, saved)).inner
 }
 
-fn pages(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (page, name) in PAGES {
@@ -103,7 +107,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
     ui.separator();
     dirty |= match st.page {
-        Page::Players => players(ui, st, save),
+        Page::Players => players(ui, st, save, saved),
         Page::Teams => scroll(ui, "teams", |ui| teams(ui, st, save)),
         Page::League => scroll(ui, "league", |ui| league(ui, st, save)),
         Page::Tournament => scroll(ui, "tournament", |ui| tournament(ui, st, save)),
@@ -167,7 +171,7 @@ fn team_name(t: Option<usize>) -> &'static str {
 
 // ------------------------------------------------------------------ players
 
-fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     // A striped list like those of the Characters and Equipment tabs.
     egui::SidePanel::left("blitz_players").resizable(false).exact_width(290.0).show_inside(ui, |ui| {
         ui.horizontal(|ui| {
@@ -222,10 +226,10 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             });
         });
     });
-    egui::CentralPanel::default().show_inside(ui, |ui| scroll(ui, "player", |ui| player(ui, st, save))).inner
+    egui::CentralPanel::default().show_inside(ui, |ui| scroll(ui, "player", |ui| player(ui, st, save, saved))).inner
 }
 
-fn player(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn player(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     let p = st.player;
     let mut dirty = false;
     let team = blitz::team_of(save, p);
@@ -246,7 +250,8 @@ fn player(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     }
     ui.add_space(10.0);
-    dirty |= card_fill(ui, "Techniques", |ui| techniques(ui, st, save, p));
+    let counts = unsaved_techs(save, saved, p);
+    dirty |= widgets::card_fill_with_note(ui, "Techniques", &counts, "", |ui| techniques(ui, st, save, saved, p));
     dirty
 }
 
@@ -327,8 +332,19 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     dirty
 }
 
+/// What changed in a player's Learned and Tech Find lists since the last save.
+fn unsaved_techs(save: &Save, saved: &Save, p: usize) -> [Unsaved; 3] {
+    let changed = |has: fn(&Save, usize, usize) -> bool, on: bool| (1..=blitz::TECHS).filter(|&t| has(save, p, t) == on && has(saved, p, t) != on).map(blitz::tech_name).collect::<Vec<_>>();
+    let removed = [changed(blitz::knows, false), changed(blitz::found, false)].concat();
+    [
+        Unsaved { names: changed(blitz::knows, true), what: "to learn", state: Unlock::TurningOn },
+        Unsaved { names: changed(blitz::found, true), what: "to tech", state: Unlock::TurningOn },
+        Unsaved { names: removed, what: "to remove", state: Unlock::TurningOff },
+    ]
+}
+
 /// The techniques a player has learned, or their Tech Finds: a list of what is there, and a picker with the rest.
-fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
+fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, p: usize) -> bool {
     let has = |save: &Save, t: usize, found: bool| if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
     ui.horizontal_wrapped(|ui| {
         for (found, name, tip) in [(false, "Learned", LEARNED), (true, "Tech Find", TECH_FIND)] {
@@ -340,23 +356,33 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
         }
     });
     let found = st.finds;
+    let kind = |t: usize, k: Option<TechKind>| k.is_none_or(|k| TechKind::of(t) == k);
+    ui.horizontal_wrapped(|ui| {
+        let count = |k| (1..=blitz::TECHS).filter(|&t| kind(t, k) && has(save, t, found)).count();
+        widgets::kind_tabs(ui, &mut st.kind, &TechKind::ALL, TechKind::name, count);
+    });
+    let shown = st.kind;
     let set = |save: &mut Save, t: usize, on: bool| if found { blitz::set_found(save, p, t, on) } else { blitz::set_known(save, p, t, on) };
-    let free = |save: &Save, t: usize| (if found { blitz::can_find(t) } else { blitz::can_learn(p, t) }) && !has(save, t, found);
+    let free = |save: &Save, t: usize| (if found { blitz::can_find(t) } else { blitz::can_learn(p, t) }) && !has(save, t, found) && kind(t, shown);
     ui.add_space(4.0);
-    let known: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).collect();
+    let known: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found) && kind(t, shown)).collect();
     let line = |&t: &usize| {
         let (o, b) = blitz::tech_flag(p, t, found);
-        widgets::Listed { name: blitz::tech_name(t), tip: format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8), color: None }
+        widgets::Listed { name: blitz::tech_name(t), tip: format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8), added: !has(saved, t, found) }
     };
     let list: Vec<_> = known.iter().map(line).collect();
     let (add, all, all_tip) = if found { ("Add Tech Find…", "Get all", FIND_ALL) } else { ("Add technique…", "Learn all", LEARN_ALL) };
-    let text = widgets::ListText { add, none: "No match. Techniques on the\nlist aren't offered.", all, all_tip };
+    let all_tip = shown.map_or(all_tip.to_string(), |k| format!("Everything under {}. {all_tip}", k.name()));
+    let text = widgets::ListText { add, none: "No match. Techniques on the\nlist aren't offered.", all, all_tip: &all_tip, discard_tip: DISCARD };
     let remove_tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
     let offered = |e: &tables::Entry| free(save, e.id() as usize);
-    let r = match widgets::add_list(ui, "techs", tables::BLITZ_TECHNIQUES, &text, &mut st.combo_filter, &list, remove_tip, offered) {
+    let r = match widgets::add_list(ui, "techs", tables::BLITZ_TECHNIQUES, &text, &mut st.combo_filter, &list, remove_tip, blitz::techs_differ(save, saved, p), offered) {
         Some(ListEdit::Add(e)) => set(save, e.id() as usize, true),
-        Some(ListEdit::All) if found => blitz::find_all(save, p..p + 1),
-        Some(ListEdit::All) => blitz::learn_all(save, p..p + 1),
+        Some(ListEdit::All) => {
+            let all: Vec<usize> = (1..=blitz::TECHS).filter(|&t| free(save, t)).collect();
+            all.into_iter().try_for_each(|t| set(save, t, true))
+        }
+        Some(ListEdit::Discard) => blitz::restore_techs(save, saved, p),
         Some(ListEdit::Remove(i)) => set(save, known[i], false),
         None => return false,
     };
@@ -612,7 +638,7 @@ mod tests {
                 let mut now = s.clone();
                 for _ in 0..2 {
                     let _ = ctx.run(Default::default(), |ctx| {
-                        egui::CentralPanel::default().show(ctx, |ui| assert!(!show(ui, &mut st, &mut now)));
+                        egui::CentralPanel::default().show(ctx, |ui| assert!(!show(ui, &mut st, &mut now, &s)));
                     });
                 }
                 assert_eq!(now.buf, s.buf);

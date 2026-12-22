@@ -260,6 +260,68 @@ pub fn can_find(tech: usize) -> bool {
     (3..TECHS).contains(&tech)
 }
 
+/// What a technique is for. The game doesn't sort them, so this is only to find them more easily.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TechKind {
+    Shot,
+    Pass,
+    Tackle,
+    /// Against tackles and what they do.
+    Defense,
+    Special,
+}
+
+impl TechKind {
+    pub const ALL: [TechKind; 5] = [TechKind::Shot, TechKind::Pass, TechKind::Tackle, TechKind::Defense, TechKind::Special];
+
+    pub fn of(tech: usize) -> TechKind {
+        match tech {
+            1..=13 | 23..=25 => TechKind::Shot,
+            14..=22 => TechKind::Pass,
+            26..=37 => TechKind::Tackle,
+            38..=47 | 50 => TechKind::Defense,
+            _ => TechKind::Special,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            TechKind::Shot => "Shots",
+            TechKind::Pass => "Passes",
+            TechKind::Tackle => "Tackles",
+            TechKind::Defense => "Defense",
+            TechKind::Special => "Special",
+        }
+    }
+}
+
+/// Whether a player's learned techniques or Tech Finds differ from `from`.
+pub fn techs_differ(s: &Save, from: &Save, p: usize) -> bool {
+    (1..=TECHS).any(|t| knows(s, p, t) != knows(from, p, t) || found(s, p, t) != found(from, p, t))
+}
+
+/// Put a player's learned techniques and Tech Finds back to how `from` has them. A slot that this empties,
+/// or that lost its technique when that was forgotten, gets the one it had in `from`.
+pub fn restore_techs(s: &mut Save, from: &Save, p: usize) -> R {
+    let was = s.clone();
+    for t in 1..=TECHS {
+        set_known(s, p, t, knows(from, p, t))?;
+        set_found(s, p, t, found(from, p, t))?;
+    }
+    for slot in 0..TECH_SLOTS {
+        let (now, old) = (equipped(s, p, slot), equipped(from, p, slot));
+        if now != 0 || old == 0 {
+            continue;
+        }
+        let emptied = equipped(&was, p, slot) != 0 || !knows(&was, p, old as usize);
+        let elsewhere = (0..TECH_SLOTS).any(|o| equipped(s, p, o) == old);
+        if emptied && !elsewhere {
+            s.set(equipped_offset(p, slot), &[old])?;
+        }
+    }
+    Ok(())
+}
+
 /// Java action 3 (one player) and 49 (all).
 pub fn learn_all(s: &mut Save, players: Range<usize>) -> R {
     for p in players {
@@ -716,6 +778,50 @@ pub fn problems(s: &Save) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn techniques_are_sorted_by_name() {
+        for t in 1..=TECHS {
+            let name = tech_name(t);
+            let want = match name.split(' ').find(|w| ["Shot", "Pass"].contains(w)).unwrap_or(name) {
+                "Shot" => TechKind::Shot,
+                "Pass" => TechKind::Pass,
+                n if n.contains(" Tackle") => TechKind::Tackle,
+                n if n.starts_with("Anti-") || n.starts_with("Tackle Slip") || n == "Elite Defense" => TechKind::Defense,
+                _ => TechKind::Special,
+            };
+            assert_eq!(TechKind::of(t), want, "{name}");
+        }
+    }
+
+    /// Forgetting an equipped technique takes it off; restoring puts it back, but not over a new pick.
+    #[test]
+    fn restoring_techniques_refills_their_slot() {
+        let from = crate::fixtures::later();
+        assert!(knows(&from, TIDUS, 1) && equipped(&from, TIDUS, 0) == 1);
+        let mut s = from.clone();
+        set_known(&mut s, TIDUS, 1, false).unwrap();
+        set_found(&mut s, TIDUS, 5, true).unwrap();
+        assert!(techs_differ(&s, &from, TIDUS) && !techs_differ(&s, &from, WAKKA));
+        restore_techs(&mut s, &from, TIDUS).unwrap();
+        assert!(s.buf == from.buf);
+
+        // Sphere Shot, which he knew all along, was picked instead.
+        set_known(&mut s, TIDUS, 1, false).unwrap();
+        equip(&mut s, TIDUS, 0, 3).unwrap();
+        restore_techs(&mut s, &from, TIDUS).unwrap();
+        assert!(knows(&s, TIDUS, 1) && equipped(&s, TIDUS, 0) == 3);
+        // A technique learned by equipping it goes, and the old one returns.
+        let mut s = from.clone();
+        equip(&mut s, TIDUS, 0, 23).unwrap();
+        restore_techs(&mut s, &from, TIDUS).unwrap();
+        assert!(s.buf == from.buf);
+        // A slot emptied by hand stays empty.
+        equip(&mut s, TIDUS, 0, 0).unwrap();
+        learn_all(&mut s, TIDUS..TIDUS + 1).unwrap();
+        restore_techs(&mut s, &from, TIDUS).unwrap();
+        assert!(!techs_differ(&s, &from, TIDUS) && equipped(&s, TIDUS, 0) == 0);
+    }
+
     use super::*;
     use crate::fixtures::{save, EARLY, LATER};
 

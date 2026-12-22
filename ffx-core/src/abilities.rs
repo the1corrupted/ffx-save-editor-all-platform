@@ -111,6 +111,22 @@ pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), Str
     }
 }
 
+/// Whether what a character knows about an ability differs from `from` and `restore` can put it back.
+/// It can't after the nodes that teach it were moved or changed: that is a change to the grid.
+pub fn can_restore(s: &Save, from: &Save, ch: usize, a: &GridAbility) -> bool {
+    character_flag(s, a.flag, ch) != character_flag(from, a.flag, ch) && (ch >= PARTY || nodes(s, a) == nodes(from, a))
+}
+
+/// Put an ability and its nodes back to how `from` has them for one character.
+pub fn restore(s: &mut Save, from: &Save, ch: usize, a: &GridAbility) -> Result<(), String> {
+    if ch < PARTY {
+        for i in nodes(from, a)? {
+            sphere::write_bit(s, i, ch, sphere::activated(from, i, ch)?)?;
+        }
+    }
+    set_character_flag(s, a.flag, ch, character_flag(from, a.flag, ch)?)
+}
+
 /// After node `i` was switched for `ch`: the character knows its ability if any node with it is on.
 pub(crate) fn follow_node(s: &mut Save, i: usize, ch: usize) -> Result<(), String> {
     let t = sphere::node_type(s, i)?;

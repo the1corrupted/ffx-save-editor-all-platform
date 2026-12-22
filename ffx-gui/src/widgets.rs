@@ -1,6 +1,7 @@
 //! Small reusable widgets. Every editable widget shows the save offset it writes on hover,
 //! so it is always clear which bytes a control touches.
 
+use crate::sphere_window::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag};
 use ffx_core::save::Save;
@@ -60,11 +61,11 @@ impl SaveAll {
 
 /// A titled card.
 pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    card_with_note(ui, title, "", add)
+    card_with_note(ui, title, &[], "", add)
 }
 
-/// A card with a small text beside its title.
-fn card_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+/// A card with counts of unsaved changes and a small text beside its title.
+fn card_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::group(ui.style())
         .fill(ui.visuals().faint_bg_color)
         .corner_radius(8.0)
@@ -72,15 +73,18 @@ fn card_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut
         .show(ui, |ui| {
             ui.vertical(|ui| {
                 let title = RichText::new(title).strong().size(15.0).color(ACCENT);
-                if note.is_empty() {
+                if note.is_empty() && unsaved.iter().all(|c| c.names.is_empty()) {
                     ui.label(title);
                 } else {
                     ui.scope(|ui| {
                         // As high as a title without a note.
                         ui.spacing_mut().interact_size.y = 0.0;
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             ui.label(title);
-                            ui.label(RichText::new(note).color(MUTED));
+                            unsaved_counts(ui, unsaved);
+                            if !note.is_empty() {
+                                ui.label(RichText::new(note).color(MUTED));
+                            }
                         });
                     });
                 }
@@ -94,14 +98,14 @@ fn card_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut
 
 /// A card that fills the width it is given (used in the reflowing card layouts).
 pub fn card_fill<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    card_fill_with_note(ui, title, "", add)
+    card_fill_with_note(ui, title, &[], "", add)
 }
 
-/// `card_fill` with a small text beside its title.
-pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+/// `card_fill` with counts of unsaved changes and a small text beside its title.
+pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     // Less the frame's margin (12 each side) and its 1 px stroke.
     let w = (ui.available_width() - 26.0).max(50.0);
-    card_with_note(ui, title, note, |ui| {
+    card_with_note(ui, title, unsaved, note, |ui| {
         ui.set_width(w);
         add(ui)
     })
@@ -340,6 +344,30 @@ fn search_combo(
     picked
 }
 
+/// The tabs over an `add_list`: everything, and each kind, with how many `count` finds of it.
+pub fn kind_tabs<K: Copy + PartialEq>(ui: &mut Ui, picked: &mut Option<K>, kinds: &[K], name: impl Fn(K) -> &'static str, count: impl Fn(Option<K>) -> usize) {
+    for kind in std::iter::once(None).chain(kinds.iter().copied().map(Some)) {
+        ui.selectable_value(picked, kind, format!("{} ({})", kind.map_or("All", &name), count(kind)));
+    }
+}
+
+/// How many entries of an `add_list` changed since the last save, for the title of its card.
+pub struct Unsaved {
+    pub names: Vec<&'static str>,
+    /// What follows the number, such as "to add".
+    pub what: &'static str,
+    pub state: Unlock,
+}
+
+fn unsaved_counts(ui: &mut Ui, counts: &[Unsaved]) {
+    for c in counts.iter().filter(|c| !c.names.is_empty()) {
+        let text = RichText::new(format!("{} {}", c.names.len(), c.what)).color(c.state.color());
+        ui.label(text).on_hover_text(format!("{}\n\n{NOT_SAVED}", c.names.join(", ")));
+    }
+}
+
+const NOT_SAVED: &str = "Not saved yet.";
+
 /// The words of an `add_list`.
 pub struct ListText<'a> {
     /// What the closed picker shows, such as "Add technique…".
@@ -349,25 +377,29 @@ pub struct ListText<'a> {
     /// The button that adds everything, and its hover text.
     pub all: &'a str,
     pub all_tip: &'a str,
+    pub discard_tip: &'a str,
 }
 
 /// One line of an `add_list`.
 pub struct Listed<'a> {
     pub name: &'a str,
     pub tip: String,
-    pub color: Option<Color32>,
+    /// Added since the last save, which gives it a color.
+    pub added: bool,
 }
 
 /// What was clicked in an `add_list`.
 pub enum ListEdit {
     Add(&'static Entry),
     All,
+    Discard,
     /// The line with this index.
     Remove(usize),
 }
 
 /// A list of what someone has, each with an × to remove it. Above it are a picker with the entries of
-/// `table` that can be added (those `free` accepts) and a button that adds everything.
+/// `table` that can be added (those `free` accepts), a button that adds everything, and Discard, which works if there
+/// is something `unsaved`.
 #[allow(clippy::too_many_arguments)]
 pub fn add_list(
     ui: &mut Ui,
@@ -377,6 +409,7 @@ pub fn add_list(
     filter: &mut String,
     list: &[Listed],
     remove_tip: &str,
+    unsaved: bool,
     free: impl Fn(&Entry) -> bool,
 ) -> Option<ListEdit> {
     let mut edit = None;
@@ -388,6 +421,9 @@ pub fn add_list(
         }
         if ui.add_enabled(any, egui::Button::new(text.all)).on_hover_text(text.all_tip).clicked() {
             edit = Some(ListEdit::All);
+        }
+        if ui.add_enabled(unsaved, egui::Button::new("Discard")).on_hover_text(text.discard_tip).clicked() {
+            edit = Some(ListEdit::Discard);
         }
     });
     ui.add_space(4.0);
@@ -401,7 +437,11 @@ pub fn add_list(
                 edit = Some(ListEdit::Remove(*i));
             }
             let name = RichText::new(l.name);
-            ui.label(if let Some(c) = l.color { name.color(c) } else { name }).on_hover_text(&l.tip);
+            if l.added {
+                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(format!("{NOT_SAVED}\n{}", l.tip));
+            } else {
+                ui.label(name).on_hover_text(&l.tip);
+            }
         });
     });
     edit

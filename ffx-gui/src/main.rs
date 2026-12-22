@@ -808,9 +808,9 @@ impl App {
                 });
                 return;
             };
-            let save = &mut s.opened.save;
+            let (save, saved) = (&mut s.opened.save, &s.saved);
             let changed = match self.tab {
-                Tab::Characters => characters::show(ui, &mut self.chars, save, &mut self.sphere.pending),
+                Tab::Characters => characters::show(ui, &mut self.chars, save, saved, &mut self.sphere.pending),
                 Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
                 Tab::Items => items::show(ui, &mut self.items, save),
                 Tab::Misc => misc_tab::show(ui, &mut self.misc, save),
@@ -843,7 +843,7 @@ impl App {
                 let st = &mut self.blitz;
                 st.save_all.unsaved = unsaved;
                 let close = window(ctx, "blitzball", "Blitzball", [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
-                    s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save);
+                    s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
                 });
                 st.open &= !close;
             } else {
@@ -1207,6 +1207,7 @@ mod tests {
             let before = save.buf.clone();
             let ctx = egui::Context::default();
             let mut chars = characters::State::default();
+            let saved = save.clone();
             let mut equip = equipment::State::default();
             let mut items_st = items::State::default();
             let mut misc_st = misc_tab::State::default();
@@ -1237,7 +1238,7 @@ mod tests {
                         let _ = ctx.run(raw, |ctx| {
                             egui::CentralPanel::default().show(ctx, |ui| {
                                 let changed = match tab {
-                                    0 => characters::show(ui, &mut chars, &mut save, &mut Default::default()),
+                                    0 => characters::show(ui, &mut chars, &mut save, &saved, &mut Default::default()),
                                     1 => equipment::show(ui, &mut equip, &mut save, &mut status),
                                     2 => items::show(ui, &mut items_st, &mut save),
                                     _ => misc_tab::show(ui, &mut misc_st, &mut save),
