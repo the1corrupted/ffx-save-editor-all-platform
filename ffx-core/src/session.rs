@@ -67,8 +67,8 @@ impl Session {
     /// a save, such as pending sphere grid changes.
     pub fn changes(&self, after: &Save) -> Result<Changes, String> {
         let mut c = changes::between(&self.saved, after, &self.synced)?;
-        if self.language_changed() {
-            c.add_language();
+        if let Some(l) = self.language.filter(|_| self.language_changed()) {
+            c.add_language(&language::stored_name(&self.opened.save), l.name());
         }
         Ok(c)
     }
