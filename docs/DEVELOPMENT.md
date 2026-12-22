@@ -295,6 +295,31 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### New Game+
+
+`chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the
+developer saves is from the opening, so the point is chapter 1 (Baaj Temple) with the values in `OPENING`
+changed:
+
+| Bytes | Value | Basis |
+|-------|-------|-------|
+| 250, 248, 3116 | room 132, entrance 0, story 0 | Java's Enable New Game+; event `znkd0600` in room 132 sets story 2 |
+| 1068 | 0 (7 at chapter 1) | Java clears it |
+| 64, 256 | 132 | copies of the room, as in every chapter |
+| 68, 260 | 16 | what chapter 95 has for room 132, as its previous room |
+| 66, 70, 258, 262 | 0 | guess: no previous room |
+| 24, 78 | 7 | guess: the place name of room 313, also Zanarkand Ruins; only shown on the load screen |
+
+Everything else Java clears (692, 916, 917, 1071, 3387 and bits 561.5, 568.0, 1069.3/5/7, 1072.1/2,
+1073.3) is 0 at chapter 1 already. In the developer saves these are ordinary story flags, set along the
+way. The other flags chapter 1 has set are kept, because it isn't known whether the opening or the start of
+a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A new game
+saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
+
+Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
+primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
+in the inventory. Not yet tested in the game.
+
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
 
@@ -423,13 +448,7 @@ Rules the GUI follows so it only ever writes what you changed:
   asks first), and the gentler "Set owned items to 99".
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
-  New Game+ resets room 132, spawn point 0 and Storyline Progress 0 (offset 3116), clears the
-  Java list of story bytes and bits, and clears bit 1073.3. Java computes that bit as
-  `ap.h >= 1315`, where `ap` is the Storyline Progress field. `NumericInputField` shows that `h`
-  is updated when the field itself applies, and on Apply the coordinate fields run before the New
-  Game+ button. So `ap.h` is already 0 when the button reads it, and Java always clears the bit.
-  The port matches that. (This relies on `ContainerPanel` applying its children in order. That
-  class wasn't uploaded, but `DataEditorDialog` applies its panels in order.)
+  For what New Game+ writes, see Chapter Skip above.
 
 The Java editor's number for each action, for finding it in the Java source:
 
@@ -570,8 +589,98 @@ when a non-PS2 save uses the Original grid.
 
 ### Not ported yet: Java source references
 
-Blitzball players, teams and tournament (ActionButtonPanel 3, 48-52) and the Import dialog (26-30,
-40, 41, 45, 54, 58, 59).
+The Import dialog (26-28, 30, 40, 41, 45, 54, 58, 59). Its action 29, for blitzball players, is ported.
+
+## Blitzball
+
+`ffx_core::blitzball` ports the Java Blitzball dialog and ActionButtonPanel 3, 29 and 48 to 52. Offsets are
+decimal, numbers are little-endian, `p` is a player (0 to 59) and `t` a team: 0 Goers, 1 Beasts, 2 Psyches,
+3 Fangs, 4 Glories, 5 Aurochs.
+
+"Real saves" below are the Steam fixtures and the points of the chapter table, which hold the blitzball
+data of one whole playthrough: 11 different states and 660 player records, with one finished tournament
+and no league.
+
+| Offset | Size | Meaning | Seen in real saves |
+|--------|------|---------|--------------------|
+| 3252 + t | 1 | team size | yes |
+| 4652 + 4p, 4892 + 4p | 4 | techniques known: 1 to 30, then 31 to 60, in bits 1 to 30 | yes |
+| 5266 + 5p | 5 x 1 | equipped techniques, 0 for none | yes |
+| 5566 + p | 1 | open technique slots | yes, 0 to 2 |
+| 5626 + p | 1 | level | yes, 1 to 7 |
+| 5702 + 8t | 8 x 1 | roster: left and right forward, midfielder, left and right defense, goalkeeper, two on the bench; 60 is empty | yes |
+| 5784 | 6 x 1 | bracket teams 1 to 6; 1 and 4 have a bye | yes |
+| 5790, 5791 | 1 | winner of 2 and 3, of 5 and 6; 29 is undecided | yes, but never 29 |
+| 5792, 5793 | 1 | winner of the match of team 1, of team 4 | yes |
+| 5794, 5795, 5796 | 1 | teams of the match for third place, and its winner | yes |
+| 5797 | 1 | champion | yes |
+| 5798 + t, 5804 + t | 1 | league games won, lost | no, always 0 |
+| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1" | no, always 0 |
+| 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
+| 5958 | 14 x 1 | markers for won matches, see below | yes |
+| 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |
+| 5974 + p | 1 | contract, games left; 255 is no limit (Tidus, and Wakka until late in the game) | yes |
+| 6034 | 2 | total games won | yes |
+| 6036 + 2p | 2 | experience, in total | yes |
+| 6356 + 2p | 2 | league goals | no, always 0 |
+| 6476 + 2p | 2 | tournament goals | yes |
+| 6596 + 2p | 2 | salary per game | yes |
+| 6716, 6718, 6720 | 2 | league prizes, 1st to 3rd | yes |
+| 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | no, always 0 |
+| 6728, 6730 | 2 | top scorer prizes, league and tournament | league only |
+| 6732 + 4p, 6972 + 4p | 4 | tech finds, same bits as the techniques known | no, always 0 |
+
+Not editable. The names are from Karifean/FFXDataParser, whose offsets are 64 lower:
+
+| Offset | Meaning |
+|--------|---------|
+| 5132, 5196 | techniques being learned in the current match (marked uncertain there) |
+| 5686 | experience to be added after the match |
+| 5758, 5759 | score, Aurochs and opponent (2 and 1 in `ffx_012`) |
+| 5777 | opponent |
+| 5778 | league line-up, 6 teams; all 0 without a league |
+| 5811 | teams of the current matches, in pairs |
+| 5818 | mode: 0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data |
+| 5857, 5858, 6156 | goals of the match, their scorers and times |
+
+**Prize codes:** 0 random, 1 to 100 items, 101 to 160 techniques (100 + technique), 187 to 189 Attack,
+Status and Aurochs Reels. The item codes come from the Java list. Several share an item, and the editor adds
+the code to the name of those. The Java list has a second set for the reels (287 to 289) and for "Tech Find"
+(186, 286), and also holds formations, team names and blanks (65, 69, 85, 96, 161 to 185, 190 to 199). None
+of these are confirmed as prizes, so the editor shows them if a save has them but doesn't offer them. The
+reels at 187 to 189 match Fahrenheit's notes.
+
+**Rules**, all of which hold in every real save:
+
+* A player is on one team at most, a roster has no gaps, and the team size is its number of players.
+* Free agents have no contract games left. Tidus always has 255, on the team or off. Wakka has 255 until his
+  drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
+  team too.
+* Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
+* Equipped techniques are known and in open slots. The exception is Tidus, who starts with Sphere Shot
+  equipped and no slot.
+
+The editor keeps these when it edits (`sign`, `release`, `set_level`, `equip`), and `problems` lists the ones
+a save already breaks. Java kept none of them. It also rewrote 5973 and, during a tournament, 5958 to 5971 on
+every Apply; the port writes them only with the fields they follow from. A team keeping six players is the
+editor's own rule.
+
+**Tidus and Wakka:** guides say Tidus is the one player who can't be removed
+([Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Blitzball), [EIP](https://eip.gg/ffx-x2/guides/blitzball/)),
+and that Wakka retires after the Luca tournament, can be signed again for 1 gil a game and is
+[never signed by other teams](https://finalfantasy.fandom.com/wiki/Wakka_(Final_Fantasy_X_party_member)).
+The saves agree: Wakka is off the roster in all but the Luca tournament, and Tidus is off it only there, while
+Wakka plays in his place (`ffx_012`). So the editor never takes Tidus off the Aurochs, lets Wakka leave and
+return, and keeps both away from other teams. A signed Wakka gets a normal contract if his was 0. That is a
+guess, since no save has him signed after Luca.
+
+**Markers:** 5958 to 5967 are 1 for, in order: 3 beat 2, 2 beat 3, 1 won its match, the winner of 2 and 3
+beat 1, the winner of that match won the final; then the same five for 6, 5, 4. All ten match the finished
+tournament. 5968 to 5971 are unexplained and are cleared only while a tournament is on, as in Java.
+
+**Not known:** the experience for each level (seen: level 1 up to 4, 2 from 5 to 11, 3 from 12 to 20, 4 from
+22 to 29, 5 from 31 to 33, 6 from 46 to 54, 7 from 56 to 64), whether the game recalculates levels from it,
+and how the league's match-ups follow from the round. The editor leaves the match-ups alone and says so.
 
 ## README screenshots
 

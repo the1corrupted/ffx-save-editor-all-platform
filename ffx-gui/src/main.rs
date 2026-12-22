@@ -6,6 +6,7 @@
 //!     cargo run --release -p ffx-gui -- [save-file]
 
 mod about;
+mod blitzball_window;
 mod chapter_window;
 mod characters;
 mod equipment;
@@ -80,6 +81,7 @@ struct App {
     misc: misc_tab::State,
     sphere: sphere_window::State,
     chapter: chapter_window::State,
+    blitz: blitzball_window::State,
 }
 
 /// Draw one of the editor's extra windows, each an OS window of its own. `min` is its smallest size.
@@ -137,6 +139,7 @@ impl App {
             misc: Default::default(),
             sphere: Default::default(),
             chapter: Default::default(),
+            blitz: Default::default(),
         }
     }
 
@@ -172,6 +175,7 @@ impl App {
         self.sphere = Default::default();
         self.sphere.open = open;
         self.chapter.new_save();
+        self.blitz.new_save();
     }
 
     /// Edits held outside the save until something applies them: the sphere grid's staged
@@ -413,12 +417,13 @@ impl App {
             label.push_str(&format!(" · {pending} pending"));
             tip.push_str("\nPending changes are kept when the grid window is closed.");
         }
+        const BLITZBALL: &str = "Blitzball";
         const CHAPTER: &str = "Chapter Skip";
         let width = |text: &str| {
             let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
             text.size().x + 2.0 * ui.spacing().button_padding.x
         };
-        let need = width(&label) + ui.spacing().item_spacing.x + width(CHAPTER);
+        let need = width(&label) + width(BLITZBALL) + width(CHAPTER) + 2.0 * ui.spacing().item_spacing.x;
         let spare = ui.available_size_before_wrap().x - need;
         if spare > 0.0 {
             ui.add_space(spare.floor());
@@ -426,6 +431,9 @@ impl App {
         let b = egui::Button::new(RichText::new(label).color(if grid.is_international() { ACCENT } else { OK }));
         if ui.add(b).on_hover_text(tip).clicked() {
             self.sphere.open = !self.sphere.open;
+        }
+        if ui.button(BLITZBALL).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
+            self.blitz.open = !self.blitz.open;
         }
         if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story").clicked() {
             self.chapter.toggle();
@@ -628,6 +636,18 @@ impl eframe::App for App {
                 self.sphere.save_failed = self.unsaved();
                 // The status bar has the details of a save that worked.
                 self.sphere.save_msg = if self.sphere.save_failed { self.status.clone() } else { "Saved".into() };
+            }
+        }
+
+        if self.blitz.open {
+            if let Some(s) = self.session.as_mut() {
+                let st = &mut self.blitz;
+                let close = window(ctx, "blitzball", "Blitzball", [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
+                    s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save);
+                });
+                st.open &= !close;
+            } else {
+                self.blitz.open = false;
             }
         }
 

@@ -8,6 +8,8 @@
 //! * `saveData.c(off, byte[])` writes the array forwards.
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
+use crate::bits::MultiFlag;
+use crate::chapter;
 use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
@@ -189,48 +191,19 @@ pub fn fix_dark_valefor(s: &mut Save) -> R {
     s.set(837, &DARK_VALEFOR_FIX)
 }
 
-/// Java action 55 ("Enable New Game+"). After the confirmation the Java editor sets room 132,
-/// spawn point 0 and storyline progress 0, then on Apply clears a set of story bytes and bits.
-///
-/// Bit 1073.3 is set from `ap.h >= 1315`, where `ap` is the Storyline Progress field (3116, 2
-/// bytes). The confirm dialog puts "0" in that field's text box (`a("0", false)`, which leaves
-/// `h` alone). On Apply, the Misc dialog runs its panels' `b()` in order, and the coordinates
-/// (inside the first container) come before the New Game+ button (in the second). So
-/// `NumericInputField.b()` writes 0 to 3116 and sets `h = 0` before the button reads `ap.h`.
-/// The bit therefore follows the storyline value being written, which after the reset is 0, so
-/// Java always clears it. This port does the same, by reading 3116 after the reset.
-pub fn new_game_plus(s: &mut Save) -> R {
-    s.set_uint(250, 2, 132)?;
-    byte(s, 248, 0)?;
-    s.set_uint(3116, 2, 0)?;
-    byte(s, 1068, 0)?;
-    for b in [3, 5, 7] {
-        s.set_bit(1069, b, false)?;
-    }
-    byte(s, 1071, 0)?;
-    s.set_bit(1072, 1, false)?;
-    s.set_bit(1072, 2, false)?;
-    byte(s, 916, 0)?;
-    byte(s, 917, 0)?;
-    byte(s, 3387, 0)?;
-    byte(s, 692, 0)?;
-    let story_now = s.uint(3116, 2)?; // 0 after the reset, as `ap.h` is in Java
-    s.set_bit(1073, 3, story_now >= 1315)?;
-    s.set_bit(568, 0, false)?;
-    s.set_bit(561, 5, false)?;
-    sync_misc_header(s)
-}
-
 // ------------------------------------------------------------------ Apply-time side effects
 //
 // Some Java buttons also run code every time their dialog's Apply is pressed. These keep summary
 // bytes in step with the data they summarise. Here they run after an edit in the matching area.
 
+/// The 26 Al Bhed Primers.
+pub static PRIMERS: &[MultiFlag] = KEY_ITEMS.split_at(22).1.split_at(26).0;
+
 /// Item dialog Apply (panel 0): byte 3212 = number of Al Bhed Primers held (key items 22..=47,
 /// each counted when every one of its bits is set). Matches both real saves (2 and 26).
 pub fn sync_primer_count(s: &mut Save) -> R {
     let mut n = 0u8;
-    for f in &KEY_ITEMS[22..=47] {
+    for f in PRIMERS {
         n += f.java_checked(s)? as u8;
     }
     byte(s, 3212, n)
@@ -287,9 +260,14 @@ pub static MISC_ACTIONS: &[MiscAction] = &[
     MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor, confirm: None },
     MiscAction { label: "Get All Overdrives", run: get_all_overdrives, confirm: None },
     MiscAction {
-        label: "Enable New Game+",
-        run: new_game_plus,
-        confirm: Some("Set game coordinates to the beginning (room 132, spawn 0, storyline 0) and clear the New Game+ story flags?"),
+        label: "New Game+",
+        run: chapter::new_game_plus,
+        confirm: Some(
+            "Starts the story over from the opening.\n\n\
+             Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n\n\
+             Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names.\n\n\
+             To keep your current save too, use Save As with an unused slot.",
+        ),
     },
 ];
 
@@ -417,23 +395,5 @@ mod tests {
         assert!(changed.iter().all(|&i| (16972..=17075).contains(&i)));
         fix_dark_valefor(&mut s).unwrap();
         assert_eq!(s.get(837, 24).unwrap(), DARK_VALEFOR_FIX);
-    }
-
-    #[test]
-    fn new_game_plus_resets_coordinates() {
-        let mut s = later();
-        new_game_plus(&mut s).unwrap();
-        assert_eq!((s.uint(250, 2).unwrap(), s.u8(248).unwrap(), s.uint(3116, 2).unwrap()), (132, 0, 0));
-        assert!(!s.bit(1073, 3).unwrap(), "storyline was 583, below 1315");
-    }
-
-    #[test]
-    fn new_game_plus_clears_1073_3_even_late_in_the_story() {
-        // Java reads ap.h after the coordinates field has applied 0, so the bit is cleared.
-        let mut s = later();
-        s.set_uint(3116, 2, 3000).unwrap();
-        s.set_bit(1073, 3, true).unwrap();
-        new_game_plus(&mut s).unwrap();
-        assert!(!s.bit(1073, 3).unwrap());
     }
 }
