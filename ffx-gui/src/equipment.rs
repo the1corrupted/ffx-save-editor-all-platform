@@ -173,8 +173,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
         let base = eq::record_offset(rec);
         egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.heading(RichText::new(label(&r)).strong());
-                ui.label(RichText::new(format!("{} · record {rec} · offset {base}", entry.label)).color(MUTED));
+                // The slot leads, since that's what is edited: the item in it can change.
+                let slot = if entry.fixed { entry.label.clone() } else { format!("Equipment {}", entry.label.to_lowercase()) };
+                ui.heading(RichText::new(slot).strong());
+                let item = if r.occupied() { label(&r) } else { "Empty".into() };
+                ui.label(RichText::new(item).size(16.0).color(ACCENT));
+                ui.label(RichText::new(format!("record {rec} · offset {base}")).color(MUTED));
             });
             ui.horizontal(|ui| {
                 if ui.button("Copy").on_hover_text("Copy all 22 bytes of this record").clicked() {
@@ -237,7 +241,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
     // With linking on, party gear lists only names of its own type (Weapon or Armor). The look
     // list stays open: every look is listed, and a party look switches the character and type.
     let (filter, armor) = (linked && r.owner() < 7, r.is_armor());
-    card(ui, "Record", |ui| {
+    card(ui, "Item in this slot", |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label("Slot Occupied");
@@ -261,6 +265,11 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
+            if filter {
+                ui.label("");
+                ui.label(RichText::new("Picks a compatible item, keeps the abilities").small().color(MUTED));
+                ui.end_row();
+            }
 
             ui.label("Type");
             if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {

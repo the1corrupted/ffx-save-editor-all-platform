@@ -112,6 +112,8 @@ is a save.
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
   to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
   selected one, into the first free slot.
+  You edit the slot, not a fixed item: changing the character swaps in that character's
+  compatible item and keeps the abilities and combat values.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
   auto-ability slots and auto-abilities, plus **Copy** and **Paste** of a whole item. With
   **Keep character, type and look in step** ticked (the default), picking a character or

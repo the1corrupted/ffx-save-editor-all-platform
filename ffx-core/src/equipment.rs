@@ -787,7 +787,8 @@ mod tests {
             let r = Record::read(&s, r).unwrap();
             r.occupied() && r.owner() == 0 && !r.is_armor()
         }).unwrap();
-        let name_before = Record::read(&s, rec).unwrap().raw[NAME];
+        let before = Record::read(&s, rec).unwrap();
+        let name_before = before.raw[NAME];
 
         // Character first: Tidus's sword becomes a Wakka weapon with a blitzball look.
         assert!(set_owner_linked(&mut s, rec, 4).unwrap());
@@ -795,6 +796,8 @@ mod tests {
         assert_eq!((r.owner(), r.is_armor()), (4, false));
         assert_eq!(look_owner(r.appearance_code()), Some((4, false)));
         assert_eq!(r.raw[NAME], name_before, "the same slot of Wakka's table");
+        assert_eq!(r.raw[DAMAGE_FORMULA..APPEARANCE], before.raw[DAMAGE_FORMULA..APPEARANCE], "combat values stay");
+        assert_eq!(r.raw[AUTO_ABILITY..], before.raw[AUTO_ABILITY..], "abilities stay");
 
         // Type: armor gets an armor look and an armor name.
         assert!(set_armor_linked(&mut s, rec, true).unwrap());
