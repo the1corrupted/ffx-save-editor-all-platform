@@ -95,8 +95,8 @@ written as hex.
 ### Opening a file
 
 This port added a check for files that only look right by size; it is not taken from the Java
-source. If the save data is blank, or its checksum doesn't match (for PS2, if the checksum fields
-aren't zero), the app asks before opening it ("Open anyway" / "Cancel"), and the command-line tool
+source. If the save data is blank, or its checksum doesn't match (a PS2 save may also
+have no checksum, both fields zero), the app asks before opening it ("Open anyway" / "Cancel"), and the command-line tool
 refuses to write it unless you pass `--force`.
 
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
@@ -108,6 +108,13 @@ If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
 CRC-16/CCITT (poly 0x1021, init 0xFFFF, final XOR 0xFFFF) over bytes 64..=25847, MSB-first, with
 a table whose entry 255 is 0 (a quirk of the game itself). Verified against two real Steam saves
 (tests/fixtures) and cross-checked against the CRC16 routine in MemorySumChecker's msc4.dll.
+
+PS2-size saves (25,848 bytes) can carry the same checksum. 110 developer saves that Square Enix
+ships inside the HD Remaster (`ffx_data/gamedata/ps3data/savesforviewer`, PS2 size, International
+Expert grid) all have a valid one, including the entry 255 quirk. The Java editor clears both fields
+when it writes a PS2 save. This port differs: if the opened file had a checksum, a fresh one is
+written, also when converting to PS2 (`Container::writes_crc`); a PS2 save without one stays
+without. Whether the PS2 game checks it is not known.
 
 Note: because entry 255 is 0, the game's checksum is weaker than a standard CRC-16. In a test on a
 real save about 0.6% of random single-byte changes left it unchanged (about 3.75% in bytes

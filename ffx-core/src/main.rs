@@ -124,9 +124,9 @@ fn print_detection(d: &Detection) {
     }
 }
 
-/// Finalize (marker, key, CRC if the format has one) and write the edited save.
+/// Finalize (marker, key, CRC: see `Container::writes_crc`) and write the edited save.
 fn commit(op: &mut Opened, path: &Path, o: &Opts) -> Result<(), String> {
-    op.save.finalize(op.container.format.has_crc());
+    op.save.finalize(op.container.writes_crc(op.container.format));
     let bytes = op.container.render_in_place(&op.save);
     match &o.out {
         Some(out) => write_out(out, &bytes, false),
@@ -183,8 +183,8 @@ fn run() -> Result<(), String> {
         "verify" => {
             let (a, b) = op.save.stored_crc();
             let calc = op.save.computed_crc();
-            if !op.container.format.has_crc() {
-                println!("{} saves carry no CRC (stored: {a:#06x}, computed: {calc:#06x})", op.platform.name());
+            if !op.container.format.has_crc() && (a, b) == (0, 0) {
+                println!("this {} save has no CRC stored (computed: {calc:#06x})", op.platform.name());
             } else if a == calc && b == calc {
                 println!("CRC OK ({calc:#06x})");
             } else {

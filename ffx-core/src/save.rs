@@ -21,7 +21,7 @@ pub const KEY_FFXED: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58
 pub enum CrcStatus {
     /// Both slots hold the correct CRC.
     Valid(u16),
-    /// Both slots are zero (normal for PS2 saves and freshly zeroed buffers).
+    /// Both slots are zero (PS2 saves written by the Java editor, freshly zeroed buffers).
     Unset,
     Mismatch { stored: (u16, u16), computed: u16 },
 }
@@ -141,7 +141,7 @@ impl Save {
 
     /// Recompute only the CRC. Unlike `finalize` this leaves every other byte untouched (the
     /// cross-platform converter script's behaviour). Not used by `export`, which follows the Java editor. With `with_crc == false` the CRC
-    /// slots are cleared instead (PS2 saves carry none).
+    /// slots are cleared instead (a PS2 save that came without one).
     pub fn refresh_crc(&mut self, with_crc: bool) {
         for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
             self.buf[o] = 0;
@@ -154,7 +154,8 @@ impl Save {
     }
 
     /// Mirrors what the original does before every write: clear the CRC slots, set the
-    /// marker byte and description text, then (PC/Switch/Vita only) store the fresh CRC.
+    /// marker byte and description text, then store the fresh CRC if `with_crc`
+    /// (the original does so for PC/Switch/Vita only; see `Container::writes_crc`).
     pub fn finalize(&mut self, with_crc: bool) {
         for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
             self.buf[o] = 0;
