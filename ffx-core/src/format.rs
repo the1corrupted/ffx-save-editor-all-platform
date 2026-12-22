@@ -2,11 +2,13 @@
 //!
 //! | Layout      | File size | Contents                                             | CRC |
 //! |-------------|-----------|------------------------------------------------------|-----|
-//! | Ps2Raw      | 25,848    | buffer                                               | no  |
+//! | Ps2Raw      | 25,848    | buffer                                               | kept |
 //! | Pc (Steam)  | 26,880    | buffer + 1,032 zero bytes                            | yes |
 //! | Switch      | 26,880    | 8-byte header + buffer + 0xFF + 1,023 zero bytes     | yes |
 //! | PsDecrypted | 26,872    | buffer + 40-byte trailer + 984 zero bytes (PS3/PS4/Vita) | yes |
-//! | Psu         | 64,512    | PSU directory; buffer lives in a 25,848-byte entry   | no  |
+//! | Psu         | 64,512    | PSU directory; buffer lives in a 25,848-byte entry   | kept |
+//!
+//! "kept": a fresh checksum is written if the opened file had one (`Container::writes_crc`).
 //!
 //! Only the Steam layout has been checked against real saves. The rest follow the original
 //! Java editor. PS2 memory card images (.ps2, 0x840000 bytes) are not supported yet: the
@@ -50,6 +52,8 @@ pub struct Container {
     pub platform: Platform,
     raw: Vec<u8>,
     data_off: usize,
+    /// The file had a checksum stored when it was opened (either field non-zero).
+    had_crc: bool,
 }
 
 /// The result of `Container::export`.
@@ -94,7 +98,16 @@ impl Container {
             _ => 0,
         };
         let save = Save::from_bytes(&raw[data_off..data_off + SAVE_LEN])?;
-        Ok((Container { format, platform, raw, data_off }, save))
+        let had_crc = save.stored_crc() != (0, 0);
+        Ok((Container { format, platform, raw, data_off, had_crc }, save))
+    }
+
+    /// Whether to store a fresh checksum when writing this save as `target`. Layouts that need
+    /// one always get it. A PS2 layout gets one if the opened file had one: PS2-size saves
+    /// written by the game's own code carry a valid checksum, and the Java editor, which clears
+    /// it, would leave them without one. A PS2 save that came without a checksum stays that way.
+    pub fn writes_crc(&self, target: Format) -> bool {
+        target.has_crc() || self.had_crc
     }
 
     /// Bytes for saving back over the file this was read from (`finalize` first).
@@ -165,8 +178,8 @@ impl Container {
         }
         let layout = target.layout();
         let mut out = save.clone();
-        // Follow the original editor's save rules for the target: stamp marker/key, then CRC if the layout has one.
-        out.finalize(layout.has_crc());
+        // Follow the original editor's save rules for the target: stamp marker/key, then the CRC (see `writes_crc`).
+        out.finalize(self.writes_crc(layout));
         let bytes = self.render_as(layout, &out, switch_header)?;
 
         let mut notes = Vec::new();
@@ -181,9 +194,6 @@ impl Container {
         if layout == Format::Switch && switch_header.is_none() && self.format != Format::Switch {
             notes.push("no Switch header was available from the source, so the default was used (override with --switch-header)".to_string());
         }
-        if !layout.has_crc() && self.format.has_crc() {
-            notes.push("PS2 saves carry no CRC, so the CRC slots were cleared".to_string());
-        }
         Ok(Export { bytes, file_name: target.file_name(), instructions: target.instructions(), notes })
     }
 }
@@ -197,7 +207,7 @@ mod tests {
     }
 
     fn ps2_container() -> Container {
-        Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample(), data_off: 0 }
+        Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample(), data_off: 0, had_crc: false }
     }
 
     #[test]

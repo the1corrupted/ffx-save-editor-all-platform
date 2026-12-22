@@ -171,7 +171,7 @@ pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<O
 
 /// The right size alone doesn't make a file a save: random data or a blank file of 25,848 or
 /// 26,872 bytes passes the size test. Real saves are never uniform, and a CRC that is present must
-/// match (PS2 saves leave both CRC fields at zero, which proves nothing either way).
+/// match (a PS2 save may have both CRC fields at zero, which proves nothing either way).
 fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
     let b = &save.buf;
     if b.iter().all(|&x| x == b[0]) {
@@ -179,7 +179,7 @@ fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
     }
     match crc_status(b) {
         CrcStatus::Mismatch { stored, .. } if !has_crc => Some(format!(
-            "PS2 saves leave both checksum fields at zero, but this file has {:#06x}/{:#06x} there. \
+            "The checksum fields of this PS2 save hold {:#06x}/{:#06x}, which don't match its data. \
              It may not be a Final Fantasy X save, or it is damaged.",
             stored.0, stored.1
         )),

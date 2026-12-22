@@ -22,13 +22,13 @@ impl Session {
         Ok(Session { path: path.to_path_buf(), opened, dirty: false, cleared: vec![] })
     }
 
-    /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC where the
-    /// layout has one) and render the file bytes. Every write (Save, Save As, export) goes
+    /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC, see
+    /// `Container::writes_crc`) and render the file bytes. Every write (Save, Save As, export) goes
     /// through here, so a slot with no item ID is never written with a quantity.
     pub fn render(&mut self) -> Vec<u8> {
         self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
-        let has_crc = self.opened.container.format.has_crc();
-        self.opened.save.finalize(has_crc);
+        let with_crc = self.opened.container.writes_crc(self.opened.container.format);
+        self.opened.save.finalize(with_crc);
         self.opened.container.render_in_place(&self.opened.save)
     }
 
@@ -123,6 +123,39 @@ mod tests {
         let back = Session::open(&out, None).unwrap();
         assert_eq!(back.opened.platform, Platform::Switch);
         assert!(!ex.notes.is_empty());
+    }
+
+    /// PS2-size saves written by the game carry a valid checksum; one without any stays without.
+    #[test]
+    fn ps2_saves_keep_having_or_not_having_a_checksum() {
+        let dir = temp("ps2");
+        let mut with = include_bytes!("../tests/fixtures/ffx_012")[..25848].to_vec();
+        let mut without = with.clone();
+        for o in [26, 27, 25844, 25845] {
+            without[o] = 0;
+        }
+        for (raw, has) in [(&mut with, true), (&mut without, false)] {
+            let p = dir.join(if has { "with" } else { "without" });
+            std::fs::write(&p, &raw).unwrap();
+            let mut s = Session::open(&p, None).unwrap();
+            assert_eq!(s.opened.platform, Platform::Ps2);
+            crate::edit::write_global(&mut s.opened.save, &crate::edit::GLOBALS[0], 12345).unwrap();
+            s.save().unwrap();
+            let back = Session::open(&p, None).unwrap();
+            assert!(back.opened.detection.suspect.is_none());
+            let status = crate::save::crc_status(&back.opened.save.buf);
+            assert_eq!(matches!(status, crate::save::CrcStatus::Valid(_)), has, "{status:?}");
+            assert_eq!(matches!(status, crate::save::CrcStatus::Unset), !has, "{status:?}");
+            // Steam always needs one.
+            let ex = back.export(Platform::Steam).unwrap();
+            assert!(matches!(crate::save::crc_status(&ex.bytes), crate::save::CrcStatus::Valid(_)));
+        }
+        // Converting a Steam save to PS2 keeps a valid checksum too.
+        let p = dir.join("steam");
+        std::fs::write(&p, include_bytes!("../tests/fixtures/ffx_012")).unwrap();
+        let ex = Session::open(&p, None).unwrap().export(Platform::Ps2).unwrap();
+        assert_eq!(ex.bytes.len(), 25848);
+        assert!(matches!(crate::save::crc_status(&ex.bytes), crate::save::CrcStatus::Valid(_)));
     }
 
     #[test]
