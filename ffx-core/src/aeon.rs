@@ -2,8 +2,16 @@
 //! the player gave the aeon with Aeon's Soul. Where the other characters have their base stats, an aeon has
 //! only that bonus, and the stat itself is stored a second time as a total.
 //!
-//! Verified with one save before and after a single use on Valefor's Strength
-//! (`tests/fixtures/aeon_soul_*`): bonus 0 to 1, total 18 to 19. The other nine are taken to work the same way.
+//! The bonus: verified with one save before and after a single use on Valefor's Strength
+//! (`tests/fixtures/aeon_soul_*`): bonus 0 to 1, total 18 to 19. All ten were then
+//! checked in the game with edited bonuses on Valefor: it adds each of them, and works the totals out again when the save is
+//! loaded. A Strength of 329 for Bahamut showed as 255, so the game stops at the limit and the points above it do nothing.
+//!
+//! The base (`OwnStats`): the formula and its numbers are from JungleJim's Aeon Stats FAQ. They give the stored totals of all ten
+//! aeons in every real save checked (after 21, 29, 420 and 678 battles), and all twenty stats of Valefor and Bahamut and the HP and MP
+//! of all ten in the game with a much stronger Yuna. From the FAQ alone: the `AT_LEAST` rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP
+//! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
+//! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
 
 use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON};
 use crate::save::Save;
@@ -21,87 +29,123 @@ pub fn total_stat(stat: &Stat) -> Stat {
     }
 }
 
-/// The stats in the earliest save checked, in the order of `BASE_STATS`. They only grow from there.
-const START: [[u32; 10]; CHARACTER_COUNT - FIRST_AEON] = [
-    [725, 24, 18, 23, 21, 23, 10, 17, 19, 11],
-    [857, 23, 19, 29, 21, 21, 9, 17, 10, 11],
-    [891, 25, 20, 26, 20, 29, 8, 17, 11, 12],
-    [820, 26, 19, 17, 23, 24, 14, 17, 32, 11],
-    [1210, 35, 23, 27, 18, 28, 10, 17, 20, 11],
-    [1410, 45, 33, 26, 22, 23, 9, 17, 20, 11],
-    [1030, 0, 29, 25, 16, 23, 9, 17, 59, 19],
-    [2190, 46, 28, 32, 21, 28, 10, 17, 20, 11],
-    [1790, 35, 42, 26, 24, 28, 10, 17, 17, 13],
-    [1237, 58, 23, 24, 28, 28, 12, 17, 23, 12],
+const YUNA: usize = 1;
+/// "Battles Fought", 4 bytes.
+const BATTLES: usize = 15700;
+/// The `BASE_STATS` in the tables below, which leave out Luck.
+const IN_TABLES: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 8, 9];
+const LUCK: usize = 7;
+
+/// How much an aeon gets of Yuna's stat, in percent, and of the sum of all her stats (`from_yuna`).
+const SHARES: [[(u32, u32); 9]; CHARACTER_COUNT - FIRST_AEON] = [
+    [(20, 6), (4, 2), (60, 7), (50, 5), (100, 70), (100, 30), (50, 20), (50, 24), (200, 20)], // Valefor
+    [(70, 5), (3, 2), (80, 7), (170, 5), (90, 33), (90, 34), (40, 20), (30, 70), (200, 20)], // Ifrit
+    [(55, 6), (5, 2), (100, 7), (100, 5), (90, 38), (130, 30), (30, 20), (30, 47), (250, 20)], // Ixion
+    [(40, 6), (7, 2), (120, 8), (40, 7), (100, 28), (100, 25), (100, 23), (100, 44), (200, 20)], // Shiva
+    [(100, 7), (5, 3), (160, 7), (200, 6), (90, 250), (100, 12), (50, 20), (50, 20), (200, 20)], // Bahamut
+    [(120, 8), (4, 4), (330, 6), (100, 5), (70, 12), (100, 30), (40, 20), (50, 20), (200, 20)], // Anima
+    [(18, 9), (0, 0), (240, 6), (250, 8), (60, 23), (100, 30), (40, 20), (180, 20), (300, 10)], // Yojimbo
+    [(240, 10), (18, 3), (230, 6), (300, 6), (100, 60), (100, 12), (50, 20), (50, 20), (200, 20)], // Cindy
+    [(200, 8), (5, 3), (550, 7), (180, 6), (110, 40), (100, 12), (50, 20), (40, 20), (270, 20)], // Sandy
+    [(150, 5), (20, 4), (160, 7), (140, 6), (130, 40), (100, 12), (70, 20), (60, 20), (240, 20)], // Mindy
 ];
 
-/// What an aeon has of a stat without the bonus.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Own {
-    Known(u32),
-    /// The stored total was cut off at the limit, so the save only says that it is this or more.
-    AtLeast(u32),
+/// From this many battles on, the aeons are at least as strong as with these stats for Yuna.
+const AT_LEAST: [(u32, [u32; 9]); 20] = [
+    (0, [475, 84, 5, 5, 20, 20, 10, 30, 3]),
+    (60, [475, 104, 5, 5, 23, 23, 10, 32, 3]),
+    (90, [675, 104, 5, 7, 26, 23, 13, 32, 3]),
+    (120, [875, 104, 5, 7, 26, 26, 13, 32, 3]),
+    (150, [875, 124, 5, 7, 29, 29, 13, 32, 3]),
+    (180, [1075, 144, 5, 7, 29, 32, 16, 36, 3]),
+    (210, [1075, 144, 5, 7, 32, 36, 16, 36, 3]),
+    (240, [1075, 164, 5, 7, 36, 36, 20, 36, 3]),
+    (270, [1275, 184, 5, 7, 40, 36, 20, 40, 3]),
+    (300, [1475, 184, 5, 11, 40, 40, 24, 40, 3]),
+    (330, [1475, 204, 5, 11, 44, 40, 24, 44, 3]),
+    (360, [1475, 204, 5, 11, 44, 44, 28, 44, 3]),
+    (390, [1675, 224, 5, 11, 48, 48, 28, 44, 3]),
+    (420, [1875, 224, 5, 11, 48, 48, 32, 48, 3]),
+    (450, [1875, 244, 5, 11, 52, 52, 32, 48, 3]),
+    (480, [1875, 244, 5, 15, 52, 52, 36, 52, 3]),
+    (510, [2075, 264, 5, 15, 56, 52, 36, 52, 3]),
+    (540, [2075, 264, 5, 15, 56, 56, 36, 56, 3]),
+    (570, [2275, 304, 5, 15, 60, 56, 40, 56, 3]),
+    (600, [2275, 304, 5, 15, 60, 60, 40, 60, 3]),
+];
+
+/// The stats these stats of Yuna's give one aeon.
+fn from_yuna(yuna: &[u32; 9], shares: &[(u32, u32); 9]) -> [u32; 9] {
+    let sum = yuna[0] / 100 + yuna[1] / 10 + yuna[2..].iter().sum::<u32>();
+    std::array::from_fn(|i| {
+        let (percent, part) = shares[i];
+        yuna[i] * percent / 100
+            + match i {
+                0 => sum * part,
+                1 => sum * part / 10,
+                _ => sum / part,
+            }
+    })
 }
 
-impl Own {
-    fn read(save: &Save, ch: usize, i: usize) -> Own {
-        let stat = &BASE_STATS[i];
-        let read = |s: &Stat| edit::read_stat(save, s, ch).unwrap_or(0);
-        let (bonus, total, start) = (read(stat), read(&total_stat(stat)), START[ch - FIRST_AEON][i]);
-        // Without a bonus, the limit is the aeon's own: a maxed Yuna gives them that much.
-        if total >= stat.max && bonus > 0 {
-            return Own::AtLeast(stat.max.saturating_sub(bonus).max(start));
+/// Yuna's stats with the sphere grid, in the order of `BASE_STATS`.
+fn yuna(save: &Save) -> [u32; 10] {
+    let (hp, mp) = stat_caps::maximum(save, YUNA).unwrap_or_default();
+    std::array::from_fn(|i| match i {
+        0 => hp.min(stat_caps::HP_CAP),
+        1 => mp.min(stat_caps::MP_CAP),
+        _ => {
+            let stat = &BASE_STATS[i];
+            (edit::read_stat(save, stat, YUNA).unwrap_or(0) + stat_caps::sphere_bonus(save, YUNA, stat.label)).min(stat.max)
         }
-        match total.checked_sub(bonus) {
-            Some(own) if own >= start => Own::Known(own),
-            // The total is older than the bonus, as in a save edited but not played since.
-            _ => Own::Known(total),
-        }
-    }
-
-    fn least(self) -> u32 {
-        let (Own::Known(v) | Own::AtLeast(v)) = self;
-        v
-    }
+    })
 }
 
-/// What every aeon has without the bonuses, read from the totals before anything is edited.
+/// What every aeon has without the bonuses, worked out from Yuna's stats and the number of battles, as the game does
+/// when it loads the save.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OwnStats(Vec<Vec<Own>>);
+pub struct OwnStats([[u32; 10]; CHARACTER_COUNT - FIRST_AEON]);
 
 impl OwnStats {
     pub fn read(save: &Save) -> OwnStats {
-        OwnStats((FIRST_AEON..CHARACTER_COUNT).map(|ch| (0..BASE_STATS.len()).map(|i| Own::read(save, ch, i)).collect()).collect())
+        let yuna = yuna(save);
+        let hers = IN_TABLES.map(|i| yuna[i]);
+        let battles = save.uint(BATTLES, 4).unwrap_or(0);
+        let least = AT_LEAST.iter().rev().find(|(from, _)| battles >= *from).map_or(AT_LEAST[0].1, |r| r.1);
+        OwnStats(SHARES.map(|shares| {
+            let (a, b) = (from_yuna(&hers, &shares), from_yuna(&least, &shares));
+            let mut own = [yuna[LUCK]; 10];
+            for (n, &i) in IN_TABLES.iter().enumerate() {
+                own[i] = a[n].max(b[n]).min(BASE_STATS[i].max);
+            }
+            own
+        }))
     }
 
-    fn get(&self, ch: usize, stat: &Stat) -> Option<Own> {
+    /// The stat without a bonus. `None` for anyone but an aeon.
+    pub fn base(&self, ch: usize, stat: &Stat) -> Option<u32> {
         let i = BASE_STATS.iter().position(|s| s == stat)?;
-        self.0.get(ch.checked_sub(FIRST_AEON)?)?.get(i).copied()
+        self.0.get(ch.checked_sub(FIRST_AEON)?).map(|own| own[i])
     }
 
-    /// The stat with this bonus, up to the game's limit. `None` if the save doesn't say, or for anyone but an aeon.
+    /// The stat with this bonus, up to the game's limit. `None` for anyone but an aeon.
     pub fn total(&self, ch: usize, stat: &Stat, bonus: u32) -> Option<u32> {
-        match self.get(ch, stat)? {
-            Own::Known(own) => Some(own.saturating_add(bonus).min(stat.max)),
-            Own::AtLeast(own) => (own.saturating_add(bonus) >= stat.max).then_some(stat.max),
-        }
+        Some(self.base(ch, stat)?.saturating_add(bonus).min(stat.max))
     }
 
-    /// The bonus that brings the stat exactly to the game's limit. `None` if the save doesn't say.
-    pub fn full_bonus(&self, ch: usize, stat: &Stat) -> Option<u32> {
-        match self.get(ch, stat)? {
-            Own::Known(own) => Some(stat.max.saturating_sub(own)),
-            Own::AtLeast(_) => None,
-        }
-    }
-
-    /// The highest bonus the editor accepts: any more is over the game's limit for sure.
+    /// The bonus that brings the stat exactly to the game's limit. Any more does nothing.
     pub fn limit(&self, ch: usize, stat: &Stat) -> u32 {
-        stat.max.saturating_sub(self.get(ch, stat).map_or(0, Own::least))
+        stat.max - self.base(ch, stat).unwrap_or(0)
+    }
+
+    /// An aeon's most HP and MP, with the bonuses in `save`.
+    pub fn hp_and_mp(&self, save: &Save, ch: usize) -> Result<(u32, u32), String> {
+        let total = |stat| self.total(ch, stat, edit::read_stat(save, stat, ch)?).ok_or("not an aeon".to_string());
+        Ok((total(&BASE_STATS[0])?, total(&BASE_STATS[1])?))
     }
 }
 
-/// Set an aeon's bonus, at most `OwnStats::limit`, and the stored total with it if it is known. The game writes both too.
+/// Set an aeon's bonus, at most `OwnStats::limit`, and the stored total with it. The game writes both too.
 pub fn write_bonus(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, bonus: u32) -> Result<(), String> {
     let bonus = edit::write_stat(save, stat, ch, bonus.min(own.limit(ch, stat)))?;
     if let Some(total) = own.total(ch, stat, bonus) {
@@ -110,30 +154,10 @@ pub fn write_bonus(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, bonu
     Ok(())
 }
 
-const YUNA: usize = 1;
-
-/// Whether Yuna's stats were raised since the game last worked out the totals. The aeons' own stats will go up with
-/// hers the next time it does, so what the save says about them is too low.
-pub fn yuna_raised(save: &Save) -> bool {
-    BASE_STATS[2..].iter().any(|stat| {
-        let read = |s: &Stat| edit::read_stat(save, s, YUNA).unwrap_or(0);
-        (read(stat) + stat_caps::sphere_bonus(save, YUNA, stat.label)).min(stat.max) > read(&total_stat(stat))
-    })
-}
-
-/// Raise every bonus of an aeon to the game's limit and no further. Where the save doesn't say how much that is,
-/// the bonus stays: the total is at the limit already. They all stay while `yuna_raised`.
+/// Bring every bonus of an aeon to the game's limit and no further.
 pub fn max_bonuses(save: &mut Save, ch: usize) -> Result<(), String> {
-    if yuna_raised(save) {
-        return Ok(());
-    }
     let own = OwnStats::read(save);
-    for stat in BASE_STATS {
-        if let Some(full) = own.full_bonus(ch, stat) {
-            write_bonus(save, &own, ch, stat, full)?;
-        }
-    }
-    Ok(())
+    BASE_STATS.iter().try_for_each(|stat| write_bonus(save, &own, ch, stat, own.limit(ch, stat)))
 }
 
 /// A bonus that takes a stat over the game's limit.
@@ -142,38 +166,28 @@ pub struct TooHigh {
     pub ch: usize,
     pub stat: &'static Stat,
     pub bonus: u32,
-    /// The bonus that just reaches the limit, if the save tells.
-    pub full: Option<u32>,
+    /// The bonus that just reaches the limit.
+    pub full: u32,
 }
 
-/// Every bonus that is over the game's limit for sure.
+/// Every bonus that is over the game's limit.
 pub fn too_high(save: &Save) -> Vec<TooHigh> {
     let own = OwnStats::read(save);
     let each = (FIRST_AEON..CHARACTER_COUNT).flat_map(|ch| BASE_STATS.iter().map(move |stat| (ch, stat)));
     each.filter_map(|(ch, stat)| {
-        let bonus = edit::read_stat(save, stat, ch).ok()?;
-        (bonus > own.limit(ch, stat)).then(|| TooHigh { ch, stat, bonus, full: own.full_bonus(ch, stat) })
+        let (bonus, full) = (edit::read_stat(save, stat, ch).ok()?, own.limit(ch, stat));
+        (bonus > full).then_some(TooHigh { ch, stat, bonus, full })
     })
     .collect()
 }
 
-/// Lower the bonuses that are `too_high`: to what just reaches the limit, or to 0 where the save doesn't tell, so that the
-/// game stores the aeon's own stat again. Returns what they were.
+/// Lower the bonuses that are `too_high` to what just reaches the limit. Returns what they were.
 pub fn fix(save: &mut Save) -> Result<Vec<TooHigh>, String> {
     let (own, list) = (OwnStats::read(save), too_high(save));
     for t in &list {
-        write_bonus(save, &own, t.ch, t.stat, t.full.unwrap_or(0))?;
+        write_bonus(save, &own, t.ch, t.stat, t.full)?;
     }
     Ok(list)
-}
-
-/// The aeons with a bonus on a stat that is stored at the limit, but isn't `too_high` for sure. Their own stats grow, so the
-/// bonus can be more than is needed by now, and the save doesn't show it. While `yuna_raised`, any bonus can be.
-pub fn may_have_outgrown(save: &Save) -> Vec<usize> {
-    let sure = too_high(save);
-    let raised = yuna_raised(save);
-    let capped = |ch: usize, stat: &Stat| edit::read_stat(save, stat, ch).is_ok_and(|b| b > 0) && (raised || edit::read_stat(save, &total_stat(stat), ch) == Ok(stat.max));
-    (FIRST_AEON..CHARACTER_COUNT).filter(|&ch| BASE_STATS.iter().any(|s| capped(ch, s) && !sure.iter().any(|t| t.ch == ch && t.stat == s))).collect()
 }
 
 #[cfg(test)]
@@ -182,6 +196,14 @@ mod tests {
     use crate::fixtures::{early, later, save};
 
     const VALEFOR: usize = FIRST_AEON;
+    const BAHAMUT: usize = FIRST_AEON + 4;
+
+    fn real_saves() -> Vec<Save> {
+        use crate::fixtures::*;
+        let mut all = vec![early(), later()];
+        all.extend([AEON_SOUL_BEFORE, AEON_SOUL_AFTER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER].map(save));
+        all
+    }
 
     /// The edit gives the same stat bytes as the game did.
     #[test]
@@ -192,108 +214,115 @@ mod tests {
         write_bonus(&mut s, &own, VALEFOR, strength, 1).unwrap();
         let block = |s: &Save| s.get(edit::char_offset(22032, VALEFOR), 148).unwrap().to_vec();
         assert_eq!(block(&s), block(&after));
-        assert_eq!(own.total(VALEFOR, strength, 1), Some(19));
-        assert_eq!(own, OwnStats::read(&after), "the bonus doesn't count as the aeon's own");
+        assert_eq!((own.base(VALEFOR, strength), own.total(VALEFOR, strength, 1)), (Some(18), Some(19)));
     }
 
     #[test]
-    fn totals_follow_the_bonus_and_come_back() {
-        for start in [early(), later()] {
-            assert_eq!((too_high(&start), may_have_outgrown(&start)), (vec![], vec![]));
-            let own = OwnStats::read(&start);
+    fn the_formula_gives_what_the_game_stored() {
+        for s in real_saves() {
+            let own = OwnStats::read(&s);
             for ch in FIRST_AEON..CHARACTER_COUNT {
-                let mut s = start.clone();
                 for stat in BASE_STATS {
-                    let total = |s: &Save| edit::read_stat(s, &total_stat(stat), ch).unwrap();
-                    let was = total(&start);
-                    assert_eq!(own.total(ch, stat, 0), Some(was));
-                    write_bonus(&mut s, &own, ch, stat, 7).unwrap();
-                    assert_eq!(total(&s), was + 7);
-                    assert_eq!(OwnStats::read(&s), own, "read back from the edited save");
-                    write_bonus(&mut s, &own, ch, stat, u32::MAX).unwrap();
-                    assert_eq!((edit::read_stat(&s, stat, ch), total(&s)), (Ok(stat.max - was), stat.max), "stops at the limit");
-                    write_bonus(&mut s, &own, ch, stat, 0).unwrap();
+                    let bonus = edit::read_stat(&s, stat, ch).unwrap();
+                    assert_eq!(own.total(ch, stat, bonus), edit::read_stat(&s, &total_stat(stat), ch).ok(), "{} of {ch}", stat.label);
                 }
-                assert!(s.buf == start.buf);
             }
+            assert_eq!(too_high(&s), []);
         }
         assert_eq!(OwnStats::read(&later()).total(0, &BASE_STATS[2], 0), None, "Tidus has real base stats");
     }
 
+    /// What the game's status screens showed for a much stronger Yuna and edited bonuses.
     #[test]
-    fn maxed_bonuses_reach_the_limit_exactly() {
-        for start in [early(), later(), save(crate::fixtures::AEON_SOUL_AFTER)] {
-            let (own, mut s) = (OwnStats::read(&start), start.clone());
+    fn the_formula_gives_what_the_game_showed() {
+        let mut s = early();
+        s.set_uint(BATTLES, 4, 678).unwrap();
+        for (stat, total) in BASE_STATS.iter().zip([9975, 994, 7, 17, 168, 141, 156, 43, 142, 3]) {
+            let nodes = stat_caps::sphere_bonus(&s, YUNA, stat.label);
+            edit::write_stat(&mut s, stat, YUNA, total - nodes).unwrap();
+        }
+        let shown = [
+            (VALEFOR, [1000, 100, 11, 12, 13, 14, 15, 16, 17, 18], [7987, 305, 133, 186, 192, 182, 134, 59, 122, 65]),
+            (BAHAMUT, [0, 0, 200, 0, 0, 0, 0, 0, 0, 0], [15799, 298, 255, 172, 154, 210, 119, 43, 112, 47]),
+        ];
+        let own = OwnStats::read(&s);
+        for (ch, bonuses, totals) in shown {
+            for ((stat, bonus), total) in BASE_STATS.iter().zip(bonuses).zip(totals) {
+                assert_eq!(own.total(ch, stat, bonus), Some(total), "{} of {ch}", stat.label);
+                edit::write_stat(&mut s, stat, ch, bonus).unwrap();
+            }
+            assert_eq!(stat_caps::maximum(&s, ch), Ok((totals[0], totals[1])));
+        }
+        // The aeon list, which shows only the most HP and MP. Ifrit had 5000 HP and Shiva 200 MP as a bonus, Valefor 1000 and 100.
+        let bonuses = [(1000, 100), (5000, 0), (0, 0), (0, 200), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)];
+        let listed = [
+            (7987, 305), (16142, 195), (10478, 215), (8982, 435), (15799, 298),
+            (18626, 371), (9283, 0), (32260, 427), (26606, 298), (19122, 530),
+        ];
+        for (ch, ((hp, mp), most)) in (FIRST_AEON..).zip(bonuses.into_iter().zip(listed)) {
+            assert_eq!((own.total(ch, &BASE_STATS[0], hp), own.total(ch, &BASE_STATS[1], mp)), (Some(most.0), Some(most.1)), "{ch}");
+        }
+        let strength = &BASE_STATS[2];
+        assert_eq!(own.base(BAHAMUT, strength), Some(129));
+        assert_eq!(too_high(&s), [TooHigh { ch: BAHAMUT, stat: strength, bonus: 200, full: 126 }]);
+        fix(&mut s).unwrap();
+        assert_eq!((edit::read_stat(&s, strength, BAHAMUT), too_high(&s)), (Ok(126), vec![]));
+        assert_eq!(edit::read_stat(&s, &total_stat(strength), BAHAMUT), Ok(255));
+    }
+
+    #[test]
+    fn bonuses_stop_at_the_limit_and_come_back() {
+        for start in real_saves() {
+            let own = OwnStats::read(&start);
+            let mut s = start.clone();
             for ch in FIRST_AEON..CHARACTER_COUNT {
-                max_bonuses(&mut s, ch).unwrap();
                 for stat in BASE_STATS {
-                    let bonus = edit::read_stat(&s, stat, ch).unwrap();
-                    assert_eq!(own.get(ch, stat).unwrap().least() + bonus, stat.max);
+                    let at = |s: &Save| (edit::read_stat(s, stat, ch).unwrap(), edit::read_stat(s, &total_stat(stat), ch).unwrap());
+                    let (was, base) = (at(&start), own.base(ch, stat).unwrap());
+                    write_bonus(&mut s, &own, ch, stat, u32::MAX).unwrap();
+                    assert_eq!(at(&s), (stat.max - base, stat.max));
+                    assert_eq!(OwnStats::read(&s), own, "a bonus doesn't count as the aeon's own");
+                    write_bonus(&mut s, &own, ch, stat, was.0).unwrap();
+                }
+            }
+            assert!(s.buf == start.buf);
+        }
+    }
+
+    /// Max Stats goes by Yuna as she is now, not by the totals from the last time the game was played.
+    #[test]
+    fn maxed_bonuses_count_on_a_raised_yuna() {
+        for start in real_saves() {
+            let mut s = start.clone();
+            (0..CHARACTER_COUNT).for_each(|ch| crate::actions::max_stats(&mut s, ch).unwrap());
+            let (own, before) = (OwnStats::read(&s), OwnStats::read(&start));
+            assert_eq!(own.base(VALEFOR, &BASE_STATS[7]), Some(255), "Yuna's Luck");
+            for ch in FIRST_AEON..CHARACTER_COUNT {
+                for stat in BASE_STATS {
+                    assert!(own.base(ch, stat) >= before.base(ch, stat));
+                    assert_eq!(edit::read_stat(&s, stat, ch).unwrap() + own.base(ch, stat).unwrap(), stat.max);
                     assert_eq!(edit::read_stat(&s, &total_stat(stat), ch), Ok(stat.max));
                 }
             }
             assert_eq!(too_high(&s), []);
-            assert_eq!(may_have_outgrown(&s).len(), 10, "only a later look at the aeon's own stats can tell");
             let once = s.buf.clone();
             (FIRST_AEON..CHARACTER_COUNT).for_each(|ch| max_bonuses(&mut s, ch).unwrap());
             assert!(s.buf == once, "a second time changes nothing");
         }
     }
 
-    /// Aeons get stronger with Yuna, so a bonus worked out from their old stats would be too high.
+    /// The table has a row for any number of battles, and more battles never make an aeon weaker.
     #[test]
-    fn a_raised_yuna_leaves_the_bonuses_alone() {
-        for start in [early(), later(), save(crate::fixtures::AEON_SOUL_BEFORE), save(crate::fixtures::AEON_SOUL_AFTER)] {
-            assert!(!yuna_raised(&start));
-            let mut s = start.clone();
-            (0..CHARACTER_COUNT).for_each(|ch| crate::actions::max_stats(&mut s, ch).unwrap());
-            assert!(yuna_raised(&s));
-            for ch in FIRST_AEON..CHARACTER_COUNT {
-                for stat in BASE_STATS {
-                    assert_eq!(edit::read_stat(&s, stat, ch), edit::read_stat(&start, stat, ch));
-                }
+    fn more_battles_never_hurt() {
+        let mut s = early();
+        let mut last: Option<OwnStats> = None;
+        for battles in (0..=700).chain([999_999_999]) {
+            s.set_uint(BATTLES, 4, battles).unwrap();
+            let own = OwnStats::read(&s);
+            if let Some(last) = last {
+                assert!(own.0.iter().flatten().zip(last.0.iter().flatten()).all(|(now, was)| now >= was), "{battles}");
             }
-            // The game has stored the new totals: Strength at the limit without a bonus, Defense not.
-            for stat in &BASE_STATS[2..] {
-                edit::write_stat(&mut s, &total_stat(stat), YUNA, stat.max).unwrap();
-            }
-            let (strength, defense) = (&BASE_STATS[2], &BASE_STATS[3]);
-            for (stat, total) in [(strength, 255), (defense, 200)] {
-                edit::write_stat(&mut s, stat, VALEFOR, 0).unwrap();
-                edit::write_stat(&mut s, &total_stat(stat), VALEFOR, total).unwrap();
-            }
-            max_bonuses(&mut s, VALEFOR).unwrap();
-            assert_eq!((edit::read_stat(&s, strength, VALEFOR), edit::read_stat(&s, defense, VALEFOR)), (Ok(0), Ok(55)));
+            last = Some(own);
         }
-    }
-
-    /// The full limit as the bonus, which Max Stats used to write, before and after the game has stored the total.
-    #[test]
-    fn a_full_bonus_is_too_high() {
-        let strength = &BASE_STATS[2];
-        let at = |s: &Save| (edit::read_stat(s, strength, VALEFOR).unwrap(), edit::read_stat(s, &total_stat(strength), VALEFOR).unwrap());
-        // Valefor's own Strength is 36. The stored total is still that, so the fix is exact.
-        let mut s = later();
-        edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
-        assert_eq!(too_high(&s), [TooHigh { ch: VALEFOR, stat: strength, bonus: 255, full: Some(219) }]);
-        fix(&mut s).unwrap();
-        assert_eq!((at(&s), too_high(&s)), ((219, 255), vec![]));
-
-        // The game has cut the total off at 255, which hides the 36.
-        let mut s = later();
-        edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
-        edit::write_stat(&mut s, &total_stat(strength), VALEFOR, 255).unwrap();
-        assert_eq!(too_high(&s), [TooHigh { ch: VALEFOR, stat: strength, bonus: 255, full: None }]);
-        let before = s.buf.clone();
-        max_bonuses(&mut s, VALEFOR).unwrap();
-        assert_eq!(at(&s), (255, 255), "Max Stats doesn't guess");
-        s.buf = before;
-        fix(&mut s).unwrap();
-        assert_eq!((at(&s).0, too_high(&s)), (0, vec![]));
-        assert_eq!(OwnStats::read(&s).limit(VALEFOR, strength), 0, "no new bonus until the game has stored the 36 again");
-        // Played once with no bonus, the save has it again.
-        edit::write_stat(&mut s, &total_stat(strength), VALEFOR, 36).unwrap();
-        max_bonuses(&mut s, VALEFOR).unwrap();
-        assert_eq!(at(&s), (219, 255));
     }
 }

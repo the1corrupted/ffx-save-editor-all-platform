@@ -44,8 +44,8 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// game starts them (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
 /// total is right whenever it is put on.
 ///
-/// An aeon's base stats are only a bonus on top of what the game works out, so they get what is missing to
-/// the limit (`aeon::max_bonuses`). With everyone maxed that is nothing yet, because Yuna's new stats raise theirs.
+/// An aeon's base stats are only a bonus on top of what the game works out from Yuna, so they get what is missing to
+/// the limit (`aeon::max_bonuses`). Yuna comes before the aeons, so with everyone maxed her new stats count.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     let b = CHARACTER_STRIDE * ch;
     if ch >= FIRST_AEON {
