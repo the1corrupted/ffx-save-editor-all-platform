@@ -1,0 +1,64 @@
+# Files and saving
+
+- **Save** (Ctrl+S) writes the edits from every tab and window, including pending sphere grid changes. The first time, the original is kept next to the file as a `.bak` copy.
+- **Save As** writes a new file and carries on editing that one.
+- **Revert** reloads the file and drops every unsaved edit. There is no undo for a single edit.
+- **Export** writes a copy for another platform and leaves the open file alone. Only Steam saves have been tested with real files.
+- **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
+- Only what you change is written. Values the editor doesn't recognise are kept.
+- An amber number is above the editor's limit. It stays as it is until you change it.
+- Hover a field to see where it is stored in the save.
+
+# Characters
+
+- **Party order** is one list for the whole save, not per character. It offers the main characters who aren't inactivated; **Override** shows all 18 slots and allows anyone, aeons included.
+- Stats are the values before the sphere grid adds to them. A ⚠ means the stat goes over the game's limit once the character's activated nodes are added. Hover it for the numbers.
+- The number next to an overdrive mode is how many more times it is needed, so 0 means learned.
+- **Remove All Abilities** also turns off the character's ability nodes on the sphere grid.
+- The list on the left keeps the original names. A new name is shown beside the original.
+
+# Equipment
+
+- You edit a slot, not a fixed item. Changing its character picks a compatible item and keeps the abilities.
+- **Keep character, type and look in step** moves the name and look along when you change the character or type. Picking another character's look switches the character. Untick it to set each field on its own.
+- **Equipped On** offers the item's own character or Nobody. Equipping an item takes off what that character wore before.
+- A worn weapon can't be taken off or given to someone else. Equip another weapon on that character first.
+- Looks marked ⚠ in the **Appearance** list can freeze or crash a battle.
+- Adding an ability raises the capacity if needed. Capacity can't go below the number of abilities.
+- The ability lists only offer what fits a weapon or an armor. **Show all abilities** lists the rest.
+- **Add a copy** puts the copied item, or the selected one if nothing is copied, in the first free slot. **Paste** replaces the item in the selected slot, but not who wears it.
+
+# Items
+
+- Each item has one line of up to 99. The lists leave out items that are already on another line.
+- **Add item…** uses the first empty slot. To have more of an item you own, change the quantity on its line.
+- If a save has an item on several lines, **Combine duplicates** adds them up on the first line. Anything over 99 is lost.
+- Picking **Nothing** empties the slot.
+- **Set owned items to 99** only raises what you have. **Get 99 of Every Item** replaces the whole inventory.
+
+# Misc / Flags
+
+- A half-ticked box controls several flags that disagree in the save. Clicking it sets them all.
+- A box marked **+** changes related values too. Hover the **+** to see which.
+- The buttons under **Actions** change the open save at once. Only **Enable New Game+** asks first.
+
+# Sphere Grid
+
+- With a character picked at the top, click a node to unlock or lock it for them. In the node list, the tick box does the same, and the name only moves the map there.
+- Clicks wait as pending changes, even if you close the window, until you save. A dashed teal ring will unlock, a dashed red one will lock.
+- **Discard** drops the pending changes. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
+- **Save all** writes the whole file, including edits from the other tabs.
+- Clicking a lock removes it for everyone and leaves an empty node when you save. Click it again before that to keep it.
+- Empty nodes can't be unlocked.
+- To move a character, type the node number in **Standing on node**.
+- The mouse wheel zooms, and dragging with the right or middle button moves the map.
+
+# Chapter Skip
+
+- The list comes from the game's own `FFX_Data.vbf`, so the Steam version has to be installed. The file is only read.
+- A skip replaces the place, story progress, flags, opened chests and party. Stats, sphere grid, equipment, items, gil, play time and names stay yours.
+- Key items and Al Bhed primers from that point are added to yours.
+- Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
+- Chests that count as opened don't give you what was in them.
+- If your party is behind the level expected there, you can add sphere levels and spheres. You spend them on the grid in the game.
+- Use **Save As** with an unused slot to keep your original save.
