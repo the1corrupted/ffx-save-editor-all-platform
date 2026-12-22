@@ -96,7 +96,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 
 * **Yellow** can cause trouble in the game: a stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
-* **Gray** isn't broken, but is worth a look: a base stat higher than needed once every node of that stat is unlocked,
+* **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
   HP or MP that isn't at the maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 

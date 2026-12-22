@@ -23,13 +23,28 @@ pub fn offset_tip(off: usize, len: usize) -> String {
 
 /// A titled card.
 pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    card_with_note(ui, title, "", add)
+}
+
+/// A card with a small text beside its title.
+fn card_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::group(ui.style())
         .fill(ui.visuals().faint_bg_color)
         .corner_radius(8.0)
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new(title).strong().size(15.0).color(ACCENT));
+                let title = RichText::new(title).strong().size(15.0).color(ACCENT);
+                if note.is_empty() {
+                    ui.label(title);
+                } else {
+                    ui.horizontal(|ui| {
+                        // As high as a title without a note.
+                        ui.spacing_mut().interact_size.y = 0.0;
+                        ui.label(title);
+                        ui.label(RichText::new(note).color(MUTED));
+                    });
+                }
                 ui.add_space(4.0);
                 add(ui)
             })
@@ -40,9 +55,14 @@ pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// A card that fills the width it is given (used in the reflowing card layouts).
 pub fn card_fill<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    card_fill_with_note(ui, title, "", add)
+}
+
+/// `card_fill` with a small text beside its title.
+pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     // Less the frame's margin (12 each side) and its 1 px stroke.
     let w = (ui.available_width() - 26.0).max(50.0);
-    card(ui, title, |ui| {
+    card_with_note(ui, title, note, |ui| {
         ui.set_width(w);
         add(ui)
     })

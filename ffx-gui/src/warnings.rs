@@ -14,7 +14,7 @@ use ffx_core::stat_caps::{self, Mismatch};
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
 /// Width of a line's text, and of the button after it.
-const TEXT_W: f32 = 400.0;
+const TEXT_W: f32 = 450.0;
 const FIX_W: f32 = 72.0;
 /// The list scrolls when it is higher than this.
 const LIST_H: f32 = 360.0;
@@ -133,7 +133,7 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
                     if let Some(max) = stat_caps::over_base_max(save, ch, stat) {
                         let base = edit::read_stat(save, stat, ch).unwrap_or(0);
                         out.push(Warning {
-                            text: format!("{who}: base {name} {base}, {max} is enough"),
+                            text: format!("{who}: base {name} {base}. {}", recommended(max)),
                             tip: soft_tip(name, max, stat.max),
                             soft: true,
                             place,
@@ -169,9 +169,13 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
     }
 }
 
+fn recommended(max: u32) -> String {
+    format!("{max} is the recommended maximum. See Help.")
+}
+
 /// What there is to say about a base stat above `max` whose total is fine for now.
 pub fn soft_tip(name: &str, max: u32, limit: u32) -> String {
-    format!("With every {name} node on this sphere grid unlocked, a base of {max} is enough to reach {limit}. A higher one is fine too.")
+    format!("{}\n{limit} - {} from every {name} node on this sphere grid = {max}", recommended(max), limit - max)
 }
 
 fn gear(save: &Save, out: &mut Vec<Warning>) {
@@ -212,19 +216,27 @@ impl Fix {
         if self == Fix::Combine { "Combine" } else { "Fix" }
     }
 
-    fn tip(self, save: &Save) -> String {
+    /// What the button does, with the numbers. Shown on hover.
+    pub fn tip(self, save: &Save) -> String {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::Stat { ch, stat } => {
                 let name = stat.label.trim_start_matches("Base ");
-                if ch >= sphere::PARTY || stat_caps::grid_total(save, stat.label) >= stat.max {
-                    return format!("Lowers {}'s base {name} so that it reaches exactly {}.", CHARACTERS[ch], stat.max);
+                let (who, limit) = (CHARACTERS[ch], stat.max);
+                let base = edit::read_stat(save, stat, ch).unwrap_or(0);
+                // The same choice as `actions::fix_stat`: every node, or if those are too many, the activated ones.
+                let (all, active) = (stat_caps::grid_total(save, stat.label), stat_caps::sphere_bonus(save, ch, stat.label));
+                if ch >= sphere::PARTY {
+                    format!("Lowers {who}'s base {name} from {base} to the maximum of {limit}.")
+                } else if all >= limit {
+                    format!("Lowers {who}'s base {name} from {base} to {}. With +{active} from the activated nodes, the total is {limit}.", limit.saturating_sub(active))
+                } else {
+                    format!(
+                        "Activates every {name} node on the sphere grid for {who} (+{all}) and lowers base {name} from {base} to {}, for a total of {limit}.\nThe nodes show as pending until you save.",
+                        limit - all
+                    )
                 }
-                format!(
-                    "Works like Max Stats, for {name} only: unlocks every {name} node on the whole sphere grid for {}, and sets the base so that both add up to {}. The nodes show as pending until you save.",
-                    CHARACTERS[ch], stat.max
-                )
             }
         }
     }

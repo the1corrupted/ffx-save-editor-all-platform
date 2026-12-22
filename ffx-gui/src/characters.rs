@@ -402,7 +402,9 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pendi
     let mut dirty = false;
     let shown = with_grid(save, grid);
     let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
-    card_fill(ui, "Abilities", |ui| {
+    // Seymour and the aeons aren't on the grid.
+    let note = if ch < ffx_core::sphere::PARTY { "(mapped to sphere grid values)" } else { "" };
+    widgets::card_fill_with_note(ui, "Abilities", note, |ui| {
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
             let known = abilities::all().iter().filter(|a| knows(a)).count();

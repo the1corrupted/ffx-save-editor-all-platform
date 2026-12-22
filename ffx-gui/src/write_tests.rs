@@ -296,10 +296,16 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     for want in ["Lulu is low on HP", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
-    let soft_text = format!("Tidus: base Defense {}, {top} is enough", top + 1);
+    let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
     assert_eq!(grey, ["Lulu is low on HP", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
+    // The hover text gives the numbers the fix arrives at.
+    let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
+    assert!(tip.starts_with("Activates every Strength node on the sphere grid for Tidus (+172) and lowers base Strength from 255 to 83, for a total of 255."), "{tip}");
+    let mut fixed = odd.clone();
+    ffx_core::actions::fix_stat(&mut fixed, 0, strength).unwrap();
+    assert_eq!((edit::read_stat(&fixed, strength, 0), stat_caps::sphere_bonus(&fixed, 0, "Strength")), (Ok(83), 172));
 
     frame(&ctx, &mut app, vec![]);
     let button = |ts: &[Target]| ts.iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
@@ -307,6 +313,20 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     click(&ctx, &mut app, at);
     let mut shown = frame(&ctx, &mut app, vec![]);
     assert!(app.low_hp.is_none(), "the bubble goes away with the click");
+    // Resting on the first Fix shows what it will do.
+    let fix = shown.iter().find(|t| t.label == "Fix").expect("a button").rect.center();
+    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(fix + vec2(1.0, 0.0))]);
+    let mut hover = String::new();
+    for i in 0..60 {
+        let events = if i == 20 { vec![egui::Event::PointerMoved(fix)] } else { vec![] };
+        let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
+        hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
+    }
+    assert!(hover.contains("Activates every Strength node"), "no hover text over the menu");
+    // Moving off it takes the hover text away again, so it doesn't cover the buttons below.
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(10.0, 700.0))]);
+    }
     // The menu stays open from one fix to the next.
     let fixable = first.iter().filter(|w| w.fix.is_some()).count();
     for left in (0..fixable).rev() {

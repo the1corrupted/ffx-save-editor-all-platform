@@ -19,7 +19,10 @@
 - **All Characters**, in the party order strip, changes every character at once. **More** changes only the selected one.
 - **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
 - **Get All Overdrive Modes** skips the aeons, which can't use those modes.
-- Stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is higher than needed if every node of that stat were unlocked. Hover them for the numbers.
+- Stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
+- **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
+  - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
+  - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
 - **Fix** for a stat, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
 - The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
 - Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.
