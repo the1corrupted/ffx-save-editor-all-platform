@@ -455,6 +455,8 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     odd.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     edit::write_stat(&mut odd, strength, 0, 255).unwrap();
     odd.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
+    // What Max Stats used to give Valefor.
+    edit::write_stat(&mut odd, strength, 8, 255).unwrap();
     // Tidus's Defense is fine for now, but not with every node.
     let soft = &edit::BASE_STATS[3];
     let top = soft.max - stat_caps::grid_total(&odd, soft.label);
@@ -484,7 +486,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu is low on HP", "Auron has an overdrive gauge", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
+    for want in ["Lulu is low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);

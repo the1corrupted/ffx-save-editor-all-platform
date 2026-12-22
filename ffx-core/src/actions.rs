@@ -8,6 +8,7 @@
 //! * `saveData.c(off, byte[])` writes the array forwards.
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
+use crate::aeon;
 use crate::bits::MultiFlag;
 use crate::chapter;
 use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
@@ -41,9 +42,16 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// every stat node and lowers each base stat by what those nodes add. Where the nodes reach the
 /// limit on their own (after "Max Sphere Grid", say), the base stat is 1. The HP and MP limits are
 /// the ones with Break HP / MP Limit armor, so the total is right whenever it is put on.
+///
+/// An aeon's base stats are only a bonus on top of what the game works out, so they get what is missing to
+/// the limit (`aeon::max_bonuses`). With everyone maxed that is nothing yet, because Yuna's new stats raise theirs.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     let b = CHARACTER_STRIDE * ch;
-    edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+    if ch >= FIRST_AEON {
+        aeon::max_bonuses(s, ch)?;
+    } else {
+        edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+    }
     stat_caps::fill(s, ch)?;
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
@@ -338,7 +346,7 @@ mod tests {
     #[test]
     fn fixing_a_stat_does_what_max_stats_does_to_it() {
         for (i, stat) in edit::BASE_STATS.iter().enumerate() {
-            for ch in [0, 5, FIRST_AEON] {
+            for ch in [0, 5, SEYMOUR] {
                 let mut s = later();
                 let raw_max = if stat.size == 1 { 255 } else { 120_000 };
                 s.set_uint(char_offset(stat.offset, ch), stat.size, raw_max).unwrap();
@@ -438,6 +446,7 @@ mod tests {
     #[test]
     fn max_stats_without_a_grid_matches_java_but_for_the_real_maximum() {
         for ch in sphere::PARTY..CHARACTER_COUNT {
+            let total = |stat: &Stat| edit::read_stat(&later(), &aeon::total_stat(stat), ch).unwrap();
             let mut s = later();
             let mut want = s.buf.clone();
             // An edited gauge maximum is put back.
@@ -450,6 +459,17 @@ mod tests {
                 want[b + o..b + o + 4].copy_from_slice(&v.to_le_bytes());
             }
             want[b + 22040..=b + 22047].fill(255);
+            if ch >= FIRST_AEON {
+                // Java wrote the limits themselves as the bonus.
+                for (i, stat) in edit::BASE_STATS.iter().enumerate() {
+                    let bonus = stat.max - total(stat);
+                    match i {
+                        0 | 1 => want[b + stat.offset..][..4].copy_from_slice(&bonus.to_le_bytes()),
+                        _ => want[b + stat.offset] = bonus as u8,
+                    }
+                }
+                want[b + 22075..=b + 22082].fill(255);
+            }
             want[b + 22085] = if ch >= FIRST_AEON { 20 } else { 100 };
             want[b + 22087] = 99;
             want[b + 22088] = 101;

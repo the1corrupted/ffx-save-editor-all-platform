@@ -423,7 +423,13 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
   took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
   shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
-  bonus when the save was opened; if the total is below the bonus (stale) or at the limit, it isn't known and shows as "?".
+  bonus when the save was opened. If that is less than in the earliest save checked (`START`), the total is older than the
+  bonus and is taken as the own part. If the total is at the limit, the own part is hidden, and only a lower bound is known.
+  The highest bonus is the limit less the own part; the field, Max Stats and Fix (`aeon::fix`) stop there, so the game
+  never has to add up more than 255. Where it is hidden, Max Stats leaves the bonus alone and Fix sets one that is too high for sure to
+  0, for the game to store the own part again. `aeon::may_have_outgrown` gives the gray reminder: the own part grows, and a
+  capped total doesn't show it. Max Stats also leaves the bonuses alone while `aeon::yuna_raised` (her base plus nodes is
+  above her stored totals), as after Max All Stats: her new stats raise theirs once the game loads the save.
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
@@ -506,7 +512,7 @@ Rules the GUI follows so it only ever writes what you changed:
   does (also current HP/MP, sphere levels 99/101, a full overdrive gauge where Java wrote 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
-  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. A base stat is
+  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. Aeons get the highest bonus instead (`aeon::max_bonuses`). A base stat is
   at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
   grid changes while the stats go into the open save, and `Pending` keeps the old base and current
   HP/MP and base stats, so Discard puts those back with the nodes.

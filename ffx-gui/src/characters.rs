@@ -14,7 +14,7 @@ use ffx_core::{abilities, actions, misc, tables};
 const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
-Seymour and the aeons have no sphere grid, so their base stats get the maximum itself.\n\
+Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it. If Yuna was raised too, use it on them again after loading and saving in the game: her stats raise theirs. A bonus stays as it is where the save doesn't show how much is missing.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
@@ -25,7 +25,7 @@ const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the re
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
 
 const BONUS_TIP: &str = "What Aeon's Soul has added to this aeon. The game adds it to the stats it works out from Yuna's stats and the number of battles.";
-const TOTAL_TIP: &str = "The aeon's own value plus the bonus, up to the game's limit. The game works it out again when it loads the save.";
+const TOTAL_TIP: &str = "The aeon's own value plus the bonus, up to the game's limit. The aeon's own value grows with Yuna and with battles.";
 
 #[derive(Default)]
 pub struct State {
@@ -381,7 +381,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let bonus = ch >= edit::FIRST_AEON && edit::BASE_STATS.contains(s);
     ui.label(if bonus { s.label.trim_start_matches("Base ") } else { s.label });
     ui.horizontal(|ui| {
-        let now = match number(ui, v, edit::stat_limit(s, ch), off, s.size) {
+        let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
             Some(n) if bonus => {
                 dirty |= aeon::write_bonus(save, own, ch, s, n).is_ok();
                 n
@@ -394,6 +394,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         };
         if bonus {
             aeon_total(ui, "total ", own.total(ch, s, now));
+            if now > own.limit(ch, s) {
+                widgets::caution(ui, &format!("The aeon's own value plus this bonus is over the game's limit of {}. The ⚠ list has a Fix.", s.max));
+            }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];
             aeon_total(ui, "/ ", edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)));
@@ -422,7 +425,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
 fn aeon_total(ui: &mut Ui, before: &str, total: Option<u32>) {
     match total {
         Some(n) => ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP),
-        None => ui.label(RichText::new(format!("{before}?")).color(MUTED)).on_hover_text("The save doesn't say. The game works it out when it loads the save."),
+        None => ui.label(RichText::new(format!("{before}?")).color(MUTED)).on_hover_text("The save doesn't say. Load it in the game and save there, and it will be known again."),
     };
 }
 
@@ -456,6 +459,9 @@ fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
         grid.keep_stats(save, &maxed, ch);
         for stat in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX, &stat_caps::MAX_HP, &stat_caps::MAX_MP]) {
             dirty |= edit::read_stat(&maxed, stat, ch).and_then(|v| edit::write_stat(save, stat, ch, v)).is_ok();
+        }
+        for total in edit::BASE_STATS.iter().map(aeon::total_stat).filter(|_| ch >= edit::FIRST_AEON) {
+            dirty |= edit::read_stat(&maxed, &total, ch).and_then(|v| edit::write_stat(save, &total, ch, v)).is_ok();
         }
     }
     dirty
@@ -585,9 +591,9 @@ mod tests {
                     assert_eq!(edit::read_stat(&save, stat, ch), edit::read_stat(&start, stat, ch), "{} of {ch}", stat.label);
                 }
             }
-            // The aeons never counted on nodes, so theirs stay at the maximum.
+            // The aeons never counted on nodes, so theirs stay as maxed.
             for &ch in chars.iter().filter(|&&ch| ch >= sphere::PARTY) {
-                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), Ok(99999));
+                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(&want, &edit::BASE_STATS[0], ch));
             }
         }
     }

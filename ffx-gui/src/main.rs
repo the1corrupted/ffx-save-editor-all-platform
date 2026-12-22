@@ -22,6 +22,7 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
+use ffx_core::aeon;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
@@ -528,6 +529,11 @@ impl App {
                 (done, self.sphere.pending.fix_stat(save, ch, stat))
             }
             warnings::Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), ffx_core::blitzball::fix_slots(save)),
+            warnings::Fix::AeonBonus => {
+                let lost = aeon::too_high(save).iter().any(|t| t.full.is_none());
+                let done = if lost { "Lowered the bonuses, some to 0: load and save in the game, then use Max Stats" } else { "The aeons' bonuses now just reach the maximum" };
+                (done.to_string(), aeon::fix(save).map(|_| ()))
+            }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

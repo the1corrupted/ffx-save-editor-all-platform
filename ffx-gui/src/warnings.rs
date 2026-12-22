@@ -4,6 +4,7 @@
 use crate::widgets::{REVIEW, WARN};
 use crate::{characters, equipment, items, name_list};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
+use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
@@ -26,6 +27,7 @@ pub enum Fix {
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
+    AeonBonus,
 }
 
 /// Where a line's text leads when clicked.
@@ -98,6 +100,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     hp_mp(save, &mut out);
     gauges(save, &mut out);
     stats(save, &mut out);
+    aeons(save, &mut out);
     gear(save, &mut out);
     let doubles = items::duplicate_list(save);
     if let Some(first) = doubles.first() {
@@ -151,7 +154,7 @@ fn gauges(save: &Save, out: &mut Vec<Warning>) {
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
-    for ch in 0..edit::CHARACTER_COUNT {
+    for ch in 0..edit::FIRST_AEON {
         let who = CHARACTERS[ch];
         let mut nodes_alone = vec![];
         for stat in edit::BASE_STATS {
@@ -200,6 +203,40 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
         out.push(Warning {
             text: format!("{} {} Break {what} Limit armor to go over {cap} {what}", name_list(&names), if names.len() == 1 { "needs" } else { "need" }),
             tip: format!("{}\n\nEquip armor with the Break {what} Limit ability. Without it, the game stops at {cap} {what}.", names.join(", ")),
+            soft: true,
+            place: Place::Character(who[0]),
+            fix: None,
+        });
+    }
+}
+
+/// Aeon's Soul bonuses over the limit, and those that may be by now.
+fn aeons(save: &Save, out: &mut Vec<Warning>) {
+    let list = aeon::too_high(save);
+    let mut who: Vec<usize> = list.iter().map(|t| t.ch).collect();
+    who.dedup();
+    let names = |who: &[usize]| name_list(&who.iter().map(|&ch| CHARACTERS[ch]).collect::<Vec<_>>());
+    if !who.is_empty() {
+        let line = |ch: usize| {
+            let stats = list.iter().filter(|t| t.ch == ch).map(|t| {
+                let to = t.full.map_or("not known, see Fix".to_string(), |f| f.to_string());
+                format!("{} {} (highest: {to})", t.stat.label.trim_start_matches("Base "), t.bonus)
+            });
+            format!("{}: {}", CHARACTERS[ch], stats.collect::<Vec<_>>().join(", "))
+        };
+        out.push(Warning {
+            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum", names(&who), if who.len() == 1 { "has" } else { "have" }),
+            tip: who.iter().map(|&ch| line(ch)).collect::<Vec<_>>().join("\n"),
+            soft: false,
+            place: Place::Character(who[0]),
+            fix: Some(Fix::AeonBonus),
+        });
+    }
+    let who = aeon::may_have_outgrown(save);
+    if !who.is_empty() {
+        out.push(Warning {
+            text: format!("{}: maxed Aeon's Soul bonuses can become too high later", names(&who)),
+            tip: "An aeon's own stats grow with Yuna and with battles, and the save doesn't show by how much while the total is at the maximum, or after you raised Yuna here.\nTo adjust a bonus, set it to 0, load and save in the game, then use Max Stats.".into(),
             soft: true,
             place: Place::Character(who[0]),
             fix: None,
@@ -259,6 +296,13 @@ impl Fix {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
+            Fix::AeonBonus => {
+                let known = "Lowers each bonus to what just reaches the maximum.";
+                match aeon::too_high(save).iter().any(|t| t.full.is_none()) {
+                    false => known.into(),
+                    true => format!("{known}\nWhere the total is already stored at the maximum, the save doesn't show the aeon's own stat, so that bonus goes to 0. Load and save in the game, then use Max Stats."),
+                }
+            }
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {

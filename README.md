@@ -95,7 +95,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a stat total over its limit, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a stat total or an aeon's bonus over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
   HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
@@ -131,7 +131,7 @@ is a save.
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
   kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul, with the resulting
-  stat beside it, because the game works out the rest from Yuna.
+  stat beside it, because the game works out the rest from Yuna. The bonus can't take the stat over the limit.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item

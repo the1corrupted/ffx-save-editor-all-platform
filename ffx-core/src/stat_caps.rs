@@ -104,9 +104,12 @@ pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
     ))
 }
 
-/// Set a character's current HP and MP to their `maximum`, and store that maximum too.
+/// Set a character's current HP and MP to their `maximum`, and store that maximum too. An aeon's is the stored one.
 pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
-    let (hp, mp) = maximum(save, ch)?;
+    let (hp, mp) = match ch >= edit::FIRST_AEON {
+        true => (edit::read_stat(save, &MAX_HP, ch)?, edit::read_stat(save, &MAX_MP, ch)?),
+        false => maximum(save, ch)?,
+    };
     for stat in edit::CHARACTER_STATS.iter().chain([&MAX_HP, &MAX_MP]) {
         let full = match stat.label {
             "Current HP" | "Max HP" => hp,
@@ -160,8 +163,11 @@ impl Overflow {
     }
 }
 
-/// `Some` when base plus activated nodes is above the cap for this stat.
+/// `Some` when base plus activated nodes is above the cap for this stat. Aeons have no base stats, see `aeon::too_high`.
 pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
+    if ch >= edit::FIRST_AEON {
+        return None;
+    }
     let (cap, why) = match stat.label {
         "Base HP" if armor_has(save, ch, BREAK_HP) => (HP_CAP_BREAK, "Break HP Limit is equipped"),
         "Base HP" => (HP_CAP, "no Break HP Limit armor is equipped"),
