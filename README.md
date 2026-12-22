@@ -203,6 +203,8 @@ and warns if a save seems to have been converted from another release.
 
 ## Chapter skip
 
+![The Chapter Skip window, with the save's own chapter in green and the chosen one in blue](docs/screenshots/chapter_skip.png)
+
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
 
