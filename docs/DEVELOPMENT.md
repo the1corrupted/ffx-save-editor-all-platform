@@ -458,7 +458,7 @@ and no league.
 | 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
 | 5958 | 14 x 1 | markers for won matches, see below | yes |
 | 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |
-| 5974 + p | 1 | contract, games left; 255 is no limit (Tidus, Wakka) | yes |
+| 5974 + p | 1 | contract, games left; 255 is no limit (Tidus, and Wakka until late in the game) | yes |
 | 6034 | 2 | total games won | yes |
 | 6036 + 2p | 2 | experience, in total | yes |
 | 6356 + 2p | 2 | league goals | no, always 0 |
@@ -492,8 +492,8 @@ reels at 187 to 189 match Fahrenheit's notes.
 **Rules**, all of which hold in every real save:
 
 * A player is on one team at most, a roster has no gaps, and the team size is its number of players.
-* Free agents have no contract games left. Tidus and Wakka have 255 either way (Wakka's drops to 0 late in
-  the playthrough). Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
+* Free agents have no contract games left. Tidus always has 255, on the team or off. Wakka has 255 until his
+  drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
   team too.
 * Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
 * Equipped techniques are known and in open slots. The exception is Tidus, who starts with Sphere Shot
@@ -501,8 +501,17 @@ reels at 187 to 189 match Fahrenheit's notes.
 
 The editor keeps these when it edits (`sign`, `release`, `set_level`, `equip`), and `problems` lists the ones
 a save already breaks. Java kept none of them. It also rewrote 5973 and, during a tournament, 5958 to 5971 on
-every Apply; the port writes them only with the fields they follow from. Two rules are the editor's own:
-Tidus and Wakka play for the Aurochs only, and a team keeps six players.
+every Apply; the port writes them only with the fields they follow from. A team keeping six players is the
+editor's own rule.
+
+**Tidus and Wakka:** guides say Tidus is the one player who can't be removed
+([Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Blitzball), [EIP](https://eip.gg/ffx-x2/guides/blitzball/)),
+and that Wakka retires after the Luca tournament, can be signed again for 1 gil a game and is
+[never signed by other teams](https://finalfantasy.fandom.com/wiki/Wakka_(Final_Fantasy_X_party_member)).
+The saves agree: Wakka is off the roster in all but the Luca tournament, and Tidus is off it only there, while
+Wakka plays in his place (`ffx_012`). So the editor never takes Tidus off the Aurochs, lets Wakka leave and
+return, and keeps both away from other teams. A signed Wakka gets a normal contract if his was 0. That is a
+guess, since no save has him signed after Luca.
 
 **Markers:** 5958 to 5967 are 1 for, in order: 3 beat 2, 2 beat 3, 1 won its match, the winner of 2 and 3
 beat 1, the winner of that match won the final; then the same five for 6, 5, 4. All ten match the finished

@@ -228,8 +228,7 @@ fn stats(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize, team: Option<us
         for f in [blitz::EXPERIENCE, blitz::CONTRACT, blitz::SALARY, blitz::LEAGUE_GOALS, blitz::TOURNAMENT_GOALS] {
             ui.label(f.label);
             ui.horizontal(|ui| {
-                let star = p == blitz::TIDUS || p == blitz::WAKKA;
-                if f == blitz::CONTRACT && team.is_none() && !star {
+                if f == blitz::CONTRACT && team.is_none() && !blitz::unlimited(save, p) {
                     ui.label(RichText::new("No team").color(MUTED)).on_hover_text("Sign them on the Teams page to give them a contract.");
                     return;
                 }
@@ -366,8 +365,11 @@ fn team(ui: &mut Ui, st: &mut State, save: &mut Save, t: usize) -> bool {
             if let Some(e) = pick {
                 dirty |= st.did(blitz::sign(save, t, place, e.id() as usize), "");
             }
-            if place < len && ui.add_enabled(len > blitz::ON_FIELD, egui::Button::new("×").small()).on_hover_text("Release").on_disabled_hover_text("A team needs six players. Pick a replacement instead.").clicked() {
-                dirty |= st.did(blitz::release(save, t, place), "");
+            if place < len {
+                let why = blitz::release_blocked(save, t, place);
+                if ui.add_enabled(why.is_none(), egui::Button::new("×").small()).on_hover_text("Release").on_disabled_hover_text(why.unwrap_or_default()).clicked() {
+                    dirty |= st.did(blitz::release(save, t, place), "");
+                }
             }
             ui.end_row();
         }

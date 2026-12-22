@@ -77,7 +77,7 @@ pub const TOURNAMENT_GOALS: Stat = stat("Tournament goals", 6476, 2, 65535);
 pub const WINS: Stat = stat("Won", 5798, 1, 10);
 pub const LOSSES: Stat = stat("Lost", 5804, 1, 10);
 
-/// The contract of a player who is never up for renewal: Tidus and Wakka.
+/// The contract of a player who is never up for renewal: Tidus, and Wakka until he can be signed.
 pub const NO_LIMIT: u8 = 255;
 /// Games a player gets when signed without a contract. The editor's choice; edit it afterwards.
 const NEW_CONTRACT: u32 = 10;
@@ -317,8 +317,11 @@ pub fn blocked(s: &Save, team: usize, place: usize, p: usize) -> Option<&'static
     if star(p) && team != AUROCHS {
         return Some("Tidus and Wakka only play for the Besaid Aurochs.");
     }
-    if here.is_some_and(star) && from.is_some() {
-        return Some("This would send Tidus or Wakka to another team.");
+    if here == Some(TIDUS) {
+        return Some("Tidus can't leave the Besaid Aurochs.");
+    }
+    if here == Some(WAKKA) && from.is_some() {
+        return Some("This would send Wakka to another team.");
     }
     if place >= len && from.is_some_and(|(t, _)| team_len(s, t) <= ON_FIELD) {
         return Some("Their team would have fewer than six players. Swap them with someone instead.");
@@ -363,7 +366,7 @@ pub fn sign(s: &mut Save, team: usize, place: usize, p: usize) -> R {
                 end_contract(s, o as usize)?;
             }
             if CONTRACT.read(s, p) == 0 {
-                let games = if p == TIDUS || p == WAKKA { NO_LIMIT as u32 } else { NEW_CONTRACT };
+                let games = if p == TIDUS { NO_LIMIT as u32 } else { NEW_CONTRACT };
                 CONTRACT.write(s, p, games)?;
             }
         }
@@ -371,12 +374,21 @@ pub fn sign(s: &mut Save, team: usize, place: usize, p: usize) -> R {
     set_roster(s, team, &new)
 }
 
-/// Let a player go. A team keeps at least six.
-pub fn release(s: &mut Save, team: usize, place: usize) -> R {
-    let mut new = roster(s, team);
-    if new.len() <= ON_FIELD {
-        return Err("a team needs at least six players".into());
+/// Why a player can't be let go, or `None` if they can. A team keeps at least six, and Tidus is the
+/// one player the game never lets go.
+pub fn release_blocked(s: &Save, team: usize, place: usize) -> Option<&'static str> {
+    if member(s, team, place) as usize == TIDUS {
+        return Some("Tidus can't leave the Besaid Aurochs.");
     }
+    (team_len(s, team) <= ON_FIELD).then_some("A team needs six players. Pick a replacement instead.")
+}
+
+/// Let a player go.
+pub fn release(s: &mut Save, team: usize, place: usize) -> R {
+    if let Some(why) = release_blocked(s, team, place) {
+        return Err(why.into());
+    }
+    let mut new = roster(s, team);
     if place >= new.len() {
         return Ok(());
     }
@@ -385,12 +397,18 @@ pub fn release(s: &mut Save, team: usize, place: usize) -> R {
     set_roster(s, team, &new)
 }
 
-/// Free agents have no games left, except Tidus and Wakka, who keep theirs.
+/// Free agents have no games left. Tidus and Wakka have no limit while the story keeps them off the
+/// team, and that stays as it is.
 fn end_contract(s: &mut Save, p: usize) -> R {
-    if p == TIDUS || p == WAKKA || p >= PLAYERS {
+    if p >= PLAYERS || unlimited(s, p) {
         return Ok(());
     }
     CONTRACT.write(s, p, 0)
+}
+
+/// Tidus or Wakka without a limit on their contract.
+pub fn unlimited(s: &Save, p: usize) -> bool {
+    (p == TIDUS || p == WAKKA) && CONTRACT.read(s, p) == NO_LIMIT as u32
 }
 
 fn set_roster(s: &mut Save, team: usize, players: &[u8]) -> R {
@@ -665,7 +683,7 @@ pub fn problems(s: &Save) -> Vec<String> {
         if n > 1 {
             out.push(format!("{name} is in {n} roster places."));
         }
-        if n == 0 && p != TIDUS && p != WAKKA && CONTRACT.read(s, p) > 0 {
+        if n == 0 && !unlimited(s, p) && CONTRACT.read(s, p) > 0 {
             out.push(format!("{name} has a contract but no team."));
         }
         for slot in 0..TECH_SLOTS {
@@ -861,8 +879,24 @@ mod tests {
         assert!(sign(&mut s, 0, 0, TIDUS).is_err());
         let tidus = place_of(&s, TIDUS).unwrap().1;
         assert!(sign(&mut s, AUROCHS, tidus, linna).is_err());
-        // Benched by a free agent, he keeps his contract.
-        sign(&mut s, AUROCHS, tidus, WAKKA).unwrap();
+        assert!(sign(&mut s, AUROCHS, tidus, WAKKA).is_err());
+
+        // Wakka comes and goes like any free agent, but not to another team.
+        assert_eq!(CONTRACT.read(&s, WAKKA), 0);
+        assert!(sign(&mut s, 0, 0, WAKKA).is_err());
+        sign(&mut s, AUROCHS, 6, WAKKA).unwrap();
+        assert_eq!((CONTRACT.read(&s, TIDUS), CONTRACT.read(&s, WAKKA)), (255, NEW_CONTRACT));
+        let rival = member(&s, 0, 0) as usize;
+        assert!(sign(&mut s, AUROCHS, 6, rival).is_err());
+        assert!(release(&mut s, AUROCHS, tidus).is_err());
+        release(&mut s, AUROCHS, 6).unwrap();
+        assert_eq!((place_of(&s, WAKKA), CONTRACT.read(&s, WAKKA)), (None, 0));
+        assert!(problems(&s).is_empty());
+
+        // During the story's final Wakka plays for Tidus, who can take the place back.
+        let mut s = save(LATER);
+        assert_eq!((place_of(&s, TIDUS), place_of(&s, WAKKA)), (None, Some((AUROCHS, 2))));
+        sign(&mut s, AUROCHS, 2, TIDUS).unwrap();
         assert_eq!((CONTRACT.read(&s, TIDUS), CONTRACT.read(&s, WAKKA)), (255, 255));
         assert!(problems(&s).is_empty());
     }
