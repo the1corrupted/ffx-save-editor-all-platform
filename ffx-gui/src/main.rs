@@ -22,7 +22,7 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
-use ffx_core::edit;
+use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
@@ -199,7 +199,7 @@ impl App {
     }
 
     /// Put every staged edit into the save, so Save, Save As and Export write all of it, and set current
-    /// HP and MP to the maximum.
+    /// HP and MP to the maximum and wrong overdrive gauges right.
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         let Some(s) = self.session.as_mut() else { return Ok(()) };
@@ -211,6 +211,7 @@ impl App {
             Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
         }
         s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
+        s.dirty |= !edit::fix_gauges(&mut s.opened.save)?.is_empty();
         Ok(())
     }
 
@@ -499,7 +500,7 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let shown = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
         let list = warnings::list(&shown);
-        if !list.iter().any(|w| w.fix == Some(warnings::Fix::HpMp)) {
+        if !list.iter().any(|w| matches!(w.fix, Some(warnings::Fix::HpMp | warnings::Fix::Gauges))) {
             self.low_hp = None;
         }
         // The bubble and the hover text would cover each other.
@@ -520,6 +521,7 @@ impl App {
         let save = &mut s.opened.save;
         let (done, result) = match fix {
             warnings::Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
+            warnings::Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
             warnings::Fix::Stat { ch, stat } => {
                 let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
                 (done, self.sphere.pending.fix_stat(save, ch, stat))
@@ -602,7 +604,7 @@ fn name_list(names: &[&str]) -> String {
 }
 
 /// A note under the ⚠ button, shown once when a save is opened with someone's HP or MP over
-/// or under the maximum. It goes away by itself, or when it or the button is clicked.
+/// or under the maximum, or with a wrong overdrive gauge. It goes away by itself, or when it or the button is clicked.
 struct Bubble {
     text: String,
     /// When it first showed, in egui's time.
@@ -613,11 +615,16 @@ impl Bubble {
     const SECONDS: f64 = 20.0;
 
     fn new(save: &Save) -> Option<Bubble> {
-        Self::text(&stat_caps::mismatched(save)).map(|text| Bubble { text, since: None })
+        let notes: Vec<_> = [Self::text(&stat_caps::mismatched(save)), Self::gauges(&edit::wrong_gauges(save))].into_iter().flatten().collect();
+        (!notes.is_empty()).then(|| Bubble { text: notes.join("\n\n"), since: None })
     }
 
     fn text(off: &[Mismatch]) -> Option<String> {
         Some(format!("{}. Saving or exporting this will restore them to their maximum values.", warnings::hp_mp_text(off)?))
+    }
+
+    fn gauges(wrong: &[WrongGauge]) -> Option<String> {
+        Some(format!("{}. Saving or exporting this will correct them to known safe values.", warnings::gauge_text(wrong)?))
     }
 
     /// Draw it with its tip on `target`. Returns true once it is over.
@@ -1263,6 +1270,36 @@ mod tests {
         (0..want.buf.len()).filter(|&i| allowed(i)).for_each(|i| want.buf[i] = new.buf[i]);
         want.finalize(true);
         assert!(want.buf == new.buf);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A gauge of 255, as Max Stats used to write, and an edited maximum are announced and go away on save.
+    #[test]
+    fn saving_corrects_wrong_overdrive_gauges() {
+        let dir = std::env::temp_dir().join(format!("ffx-gauge-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        let clean = fixtures::save(fixtures::LATER);
+        let mut odd = clean.clone();
+        (0..7).for_each(|ch| stat_caps::fill(&mut odd, ch).unwrap());
+        let mut want = odd.clone();
+        odd.set(22085, &[255, 100]).unwrap();
+        want.set(22085, &[100, 100]).unwrap();
+        odd.set(22085 + 8 * 148, &[5, 255]).unwrap();
+        want.set(22085 + 8 * 148, &[5, 20]).unwrap();
+        odd.finalize(true);
+        want.finalize(true);
+        std::fs::write(&path, &odd.buf).unwrap();
+        let mut app = App::empty();
+        app.open(&path);
+        assert!(app.session.is_some() && !app.unsaved(), "opening changes nothing");
+        let note = "Tidus and Valefor have an overdrive gauge the game never uses. Saving or exporting this will correct them to known safe values.";
+        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some(note));
+        app.save();
+        assert!(!app.unsaved(), "{}", app.status);
+        app.open(&path);
+        assert!(app.low_hp.is_none());
+        assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

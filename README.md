@@ -97,12 +97,12 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 * **Yellow** can cause trouble in the game: a stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for a stat works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
-lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum by
-themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
+lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
+correct wrong overdrive gauges by themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
 
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -118,7 +118,7 @@ is a save.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned
+  overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including

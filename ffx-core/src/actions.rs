@@ -30,9 +30,11 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 
 /// Java action 44 (one character, "Max Stats") and 7 (every character, "Max All Stats").
 /// Both set the same fields (`FFXSaveEditor.a(boolean)` and the action 7 loop): the ten base
-/// stats, sphere level 99 / 101 used, overdrive gauge 255, enemies defeated 10000, AP 0,
+/// stats, sphere level 99 / 101 used, overdrive gauge, enemies defeated 10000, AP 0,
 /// current HP 99999, current MP 9999. The port fills current HP and MP to the most the character can
 /// have instead (`stat_caps::fill`), which is less without Break HP / MP Limit armor.
+/// It also fills the overdrive gauge to the game's maximum (100, aeons 20) where Java writes 255, and
+/// puts that maximum back if it was edited.
 ///
 /// Java writes the limits (HP 99999, MP 9999, the others 255) as the base stats. The game adds the
 /// activated stat nodes on top, so for the seven characters on the sphere grid this also activates
@@ -46,7 +48,9 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
     s.set_uint(b + 22052, 4, 0)?;
-    byte(s, b + 22085, 255)?;
+    let gauge = edit::overdrive_gauge_max(ch);
+    edit::write_stat(s, &edit::OVERDRIVE_GAUGE_MAX, ch, gauge)?;
+    edit::write_stat(s, &edit::OVERDRIVE_GAUGE, ch, gauge)?;
     s.set_uint(b + 22112, 4, 10000)
 }
 
@@ -436,6 +440,8 @@ mod tests {
         for ch in sphere::PARTY..CHARACTER_COUNT {
             let mut s = later();
             let mut want = s.buf.clone();
+            // An edited gauge maximum is put back.
+            s.buf[CHARACTER_STRIDE * ch + 22086] = 255;
             max_stats(&mut s, ch).unwrap();
             let b = CHARACTER_STRIDE * ch;
             // The aeons have Break HP Limit and Break MP Limit armor; Seymour doesn't.
@@ -444,7 +450,7 @@ mod tests {
                 want[b + o..b + o + 4].copy_from_slice(&v.to_le_bytes());
             }
             want[b + 22040..=b + 22047].fill(255);
-            want[b + 22085] = 255;
+            want[b + 22085] = if ch >= FIRST_AEON { 20 } else { 100 };
             want[b + 22087] = 99;
             want[b + 22088] = 101;
             assert_eq!(s.buf, want, "character {ch}");

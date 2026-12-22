@@ -29,9 +29,22 @@ pub const CHARACTERS: [&str; 18] = [
 ];
 pub const CHARACTER_COUNT: usize = CHARACTERS.len();
 
+/// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
+pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
+/// The full gauge, which the game stores beside it and never changes. Java let it be edited.
+pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
+
+/// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
+pub fn overdrive_gauge_max(ch: usize) -> u32 {
+    if ch < FIRST_AEON { 100 } else { 20 }
+}
+
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
-/// published starting values).
+/// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
 pub static CHARACTER_STATS: &[Stat] = &[
+    stat("Current HP", 22056, 4, 99999),
+    stat("Current MP", 22060, 4, 9999),
+    OVERDRIVE_GAUGE,
     stat("Base HP", 22032, 4, 99999),
     stat("Base MP", 22036, 4, 9999),
     stat("Strength", 22040, 1, 255),
@@ -42,20 +55,19 @@ pub static CHARACTER_STATS: &[Stat] = &[
     stat("Luck", 22045, 1, 255),
     stat("Evasion", 22046, 1, 255),
     stat("Accuracy", 22047, 1, 255),
-    stat("Current HP", 22056, 4, 99999),
-    stat("Current MP", 22060, 4, 9999),
     stat("Sphere Level", 22087, 1, 99),
-    // Java shows these two as the "/ n" after Sphere Level and Overdrive Gauge.
+    // Java shows this as the "/ n" after Sphere Level.
     stat("Sphere Levels Used", 22088, 1, 255),
-    stat("Overdrive Gauge", 22085, 1, 255),
-    stat("Overdrive Gauge Max", 22086, 1, 255),
     stat("Ability Points", 22052, 4, 999_999),
     stat("Enemies Defeated", 22112, 4, 999_999),
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
 /// Base HP to Accuracy: the stats the sphere grid adds to. `max` is the game's highest limit.
-pub static BASE_STATS: &[Stat] = CHARACTER_STATS.split_at(10).0;
+pub static BASE_STATS: &[Stat] = CHARACTER_STATS.split_at(3).1.split_at(10).0;
+
+/// `CHARACTER_STATS` as shown, with a divider between: the current values, the base stats, the rest.
+pub static STAT_GROUPS: [&[Stat]; 3] = [CHARACTER_STATS.split_at(3).0, BASE_STATS, CHARACTER_STATS.split_at(13).1];
 
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
@@ -90,11 +102,47 @@ pub fn read_stat(save: &Save, s: &Stat, ch: usize) -> Result<u32, String> {
     save.uint(char_offset(s.offset, ch), s.size)
 }
 
+/// Highest value the editor allows for this character.
+pub fn stat_limit(s: &Stat, ch: usize) -> u32 {
+    if *s == OVERDRIVE_GAUGE { overdrive_gauge_max(ch) } else { s.max }
+}
+
 /// Write a per-character stat, clamped to its limit. Returns the stored value.
 pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, String> {
-    let v = v.min(s.max);
+    let v = v.min(stat_limit(s, ch));
     save.set_uint(char_offset(s.offset, ch), s.size, v)?;
     Ok(v)
+}
+
+/// An overdrive gauge the game would never store: over its maximum, or with an edited maximum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WrongGauge {
+    pub ch: usize,
+    /// (gauge, maximum) as stored.
+    pub stored: (u32, u32),
+    /// The same after `fix_gauges`.
+    pub fixed: (u32, u32),
+}
+
+/// Everyone whose overdrive gauge or its maximum is wrong. A gauge that isn't full is fine.
+pub fn wrong_gauges(save: &Save) -> Vec<WrongGauge> {
+    let wrong = |ch: usize| {
+        let stored = (read_stat(save, &OVERDRIVE_GAUGE, ch).ok()?, read_stat(save, &OVERDRIVE_GAUGE_MAX, ch).ok()?);
+        let max = overdrive_gauge_max(ch);
+        let fixed = (stored.0.min(max), max);
+        (stored != fixed).then_some(WrongGauge { ch, stored, fixed })
+    };
+    (0..CHARACTER_COUNT).filter_map(wrong).collect()
+}
+
+/// Set all `wrong_gauges` right, and return them.
+pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
+    let list = wrong_gauges(save);
+    for w in &list {
+        write_stat(save, &OVERDRIVE_GAUGE, w.ch, w.fixed.0)?;
+        write_stat(save, &OVERDRIVE_GAUGE_MAX, w.ch, w.fixed.1)?;
+    }
+    Ok(list)
 }
 
 /// Per-character flag (abilities, overdrive modes): `flag.offset` is Tidus's.
@@ -472,6 +520,42 @@ mod tests {
         // neighbours untouched
         assert_eq!(read_stat(&s, hp, 1).unwrap(), 475);
         assert_eq!(read_stat(&s, stat_named("Base MP"), 0).unwrap(), 12);
+    }
+
+    #[test]
+    fn the_overdrive_gauge_stops_at_its_maximum() {
+        for mut s in [early(), later()] {
+            for ch in 0..CHARACTER_COUNT {
+                let full = overdrive_gauge_max(ch);
+                assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE_MAX, ch), Ok(full), "{}", CHARACTERS[ch]);
+                assert!(read_stat(&s, &OVERDRIVE_GAUGE, ch).unwrap() <= full);
+                assert_eq!(write_stat(&mut s, &OVERDRIVE_GAUGE, ch, 255), Ok(full));
+            }
+        }
+    }
+
+    #[test]
+    fn wrong_gauges_are_found_and_fixed() {
+        for clean in [early(), later()] {
+            assert_eq!(wrong_gauges(&clean), []);
+            let (mut s, mut want) = (clean.clone(), clean.clone());
+            // Over the maximum, a wrong maximum alone, and both on an aeon.
+            for (ch, stored, fixed) in [(0, [255, 100], [100, 100]), (4, [30, 255], [30, 100]), (8, [90, 100], [20, 20])] {
+                s.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &stored).unwrap();
+                want.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &fixed).unwrap();
+            }
+            let found = wrong_gauges(&s);
+            assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
+            assert_eq!(fix_gauges(&mut s).unwrap(), found);
+            assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
+        }
+    }
+
+    #[test]
+    fn the_stat_groups_hold_every_stat() {
+        assert_eq!(STAT_GROUPS.concat(), CHARACTER_STATS);
+        assert_eq!(STAT_GROUPS.map(|g| g[0].label), ["Current HP", "Base HP", "Sphere Level"]);
+        assert_eq!(BASE_STATS.last().unwrap().label, "Accuracy");
     }
 
     #[test]

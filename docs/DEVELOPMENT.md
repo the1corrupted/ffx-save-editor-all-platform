@@ -136,7 +136,7 @@ Per character, + 148 each:
 | 22072 | activation: 17 enabled, 16 disabled, 0 inactivated |
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22083 | poison damage % |
-| 22084-22086 | overdrive mode, gauge, gauge maximum |
+| 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22112 | enemies defeated (4 bytes) |
@@ -408,7 +408,7 @@ open save: name, platform, state, Details, Revert and language. The third is the
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
-  base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, the 85
+  current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
@@ -498,7 +498,7 @@ Rules the GUI follows so it only ever writes what you changed:
   Max All Stats, Only Tidus In Party and Set Activation: Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
   ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
-  does (also current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0), but for Tidus
+  does (also current HP/MP, sphere levels 99/101, a full overdrive gauge where Java wrote 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
   where Java wrote 99999 and 9999. Java wrote those limits as the base stats. A base stat is
@@ -616,7 +616,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
   their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
-  0 as their base HP and MP and works out the rest from Yuna. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
+  0 as their base HP and MP and works out the rest from Yuna. `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
