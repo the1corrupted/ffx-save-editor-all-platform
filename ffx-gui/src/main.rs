@@ -26,7 +26,7 @@ use ffx_core::edit;
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
-use ffx_core::session::Session;
+use ffx_core::session::{self, Session};
 use ffx_core::stat_caps::{self, Mismatch};
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, REVIEW, WARN};
@@ -252,7 +252,8 @@ impl App {
             d = d.set_directory(dir);
         }
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
-            d = d.set_file_name(name);
+            // The next number up. If that file exists, the system's dialog asks before replacing it.
+            d = d.set_file_name(session::next_slot(name).unwrap_or_else(|| name.to_string()));
         }
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.

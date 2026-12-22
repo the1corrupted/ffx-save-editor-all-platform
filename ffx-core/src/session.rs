@@ -22,6 +22,14 @@ pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     Ok(Some(bak))
 }
 
+/// The file name with the next number up, for Save As to suggest: `ffx_003` gives `ffx_004`, whether
+/// or not that file exists. `None` if the name isn't `ffx_` and three digits, or is `ffx_999`.
+pub fn next_slot(name: &str) -> Option<String> {
+    let number = name.strip_prefix("ffx_").filter(|n| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()))?;
+    let next = number.parse::<u16>().ok()? + 1;
+    (next <= 999).then(|| format!("ffx_{next:03}"))
+}
+
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
@@ -255,6 +263,16 @@ mod tests {
         assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 3);
         s.save().unwrap();
         assert_eq!(std::fs::read(&p).unwrap()[language::LANGUAGE_OFFSET], 0, "a PS2 save keeps its own");
+    }
+
+    #[test]
+    fn next_slot_counts_up_by_one() {
+        for (name, next) in [("ffx_003", "ffx_004"), ("ffx_009", "ffx_010"), ("ffx_099", "ffx_100"), ("ffx_998", "ffx_999")] {
+            assert_eq!(next_slot(name).as_deref(), Some(next));
+        }
+        for name in ["ffx_999", "ffx_XXX", "ffx_000.work", "ffx_12", "ffx_+12", "ffx2_003", "SAVES", "data0003.bin", ""] {
+            assert_eq!(next_slot(name), None, "{name}");
+        }
     }
 
     #[test]
