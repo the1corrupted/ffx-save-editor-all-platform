@@ -16,6 +16,7 @@ mod help;
 mod items;
 mod misc_tab;
 mod sphere_window;
+mod unmapped_view;
 mod warnings;
 mod widgets;
 #[cfg(test)]

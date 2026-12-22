@@ -171,6 +171,8 @@ is a save.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
+  **Advanced** at the bottom leads to **Unmapped values**: raw values with their address that have no field
+  of their own. We only kind of know what they do, so try changes on a copy.
 
 A value shown in amber is above the editor's normal limit. It is left exactly as stored until you
 change it. A checkbox shown half-ticked controls several flags that currently disagree in the save.
