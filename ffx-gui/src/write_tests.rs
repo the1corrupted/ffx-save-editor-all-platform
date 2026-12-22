@@ -445,6 +445,94 @@ fn a_technique_stays_in_its_slot_while_the_slot_is_closed() {
     assert_eq!(enter(&mut app, "20"), (4, SPHERE_SHOT), "past level 2");
 }
 
+/// Checking an overdrive mode zeroes its count, and unchecking it brings the count back, also after a
+/// look at someone else and after Get All Overdrive Modes.
+#[test]
+fn an_overdrive_mode_gets_its_count_back() {
+    let folder = Folder::new("modes", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    let bytes = |app: &App| app.session.as_ref().unwrap().opened.save.buf.clone();
+    // Tidus's Healer: the count and the learned bit.
+    let healer = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        (save.uint(22130, 2).unwrap(), save.bit(22164, 3).unwrap())
+    };
+    let press = |app: &mut App, label: &str| {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect;
+        tap(&ctx, app, at.center());
+    };
+    let start = bytes(&app);
+    assert_eq!(healer(&app), (80, false));
+    press(&mut app, "Healer");
+    assert_eq!(healer(&app), (0, true));
+    app.chars.ch = 1;
+    frame(&ctx, &mut app, vec![]);
+    app.chars.ch = 0;
+    press(&mut app, "Healer");
+    assert!(bytes(&app) == start);
+
+    press(&mut app, "More");
+    press(&mut app, "Get All Overdrive Modes");
+    assert_eq!(healer(&app), (0, true));
+    press(&mut app, "Healer");
+    assert_eq!(healer(&app), (80, false));
+    assert!(folder.untouched());
+}
+
+/// Discard on the Abilities card takes back one character's ability changes, those on the grid and those in the
+/// save, and leaves everything else pending.
+#[test]
+fn discarding_abilities_leaves_other_changes() {
+    use ffx_core::{abilities, edit, sphere};
+    let folder = Folder::new("ability-discard", &[("ffx_012", fixtures::LATER)]);
+    for ch in [0, edit::FIRST_AEON] {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = App::empty();
+        app.open(&folder.dir.join("ffx_012"));
+        app.chars.ch = ch;
+        let press = |app: &mut App, label: &str| {
+            frame(&ctx, app, vec![]);
+            let shown = frame(&ctx, app, vec![]);
+            let at = shown.iter().find(|t| t.label == label).map(|t| t.rect.center());
+            if let Some(at) = at {
+                tap(&ctx, app, at);
+            }
+            at.is_some()
+        };
+        assert!(!press(&mut app, "Discard"), "nothing to discard yet");
+        // A stat node of Tidus's and an ability of Yuna's, which stay.
+        let save = app.session.as_ref().unwrap().opened.save.clone();
+        let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap()) && !sphere::activated(&save, n, 0).unwrap()).unwrap();
+        app.sphere.pending.toggle(&save, stat, 0);
+        app.sphere.pending.stage(&save, |s| abilities::set(s, 1, &abilities::all()[0], true)).unwrap();
+        assert_eq!(app.sphere.pending.len(), 2);
+        // And Kimahri's defeated enemies.
+        app.session.as_mut().unwrap().opened.save.set_uint(edit::char_offset(22112, 3), 4, 777).unwrap();
+        let want = app.session.as_ref().unwrap().opened.save.buf.clone();
+
+        assert!(press(&mut app, "×") && press(&mut app, "Learn all"));
+        assert!(press(&mut app, "×") && press(&mut app, "Discard"));
+        assert_eq!(app.sphere.pending.len(), 2);
+        assert!(app.session.as_ref().unwrap().opened.save.buf == want);
+        assert!(!press(&mut app, "Discard"));
+
+        // After a save, that is what Discard goes back to.
+        let s = app.session.as_mut().unwrap();
+        s.path = folder.dir.join("ffx_013");
+        assert!(press(&mut app, "Learn all"));
+        app.save();
+        std::fs::remove_file(folder.dir.join("ffx_013")).unwrap();
+        assert!(!press(&mut app, "Discard"), "{}", app.status);
+    }
+    assert!(folder.untouched());
+}
+
 /// Every kind of warning shows up in the ⚠ menu, its button makes it go away, and none of that writes to disk.
 #[test]
 fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {

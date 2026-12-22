@@ -1,11 +1,12 @@
 //! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
 
 use crate::sphere_window::{Pending, Unlock};
-use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
 use ffx_core::aeon::{self, OwnStats};
 use ffx_core::stat_caps;
+use ffx_core::overdrive_modes::Counts;
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
@@ -18,7 +19,7 @@ Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get 
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
-const PENDING_TIP: &str = "Pending on the sphere grid until you save.";
+const DISCARD_TIP: &str = "Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept.";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
@@ -38,6 +39,8 @@ pub struct State {
     party_override: bool,
     /// The aeons' stats without the Aeon's Soul bonus, as the save had them when it was opened.
     own: Option<OwnStats>,
+    /// The counters of overdrive modes marked as learned here.
+    mode_counts: Counts,
 }
 
 impl State {
@@ -69,7 +72,7 @@ fn activation_color(v: u8) -> egui::Color32 {
 }
 
 /// The menu in the party order strip: actions on every character at once.
-fn all_characters_menu(ui: &mut Ui, save: &mut Save, grid: &mut Pending) -> bool {
+fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: &mut Pending) -> bool {
     let mut dirty = false;
     widgets::drop_menu(ui, "All Characters", |ui| {
         if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
@@ -81,7 +84,7 @@ fn all_characters_menu(ui: &mut Ui, save: &mut Save, grid: &mut Pending) -> bool
             ui.close_menu();
         }
         if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
-            dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
+            dirty |= counts.remember_all(save, 0..CHARACTER_COUNT).and_then(|_| actions::get_all_overdrive_modes_everyone(save)).is_ok();
             ui.close_menu();
         }
         ui.menu_button("Set Activation", |ui| {
@@ -100,8 +103,8 @@ fn all_characters_menu(ui: &mut Ui, save: &mut Save, grid: &mut Pending) -> bool
     dirty
 }
 
-/// `grid` holds the sphere grid changes that wait for a save. Abilities on the grid are changed there.
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) -> bool {
+/// `saved` is the save as last opened or saved. `grid` holds the sphere grid changes that wait for a save. Abilities on the grid are changed there.
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &mut Pending) -> bool {
     let mut dirty = false;
 
     // ---------------------------------------------------------------- party order
@@ -118,7 +121,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                  Without it, only the seven main characters who aren't inactivated are listed.",
             );
             ui.add_space(12.0);
-            dirty |= all_characters_menu(ui, save, grid);
+            dirty |= all_characters_menu(ui, &mut st.mode_counts, save, grid);
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
@@ -266,7 +269,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                         ui.close_menu();
                     }
                     if !aeon && ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
-                        dirty |= actions::get_all_overdrive_modes(save, ch).is_ok();
+                        dirty |= st.mode_counts.remember_all(save, ch..ch + 1).and_then(|_| actions::get_all_overdrive_modes(save, ch)).is_ok();
                         ui.close_menu();
                     }
                 });
@@ -274,10 +277,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats take about 260 px; the abilities card fits beside them when at least two
-            // ability columns do.
+            // Stats take about 260 px; the other cards fit beside them when at least two
+            // ability columns do. Overdrive modes come first: abilities can be a long list.
             let beside_w = ui.available_width() - 260.0;
-            let abilities_beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
+            let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
                 let own = st.own.get_or_insert_with(|| OwnStats::read(save));
@@ -314,51 +317,19 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                     }
                 });
 
-                if abilities_beside {
-                    dirty |= abilities_card(ui, st, save, grid, ch);
+                if beside {
+                    ui.vertical(|ui| {
+                        dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
+                        dirty |= abilities_card(ui, st, save, saved, grid, ch);
+                    });
                 }
             });
             ui.add_space(10.0);
 
-            // Abilities go beside Stats when there is room, otherwise below.
-            if !abilities_beside {
-                dirty |= abilities_card(ui, st, save, grid, ch);
+            if !beside {
+                dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
+                dirty |= abilities_card(ui, st, save, saved, grid, ch);
                 ui.add_space(10.0);
-            }
-
-            // ---------------------------------------------------------------- overdrive modes
-            let rows = edit::listed_overdrive_modes(save, ch);
-            if !rows.is_empty() {
-                card_fill(ui, "Overdrive Modes", |ui| {
-                    widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
-                        let f = &OVERDRIVE_MODE_FLAGS[i];
-                        let c = &OVERDRIVE_MODE_COUNTERS[i];
-                        ui.horizontal(|ui| {
-                            if let Ok(on) = edit::character_flag(save, f, ch) {
-                                let off = f.offset + CHARACTER_STRIDE * ch;
-                                if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
-                                    dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
-                                }
-                            }
-                            let coff = edit::char_offset(c.offset, ch);
-                            if let Ok(n) = save.uint(coff, c.size) {
-                                if let Some(v) = number(ui, n, 65535, coff, c.size) {
-                                    dirty |= save.set_uint(coff, c.size, v).is_ok();
-                                }
-                                // The game counts down to 0 and then the mode is learned. 65535 is
-                                // stored for modes a character can't learn by using them.
-                                let (text, tip) = match n {
-                                    0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
-                                    65535 => ("can't be learned", "The game stores 65535 for a mode this character can't learn."),
-                                    1 => ("more time to learn", TO_LEARN_TIP),
-                                    _ => ("more times to learn", TO_LEARN_TIP),
-                                };
-                                ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
-                            }
-                        });
-                    });
-                });
-                ui.add_space(6.0);
             }
             ui.label(RichText::new("Hover any control to see the exact save offset it writes.").small().color(ACCENT));
         });
@@ -369,8 +340,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
 /// Minimum width of one cell in the abilities grid and the overdrive modes grid (label + checkbox,
 /// and label + counter). The cards fill the window and the columns stretch to fill the cards.
 const ABILITY_CELL: f32 = 160.0;
-const OD_CELL: f32 = 270.0;
-const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
+const OD_CELL: f32 = 150.0;
+/// Between a mode's checkbox, its name and its counter.
+const OD_GAP: f32 = 8.0;
 
 /// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
 /// have without their bonus.
@@ -485,55 +457,116 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
     dirty
 }
 
+/// Put what one character knows back to how it was last opened or saved. Returns whether the save itself changed.
+fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
+    let mut want = None;
+    let staged = grid.stage(save, |s| {
+        abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect::<Vec<_>>().into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))?;
+        want = Some(s.clone());
+        Ok(())
+    });
+    let (Ok(()), Some(want), Some(new)) = (staged, want, grid.applied(save)) else { return false };
+    let mut dirty = false;
+    for a in abilities::all() {
+        let on = edit::character_flag(&want, a.flag, ch);
+        if on != edit::character_flag(&new, a.flag, ch) {
+            dirty |= on.and_then(|on| edit::set_character_flag(save, a.flag, ch, on)).is_ok();
+        }
+    }
+    dirty
+}
+
+/// The modes the character can learn, with the space below the card. Nothing for an aeon.
+fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: usize) -> bool {
+    let mut dirty = false;
+    let rows = edit::listed_overdrive_modes(save, ch);
+    if rows.is_empty() {
+        return false;
+    }
+    card_fill(ui, "Overdrive Modes", |ui| {
+        ui.label(RichText::new("Values of 0 are learned, other values are tracked in-game").small().color(MUTED));
+        ui.add_space(2.0);
+        // The longest name is as wide as the name column, so that the counters line up.
+        let font = egui::TextStyle::Button.resolve(ui.style());
+        let width = |i: &usize| ui.fonts(|f| f.layout_no_wrap(OVERDRIVE_MODE_FLAGS[*i].label.into(), font.clone(), MUTED).size().x);
+        let name_w = rows.iter().map(width).fold(0.0, f32::max);
+        widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
+            let f = &OVERDRIVE_MODE_FLAGS[i];
+            let c = &OVERDRIVE_MODE_COUNTERS[i];
+            ui.horizontal(|ui| {
+                let sp = ui.spacing_mut();
+                (sp.item_spacing.x, sp.icon_spacing) = (0.0, OD_GAP);
+                // Wide enough for any counter but a stored 65535.
+                sp.interact_size.x = 48.0;
+                let count_at = ui.cursor().left() + ui.spacing().icon_width + OD_GAP + name_w + OD_GAP;
+                if let Ok(on) = edit::character_flag(save, f, ch) {
+                    let off = f.offset + CHARACTER_STRIDE * ch;
+                    if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                        dirty |= counts.set_learned(save, ch, i, v).is_ok();
+                    }
+                    ui.add_space((count_at - ui.cursor().left()).max(0.0));
+                }
+                let coff = edit::char_offset(c.offset, ch);
+                if let Ok(n) = save.uint(coff, c.size) {
+                    if let Some(v) = number(ui, n, 65535, coff, c.size) {
+                        dirty |= counts.set_count(save, ch, i, v).is_ok();
+                    }
+                }
+            });
+        });
+    });
+    ui.add_space(2.0);
+    dirty
+}
+
 /// What the character knows, once the pending grid changes are saved: a list of what is there, and a picker with the rest.
-fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending, ch: usize) -> bool {
+fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
     let shown = with_grid(save, grid);
     let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
-    let saved = |a: &abilities::GridAbility| edit::character_flag(save, a.flag, ch).unwrap_or(false);
+    let saved = |a: &abilities::GridAbility| edit::character_flag(on_disk, a.flag, ch).unwrap_or(false);
     // Seymour and the aeons aren't on the grid.
     let note = if ch < ffx_core::sphere::PARTY { "(mapped to sphere grid values)" } else { "" };
-    let edited = widgets::card_fill_with_note(ui, "Abilities", note, |ui| {
+    let changed = |on: bool| abilities::all().iter().filter(|a| knows(a) == on && saved(a) != on).map(|a| a.flag.label).collect();
+    let counts = [
+        Unsaved { names: changed(true), what: "to add", state: Unlock::TurningOn },
+        Unsaved { names: changed(false), what: "to remove", state: Unlock::TurningOff },
+    ];
+    // `Some(None)` is Discard.
+    let edited: Option<Option<(Vec<_>, bool)>> = widgets::card_fill_with_note(ui, "Abilities", &counts, note, |ui| {
         ui.horizontal_wrapped(|ui| {
-            for kind in std::iter::once(None).chain(abilities::Kind::ALL.map(Some)) {
-                let n = abilities::all().iter().filter(|a| kind.is_none_or(|k| a.kind == k) && knows(a)).count();
-                ui.selectable_value(&mut st.ability_kind, kind, format!("{} ({n})", kind.map_or("All", |k| k.name())));
-            }
-            for (state, what, on) in [(Unlock::TurningOn, "to add", true), (Unlock::TurningOff, "to remove", false)] {
-                let names: Vec<_> = abilities::all().iter().filter(|a| knows(a) == on && saved(a) != on).map(|a| a.flag.label).collect();
-                if !names.is_empty() {
-                    let tip = format!("{}\n\n{PENDING_TIP}", names.join(", "));
-                    ui.label(RichText::new(format!("{} {what}", names.len())).small().color(state.color())).on_hover_text(tip);
-                }
-            }
+            let count = |kind: Option<abilities::Kind>| abilities::all().iter().filter(|a| kind.is_none_or(|k| a.kind == k) && knows(a)).count();
+            widgets::kind_tabs(ui, &mut st.ability_kind, &abilities::Kind::ALL, abilities::Kind::name, count);
         });
         ui.add_space(4.0);
         let of_kind: Vec<_> = abilities::all().iter().filter(|a| st.ability_kind.is_none_or(|k| a.kind == k)).copied().collect();
         let known: Vec<_> = of_kind.iter().filter(|a| knows(a)).collect();
         let line = |a: &&abilities::GridAbility| {
             let bit = a.flag.bit;
-            let mut tip = format!("{} bit {}", offset_tip(a.flag.offset + CHARACTER_STRIDE * ch + bit / 8, 1), bit % 8);
-            if !saved(a) {
-                tip = format!("{PENDING_TIP}\n{tip}");
-            }
-            widgets::Listed { name: a.flag.label, tip, color: (!saved(a)).then(|| Unlock::TurningOn.color()) }
+            let tip = format!("{} bit {}", offset_tip(a.flag.offset + CHARACTER_STRIDE * ch + bit / 8, 1), bit % 8);
+            widgets::Listed { name: a.flag.label, tip, added: !saved(a) }
         };
         let list: Vec<_> = known.iter().map(line).collect();
         let all_tip = match st.ability_kind {
             Some(k) => format!("Every {} ability. {ABILITIES_TIP}.", k.name()),
             None => format!("Every ability. {ABILITIES_TIP}."),
         };
-        let text = widgets::ListText { add: "Add ability…", none: "No match. Abilities on the\nlist aren't offered.", all: "Learn all", all_tip: &all_tip };
+        let text = widgets::ListText { add: "Add ability…", none: "No match. Abilities on the\nlist aren't offered.", all: "Learn all", all_tip: &all_tip, discard_tip: DISCARD_TIP };
         let remove_tip = if ch < ffx_core::sphere::PARTY { "Remove. Also locks its node on the sphere grid." } else { "Remove" };
         let free = |e: &Entry| of_kind.iter().any(|a| a.node == e.id() && !knows(a));
-        let edit = widgets::add_list(ui, "abilities", tables::SPHERE_GRID_NODES, &text, &mut st.combo_filter, &list, remove_tip, free)?;
-        Some(match edit {
+        let unsaved = abilities::all().iter().any(|a| abilities::can_restore(&shown, on_disk, ch, a));
+        let edit = widgets::add_list(ui, "abilities", tables::SPHERE_GRID_NODES, &text, &mut st.combo_filter, &list, remove_tip, unsaved, free)?;
+        Some(Some(match edit {
+            ListEdit::Discard => return Some(None),
             ListEdit::Add(e) => (of_kind.iter().filter(|a| a.node == e.id()).copied().collect(), true),
             ListEdit::All => (of_kind.clone(), true),
             ListEdit::Remove(i) => (vec![*known[i]], false),
-        })
+        }))
     });
-    let Some((changed, on)): Option<(Vec<_>, bool)> = edited else { return false };
-    set_abilities(save, grid, &[ch], &changed, on)
+    match edited {
+        Some(Some((changed, on))) => set_abilities(save, grid, &[ch], &changed, on),
+        Some(None) => discard_abilities(save, on_disk, grid, ch),
+        None => false,
+    }
 }
 
 /// A name typed into the Name box but not yet applied (it applies on Enter or when the box loses

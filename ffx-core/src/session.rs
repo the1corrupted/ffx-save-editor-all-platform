@@ -2,11 +2,13 @@
 //! open, edit, save in place (with a one-time backup), save as, and export.
 
 use crate::abilities;
+use crate::changes::{self, Changes};
 use crate::detect::{self, Opened};
 use crate::edit::CHARACTERS;
 use crate::format::Export;
 use crate::language::{self, Language};
 use crate::platform::Platform;
+use crate::save::Save;
 use std::path::{Path, PathBuf};
 
 /// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
@@ -33,11 +35,13 @@ pub fn next_slot(name: &str) -> Option<String> {
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
+    /// The save as it was last opened or saved, for the Discard buttons to go back to.
+    pub saved: Save,
     pub dirty: bool,
     /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
     pub cleared: Vec<usize>,
     /// Abilities and sphere grid nodes that didn't agree in the file and were matched when it was
-    /// opened (see `abilities::sync`).
+    /// opened (see `abilities::sync`). Empty once that is saved.
     pub synced: Vec<(usize, &'static str)>,
     /// The language to write (see `language::default_choice`). `None` leaves it as it is.
     pub language: Option<Language>,
@@ -50,13 +54,23 @@ impl Session {
         let mut opened = detect::open(raw, name, forced)?;
         let language = language::default_choice(&opened.save);
         let synced = abilities::sync(&mut opened.save)?;
-        Ok(Session { path: path.to_path_buf(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
+        Ok(Session { path: path.to_path_buf(), saved: opened.save.clone(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
     }
 
     /// A language was picked that saving in place would write. For a PS2 save the choice only
     /// matters to an export.
     pub fn language_changed(&self) -> bool {
         self.opened.platform != Platform::Ps2 && self.language.is_some_and(|l| l.byte() != language::stored(&self.opened.save))
+    }
+
+    /// What a save would change in the file. `after` is the open save with everything in it that still waits for
+    /// a save, such as pending sphere grid changes.
+    pub fn changes(&self, after: &Save) -> Result<Changes, String> {
+        let mut c = changes::between(&self.saved, after, &self.synced)?;
+        if self.language_changed() {
+            c.add_language();
+        }
+        Ok(c)
     }
 
     /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC, see
@@ -90,7 +104,9 @@ impl Session {
         }
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
+        self.saved = self.opened.save.clone();
         self.dirty = false;
+        self.synced.clear();
         msgs.push("Saved".to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)

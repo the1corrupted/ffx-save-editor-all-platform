@@ -88,6 +88,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    same `.bak` copy. **Revert**, beside the file name, reloads the file and
    drops your edits.
 
+While there are edits to save, a row at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
+2 items`. Hover it for the names. An ability with a node on the sphere grid is counted under sphere grid.
+
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
 ![The Help window, open on Files and saving](docs/screenshots/help.png)
@@ -126,7 +129,8 @@ is a save.
   the aeons. Anyone unusual already in your party order is kept and marked with a gray ⚠.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
-  tab. Changes shown in teal wait with the sphere grid until you save.
+  tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
+  Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
@@ -236,7 +240,8 @@ and warns if a save seems to have been converted from another release.
 
 * **Players:** level, experience, contract, salary, goals, technique slots, and the techniques each of the
   60 players has equipped or learned. **Tech Find** lets a player learn a technique they normally
-  couldn't; they still have to Techcopy it in a match.
+  couldn't; they still have to Techcopy it in a match. Both lists work like the abilities on the Characters
+  tab, with tabs for shots, passes, tackles, defense and special techniques.
 * **Teams:** the six rosters. Pick any free agent, or swap players between teams.
 * **League & Prizes:** round, wins and losses, total games won and all eight prizes, including Wakka's
   overdrives.
