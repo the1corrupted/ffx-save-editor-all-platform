@@ -123,8 +123,9 @@ is a save.
   looks, then special models (Knight Sword, Buster Sword, Rifle and the like) marked with a ⚠:
   those can freeze or crash a battle, and the Appearance box shows a ⚠ while one is set. Adding an
   ability raises the slot count to fit it, and the slot count can't go below the abilities.
-  Changing who an item is equipped on also takes off what that character wore before. A worn
-  weapon can't be set to Nobody; equip another weapon on that character instead.
+  **Equipped On** offers the item's own character or Nobody. Equipping an item also takes off what
+  that character wore before. A worn weapon can't be set to Nobody or given to another character;
+  equip another weapon on its wearer first. Worn armor given to another character comes off.
   The ability lists show only weapon abilities on weapons and armor abilities on armor (tick
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.

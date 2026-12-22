@@ -186,7 +186,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     None => "Paste".into(),
                 };
                 if ui.add_enabled(st.clipboard.is_some(), egui::Button::new(paste_label))
-                    .on_hover_text("Java Paste: keeps this slot's byte +3, +7 and wearer; if it's in use also keeps its type, and its owner when +3 is set")
+                    .on_hover_text("Java Paste: keeps this slot's byte +3, +7 and wearer; if it's in use also keeps its type, and its owner when it's equipped or +3 is set")
                     .clicked()
                 {
                     if let Some((_, c)) = &st.clipboard {
@@ -258,14 +258,14 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.label("Equip Character");
             if let Some(e) = widgets::table_combo(ui, "owner", owners(), &[r.owner()], 160.0, &mut st.combo_filter, offset_tip(base + eq::OWNER, 1)) {
                 let res = if linked { eq::set_owner_linked(save, rec, e.id()) } else { eq::set_owner(save, rec, e.id()).map(|_| false) };
-                dirty |= apply(save, rec, res, status);
+                dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
 
             ui.label("Type");
             if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
                 let res = if linked { eq::set_armor_linked(save, rec, e.id() == 1) } else { eq::set_armor(save, rec, e.id() == 1).map(|_| false) };
-                dirty |= apply(save, rec, res, status);
+                dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
 
@@ -274,7 +274,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 Some(t) => {
                     if let Some(e) = widgets::table_combo_where(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2), |e| !filter || eq::name_entry_is_armor(e).is_none_or(|a| a == armor)) {
                         let res = if linked { eq::set_name_linked(save, rec, e) } else { eq::set_name(save, rec, e).map(|_| false) };
-                        dirty |= apply(save, rec, res, status);
+                        dirty |= apply(save, r, rec, res, status);
                     }
                 }
                 None => {
@@ -309,15 +309,17 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 };
                 if let Some(e) = picked {
                     let res = if linked { eq::set_appearance_linked(save, rec, e) } else { eq::set_appearance(save, rec, e).map(|_| false) };
-                    dirty |= apply(save, rec, res, status);
+                    dirty |= apply(save, r, rec, res, status);
                 }
             });
             ui.end_row();
 
+            // Only the item's own character or Nobody. If the save has it on someone else, the
+            // closed box still says so until it's changed.
             ui.label("Equipped On");
-            if let Some(e) = widgets::table_combo(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1)) {
+            if let Some(e) = widgets::table_combo_where(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1), |e| eq::can_equip_on(r, e.id())) {
                 let res = eq::set_equipped_on(save, rec, e.id()).map(|_| false);
-                dirty |= apply(save, rec, res, status);
+                dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
         });
@@ -333,8 +335,8 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
 }
 
 /// Report a linked edit: true when it was written. When it also moved other fields, the status
-/// line says what the item is now.
-fn apply(save: &Save, rec: usize, res: Result<bool, String>, status: &mut String) -> bool {
+/// line says what the item is now, and a change of owner that took it off its wearer says so.
+fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, status: &mut String) -> bool {
     match res {
         Ok(moved) => {
             if let (true, Ok(n)) = (moved, Record::read(save, rec)) {
@@ -342,6 +344,12 @@ fn apply(save: &Save, rec: usize, res: Result<bool, String>, status: &mut String
                 let kind = if n.is_armor() { "armor" } else { "weapon" };
                 let look = widgets::entry_label(tables::EQUIPMENT_APPEARANCE, &n.appearance_code());
                 *status = format!("Kept in step: {} is now {who}'s {kind}, look {look}", label(&n));
+            }
+            if let Ok(n) = Record::read(save, rec) {
+                if n.owner() != was.owner() && n.equipped_on() == eq::NOBODY && was.equipped_on() != eq::NOBODY {
+                    let wearer = tables::find_id(tables::PARTY_MEMBERS, was.equipped_on()).map_or("?", |e| e.name);
+                    *status = format!("{} was taken off {wearer}: it belongs to another character now", label(&n));
+                }
             }
             true
         }

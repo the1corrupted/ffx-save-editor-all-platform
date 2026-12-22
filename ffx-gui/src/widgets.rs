@@ -239,7 +239,8 @@ fn combo_core(
         .height(360.0)
         .selected_text(current)
         .show_ui(ui, |ui| {
-            if table.len() > 12 {
+            let rows = table.iter().filter(|e| keep(e)).count();
+            if rows > 12 {
                 let te = ui.add(egui::TextEdit::singleline(filter).hint_text("Search…").desired_width(width));
                 // Focus the search box once each time the list opens, so typing filters right away.
                 let key = id.with("search_focused");
@@ -252,9 +253,8 @@ fn combo_core(
             // Keep the list at its unfiltered height. egui remembers a popup's size, so without
             // this, typing a search and clearing it left the list cut down to the few rows the
             // search had matched.
-            let rows = table.iter().filter(|e| keep(e)).count() as f32;
             let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-            ui.set_min_height((rows * row_h).min(360.0));
+            ui.set_min_height((rows as f32 * row_h).min(360.0));
             let q = filter.to_lowercase();
             for e in table.iter().filter(|e| keep(e)) {
                 let label = entry_name(table, e);
