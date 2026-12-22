@@ -451,7 +451,7 @@ impl App {
         let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
         ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
-        pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(if p.verified() { "Layout verified against real saves" } else { p.verification_note() });
+        pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(p.verification_note());
         if let Some((txt, color, tip)) = state {
             pill(ui, txt, color).on_hover_text(tip);
         }

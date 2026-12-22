@@ -234,7 +234,8 @@ Chests the developers had opened by then count as opened, and you don't get what
 **Export** in the app (or the command-line tool below) writes a copy of the save for another
 platform: Steam (PC), Switch, PS2, PS3 or Vita. PS4 saves can be read but not written.
 
-Only Steam saves have been tested with real files. The other platforms follow the original Java
+Steam and PS2 have been checked against real saves: for PS2, the developer saves that ship inside the
+HD Remaster. PS2 exports have not been tested on a PS2. Switch, PS3 and Vita follow the original Java
 editor and converter and haven't been checked against real saves yet, so keep a backup before
 editing or converting one. If you have a real save from another platform, sharing it would help
 get that platform verified.

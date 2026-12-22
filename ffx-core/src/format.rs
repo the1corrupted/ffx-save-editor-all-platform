@@ -258,8 +258,8 @@ mod tests {
     fn export_flags_unverified_platforms_only() {
         let s = Save::from_bytes(&sample()).unwrap();
         let ex = ps2_container().export(&s, Platform::Steam, None).unwrap();
-        // PS2 source is unverified, Steam target is verified.
-        assert!(ex.notes.iter().any(|n| n.starts_with("source platform PS2")));
+        // PS2 and Steam are both verified, Switch is not.
+        assert!(!ex.notes.iter().any(|n| n.starts_with("source platform")));
         assert!(!ex.notes.iter().any(|n| n.starts_with("target platform")));
         let ex = ps2_container().export(&s, Platform::Switch, None).unwrap();
         assert!(ex.notes.iter().any(|n| n.starts_with("target platform Nintendo Switch")));

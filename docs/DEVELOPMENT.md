@@ -24,7 +24,7 @@ Tests worth knowing about:
 * A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
   no byte changes.
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
-  (only Steam so far). Flip it when a real save from another platform checks out.
+  (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 * `Save::refresh_crc` recomputes the CRC alone, like the Python converter. The editor doesn't use
   it, since saving always applies the Java stamp first.
 
@@ -126,7 +126,8 @@ consistent, not that it is uncorrupted.
 | Platform | Status |
 |----------|--------|
 | Steam    | verified: two real saves, CRC reproduced, layout confirmed |
-| Switch, Vita, PS3, PS2, PSU | unverified, carried over from the Java editor / converter script |
+| PS2      | verified: size, layout and CRC match the 110 developer saves above; no export has been tested on a PS2 |
+| Switch, Vita, PS3, and the PSU wrapper | unverified, carried over from the Java editor / converter script |
 | PS4      | source only; decrypted size unknown |
 
 `info` and `export` print a note whenever an unverified platform is involved. If you have a real
