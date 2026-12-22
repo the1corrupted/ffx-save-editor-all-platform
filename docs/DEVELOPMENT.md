@@ -134,7 +134,7 @@ Per character, + 148 each:
 | 22083 | poison damage % |
 | 22084-22086 | overdrive mode, gauge, gauge maximum |
 | 22087, 22088 | sphere levels unspent, spent |
-| 22090-22101 | abilities, one bit each |
+| 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22112 | enemies defeated (4 bytes) |
 | 22124-22163 | overdrive mode counters, 2 bytes each |
 | 22164-22166 | overdrive modes learned, one bit each |
@@ -325,8 +325,8 @@ open save: name, platform, state, Details, Revert and language. The third is the
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
-  base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, all 95
-  abilities, the 20 overdrive modes with their counters (times left until learned, falling to 0), and the 18-slot party order.
+  base and current stats, sphere levels, overdrive gauge, AP, kills, poison %, affection, the 85
+  abilities of the sphere grid, the 20 overdrive modes with their counters (times left until learned, falling to 0), and the 18-slot party order.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
@@ -401,14 +401,15 @@ Rules the GUI follows so it only ever writes what you changed:
 
 ### Bulk actions: what each writes
 
-* Characters › More: Get All Abilities, Remove All Abilities (also clears the character's sphere
-  grid ability nodes, as Java does), Get All Overdrive Modes, and the all-character versions plus
+* Characters › More: Get All Abilities, Remove All Abilities (both with the character's sphere
+  grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
   Max All Stats, Remove Everyone From Party and Set Activation (everyone): Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
   ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
   exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).
-  Get All Abilities sets bits 1, 6-32, 34-85 and 88-95 from 22090. Remove All Abilities clears the list
-  from the 10th ability on, and node types 42-126 on the grid. Get All Overdrive Modes sets the 17
+  Get All Abilities and Remove All Abilities set and clear the 85 abilities of the sphere grid, and node
+  types 42-126 on the grid. In reference to Java source, which also set Item, Shield and Boost and
+  cleared Defend, the port leaves the ten fixed abilities as saved. Get All Overdrive Modes sets the 17
   modes from Stoic to Loner (22164 and 22165 to 0xFF, 22166.0) and their counters to 0.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
   use it also keeps its type, and its owner when +3 is set).
@@ -464,8 +465,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Scramble.
 * Scramble (from ComboActionButtonPanel): "Scramble Stat Nodes" (types 2-38) or "Scramble Ability
   Nodes" (types 42-126) shuffles those types among the nodes that already hold them, over all 860
-  slots. Only node type bytes change; unlocks, links and positions stay, and the set of types is
-  the same afterwards. Like Java, it uses a fresh random order each time.
+  slots. On the grid only node type bytes change; unlocks, links and positions stay, and the set of types is
+  the same afterwards. Characters then know what landed on their unlocked nodes. Like Java, it uses a fresh random order each time.
 * Lock nodes (types 39, 40, 0, 41, and the extra level-3 codes 127 and 0x81) are opened in the
   game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
   showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
@@ -527,6 +528,31 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 * Map navigation: mouse wheel (or touchpad scroll / pinch) zooms toward the cursor, the + and -
   keys and buttons zoom too, right- or middle-drag pans, "Fit" shows the whole grid. Hovering any
   node shows its ID straight away.
+
+#### Abilities and the sphere grid
+
+`ffx_core::abilities`. The save holds each ability twice: a bit per character (from 22090) and the
+activation bit of its node. `ffx_012`, `ffx_000.work` and the 110 developer saves agree on both for all
+seven party members, so the editor keeps them the same:
+
+* A party member knows an ability exactly when a node with it is activated. `abilities::set` writes
+  both; every function in `sphere` that changes nodes updates the ability bits. Never write either bit
+  directly: a random-run test (`nothing_makes_them_drift`) checks the public functions.
+* Opening a save switches on whichever side is missing (`abilities::sync`) and marks the save as unsaved.
+  The game does this too, at least from node to ability: in `keysphere_before` Tidus's Cheer node and
+  Lulu's Focus node were activated without the ability, and `keysphere_after`, written by the game,
+  has both abilities. The other direction hasn't been tested in the game.
+* In the app, abilities ticked on the Characters tab are staged as pending grid changes, so the grid window
+  shows them before a save. `sphere_window::Pending::stage` does that for any edit to the grid: it runs
+  the edit on a copy and stages the node types, activations and positions that differ. A node with a
+  staged type has a dashed yellow ring.
+* Several nodes with one ability (only on an edited grid): any active one counts. Learning activates the
+  lowest-numbered node, forgetting turns off all of them.
+* No node for the ability, or a character who isn't on the grid (Seymour, the aeons): the bit stands alone.
+* Nodes and bits are paired by name. The numbers don't run in step: bits go Aim, Focus, Reflex and
+  node types go Focus, Reflex, Aim.
+* Attack, Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss and Defend aren't on the grid and are the
+  same for a given character in every save checked. They aren't shown and are never written.
 
 #### Edition detection
 

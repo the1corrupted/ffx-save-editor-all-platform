@@ -7,6 +7,7 @@
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
+use ffx_core::abilities;
 use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
@@ -59,6 +60,11 @@ impl Unlock {
             Unlock::TurningOn => cat::TEAL,
             Unlock::TurningOff => cat::RED,
         }
+    }
+
+    /// Not yet in the save.
+    fn pending(self) -> bool {
+        matches!(self, Unlock::TurningOn | Unlock::TurningOff)
     }
 
     pub fn label(self) -> &'static str {
@@ -199,7 +205,7 @@ pub struct Pending {
     act: BTreeMap<(usize, usize), bool>,
     /// character -> node they stand on
     pos: BTreeMap<usize, u32>,
-    /// save node -> new node type (a lock removed with a Key Sphere becomes an empty node)
+    /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
 }
 
@@ -217,7 +223,12 @@ impl Pending {
         self.types.get(&node).copied().or_else(|| sphere::node_type(save, node).ok())
     }
 
-    /// True if this lock node is staged to be removed.
+    /// The type a node is staged to change to.
+    pub fn new_type(&self, node: usize) -> Option<u8> {
+        self.types.get(&node).copied()
+    }
+
+    /// True if this node is staged to become empty, as a lock does when it is removed.
     pub fn unlocking(&self, node: usize) -> bool {
         self.types.get(&node) == Some(&sphere::EMPTY_NODE)
     }
@@ -226,10 +237,11 @@ impl Pending {
     /// its place. Only the node type changes; the activation bits are left as saved. Calling it
     /// again on a staged node puts the lock back.
     pub fn toggle_lock(&mut self, save: &Save, node: usize) -> bool {
-        if self.types.remove(&node).is_some() {
+        if self.unlocking(node) {
+            self.types.remove(&node);
             return true;
         }
-        if sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
+        if self.node_type(save, node).is_some_and(sphere::is_lock) {
             self.types.insert(node, sphere::EMPTY_NODE);
             return true;
         }
@@ -312,25 +324,60 @@ impl Pending {
         }
     }
 
+    /// Stage a change to the grid made by any `sphere` or `abilities` function, so it shows as pending
+    /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
+    /// applied; node types, activations and positions that then differ from the save are staged.
+    /// Anything else it writes is dropped: write that to the save itself.
+    pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+        change(&mut new)?;
+        let mut p = Pending::default();
+        for n in 0..NODE_SLOTS {
+            let t = sphere::node_type(&new, n)?;
+            if t != sphere::node_type(save, n)? {
+                p.types.insert(n, t);
+            }
+            for c in 0..PARTY {
+                let on = sphere::activated(&new, n, c)?;
+                if on != sphere::activated(save, n, c)? {
+                    p.act.insert((n, c), on);
+                }
+            }
+        }
+        for c in 0..PARTY {
+            p.set_position(save, c, sphere::position(&new, c)?);
+        }
+        *self = p;
+        Ok(())
+    }
+
+    /// A copy of the save with the pending changes in it.
+    pub fn applied(&self, save: &Save) -> Option<Save> {
+        let mut new = save.clone();
+        self.clone().apply(&mut new).ok()?;
+        Some(new)
+    }
+
+    /// Drop staged types of nodes whose type was just changed in the save itself.
+    fn yield_types(&mut self, old: &Save, new: &Save) {
+        self.types.retain(|&n, _| sphere::node_type(old, n) == sphere::node_type(new, n));
+    }
+
     /// Drop entries the save already matches (for example after an Actions menu edit).
     pub fn prune(&mut self, save: &Save) {
         self.act.retain(|&(n, c), v| sphere::activated(save, n, c).ok() != Some(*v));
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
-        // A staged lock removal is dropped once the node is no longer a lock.
-        self.types.retain(|&n, _| sphere::node_type(save, n).is_ok_and(sphere::is_lock));
+        self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
     }
 
     /// Write everything to the save. Returns true if anything changed.
     pub fn apply(&mut self, save: &mut Save) -> Result<bool, String> {
         let any = !self.is_empty();
-        for (&(n, c), &v) in &self.act {
-            sphere::set_activated(save, n, c, v)?;
+        if !self.types.is_empty() || !self.act.is_empty() {
+            sphere::change_nodes(save, &self.types, &self.act)?;
         }
         for (&c, &n) in &self.pos {
             sphere::set_position(save, c, n)?;
-        }
-        for (&n, &t) in &self.types {
-            sphere::set_node_type(save, n, t)?;
         }
         self.act.clear();
         self.pos.clear();
@@ -397,9 +444,12 @@ impl State {
         if self.loaded == Some(grid) {
             return;
         }
-        self.loaded = Some(grid);
+        // Changes can be pending before the window first opens (from the Characters tab), so only a
+        // switch to another grid drops them.
+        if self.loaded.replace(grid).is_some() {
+            self.pending = Pending::default();
+        }
         self.pan = Vec2::new(8.0, 8.0);
-        self.pending = Pending::default();
         self.msg.clear();
         self.node = self.node.min(grid.node_count() - 1);
         self.grid_map = Map::parse(map_text(grid));
@@ -455,10 +505,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             if ui.add_enabled(st.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
                 st.save_requested = true;
             }
-            let discard_tip = "Forget the pending grid changes. Edits made in the other tabs or with the Actions menu are kept.";
+            let discard_tip = "Forget the pending grid changes, including abilities ticked on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
             if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
                 st.pending = Pending::default();
                 st.msg.clear();
+                // An ability whose node was only pending may be left without it.
+                dirty |= abilities::sync(save).is_ok_and(|fixed| !fixed.is_empty());
             }
             ui.separator();
             if ui.button("Clean empty nodes").on_hover_text("Clear character bits on empty nodes as the game leaves them").clicked() {
@@ -480,6 +532,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 }
                 if off > 0 {
                     ui.label(RichText::new(format!("{off} will lock")).color(Unlock::TurningOff.color()).strong());
+                }
+                if !st.pending.types.is_empty() {
+                    ui.label(RichText::new(format!("{} will change", st.pending.types.len())).color(cat::YELLOW).strong());
                 }
                 for (&c, &n) in &st.pending.pos {
                     ui.label(RichText::new(format!("{} moves to node {n}", NAMES[c])).color(cat::PEACH));
@@ -519,7 +574,9 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let r = ui.button(label);
         let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
         if r.clicked() {
+            let old = save.clone();
             dirty |= f(save).is_ok();
+            st.pending.yield_types(&old, save);
             ui.close_menu();
         }
     };
@@ -565,7 +622,8 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.separator();
     ui.label(RichText::new("Scramble (shuffle types among their own nodes)").small().color(MUTED));
     for (label, (_, lo, hi)) in [("Scramble Stat Nodes", CATEGORIES[0]), ("Scramble Ability Nodes", CATEGORIES[1])] {
-        run(ui, label, "Unlocks, links and positions stay.", &mut |s| {
+        let tip = if hi == CATEGORIES[1].2 { "Unlocks, links and positions stay, so characters know whatever lands on their unlocked nodes." } else { "Unlocks, links and positions stay." };
+        run(ui, label, tip, &mut |s| {
             let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
             let mut rng = sphere::SplitMix(seed);
             sphere::scramble(s, lo, hi, &mut |n| rng.below(n))
@@ -588,15 +646,16 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
     let i = st.node;
     card(ui, &format!("Node {i}"), |ui| {
         ui.set_min_width(ui.available_width());
-        let Ok(t) = sphere::node_type(save, i) else { return };
+        let Some(t) = st.pending.node_type(save, i) else { return };
         let off = sphere::node_offset(i);
         ui.horizontal(|ui| {
             ui.label("Type");
             if let Some(e) = widgets::table_combo(ui, ("sg_type", i), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1)) {
                 dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
+                st.pending.types.remove(&i);
             }
         });
-        if sphere::is_lock(t) {
+        if sphere::is_lock(t) || st.pending.unlocking(i) {
             ui.horizontal(|ui| {
                 let staged = st.pending.unlocking(i);
                 let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
@@ -669,9 +728,15 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                 let placed = st.grid_map.at(i).is_some();
                 let u = st.pending.state(save, i, st.ch);
                 let unlocking = st.pending.unlocking(i);
-                let mut rt = RichText::new(if unlocking { format!("{i:>3}  {name} → {}", node_name(sphere::EMPTY_NODE)) } else { format!("{i:>3}  {name}") });
+                let new_type = st.pending.new_type(i);
+                let mut rt = RichText::new(match new_type {
+                    Some(new) => format!("{i:>3}  {name} → {}", node_name(new)),
+                    None => format!("{i:>3}  {name}"),
+                });
                 if unlocking {
                     rt = rt.color(Unlock::TurningOn.color());
+                } else if new_type.is_some() && !u.pending() {
+                    rt = rt.color(cat::YELLOW);
                 } else if u != Unlock::Off {
                     rt = rt.color(u.color());
                 }
@@ -686,7 +751,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // position or reachability.
                     let mut v = on;
                     let tip = format!("Unlock / lock for {}", NAMES[st.ch]);
-                    if sphere::is_lock(t) {
+                    if unlocking || st.pending.node_type(save, i).is_some_and(sphere::is_lock) {
                         // For a lock the box is the Key Sphere: ticked = the lock will be removed.
                         let mut key = st.pending.unlocking(i);
                         if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere. It becomes an empty node.").changed() {
@@ -874,6 +939,9 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             // Saved state: solid ring. Pending change: dashed ring plus a +/- badge.
             let u = if st.pending.unlocking(n) { Unlock::TurningOn } else { st.pending.state(save, n, st.ch) };
             let w = (2.4 * z).max(1.5);
+            if st.pending.new_type(n).is_some() && !u.pending() {
+                ring(&p, c, r + 6.0 * z, w, cat::YELLOW, true);
+            }
             match u {
                 Unlock::Off => {}
                 Unlock::On => {
@@ -898,7 +966,6 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             }
             // Ability names, like the guide maps, but from the save.
             if kind == Kind::Ability && z >= 0.9 {
-                let t = sphere::node_type(save, n).unwrap_or(1);
                 p.text(c + Vec2::new(r + 3.0, 0.0), egui::Align2::LEFT_CENTER, node_name(t), FontId::proportional(10.0 * z), Color32::from_rgb(235, 200, 245));
             }
             if st.node == n {
@@ -937,7 +1004,9 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         // Hover: show the node's ID right away, next to the cursor.
         if let (Some(n), Some(h)) = (hovered, hover) {
             let title = format!("Node {n}");
-            let sub = format!("{}  ·  map node {n}", node_name(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)));
+            let name = node_name(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE));
+            let name = st.pending.new_type(n).map_or(name.clone(), |new| format!("{name} → {}", node_name(new)));
+            let sub = format!("{name}  ·  map node {n}");
             let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
             let g1 = painter.layout_no_wrap(title, FontId::proportional(15.0), cat::TEXT);
             let g2 = painter.layout_no_wrap(sub, FontId::proportional(11.5), cat::OVERLAY0.gamma_multiply(1.6));
@@ -962,7 +1031,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             } else if st.pending.can_set(save, n, st.ch) {
                 st.pending.toggle(save, n, st.ch);
             } else {
-                st.msg = no_toggle_why(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
+                st.msg = no_toggle_why(st.pending.node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
             }
         }
     }
@@ -1090,10 +1159,39 @@ mod tests {
         assert_eq!(sphere::activated(&save, n, yuna).unwrap(), !y0);
         assert_eq!(sphere::activated(&save, n, tidus).unwrap(), t0, "other characters keep their bit");
         assert_eq!(sphere::position(&save, yuna).unwrap(), 6);
-        // Only node 6's activation byte and Yuna's position changed.
+        // Only node 6's activation byte, Yuna's Flee and her position changed.
+        let flee = 22090 + 148 + 3;
         let diff: Vec<usize> = (0..save.buf.len()).filter(|&i| save.buf[i] != before[i]).collect();
         let pos = sphere::POSITIONS + 2;
-        assert!(diff.iter().all(|&i| i == sphere::node_offset(n) + 1 || i == pos || i == pos + 1), "{diff:?}");
+        assert!(diff.iter().all(|&i| i == sphere::node_offset(n) + 1 || i == flee || i == pos || i == pos + 1), "{diff:?}");
+    }
+
+    /// `stage` leads to the same grid and abilities as editing the save directly, without touching it.
+    #[test]
+    fn staging_a_change_ends_up_as_the_change() {
+        type Op = fn(&mut Save) -> Result<(), String>;
+        let ops: [Op; 6] = [
+            |s| abilities::all().iter().try_for_each(|a| abilities::set(s, 5, a, true)),
+            sphere::max_sphere_grid,
+            |s| sphere::activate_all(s, Some(2)),
+            sphere::delete_ability_nodes,
+            |s| sphere::set_position(s, 1, 40),
+            |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::set_activated(s, 300, 4, true)),
+        ];
+        let save = fixtures::save(fixtures::LATER);
+        let start = save.buf.clone();
+        let (mut p, mut direct) = (Pending::default(), save.clone());
+        for op in ops {
+            p.stage(&save, op).unwrap();
+            op(&mut direct).unwrap();
+            p.prune(&save);
+            assert!(save.buf == start);
+            assert!(p.applied(&save).unwrap().buf == direct.buf);
+            assert_eq!(abilities::sync(&mut direct.clone()).unwrap(), []);
+        }
+        // Staging the way back leaves nothing pending.
+        p.stage(&save, |s| { *s = save.clone(); Ok(()) }).unwrap();
+        assert!(p.is_empty());
     }
 
     #[test]

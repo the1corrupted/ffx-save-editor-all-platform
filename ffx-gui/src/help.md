@@ -15,7 +15,10 @@
 - **Aeon party members have not been tested.**
 - Stats are the values before the sphere grid adds to them. A ⚠ means the stat goes over the game's limit once the character's activated nodes are added. Hover it for the numbers.
 - The number next to an overdrive mode is how many more times it is needed, so 0 means learned.
-- **Remove All Abilities** also turns off the character's ability nodes on the sphere grid.
+- Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.
+- If a save has only one of the two on, the other is switched on when you open it. The bar at the bottom lists what changed. Your file stays as it was until you save.
+- Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.
+- Attack, Item, Switch, Escape, Weapon, Armor, Shield, Boost, Dismiss and Defend aren't listed. The game sets them for each character, and the editor keeps them as they are.
 - The list on the left keeps the original names. A new name is shown beside the original.
 
 # Equipment
@@ -46,9 +49,11 @@
 
 - With a character picked at the top, click a node to unlock or lock it for them. In the node list, the tick box does the same, and the name only moves the map there.
 - Clicks wait as pending changes, even if you close the window, until you save. A dashed teal ring will unlock, a dashed red one will lock.
-- **Discard** drops the pending changes. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
+- **Discard** drops the pending changes, including abilities ticked on the Characters tab. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
 - **Save all** writes the whole file, including edits from the other tabs.
 - Clicking a lock removes it for everyone and leaves an empty node when you save. Click it again before that to keep it.
+- Unlocking an ability node teaches the ability, and locking it takes the ability away.
+- Changing, deleting or scrambling ability nodes changes what characters know: they have the abilities on their unlocked nodes.
 - Empty nodes can't be unlocked.
 - To move a character, type the node number in **Standing on node**.
 - The mouse wheel zooms, and dragging with the right or middle button moves the map.

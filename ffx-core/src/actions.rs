@@ -12,7 +12,6 @@ use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
-use crate::sphere;
 
 type R = Result<(), String>;
 
@@ -45,32 +44,6 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
 /// Java action 7.
 pub fn max_all_stats(s: &mut Save) -> R {
     (0..CHARACTER_COUNT).try_for_each(|c| max_stats(s, c))
-}
-
-/// Ability bit numbers (from 22090) that "Get All Abilities" turns on: 1, 6..=32, 34..=85, 88..=95.
-/// Attack, Switch, Weapon, Armor, Escape (0, 2-5), bit 33, and Dismiss (86-87) are left alone.
-pub fn all_ability_bits() -> impl Iterator<Item = usize> {
-    std::iter::once(1).chain(6..33).chain(34..86).chain(88..96)
-}
-
-/// Java action 1 (one character, "Get All", through the checkboxes) and 8 (every character).
-pub fn get_all_abilities(s: &mut Save, ch: usize) -> R {
-    all_ability_bits().try_for_each(|b| s.set_bit(char_offset(22090, ch), b, true))
-}
-
-pub fn get_all_abilities_everyone(s: &mut Save) -> R {
-    (0..CHARACTER_COUNT).try_for_each(|c| get_all_abilities(s, c))
-}
-
-/// Java action 10 ("Remove All"): clears every ability checkbox from index 9 on (keeps Attack,
-/// Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss), then for the seven party members
-/// also deactivates their sphere grid nodes whose type is 42..=126 (`FFXSaveEditor.a(ch, aw[1], false)`).
-pub fn remove_all_abilities(s: &mut Save, ch: usize) -> R {
-    for f in &crate::flags::CHARACTER_ABILITIES[9..] {
-        edit::set_character_flag(s, f, ch, false)?;
-    }
-    let (_, lo, hi) = sphere::CATEGORIES[1];
-    sphere::set_category(s, Some(ch), lo, hi, false)
 }
 
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
@@ -315,7 +288,6 @@ pub static MISC_ACTIONS: &[MiscAction] = &[
 mod tests {
     use super::*;
     use crate::fixtures::{early, later};
-    use crate::flags::CHARACTER_ABILITIES;
 
 
     #[test]
@@ -345,17 +317,6 @@ mod tests {
         let before = s.buf.clone();
         sync_party_header(&mut s).unwrap();
         assert_eq!(s.buf, before);
-    }
-
-    #[test]
-    fn single_and_all_character_ability_lists_agree() {
-        // Java action 1 ticks K[2], K[6], K[7], K[9..42), K[43..]; action 8 sets bit ranges.
-        let mut from_k: Vec<usize> = [2, 6, 7].into_iter().chain(9..42).chain(43..CHARACTER_ABILITIES.len())
-            .map(|i| (CHARACTER_ABILITIES[i].offset - 22090) * 8 + CHARACTER_ABILITIES[i].bit)
-            .collect();
-        from_k.sort();
-        let ranges: Vec<usize> = all_ability_bits().collect();
-        assert_eq!(from_k, ranges);
     }
 
     #[test]
@@ -417,14 +378,5 @@ mod tests {
         s.set_bit(1073, 3, true).unwrap();
         new_game_plus(&mut s).unwrap();
         assert!(!s.bit(1073, 3).unwrap());
-    }
-
-    #[test]
-    fn remove_all_abilities_keeps_the_basics() {
-        let mut s = later();
-        remove_all_abilities(&mut s, 0).unwrap();
-        let known: Vec<&str> = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(&s, f, 0).unwrap()).map(|f| f.label).collect();
-        assert!(known.iter().all(|l| CHARACTER_ABILITIES[..9].iter().any(|f| f.label == *l)));
-        assert!(known.contains(&"Attack"));
     }
 }

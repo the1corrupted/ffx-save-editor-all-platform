@@ -1,19 +1,19 @@
 //! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
 
+use crate::sphere_window::Pending;
 use crate::widgets::{self, card, card_fill, number, offset_tip, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
 use ffx_core::stat_caps;
-use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
-use ffx_core::{actions, misc, tables};
+use ffx_core::{abilities, actions, misc, tables};
 
 const MAX_STATS_TIP: &str = "Base and current HP 99999, base and current MP 9999, \
 the eight base stats 255, sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000, AP 0";
-const ABILITIES_TIP: &str = "Every ability except Attack, Switch, Weapon, Armor, Escape and Dismiss";
-const REMOVE_TIP: &str = "Clears every ability from the 10th in the list on, and for party members also \
-deactivates their ability nodes on the sphere grid";
+const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
+const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
 
 #[derive(Default)]
 pub struct State {
@@ -40,7 +40,8 @@ fn activation_color(v: u8) -> egui::Color32 {
     }
 }
 
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+/// `grid` holds the sphere grid changes that wait for a save. Abilities on the grid are changed there.
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) -> bool {
     let mut dirty = false;
 
     // ---------------------------------------------------------------- party order
@@ -183,11 +184,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 ui.menu_button("More…", |ui| {
                     ui.label(RichText::new(edit::CHARACTERS[ch]).small().color(MUTED));
                     if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
-                        dirty |= actions::get_all_abilities(save, ch).is_ok();
+                        dirty |= set_abilities(save, grid, &[ch], abilities::all(), true);
                         ui.close_menu();
                     }
                     if ui.button("Remove All Abilities").on_hover_text(REMOVE_TIP).clicked() {
-                        dirty |= actions::remove_all_abilities(save, ch).is_ok();
+                        dirty |= set_abilities(save, grid, &[ch], abilities::all(), false);
                         ui.close_menu();
                     }
                     if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
@@ -201,7 +202,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         ui.close_menu();
                     }
                     if ui.button("Get All Abilities (everyone)").on_hover_text(ABILITIES_TIP).clicked() {
-                        dirty |= actions::get_all_abilities_everyone(save).is_ok();
+                        dirty |= set_abilities(save, grid, &std::array::from_fn::<_, CHARACTER_COUNT, _>(|c| c), abilities::all(), true);
                         ui.close_menu();
                     }
                     if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner").clicked() {
@@ -265,14 +266,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 });
 
                 if abilities_beside {
-                    dirty |= abilities_card(ui, st, save, ch);
+                    dirty |= abilities_card(ui, st, save, grid, ch);
                 }
             });
             ui.add_space(10.0);
 
             // Abilities go beside Stats when there is room, otherwise below.
             if !abilities_beside {
-                dirty |= abilities_card(ui, st, save, ch);
+                dirty |= abilities_card(ui, st, save, grid, ch);
                 ui.add_space(10.0);
             }
 
@@ -320,23 +321,41 @@ const ABILITY_CELL: f32 = 160.0;
 const OD_CELL: f32 = 270.0;
 const TO_LEARN_TIP: &str = "How many more times this character has to do the mode's action to learn it. Goes down as you play.";
 
-fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, ch: usize) -> bool {
+/// Teach or take away abilities (Java actions 1, 8 and 10 for all of them). Those with a node on the grid become pending grid changes, which set
+/// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
+/// straight into the save. Returns whether the save itself changed.
+fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
+    let each = || chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
+    if grid.stage(save, |s| each().try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).is_err() {
+        return false;
+    }
+    let Some(new) = grid.applied(save) else { return false };
     let mut dirty = false;
+    for (ch, a) in each() {
+        if edit::character_flag(&new, a.flag, ch) != Ok(on) {
+            dirty |= edit::set_character_flag(save, a.flag, ch, on).is_ok();
+        }
+    }
+    dirty
+}
+
+fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending, ch: usize) -> bool {
+    let mut dirty = false;
+    let shown = (!grid.is_empty()).then(|| grid.applied(save)).flatten().unwrap_or_else(|| save.clone());
+    let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
     card_fill(ui, "Abilities", |ui| {
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.ability_filter).hint_text("Filter abilities…").desired_width(200.0));
-            let known = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(save, f, ch).unwrap_or(false)).count();
-            ui.label(RichText::new(format!("{known} / {} learned", CHARACTER_ABILITIES.len())).color(MUTED));
+            let known = abilities::all().iter().filter(|a| knows(a)).count();
+            ui.label(RichText::new(format!("{known} / {} learned", abilities::all().len())).color(MUTED));
         });
         ui.add_space(4.0);
         let q = st.ability_filter.to_lowercase();
-        let list: Vec<_> = CHARACTER_ABILITIES.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)).collect();
-        widgets::columns_grid_fill(ui, "abilities", &list, ABILITY_CELL, |ui, f| {
-            if let Ok(on) = edit::character_flag(save, f, ch) {
-                let off = f.offset + CHARACTER_STRIDE * ch;
-                if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
-                    dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
-                }
+        let list: Vec<_> = abilities::all().iter().filter(|a| q.is_empty() || a.flag.label.to_lowercase().contains(&q)).collect();
+        widgets::columns_grid_fill(ui, "abilities", &list, ABILITY_CELL, |ui, a| {
+            let f = a.flag;
+            if let Some(v) = widgets::bit_checkbox(ui, f.label, knows(a), f.offset + CHARACTER_STRIDE * ch, f.bit) {
+                dirty |= set_abilities(save, grid, &[ch], std::slice::from_ref(*a), v);
             }
         });
     });
@@ -354,5 +373,52 @@ pub fn commit_name(st: &State, save: &mut Save) -> bool {
     match st.name_for {
         Some(ch) if name_pending(st, save) => misc::set_character_name(save, ch, &st.name_buf).is_ok(),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fixtures;
+    use ffx_core::sphere;
+
+    /// Abilities on the grid wait as pending grid changes; the others are written at once.
+    #[test]
+    fn abilities_wait_on_the_grid() {
+        let mut save = fixtures::save(fixtures::EARLY);
+        let start = save.buf.clone();
+        let mut grid = Pending::default();
+        let a = abilities::all().iter().find(|a| a.flag.label == "Ultima").unwrap();
+        let one = std::slice::from_ref(a);
+        let (lulu, yojimbo) = (5, 14);
+
+        assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true));
+        assert!(save.buf == start && grid.len() == 1);
+        let new = grid.applied(&save).unwrap();
+        assert!(edit::character_flag(&new, a.flag, lulu).unwrap());
+        let node = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i) == Ok(a.node)).unwrap();
+        assert_eq!(grid.state(&save, node, lulu), crate::sphere_window::Unlock::TurningOn);
+        assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, false));
+        assert!(grid.is_empty(), "unticking it again leaves nothing pending");
+
+        assert!(set_abilities(&mut save, &mut grid, &[yojimbo], one, true));
+        assert!(grid.is_empty() && edit::character_flag(&save, a.flag, yojimbo).unwrap());
+
+        // Attack, Item, Defend and the like are never touched.
+        let fixed = |s: &Save| {
+            let listed = |f| abilities::all().iter().any(|a| a.flag == f);
+            let fixed = ffx_core::flags::CHARACTER_ABILITIES.iter().filter(|f| !listed(*f));
+            fixed.flat_map(|f| (0..CHARACTER_COUNT).map(|c| edit::character_flag(s, f, c).unwrap())).collect::<Vec<_>>()
+        };
+        let before = fixed(&save);
+        let all: Vec<usize> = (0..CHARACTER_COUNT).collect();
+        assert!(set_abilities(&mut save, &mut grid, &all, abilities::all(), true));
+        grid.apply(&mut save).unwrap();
+        assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| edit::character_flag(&save, a.flag, ch).unwrap())));
+        assert!(abilities::sync(&mut save).unwrap().is_empty());
+        set_abilities(&mut save, &mut grid, &all, abilities::all(), false);
+        grid.apply(&mut save).unwrap();
+        assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| !edit::character_flag(&save, a.flag, ch).unwrap())));
+        assert!(fixed(&save) == before);
     }
 }
