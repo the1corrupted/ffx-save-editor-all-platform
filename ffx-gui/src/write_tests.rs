@@ -1,0 +1,253 @@
+//! Only a save may write to disk. These tests run the whole app without a window, click everything
+//! that isn't a save button, and check that the file and its folder stay exactly as they were.
+
+use crate::{fixtures, App, CloseChoice, Tab};
+use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+/// The buttons that write a file, and the one that opens the system's file dialog.
+const NOT_CLICKED: [&str; 5] = ["Save", "Save As…", "Save all", "Export", "Open…"];
+const SPHERE_GRID: &str = "Sphere Grid (";
+/// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
+const VIEWS: [&str; 9] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Chapter Skip", "About", "Help", "Details"];
+const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
+const CLICKS_PER_VIEW: usize = 200;
+
+/// A folder of saves whose files have an old date, so that writing one shows even if its bytes stay the same.
+struct Folder {
+    dir: PathBuf,
+    before: BTreeMap<PathBuf, (Vec<u8>, SystemTime)>,
+}
+
+impl Folder {
+    fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
+        let dir = std::env::temp_dir().join(format!("ffx-writes-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, bytes) in files {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000)).unwrap();
+        }
+        let before = Self::read(&dir);
+        Folder { dir, before }
+    }
+
+    fn read(dir: &Path) -> BTreeMap<PathBuf, (Vec<u8>, SystemTime)> {
+        let entry = |e: std::io::Result<std::fs::DirEntry>| {
+            let path = e.unwrap().path();
+            let found = (std::fs::read(&path).unwrap(), path.metadata().unwrap().modified().unwrap());
+            (path, found)
+        };
+        std::fs::read_dir(dir).unwrap().map(entry).collect()
+    }
+
+    fn untouched(&self) -> bool {
+        Self::read(&self.dir) == self.before
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// Something on screen that reacts to a click.
+struct Target {
+    id: accesskit::NodeId,
+    label: String,
+    rect: Rect,
+}
+
+fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Target> {
+    let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
+    let out = ctx.run(input, |ctx| app.frame(ctx));
+    let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
+    let target = |(id, n): (accesskit::NodeId, accesskit::Node)| {
+        let b = n.bounds().filter(|_| n.supports_action(accesskit::Action::Click) && !n.is_disabled())?;
+        let rect = Rect::from_min_max(pos2(b.x0 as f32, b.y0 as f32), pos2(b.x1 as f32, b.y1 as f32));
+        Some(Target { id, label: n.label().unwrap_or_default().to_string(), rect })
+    };
+    nodes.into_iter().filter_map(target).filter(|t| SCREEN.contains(t.rect.center())).collect()
+}
+
+/// Click, then type a digit and Enter if that put the cursor in a field. Returns what is on screen after that.
+fn click(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
+    frame(ctx, app, vec![egui::Event::PointerMoved(pos), button(true), button(false)]);
+    let shown = frame(ctx, app, vec![]);
+    if !ctx.wants_keyboard_input() {
+        return shown;
+    }
+    frame(ctx, app, vec![egui::Event::Text("7".into()), enter(true), enter(false)]);
+    frame(ctx, app, vec![])
+}
+
+/// Click the button that opens `view`, then click around in there. What was clicked least comes first,
+/// and a button that opens a menu is clicked again until the menu's items have had their turn. Every
+/// fourth click in the sphere grid is anywhere at all, which reaches its map.
+fn click_everything(view: &str) {
+    let folder = Folder::new(&view.replace(['/', ' ', '('], ""), &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+
+    frame(&ctx, &mut app, vec![]);
+    let behind = frame(&ctx, &mut app, vec![]);
+    let opener = behind.iter().find(|t| t.label.starts_with(view)).unwrap_or_else(|| panic!("no {view} button"));
+    let is_tab = Tab::ALL.iter().any(|t| t.name() == view);
+    // The extra windows are drawn over the main one here, so leave alone what is behind them.
+    let place = |t: &Target| format!("{} {:?}", t.label, t.rect);
+    let behind: HashSet<_> = if is_tab { HashSet::new() } else { behind.iter().map(place).collect() };
+    let skipped = |t: &Target| behind.contains(&place(t)) || NOT_CLICKED.contains(&t.label.as_str()) || VIEWS.iter().any(|v| t.label.starts_with(v));
+    let mut on_screen = click(&ctx, &mut app, opener.rect.center());
+
+    // Clicks on each label, and on each thing. Many have no label, such as number fields.
+    let (mut labels, mut things) = (HashMap::<String, usize>::new(), HashMap::<accesskit::NodeId, usize>::new());
+    let mut reopened = HashMap::<accesskit::NodeId, usize>::new();
+    let mut edited = false;
+    let mut random = 12345_u32;
+    for n in 0..CLICKS_PER_VIEW {
+        let writes: Vec<Rect> = on_screen.iter().filter(|t| NOT_CLICKED.contains(&t.label.as_str())).map(|t| t.rect).collect();
+        on_screen.retain(|t| !skipped(t));
+        let count = |t: &Target| (things.get(&t.id).copied().unwrap_or(0), labels.get(&t.label).copied().unwrap_or(0));
+        let anywhere = view == SPHERE_GRID && n % 4 == 3;
+        let target = on_screen.iter().min_by_key(|t| count(t)).filter(|_| !anywhere);
+        let pos = match target {
+            Some(t) => t.rect.center(),
+            None if anywhere => {
+                let mut next = || {
+                    random = random.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    (random >> 16) as f32 / 65536.0
+                };
+                SCREEN.min + vec2(next(), next()) * SCREEN.size()
+            }
+            None => break,
+        };
+        if writes.iter().any(|r| r.contains(pos)) {
+            continue;
+        }
+        let after = click(&ctx, &mut app, pos);
+        edited |= app.unsaved();
+        assert!(folder.untouched(), "{view}: clicking {:?} at {pos:?} wrote to disk without a save", target.map(|t| &t.label));
+        if let Some(t) = target {
+            *labels.entry(t.label.clone()).or_default() += 1;
+            *things.entry(t.id).or_default() += 1;
+            let was: HashSet<_> = on_screen.iter().map(|t| t.id).collect();
+            let more = after.iter().any(|a| !was.contains(&a.id) && !skipped(a) && !a.label.is_empty() && !labels.contains_key(&a.label));
+            let again = reopened.entry(t.id).or_default();
+            // A box with a list has no label. One look at each list is enough.
+            if more && *again < if t.label.is_empty() { 1 } else { 25 } {
+                *again += 1;
+                things.remove(&t.id);
+                labels.remove(&t.label);
+            }
+        }
+        on_screen = after;
+    }
+    // About, Help and Details only show text.
+    assert!(edited || ["About", "Help", "Details"].contains(&view), "{view}: the clicks edited nothing");
+
+    // The check does notice a save.
+    app.save();
+    assert!(!folder.untouched(), "{view}: {}", app.status);
+}
+
+#[test]
+fn clicking_in_characters_writes_nothing() {
+    click_everything("Characters");
+}
+
+#[test]
+fn clicking_in_equipment_writes_nothing() {
+    click_everything("Equipment");
+}
+
+#[test]
+fn clicking_in_items_writes_nothing() {
+    click_everything("Items");
+}
+
+#[test]
+fn clicking_in_misc_writes_nothing() {
+    click_everything("Misc / Flags");
+}
+
+#[test]
+fn clicking_in_the_sphere_grid_writes_nothing() {
+    click_everything(SPHERE_GRID);
+}
+
+#[test]
+fn clicking_in_chapter_skip_writes_nothing() {
+    click_everything("Chapter Skip");
+}
+
+#[test]
+fn clicking_in_about_writes_nothing() {
+    click_everything("About");
+}
+
+#[test]
+fn clicking_in_help_writes_nothing() {
+    click_everything("Help");
+}
+
+#[test]
+fn clicking_in_file_details_writes_nothing() {
+    click_everything("Details");
+}
+
+/// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
+/// without saving.
+#[test]
+fn opening_reverting_and_quitting_write_nothing() {
+    let not_a_save = vec![0; ffx_core::save::SAVE_LEN];
+    let folder = Folder::new("files", &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("other", &not_a_save)]);
+    let ctx = egui::Context::default();
+    let mut app = App::empty();
+    let edit = |app: &mut App| {
+        let s = app.session.as_mut().unwrap();
+        ffx_core::edit::set_affection(&mut s.opened.save, 1, 77).unwrap();
+        s.dirty = true;
+        app.sphere.pending.toggle(&s.opened.save, 6, 1);
+    };
+    let drop_file = |app: &mut App, name: &str| {
+        let file = egui::DroppedFile { path: Some(folder.dir.join(name)), ..Default::default() };
+        let _ = ctx.run(egui::RawInput { dropped_files: vec![file], ..Default::default() }, |ctx| app.frame(ctx));
+        assert!(folder.untouched(), "dropping {name}");
+    };
+
+    drop_file(&mut app, "ffx_012");
+    assert!(app.session.is_some());
+    edit(&mut app);
+    drop_file(&mut app, "ffx_000");
+    let waiting = app.pending_open.take().expect("asks before it discards the edits");
+    app.open(&waiting);
+    assert!(folder.untouched(), "discarding the edits for another file");
+
+    edit(&mut app);
+    let path = app.session.as_ref().unwrap().path.clone();
+    app.open(&path);
+    assert!(!app.unsaved() && folder.untouched(), "reverting");
+
+    drop_file(&mut app, "other");
+    let (odd, _) = app.suspect.take().expect("asks about a file that isn't a save");
+    app.show_session(odd);
+    frame(&ctx, &mut app, vec![]);
+    assert!(folder.untouched(), "opening it anyway");
+
+    app.open(&path);
+    edit(&mut app);
+    app.close_choice(&ctx, CloseChoice::Cancel);
+    assert!(!app.allow_close && folder.untouched(), "staying after all");
+    app.close_choice(&ctx, CloseChoice::Discard);
+    assert!(app.allow_close);
+    drop(app);
+    assert!(folder.untouched(), "quitting without saving");
+}

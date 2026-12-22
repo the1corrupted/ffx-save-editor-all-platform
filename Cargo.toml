@@ -4,3 +4,9 @@ members = ["ffx-core", "ffx-gui"]
 
 [profile.release]
 opt-level = 3
+
+# Debug builds draw slowly without this, and the GUI tests draw thousands of frames.
+[profile.dev.package]
+egui = { opt-level = 2 }
+epaint = { opt-level = 2 }
+emath = { opt-level = 2 }

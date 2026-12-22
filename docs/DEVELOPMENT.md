@@ -23,6 +23,9 @@ Tests worth knowing about:
 
 * A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
   no byte changes.
+* Only a save may write to disk. `ffx-gui/src/write_tests.rs` clicks through every tab and window,
+  apart from the buttons that save, and checks that the file and its folder stay untouched. A new tab
+  or window goes in its `VIEWS`.
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 
