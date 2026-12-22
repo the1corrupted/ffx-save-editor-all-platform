@@ -39,6 +39,15 @@ impl State {
     }
 }
 
+/// Why someone in the party order gets a ⚠, if they do.
+pub fn party_caution(save: &Save, id: u8) -> Option<&'static str> {
+    match id {
+        0xFF => None,
+        0..=6 => (edit::activation(save, id as usize).unwrap_or(0) == 0).then_some("This character is inactivated."),
+        _ => Some("Only the seven main characters normally fill the party."),
+    }
+}
+
 fn activation_color(v: u8) -> egui::Color32 {
     match v {
         17 => OK,
@@ -119,8 +128,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                         dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
                     }
                     // The save is kept as it is; flag someone who wouldn't normally be here.
-                    if !usable(cur) {
-                        widgets::caution(ui, if (cur as usize) < 7 { "This character is inactivated." } else { "Only the seven main characters normally fill the party." });
+                    if let Some(why) = party_caution(save, cur) {
+                        widgets::review(ui, why);
                     }
                     ui.add_space(6.0);
                 }
@@ -263,10 +272,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, grid: &mut Pending) ->
                                     // too, once saved) to the stored
                                     // stat; flag a total over the cap. The value is kept as it is.
                                     if let Some(o) = stat_caps::overflow(&shown, ch, s) {
-                                        widgets::caution(ui, &format!(
+                                        // Under the limit the Break armor allows, only the armor is missing.
+                                        let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
+                                        mark(ui, &format!(
                                             "{} {} + sphere grid {} = {}, which is over the cap of {} ({}). The game will likely cap it at {}.",
                                             s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
                                         ));
+                                    } else if let Some(max) = stat_caps::over_base_max(&shown, ch, s) {
+                                        ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.label.trim_start_matches("Base "), max, s.max));
                                     }
                                 });
                                 ui.end_row();

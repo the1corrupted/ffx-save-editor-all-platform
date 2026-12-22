@@ -81,7 +81,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let problems = blitz::problems(save);
     if !problems.is_empty() {
         let text = if problems.len() == 1 { problems[0].clone() } else { format!("{} things here don't look like a normal save. Hover for the list.", problems.len()) };
-        ui.colored_label(WARN, format!("⚠ {text}")).on_hover_text(problems.join("\n"));
+        ui.colored_label(widgets::REVIEW, format!("⚠ {text}")).on_hover_text(problems.join("\n"));
     }
     ui.separator();
     dirty |= match st.page {

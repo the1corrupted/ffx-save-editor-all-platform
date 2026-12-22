@@ -47,6 +47,13 @@ impl Default for State {
     }
 }
 
+impl State {
+    /// List only the lines of this item.
+    pub fn find(&mut self, name: String) {
+        self.search = name;
+    }
+}
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 

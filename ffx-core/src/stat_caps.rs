@@ -57,6 +57,22 @@ pub fn sphere_bonus(save: &Save, ch: usize, label: &str) -> u32 {
         .sum()
 }
 
+/// Total of every node of this stat on the grid, activated or not.
+pub fn grid_total(save: &Save, label: &str) -> u32 {
+    (0..sphere::NODE_SLOTS).filter_map(|i| node_bonus(sphere::node_type(save, i).ok()?)).filter(|(stat, _)| *stat == label).map(|(_, v)| v).sum()
+}
+
+/// The highest base stat that makes sense for a character on the sphere grid: the limit less every node of
+/// the stat on the save's grid. `Some` with it when the base stat is higher, so that some of
+/// the nodes add nothing once they are all activated. `None` too if the nodes reach the limit on their own, since no base stat avoids that.
+pub fn over_base_max(save: &Save, ch: usize, stat: &Stat) -> Option<u32> {
+    if ch >= sphere::PARTY || !edit::BASE_STATS.contains(stat) {
+        return None;
+    }
+    let max = stat.max.checked_sub(grid_total(save, stat.label)).filter(|&m| m > 0)?;
+    (edit::read_stat(save, stat, ch).ok()? > max).then_some(max)
+}
+
 /// The abilities on the armor equipped on `ch`.
 fn armor_abilities(save: &Save, ch: usize) -> Vec<[u8; 2]> {
     (0..eq::RECORDS)

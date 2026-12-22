@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime};
 const NOT_CLICKED: [&str; 6] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…"];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
-const VIEWS: [&str; 10] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details"];
+const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
 const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
 const CLICKS_PER_VIEW: usize = 200;
 
@@ -255,4 +255,83 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(app.allow_close);
     drop(app);
     assert!(folder.untouched(), "quitting without saving");
+}
+
+/// Every kind of warning shows up in the ⚠ menu, its button makes it go away, and none of that writes to disk.
+#[test]
+fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
+    use crate::{warnings, Session};
+    use ffx_core::{edit, equipment as eq, stat_caps, tables};
+    let mut odd = fixtures::save(fixtures::LATER);
+    let strength = &edit::BASE_STATS[2];
+    odd.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
+    edit::write_stat(&mut odd, strength, 0, 255).unwrap();
+    // Tidus's Defense is fine for now, but not with every node.
+    let soft = &edit::BASE_STATS[3];
+    let top = soft.max - stat_caps::grid_total(&odd, soft.label);
+    edit::write_stat(&mut odd, soft, 0, top + 1).unwrap();
+    edit::write_stat(&mut odd, &edit::BASE_STATS[0], 1, 20_000).unwrap();
+    stat_caps::fill(&mut odd, 1).unwrap();
+    let worn = eq::list().into_iter().find(|e| eq::Record::read(&odd, e.record).is_ok_and(|r| r.occupied() && r.owner() < 7)).unwrap().record;
+    let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
+    eq::set_appearance(&mut odd, worn, knight).unwrap();
+    let slots = edit::inventory(&odd).unwrap();
+    let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
+    odd.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
+    edit::set_slot_quantity(&mut odd, free, 1).unwrap();
+    odd.finalize(true);
+
+    let folder = Folder::new("warnings", &[("ffx_012", &odd.buf)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.show_session(Session::open(&folder.dir.join("ffx_012"), None).unwrap());
+    app.warn_duplicates = false;
+    let warned = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        warnings::list(&app.sphere.pending.applied(save).unwrap())
+    };
+    let first = warned(&app);
+    let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
+    for want in ["Lulu is low on HP", "Tidus: Strength 261, maximum 255", "Yuna needs Break HP Limit armor to go over 9999 HP", "can freeze a battle", "Item on more than one line"] {
+        assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
+    }
+    let soft_text = format!("Tidus: base Defense {}, {top} is enough", top + 1);
+    let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
+    assert_eq!(grey, ["Lulu is low on HP", &soft_text, "Yuna needs Break HP Limit armor to go over 9999 HP"], "last, and all of them");
+    assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
+
+    frame(&ctx, &mut app, vec![]);
+    let button = |ts: &[Target]| ts.iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
+    let at = button(&frame(&ctx, &mut app, vec![])).expect("the ⚠ button");
+    click(&ctx, &mut app, at);
+    let mut shown = frame(&ctx, &mut app, vec![]);
+    assert!(app.low_hp.is_none(), "the bubble goes away with the click");
+    // The menu stays open from one fix to the next.
+    let fixable = first.iter().filter(|w| w.fix.is_some()).count();
+    for left in (0..fixable).rev() {
+        let fix = shown.iter().find(|t| t.label == "Fix" || t.label == "Combine").expect("a button").rect.center();
+        click(&ctx, &mut app, fix);
+        shown = frame(&ctx, &mut app, vec![]);
+        let now = warned(&app);
+        assert_eq!(now.iter().filter(|w| w.fix.is_some()).count(), left, "{}: {now:#?}", app.status);
+        assert!(app.unsaved() && folder.untouched());
+    }
+    let look = shown.iter().find(|t| t.label.contains("freeze")).expect("the look has no fix").rect.center();
+    click(&ctx, &mut app, look);
+    assert!(app.tab == Tab::Equipment && folder.untouched());
+
+    // Discard takes the fixed stats back along with their nodes, but not HP and items.
+    let save = &mut app.session.as_mut().unwrap().opened.save;
+    app.sphere.pending.discard(save);
+    assert_eq!((edit::read_stat(save, strength, 0), edit::read_stat(save, soft, 0)), (Ok(255), Ok(top + 1)));
+}
+
+/// Real saves have nothing to warn about, and then there is no button.
+#[test]
+fn no_warnings_for_the_games_own_saves() {
+    for file in [fixtures::EARLY, fixtures::LATER, fixtures::KEYSPHERE_BEFORE, fixtures::KEYSPHERE_AFTER] {
+        let found = crate::warnings::list(&fixtures::save(file));
+        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::HpMp)), "{found:#?}");
+    }
 }

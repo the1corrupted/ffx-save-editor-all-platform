@@ -18,11 +18,24 @@ pub struct State {
     all_abilities: bool,
     /// Keep character, type, look and name in step (on by default; not a hard lock).
     linked: bool,
+    /// Scroll the list to the selected item on the next draw.
+    reveal: bool,
+}
+
+impl State {
+    /// Select a record from outside the tab, whatever the list's filters are.
+    pub fn select(&mut self, record: usize) {
+        let Some(i) = self.list.iter().position(|e| e.record == record) else { return };
+        self.selected = i;
+        self.search.clear();
+        self.show_special |= self.list[i].fixed;
+        self.reveal = true;
+    }
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false, linked: true }
+        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false, linked: true, reveal: false }
     }
 }
 
@@ -44,7 +57,7 @@ fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Sav
 
 /// The record's name as the lists show it: a name that repeats in its table (Buckler, Longsword…)
 /// gets its hex code, like the Name list.
-fn label(r: &Record) -> String {
+pub fn label(r: &Record) -> String {
     match (r.name_table(), r.raw[eq::NAME + 1]) {
         (Some(t), hi) if hi != 0 => match tables::find_memory(t, &r.name_code()) {
             Some(e) => widgets::entry_name(t, e),
@@ -63,7 +76,7 @@ fn owners() -> &'static [Entry] {
 }
 
 /// Why a non-party look is flagged on party gear.
-const NOT_PARTY_LOOK: &str = "Not one of the party's normal weapon or armor looks. On a party member's gear this can \
+pub const NOT_PARTY_LOOK: &str = "Not one of the party's normal weapon or armor looks. On a party member's gear this can \
      freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). \
      Pick a look from the top of the list.";
 
@@ -142,13 +155,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                         rt = rt.strong();
                     }
                     cell(ui, &mut |ui| {
-                        if ui.selectable_label(st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN)).clicked() {
+                        let row = ui.selectable_label(st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN));
+                        if st.reveal && st.selected == i {
+                            row.scroll_to_me(Some(egui::Align::Center));
+                        }
+                        if row.clicked() {
                             clicked = Some(i);
                         }
                     });
                     ui.end_row();
                 }
             });
+            st.reveal = false;
             if let Some(i) = clicked {
                 st.selected = i;
             }
@@ -388,6 +406,22 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
     dirty
 }
 
+/// Why the item's capacity gets a ⚠, if it does.
+pub fn capacity_caution(r: &Record) -> Option<&'static str> {
+    (r.filled_abilities() > r.capacity() as usize).then_some("This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities.")
+}
+
+/// Why the ability in slot `i` gets a ⚠, if it does.
+pub fn ability_caution(r: &Record, i: usize) -> Option<&'static str> {
+    if r.ability_mismatch(i) {
+        Some(if r.is_armor() { "This is a weapon ability on armor." } else { "This is an armor ability on a weapon." })
+    } else if tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
+        Some("The code isn't in the ability list.")
+    } else {
+        None
+    }
+}
+
 fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
     card(ui, "Auto-Abilities", |ui| {
@@ -403,8 +437,8 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                 }
                 ui.label(RichText::new(format!("{} used, {} empty", filled, cap.saturating_sub(filled))).color(MUTED))
                     .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
-                if filled > cap {
-                    widgets::caution(ui, "This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities.");
+                if let Some(why) = capacity_caution(r) {
+                    widgets::review(ui, why);
                 }
             });
             ui.end_row();
@@ -425,10 +459,8 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                     if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
                         dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
                     }
-                    if r.ability_mismatch(i) {
-                        widgets::caution(ui, if armor { "This is a weapon ability on armor." } else { "This is an armor ability on a weapon." });
-                    } else if tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
-                        widgets::caution(ui, "The code isn't in the ability list.");
+                    if let Some(why) = ability_caution(r, i) {
+                        widgets::review(ui, why);
                     }
                 });
                 ui.end_row();

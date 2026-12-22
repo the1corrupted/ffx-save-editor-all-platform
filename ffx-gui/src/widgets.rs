@@ -9,6 +9,8 @@ use ffx_core::tables::{self, Entry};
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
 pub const OK: Color32 = Color32::from_rgb(106, 190, 120);
 pub const WARN: Color32 = Color32::from_rgb(230, 180, 80);
+/// Like `WARN`, but nothing is broken: worth a look.
+pub const REVIEW: Color32 = Color32::from_rgb(170, 175, 185);
 pub const MUTED: Color32 = Color32::from_rgb(130, 136, 148);
 
 pub fn offset_tip(off: usize, len: usize) -> String {
@@ -288,6 +290,11 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
 /// The value itself is left as it is.
 pub fn caution(ui: &mut Ui, why: &str) {
     ui.label(RichText::new("⚠").color(WARN)).on_hover_text(format!("This is not an expected value. {why}"));
+}
+
+/// The grey version of `caution`, for something that won't break anything as it is.
+pub fn review(ui: &mut Ui, why: &str) {
+    ui.label(RichText::new("⚠").color(REVIEW)).on_hover_text(why);
 }
 
 /// Checkbox for a single bit. Returns the new state when toggled.
