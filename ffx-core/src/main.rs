@@ -1,3 +1,4 @@
+use ffx_core::chapter;
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::fields::*;
 use ffx_core::language::{self, Language};
@@ -13,6 +14,9 @@ commands:
   info <file>                       detected platform, the checks behind it, CRC status, characters
   verify <file>                     check the stored CRC against a fresh computation
   export <file> --to <platform>     convert for another platform (alias: convert)
+  chapters <source>                 list the story points `chapter` can move a save to
+  chapter <file> <number> <source>  move the save to one of them; <source> is the game's own
+                                    FFX_Data.vbf, or a folder with the saves from it (1 to 110)
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -155,6 +159,13 @@ fn run() -> Result<(), String> {
     let file = PathBuf::from(o.pos.first().ok_or("missing <file>")?);
     let arg = |i: usize| o.pos.get(i).ok_or_else(|| "missing argument".to_string());
 
+    if cmd == "chapters" {
+        for c in chapter::load(&file)? {
+            println!("{:>3}  {:<26} story {:<5} {:>5}  {}", c.number, c.place(), c.story(), c.play_time(), c.joined().join(" "));
+        }
+        return Ok(());
+    }
+
     let raw = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
     let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
@@ -163,7 +174,7 @@ fn run() -> Result<(), String> {
     }
     let mut op = detect::open(raw, name, o.from)?;
     if let Some(why) = &op.detection.suspect {
-        let writes = matches!(cmd.as_str(), "export" | "convert" | "set" | "bit" | "setname");
+        let writes = matches!(cmd.as_str(), "export" | "convert" | "set" | "bit" | "setname" | "chapter");
         if writes && !o.force {
             return Err(format!("{why}\nRefusing to write it. Pass --force to go ahead anyway."));
         }
@@ -225,6 +236,14 @@ fn run() -> Result<(), String> {
                 println!("note: {n}");
             }
             println!("next: {}", ex.instructions);
+        }
+        "chapter" => {
+            let n = num(arg(1)?)?;
+            let chapters = chapter::load(Path::new(arg(2)?))?;
+            let c = chapters.iter().find(|c| c.number == n).ok_or(format!("chapters go from 1 to {}", chapters.len()))?;
+            c.apply(&mut op.save);
+            commit(&mut op, &file, &o)?;
+            println!("moved to {} (story {})", c.place(), c.story());
         }
         "get" => {
             let off = num(arg(1)?)?;

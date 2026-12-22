@@ -166,6 +166,31 @@ names with the known defaults instead. The 110 developer saves in the HD Remaste
 next to English names, which is why PS2 exports default to English. Writing a PS2 save never changes
 these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
 
+### Chapter skip
+
+`ffx_core::chapter`, with `ffx_core::vbf` reading the archive. The game's `FFX_Data.vbf` holds 110
+developer saves in `ffx_data/gamedata/ps3data/savesforviewer/` (`1` to `110`, PS2 size, valid
+checksums, story 42 to 3210). They are Square Enix's data: read them from the user's install, and
+never commit them or saves built from them. Tests use stand-ins made from the fixtures.
+
+Copied from the developer save:
+
+| Bytes | What |
+|-------|------|
+| 5-11, 24-25, 30 | load screen, including the place name |
+| 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
+| 556-4651 | story progress (3116), story, area, chest and side quest flags |
+| 4652-7211 | blitzball; kept if both saves are at story 610 or later |
+| 15768-15787 | party order |
+| 22072 + 148 per character | who has joined |
+
+15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
+stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
+items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
+and finalpantasy/ffx-rust (MIT or Apache-2.0).
+
 ### Java stamp (platform marker)
 
 Both `export` and edits (`set`, `bit`, `setname`) follow the original Java editor's save rules:

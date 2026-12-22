@@ -1,6 +1,7 @@
 pub mod ability_types;
 pub mod actions;
 pub mod bits;
+pub mod chapter;
 pub mod crc;
 pub mod detect;
 pub mod edit;
@@ -18,3 +19,4 @@ pub mod platform;
 pub mod save;
 pub mod tables;
 pub mod text;
+mod vbf;

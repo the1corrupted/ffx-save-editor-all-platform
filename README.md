@@ -193,6 +193,24 @@ from your save.
 **Details** in the top bar also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
+## Chapter skip
+
+**Chapter Skip** in the top bar moves the open save to another point of the story. It lists 110 points
+from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
+
+The points come from saves the developers left in the game's own files, so you need the Steam version
+of the HD Remaster installed. The editor looks for it in your Steam folders; if it isn't found, pick
+`FFX_Data.vbf` from the game's `data` folder. The file is only read, never changed.
+
+* **Changes:** where you are, story progress, story and side quest flags, opened chests, the party and
+  who has joined. Al Bhed primers and key items from that point are added to yours. Blitzball data is
+  replaced too, unless your save and the chosen point are both after the Luca tournament.
+* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
+
+Chests the developers had opened by then count as opened, and you don't get what was in them. A long
+jump can leave your party weak for the area. Use **Save As** with an unused slot to keep your original
+save.
+
 ## Converting between platforms
 
 **Export** in the app (or the command-line tool below) writes a copy of the save for another
@@ -225,6 +243,8 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor verify  ffx_001                  # check the save's checksum
     ffx-save-editor export  ffx_001 --to switch      # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
+    ffx-save-editor chapters FFX_Data.vbf            # list the points for chapter skip
+    ffx-save-editor chapter ffx_001 32 FFX_Data.vbf -o ffx_101
     ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.

@@ -6,6 +6,7 @@
 //!     cargo run --release -p ffx-gui -- [save-file]
 
 mod about;
+mod chapter_window;
 mod characters;
 mod equipment;
 mod items;
@@ -57,6 +58,7 @@ struct App {
     items: items::State,
     misc: misc_tab::State,
     sphere: sphere_window::State,
+    chapter: chapter_window::State,
 }
 
 impl App {
@@ -79,6 +81,7 @@ impl App {
             items: Default::default(),
             misc: Default::default(),
             sphere: Default::default(),
+            chapter: Default::default(),
         };
         if let Some(p) = arg {
             a.open(Path::new(&p));
@@ -116,6 +119,7 @@ impl App {
         let open = self.sphere.open;
         self.sphere = Default::default();
         self.sphere.open = open;
+        self.chapter.new_save();
     }
 
     /// Edits held outside the save until something applies them: the sphere grid's staged
@@ -236,11 +240,43 @@ impl App {
         }
     }
 
+    /// The chapter skip window, and the skip itself when the user asks for one.
+    fn chapter_window(&mut self, ctx: &egui::Context) {
+        let Some(s) = self.session.as_ref() else {
+            self.chapter.open = false;
+            return;
+        };
+        let (st, save) = (&mut self.chapter, &s.opened.save);
+        let (mut skip, mut close) = (None, false);
+        ctx.show_viewport_immediate(
+            egui::ViewportId::from_hash_of("chapter_skip"),
+            egui::ViewportBuilder::default().with_title("Chapter Skip").with_inner_size([860.0, 640.0]).with_min_inner_size([560.0, 360.0]),
+            |ctx, _class| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    if let Some(c) = chapter_window::show(ui, st, save) {
+                        let mut moved = save.clone();
+                        c.apply(&mut moved);
+                        skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
+                    }
+                });
+                close = ctx.input(|i| i.viewport().close_requested());
+            },
+        );
+        if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
+            s.opened.save = moved;
+            s.dirty = true;
+            self.status = status;
+        }
+        if close {
+            self.chapter.open = false;
+        }
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         // Wide window: buttons on the left, file status on the right of one row. Narrow window:
         // the status moves to its own row, and both rows wrap instead of overlapping.
-        let wide = ui.available_width() >= 1500.0;
+        let wide = ui.available_width() >= 1620.0;
         if wide {
             ui.horizontal(|ui| {
                 self.bar_buttons(ui);
@@ -325,6 +361,9 @@ impl App {
             if ui.add(b).on_hover_text(tip).clicked() {
                 self.sphere.open = !self.sphere.open;
             }
+        }
+        if ui.add_enabled(has, egui::Button::new("Chapter Skip")).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
+            self.chapter.open = !self.chapter.open;
         }
         if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
             if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
@@ -506,6 +545,10 @@ impl eframe::App for App {
                 self.save();
                 self.sphere.save_msg = self.status.clone();
             }
+        }
+
+        if self.chapter.open {
+            self.chapter_window(ctx);
         }
 
         if self.show_about {
