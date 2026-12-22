@@ -15,6 +15,9 @@ const ABILITIES_TIP: &str = "Every ability except Attack, Switch, Weapon, Armor,
 const REMOVE_TIP: &str = "Clears every ability from the 10th in the list on, and for party members also \
 deactivates their ability nodes on the sphere grid";
 
+const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
+as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
+
 #[derive(Default)]
 pub struct State {
     pub ch: usize,
@@ -40,6 +43,38 @@ fn activation_color(v: u8) -> egui::Color32 {
     }
 }
 
+/// The menu in the party order strip: actions on every character at once.
+fn all_characters_menu(ui: &mut Ui, save: &mut Save) -> bool {
+    let mut dirty = false;
+    widgets::drop_menu(ui, "All Characters", |ui| {
+        if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
+            dirty |= actions::max_all_stats(save).is_ok();
+            ui.close_menu();
+        }
+        if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
+            dirty |= actions::get_all_abilities_everyone(save).is_ok();
+            ui.close_menu();
+        }
+        if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
+            dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
+            ui.close_menu();
+        }
+        ui.menu_button("Set Activation", |ui| {
+            for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
+                if ui.button(name).clicked() {
+                    dirty |= actions::set_activation_everyone(save, v).is_ok();
+                    ui.close_menu();
+                }
+            }
+        });
+        if ui.button("Only Tidus In Party").on_hover_text(ONLY_TIDUS_TIP).clicked() {
+            dirty |= actions::only_tidus_in_party(save).is_ok();
+            ui.close_menu();
+        }
+    });
+    dirty
+}
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
@@ -56,6 +91,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. \
                  Without it, only the seven main characters who aren't inactivated are listed.",
             );
+            ui.add_space(12.0);
+            dirty |= all_characters_menu(ui, save);
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
@@ -168,11 +205,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= edit::set_activation(save, ch, e.id()).is_ok();
                     }
                 }
-                ui.add_space(10.0);
-                if let Ok(m) = edit::overdrive_mode(save, ch) {
+                // An aeon has only the one mode, so there is nothing to pick unless the save holds another.
+                let aeon = ch >= edit::FIRST_AEON;
+                if let Some(m) = edit::overdrive_mode(save, ch).ok().filter(|&m| !aeon || m != edit::AEON_OVERDRIVE_MODE) {
+                    ui.add_space(10.0);
                     ui.label("Overdrive Mode");
                     let off = edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch);
-                    if let Some(e) = widgets::table_combo(ui, ("odm", ch), tables::OVERDRIVE_MODES, &[m], 140.0, &mut st.combo_filter, offset_tip(off, 1)) {
+                    if let Some(e) = widgets::table_combo_where(ui, ("odm", ch), tables::OVERDRIVE_MODES, &[m], 140.0, &mut st.combo_filter, offset_tip(off, 1), |e| edit::can_use_overdrive_mode(ch, e.id())) {
                         dirty |= edit::set_overdrive_mode(save, ch, e.id()).is_ok();
                     }
                 }
@@ -180,7 +219,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 if ui.button("Max Stats").on_hover_text(MAX_STATS_TIP).clicked() {
                     dirty |= actions::max_stats(save, ch).is_ok();
                 }
-                ui.menu_button("More…", |ui| {
+                widgets::drop_menu(ui, "More", |ui| {
                     ui.label(RichText::new(edit::CHARACTERS[ch]).small().color(MUTED));
                     if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
                         dirty |= actions::get_all_abilities(save, ch).is_ok();
@@ -190,34 +229,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= actions::remove_all_abilities(save, ch).is_ok();
                         ui.close_menu();
                     }
-                    if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
+                    if !aeon && ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
                         dirty |= actions::get_all_overdrive_modes(save, ch).is_ok();
-                        ui.close_menu();
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("All characters").small().color(MUTED));
-                    if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
-                        dirty |= actions::max_all_stats(save).is_ok();
-                        ui.close_menu();
-                    }
-                    if ui.button("Get All Abilities (everyone)").on_hover_text(ABILITIES_TIP).clicked() {
-                        dirty |= actions::get_all_abilities_everyone(save).is_ok();
-                        ui.close_menu();
-                    }
-                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner").clicked() {
-                        dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
-                        ui.close_menu();
-                    }
-                    ui.menu_button("Set Activation (everyone)", |ui| {
-                        for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
-                            if ui.button(name).clicked() {
-                                dirty |= actions::set_activation_everyone(save, v).is_ok();
-                                ui.close_menu();
-                            }
-                        }
-                    });
-                    if ui.button("Remove Everyone From Party").clicked() {
-                        dirty |= actions::remove_all_from_party(save).is_ok();
                         ui.close_menu();
                     }
                 });
@@ -277,37 +290,39 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             }
 
             // ---------------------------------------------------------------- overdrive modes
-            card_fill(ui, "Overdrive Modes", |ui| {
-                let rows: Vec<usize> = (0..OVERDRIVE_MODE_FLAGS.len()).collect();
-                widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
-                    let f = &OVERDRIVE_MODE_FLAGS[i];
-                    let c = &OVERDRIVE_MODE_COUNTERS[i];
-                    ui.horizontal(|ui| {
-                        if let Ok(on) = edit::character_flag(save, f, ch) {
-                            let off = f.offset + CHARACTER_STRIDE * ch;
-                            if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
-                                dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+            let rows = edit::listed_overdrive_modes(save, ch);
+            if !rows.is_empty() {
+                card_fill(ui, "Overdrive Modes", |ui| {
+                    widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
+                        let f = &OVERDRIVE_MODE_FLAGS[i];
+                        let c = &OVERDRIVE_MODE_COUNTERS[i];
+                        ui.horizontal(|ui| {
+                            if let Ok(on) = edit::character_flag(save, f, ch) {
+                                let off = f.offset + CHARACTER_STRIDE * ch;
+                                if let Some(v) = widgets::bit_checkbox(ui, f.label, on, off, f.bit) {
+                                    dirty |= edit::set_character_flag(save, f, ch, v).is_ok();
+                                }
                             }
-                        }
-                        let coff = edit::char_offset(c.offset, ch);
-                        if let Ok(n) = save.uint(coff, c.size) {
-                            if let Some(v) = number(ui, n, 65535, coff, c.size) {
-                                dirty |= save.set_uint(coff, c.size, v).is_ok();
+                            let coff = edit::char_offset(c.offset, ch);
+                            if let Ok(n) = save.uint(coff, c.size) {
+                                if let Some(v) = number(ui, n, 65535, coff, c.size) {
+                                    dirty |= save.set_uint(coff, c.size, v).is_ok();
+                                }
+                                // The game counts down to 0 and then the mode is learned. 65535 is
+                                // stored for modes a character can't learn by using them.
+                                let (text, tip) = match n {
+                                    0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
+                                    65535 => ("can't be learned", "The game stores 65535 for a mode this character can't learn."),
+                                    1 => ("more time to learn", TO_LEARN_TIP),
+                                    _ => ("more times to learn", TO_LEARN_TIP),
+                                };
+                                ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
                             }
-                            // The game counts down to 0 and then the mode is learned. 65535 is
-                            // stored for modes a character can't learn by using them.
-                            let (text, tip) = match n {
-                                0 => ("learned", "The count is at 0: nothing left to do to learn this mode."),
-                                65535 => ("not used", "The game stores 65535 where this mode can't be learned this way."),
-                                1 => ("more time to learn", TO_LEARN_TIP),
-                                _ => ("more times to learn", TO_LEARN_TIP),
-                            };
-                            ui.label(RichText::new(text).small().color(MUTED)).on_hover_text(tip);
-                        }
+                        });
                     });
                 });
-            });
-            ui.add_space(6.0);
+                ui.add_space(6.0);
+            }
             ui.label(RichText::new("Hover any control to see the exact save offset it writes.").small().color(ACCENT));
         });
     });
