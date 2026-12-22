@@ -42,9 +42,11 @@ Warnings about stats, HP and MP are explained under **Characters**.
 
 ## How stats add up
 
-A character's stat in the game is the **base stat** plus every node of that stat they have unlocked on the sphere grid. You edit the base stat here and the nodes in the Sphere Grid window.
+For Tidus to Seymour, each stat has three numbers: **sphere grid + base = total**.
 
-The total can't go over **255**. HP and MP have their own limits, explained below.
+- **Sphere grid** is what the character gets from the nodes they have unlocked. Change it in the Sphere Grid window. Seymour isn't on the grid, so his is 0.
+- **Base**, in the box, is the part you edit here.
+- **Total** is what the character has in the game. It stops at **255**. HP and MP have their own limits and also count armor, so their total can differ from the sum of the other two. Point at the total to see how it adds up.
 
 ## Recommended maximum: Strength to Accuracy
 
@@ -85,11 +87,11 @@ After **Max Stats** there may be no **Fix**, because the nodes alone reach the l
 
 ## Aeons
 
-An aeon's stats are shown as **base + bonus = total**, such as 129 + 200 = 255.
+Aeons have three numbers too: **base + Aeon's Soul bonus = total**. For example, 129, 200 and 255.
 
 - **Base** comes from Yuna's stats and the number of battles fought, as in the game. You can't edit it, but it changes as soon as you change Yuna. Luck is the same as Yuna's.
-- **Bonus** is what the aeon was given with **Aeon's Soul**. This is the part you edit.
-- **Total** stops at 255, 99999 HP or 9999 MP. In the example, 129 + 200 is more than 255, so the extra points do nothing.
+- **Bonus**, in the box, is what the aeon was given with Aeon's Soul. This is the part you edit.
+- **Total** stops at 255, 99999 HP or 9999 MP. In the example, 129 + 200 is 329, so everything above 255 does nothing.
 - **Highest useful bonus:** the limit, minus the base. With a base of 129 that is 255 - 129 = **126**.
 - **Gray ⚠:** the bonus is higher than that. It does no harm, and **Fix** lowers it to the highest that counts.
 
