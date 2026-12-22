@@ -79,7 +79,7 @@
 - A player is on one team at a time. Picking someone from another team swaps the two players. A free agent gets a 10-game contract, which you can change.
 - **Save all** writes the whole file, including edits from the other tabs and windows.
 - Every team keeps at least six players, and Tidus always stays with the Besaid Aurochs. Wakka can come and go, but no other team can have him.
-- Changing a level sets the technique slots that go with it. Experience is separate.
+- The level opens the technique slots, at levels 3, 7, 12, 20 and 30. A technique in a slot that isn't open stays there until it opens. Experience is separate.
 - Equipping a technique the player hasn't learned also teaches it. Forgetting one takes it off.
 - **Learned** means the player has the technique and can equip it. **Tech Find** is a prize that lets a player learn a technique they normally couldn't. They still have to Techcopy it in a match.
 - Changing a bracket team or a winner clears the later results that no longer fit. The teams for third place follow from round 2.
