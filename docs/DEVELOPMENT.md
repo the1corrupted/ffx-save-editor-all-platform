@@ -431,16 +431,19 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
   starting value is never flagged. A higher one, as after Max Stats, gets a line without Fix (`OverNow::needs_armor`): only
   Break armor is missing. With that armor on, a base up to what Max Stats sets is not flagged, whatever HP +% is worn too.
-  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
-  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
-  shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
-  bonus when the save was opened. If that is less than in the earliest save checked (`START`), the total is older than the
-  bonus and is taken as the own part. If the total is at the limit, the own part is hidden, and only a lower bound is known.
-  The highest bonus is the limit less the own part; the field, Max Stats and Fix (`aeon::fix`) stop there, so the game
-  never has to add up more than 255. Where it is hidden, Max Stats leaves the bonus alone and Fix sets one that is too high for sure to
-  0, for the game to store the own part again. `aeon::may_have_outgrown` gives the gray reminder: the own part grows, and a
-  capped total doesn't show it. Max Stats also leaves the bonuses alone while `aeon::yuna_raised` (her base plus nodes is
-  above her stored totals), as after Max All Stats: her new stats raise theirs once the game loads the save.
+  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). One use on Valefor
+  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. All ten bonuses were then edited on Valefor and checked in the
+  game, which adds each one and works the totals out again when it loads the save.
+  `aeon::OwnStats` works out the part before the bonus as the game does, from Yuna's stats and the number of battles. The tables are
+  from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
+  game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's. Three things are not confirmed: the
+  17 battle rows other than 0, 420 and 600, that Yuna's HP over 9999 and MP over 999 add nothing (both from the FAQ alone), and whether HP +% / MP +%
+  on Yuna's armor counts (the editor counts it).
+  The tab shows base + bonus = total and follows unsaved edits and pending nodes of Yuna's. An edit writes the bonus and the
+  stored total, as the game does. The field, Max Stats and Fix (`aeon::fix`) stop at the limit less the base, so no
+  points are wasted. The game stops at the limit by itself: Bahamut's Strength of 129 + 200 showed as 255.
+  So a bonus that is too high is only a gray warning. An aeon's most HP and MP are base + bonus too, without
+  nodes or armor and up to 99999 and 9999 (over 9999 HP was seen in the game, over 999 MP was not).
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
@@ -636,9 +639,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
-  their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
-  0 as their base HP and MP and works out the rest from Yuna. `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
+  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

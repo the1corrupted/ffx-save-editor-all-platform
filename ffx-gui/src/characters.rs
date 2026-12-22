@@ -15,7 +15,7 @@ use ffx_core::{abilities, actions, misc, tables};
 const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
-Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it. If Yuna was raised too, use it on them again after loading and saving in the game: her stats raise theirs. A bonus stays as it is where the save doesn't show how much is missing.\n\
+Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
@@ -25,8 +25,11 @@ const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
 
-const BONUS_TIP: &str = "What Aeon's Soul has added to this aeon. The game adds it to the stats it works out from Yuna's stats and the number of battles.";
-const TOTAL_TIP: &str = "The aeon's own value plus the bonus, up to the game's limit. The aeon's own value grows with Yuna and with battles.";
+const BONUS_TIP: &str = "The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.";
+const BASE_TIP: &str = "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.";
+const TOTAL_TIP: &str = "The base plus the bonus, up to the game's limit.";
+/// Room for the longest base, "99999 +".
+const AEON_BASE_WIDTH: f32 = 52.0;
 
 #[derive(Default)]
 pub struct State {
@@ -37,17 +40,11 @@ pub struct State {
     name_for: Option<usize>,
     combo_filter: String,
     party_override: bool,
-    /// The aeons' stats without the Aeon's Soul bonus, as the save had them when it was opened.
-    own: Option<OwnStats>,
     /// The counters of overdrive modes marked as learned here.
     mode_counts: Counts,
 }
 
 impl State {
-    pub fn new(save: &Save) -> State {
-        State { own: Some(OwnStats::read(save)), ..Default::default() }
-    }
-
     /// Read the name again on the next draw, after something else wrote names into the save.
     pub fn reload_name(&mut self) {
         self.name_for = None;
@@ -155,48 +152,54 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
     // A fixed-width striped list, like the Equipment list.
     egui::SidePanel::left("char_list").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
-        ui.add_space(6.0);
-        ui.label(RichText::new("CHARACTERS").small().color(MUTED));
-        ui.separator();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             // One column as wide as the panel, so every stripe and highlight runs full width.
             let row_w = ui.available_width();
-            egui::Grid::new("char_table").num_columns(1).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
-                // The status dot is painted in the row's left padding.
-                ui.spacing_mut().button_padding.x = 24.0;
-                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                for i in 0..CHARACTER_COUNT {
-                    // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
-                    let original = edit::CHARACTERS[i];
-                    let saved = misc::character_name(save, i).unwrap_or_default();
-                    let renamed = !saved.is_empty() && saved != original;
-                    let act = edit::activation(save, i).unwrap_or(0);
-                    let mut text = egui::text::LayoutJob::default();
-                    let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
-                        text.append(t, space, egui::TextFormat { valign: egui::Align::Center, ..egui::TextFormat::simple(style.resolve(ui.style()), color) });
-                    };
-                    // The placeholder takes the row's own color, which changes on hover and selection.
-                    add(original, 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
-                    if renamed && saved != "????" {
-                        // Gray would be unreadable on the selected row's highlight.
-                        let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
-                        add(&saved, 14.0, egui::TextStyle::Small, color);
-                    }
-                    ui.horizontal(|ui| {
-                        ui.set_min_width(row_w);
-                        ui.set_max_width(row_w);
-                        let mut r = widgets::list_row(ui, st.ch == i, text);
-                        ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
-                        if renamed {
-                            r = r.on_hover_text(format!("Named \"{saved}\" in the save"));
-                        }
-                        if r.clicked() {
-                            st.ch = i;
-                        }
-                    });
-                    ui.end_row();
+            ui.add_space(6.0);
+            // Seymour is listed with the characters, as he isn't an aeon.
+            for (title, chars) in [("CHARACTERS", 0..edit::FIRST_AEON), ("AEONS", edit::FIRST_AEON..CHARACTER_COUNT)] {
+                if chars.start > 0 {
+                    ui.separator();
                 }
-            });
+                ui.label(RichText::new(title).small().color(MUTED));
+                ui.separator();
+                egui::Grid::new(("char_table", chars.start)).num_columns(1).striped(true).spacing([8.0, 4.0]).show(ui, |ui| {
+                    // The status dot is painted in the row's left padding.
+                    ui.spacing_mut().button_padding.x = 24.0;
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                    for i in chars {
+                        // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
+                        let original = edit::CHARACTERS[i];
+                        let saved = misc::character_name(save, i).unwrap_or_default();
+                        let renamed = !saved.is_empty() && saved != original;
+                        let act = edit::activation(save, i).unwrap_or(0);
+                        let mut text = egui::text::LayoutJob::default();
+                        let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
+                            text.append(t, space, egui::TextFormat { valign: egui::Align::Center, ..egui::TextFormat::simple(style.resolve(ui.style()), color) });
+                        };
+                        // The placeholder takes the row's own color, which changes on hover and selection.
+                        add(original, 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
+                        if renamed && saved != "????" {
+                            // Gray would be unreadable on the selected row's highlight.
+                            let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
+                            add(&saved, 14.0, egui::TextStyle::Small, color);
+                        }
+                        ui.horizontal(|ui| {
+                            ui.set_min_width(row_w);
+                            ui.set_max_width(row_w);
+                            let mut r = widgets::list_row(ui, st.ch == i, text);
+                            ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
+                            if renamed {
+                                r = r.on_hover_text(format!("Named \"{saved}\" in the save"));
+                            }
+                            if r.clicked() {
+                                st.ch = i;
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+            }
             ui.add_space(8.0);
             for (c, t) in [(OK, "enabled"), (WARN, "disabled"), (MUTED, "inactive")] {
                 ui.horizontal(|ui| {
@@ -283,7 +286,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
-                let own = st.own.get_or_insert_with(|| OwnStats::read(save));
+                let own = &OwnStats::read(&shown);
                 card(ui, "Stats", |ui| {
                     let mut dividers = vec![];
                     let table = egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).min_row_height(0.0).show(ui, |ui| {
@@ -293,7 +296,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 ui.end_row();
                             }
                             if i == 1 && ch >= edit::FIRST_AEON {
-                                ui.label(RichText::new("AEON'S SOUL BONUS").small().color(MUTED)).on_hover_text(BONUS_TIP);
+                                ui.label(RichText::new("BASE + AEON'S SOUL BONUS").small().color(MUTED)).on_hover_text(BONUS_TIP);
                                 ui.end_row();
                             }
                             for s in *group {
@@ -353,6 +356,12 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let bonus = ch >= edit::FIRST_AEON && edit::BASE_STATS.contains(s);
     ui.label(if bonus { s.label.trim_start_matches("Base ") } else { s.label });
     ui.horizontal(|ui| {
+        if let Some(base) = own.base(ch, s).filter(|_| bonus) {
+            ui.allocate_ui_with_layout(egui::vec2(AEON_BASE_WIDTH, ui.spacing().interact_size.y), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.set_min_width(AEON_BASE_WIDTH);
+                ui.label(RichText::new(format!("{base} +")).color(MUTED)).on_hover_text(BASE_TIP);
+            });
+        }
         let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
             Some(n) if bonus => {
                 dirty |= aeon::write_bonus(save, own, ch, s, n).is_ok();
@@ -365,9 +374,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             None => v,
         };
         if bonus {
-            aeon_total(ui, "total ", own.total(ch, s, now));
+            aeon_total(ui, "= ", own.total(ch, s, now));
             if now > own.limit(ch, s) {
-                widgets::caution(ui, &format!("The aeon's own value plus this bonus is over the game's limit of {}. The ⚠ list has a Fix.", s.max));
+                widgets::review(ui, &format!("Over the game's limit of {}. The game stops there, so the extra does nothing. The highest bonus that counts is {}. The ⚠ list has a Fix.", s.max, own.limit(ch, s)));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];
@@ -398,10 +407,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
 
 /// An aeon's stat with the bonus, or its most HP or MP. Not editable, because the game works it out.
 fn aeon_total(ui: &mut Ui, before: &str, total: Option<u32>) {
-    match total {
-        Some(n) => ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP),
-        None => ui.label(RichText::new(format!("{before}?")).color(MUTED)).on_hover_text("The save doesn't say. Load it in the game and save there, and it will be known again."),
-    };
+    if let Some(n) = total {
+        ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP);
+    }
 }
 
 /// The "/ 100" after the overdrive gauge. It can't be edited, because the game never changes it.
@@ -627,9 +635,10 @@ mod tests {
                     assert_eq!(edit::read_stat(&save, stat, ch), edit::read_stat(&start, stat, ch), "{} of {ch}", stat.label);
                 }
             }
-            // The aeons never counted on nodes, so theirs stay as maxed.
+            // The aeons count on Yuna's nodes. If she has none pending, theirs stay as maxed.
+            let after = |ch| if chars.contains(&1) && ch >= edit::FIRST_AEON { &start } else { &want };
             for &ch in chars.iter().filter(|&&ch| ch >= sphere::PARTY) {
-                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(&want, &edit::BASE_STATS[0], ch));
+                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(after(ch), &edit::BASE_STATS[0], ch));
             }
         }
     }
