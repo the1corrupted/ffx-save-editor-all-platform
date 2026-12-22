@@ -8,8 +8,8 @@
 //! loaded. A Strength of 329 for Bahamut showed as 255, so the game stops at the limit and the points above it do nothing.
 //!
 //! The base (`OwnStats`): the formula and its numbers are from JungleJim's Aeon Stats FAQ. They give the stored totals of all ten
-//! aeons in every real save checked (after 21, 29, 420 and 678 battles), and all twenty stats of Valefor and Bahamut in the game
-//! with a much stronger Yuna. From the FAQ alone: the `AT_LEAST` rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP
+//! aeons in every real save checked (after 21, 29, 420 and 678 battles), and all twenty stats of Valefor and Bahamut and the HP and MP
+//! of all ten in the game with a much stronger Yuna. From the FAQ alone: the `AT_LEAST` rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP
 //! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
 //! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
 
@@ -252,6 +252,15 @@ mod tests {
                 edit::write_stat(&mut s, stat, ch, bonus).unwrap();
             }
             assert_eq!(stat_caps::maximum(&s, ch), Ok((totals[0], totals[1])));
+        }
+        // The aeon list, which shows only the most HP and MP. Ifrit had 5000 HP and Shiva 200 MP as a bonus, Valefor 1000 and 100.
+        let bonuses = [(1000, 100), (5000, 0), (0, 0), (0, 200), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)];
+        let listed = [
+            (7987, 305), (16142, 195), (10478, 215), (8982, 435), (15799, 298),
+            (18626, 371), (9283, 0), (32260, 427), (26606, 298), (19122, 530),
+        ];
+        for (ch, ((hp, mp), most)) in (FIRST_AEON..).zip(bonuses.into_iter().zip(listed)) {
+            assert_eq!((own.total(ch, &BASE_STATS[0], hp), own.total(ch, &BASE_STATS[1], mp)), (Some(most.0), Some(most.1)), "{ch}");
         }
         let strength = &BASE_STATS[2];
         assert_eq!(own.base(BAHAMUT, strength), Some(129));
