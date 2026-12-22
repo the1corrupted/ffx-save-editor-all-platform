@@ -29,6 +29,12 @@ Tests worth knowing about:
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 
+## The row of unsaved changes
+
+`ffx-core/src/changes.rs` compares `Session::saved` (the save as last opened or saved) with the open save, with the
+pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
+its area; until then it shows as "other changes". Values that only follow from another one go in `ignore_derived`.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
