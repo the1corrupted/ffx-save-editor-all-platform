@@ -420,7 +420,7 @@ impl App {
             self.sphere.open = !self.sphere.open;
         }
         if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story. Opens in its own window.").clicked() {
-            self.chapter.open = !self.chapter.open;
+            self.chapter.toggle();
         }
     }
 
