@@ -218,15 +218,23 @@ pub fn equip(s: &mut Save, p: usize, slot: usize, tech: u8) -> R {
     s.set(equipped_offset(p, slot), &[tech])
 }
 
-/// Set the number of technique slots. Techniques in a slot that closes come off.
-pub fn set_slots(s: &mut Save, p: usize, n: usize) -> R {
-    let n = n.min(TECH_SLOTS);
-    let old = slots(s, p);
-    s.set(SLOTS + p, &[n as u8])?;
-    for slot in n..old.min(TECH_SLOTS) {
-        s.set(equipped_offset(p, slot), &[0])?;
+/// Players whose number of open slots isn't the one their level gives. No real save has any.
+pub fn wrong_slots(s: &Save) -> Vec<usize> {
+    (0..PLAYERS).filter(|&p| slots(s, p) != slots_at(LEVEL.read(s, p))).collect()
+}
+
+/// Open the slots that go with each player's level, and close the others.
+pub fn fix_slots(s: &mut Save) -> R {
+    for p in wrong_slots(s) {
+        open_slots(s, p)?;
     }
     Ok(())
+}
+
+/// A technique stays in a slot that closes, as in the game: Tidus starts with Sphere Shot in a slot
+/// that opens at level 3.
+fn open_slots(s: &mut Save, p: usize) -> R {
+    s.set(SLOTS + p, &[slots_at(LEVEL.read(s, p)) as u8])
 }
 
 /// Set a level, with the technique slots that go with it. The experience needed for each level isn't
@@ -234,7 +242,7 @@ pub fn set_slots(s: &mut Save, p: usize, n: usize) -> R {
 pub fn set_level(s: &mut Save, p: usize, level: u32) -> R {
     let level = level.clamp(1, LEVEL.max);
     LEVEL.write(s, p, level)?;
-    set_slots(s, p, slots_at(level))
+    open_slots(s, p)
 }
 
 /// Whether a player can have a technique: the Jecht Shots are Tidus's and Aurochs Spirit is
@@ -697,9 +705,6 @@ pub fn problems(s: &Save) -> Vec<String> {
                 out.push(format!("{name} has an unknown technique ({t}) equipped."));
             } else if t > 0 && !knows(s, p, t) {
                 out.push(format!("{name} has {} equipped without knowing it.", tech_name(t)));
-            } else if t > 0 && slot >= slots(s, p) && !(p == TIDUS && slot == 0) {
-                // Tidus starts with Sphere Shot equipped and no slot for it.
-                out.push(format!("{name} has {} in a slot that isn't open.", tech_name(t)));
             }
         }
     }
@@ -837,9 +842,25 @@ mod tests {
         let mut t = s.clone();
         let p = 16; // Kulukan: level 7 with two techniques on
         set_level(&mut t, p, 5).unwrap();
-        assert_eq!((slots(&t, p), equipped(&t, p, 1)), (1, 0));
+        assert_eq!(slots(&t, p), 1);
+        assert_eq!([0, 1].map(|i| equipped(&t, p, i)), [0, 1].map(|i| equipped(&s, p, i)), "both stay");
         assert_ne!(equipped(&t, p, 0), 0);
         assert!(equip(&mut t, p, 1, 3).is_err());
+        // One that waits in a closed slot can't be on twice, and goes when it is forgotten.
+        let waiting = equipped(&s, p, 1);
+        let mut u = t.clone();
+        equip(&mut u, p, 0, waiting).unwrap();
+        assert_eq!([0, 1].map(|i| equipped(&u, p, i)), [waiting, equipped(&s, p, 0)]);
+        let mut u = t.clone();
+        set_known(&mut u, p, waiting as usize, false).unwrap();
+        assert_eq!(equipped(&u, p, 1), 0);
+        assert!(problems(&t).is_empty() && problems(&u).is_empty());
+        // A save edited elsewhere may have more or fewer slots than the level gives.
+        t.set(SLOTS + p, &[4]).unwrap();
+        t.set(SLOTS, &[5]).unwrap();
+        assert_eq!(wrong_slots(&t), [0, p]);
+        fix_slots(&mut t).unwrap();
+        assert_eq!((wrong_slots(&t), slots(&t, p)), (vec![], 1));
         set_level(&mut t, p, 99).unwrap();
         assert_eq!(slots(&t, p), 5);
         equip(&mut t, p, 4, 60).unwrap();

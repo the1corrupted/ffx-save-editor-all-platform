@@ -731,8 +731,8 @@ reels at 187 to 189 match Fahrenheit's notes.
   drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
   team too.
 * Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
-* Equipped techniques are known and in open slots. The exception is Tidus, who starts with Sphere Shot
-  equipped and no slot.
+* Equipped techniques are known. All but one are in open slots: Tidus starts with Sphere Shot in slot 1,
+  which opens at level 3. So closing a slot leaves its technique in place (`open_slots`).
 
 The editor keeps these when it edits (`sign`, `release`, `set_level`, `equip`), and `problems` lists the ones
 a save already breaks. Java kept none of them. It also rewrote 5973 and, during a tournament, 5958 to 5971 on
