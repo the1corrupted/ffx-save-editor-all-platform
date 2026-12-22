@@ -38,10 +38,11 @@ pub fn crc_status(buf: &[u8]) -> CrcStatus {
         c[o] = 0;
     }
     let computed = ffx_crc16(&c);
-    if stored == (0, 0) {
-        CrcStatus::Unset
-    } else if stored == (computed, computed) {
+    // One save in 65,536 has a CRC that is really 0, so compare before calling it unset.
+    if stored == (computed, computed) && c.iter().any(|&b| b != 0) {
         CrcStatus::Valid(computed)
+    } else if stored == (0, 0) {
+        CrcStatus::Unset
     } else {
         CrcStatus::Mismatch { stored, computed }
     }
@@ -173,6 +174,22 @@ impl Save {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_crc_that_is_really_zero_counts_as_valid() {
+        let mut b = vec![0u8; SAVE_LEN];
+        assert_eq!(crc_status(&b), CrcStatus::Unset, "blank");
+        // Two free bytes reach every 16-bit CRC, so one value of them gives 0.
+        b[100] = 1;
+        let hit = (0..=u16::MAX).find(|v| {
+            b[SAVE_LEN - 8..SAVE_LEN - 6].copy_from_slice(&v.to_le_bytes());
+            ffx_crc16(&b) == 0
+        });
+        assert!(hit.is_some());
+        assert_eq!(crc_status(&b), CrcStatus::Valid(0));
+        b[100] = 2;
+        assert_eq!(crc_status(&b), CrcStatus::Unset);
+    }
 
     #[test]
     fn stamp_text_decodes() {

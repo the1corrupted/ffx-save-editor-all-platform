@@ -131,9 +131,11 @@ is a save.
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
-  key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
-  you already have it, otherwise into the first empty slot. Picking **Nothing** sets the quantity
-  to 0, and saving clears any count left on an empty slot (the status bar names those slots).
+  key items. The game keeps one line of up to 99 per item, so the lists leave out items that are
+  already on another line. The **Add item…** row at the bottom puts a new item in the first empty
+  slot. If a save has the same item on more than one line, the editor warns you when you open it and
+  offers to combine them. Picking **Nothing** sets the quantity to 0, and saving clears any count
+  left on an empty slot (the status bar names those slots).
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
@@ -193,6 +195,36 @@ from your save.
 **Details** in the top bar also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
+## Chapter skip
+
+**Chapter Skip** in the top bar moves the open save to another point of the story. It lists 110 points
+from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
+
+The points come from saves the developers left in the game's own files, so you need the Steam version
+of the HD Remaster installed. The editor looks for it in your Steam folders; if it isn't found, pick
+`FFX_Data.vbf` from the game's `data` folder. The file is only read, never changed.
+
+* **Changes:** where you are, story progress, story and side quest flags, opened chests, the party and
+  who has joined. Al Bhed primers and key items from that point are added to yours. Blitzball data is
+  replaced too, unless your save and the chosen point are both after the Luca tournament.
+* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
+
+When you pick a point, the window compares your party with the level expected there. This game shows no
+character levels, so the editor counts the sphere levels each character has earned, spent or not. Some
+characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. The level expected is the
+average of Tidus and Wakka in the developers' save, and it is the same for everyone who has joined, so
+the party ends up evenly levelled.
+
+If anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
+characters, and spheres in the party inventory, for you to spend on the grid in the game. Spheres only go
+onto stacks you have or into empty slots. If some don't fit, it tells you which.
+
+The game holds 99 of each item. If a long jump calls for more, the editor fills the stack to 99 and
+suggests activating nodes in the sphere grid editor before you skip. The sphere levels are added in full.
+
+Chests the developers had opened by then count as opened, and you don't get what was in them. Use
+**Save As** with an unused slot to keep your original save.
+
 ## Converting between platforms
 
 **Export** in the app (or the command-line tool below) writes a copy of the save for another
@@ -212,7 +244,7 @@ The top bar shows the **detected language** of the open save, next to the save b
 pick the language to write. Set it to the language your game runs in: if the two differ, the game says
 the characters' names will be reset because the save is from a different language. Names you changed
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
-that. PS2 saves are exported as English unless you pick another language.
+that. Saving and exporting keep the detected language unless you pick another one.
 
 English and Japanese have been checked against real saves. The other languages are marked
 "(unverified)" until a real save in that language confirms them.
@@ -225,6 +257,8 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor verify  ffx_001                  # check the save's checksum
     ffx-save-editor export  ffx_001 --to switch      # writes ./ffx_XXX next to the input
     ffx-save-editor export  SAVES --to vita --from ps3
+    ffx-save-editor chapters FFX_Data.vbf            # list the points for chapter skip
+    ffx-save-editor chapter ffx_001 32 FFX_Data.vbf --catch-up -o ffx_101
     ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.

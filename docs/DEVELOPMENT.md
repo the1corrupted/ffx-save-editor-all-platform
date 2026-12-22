@@ -162,9 +162,52 @@ language writes byte 12 and both name bytes, and clears two copies of an "Englis
 and byte 15,694 bit 0), which the Steam version sets to 0 when it saves.
 
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
-names with the known defaults instead. The 110 developer saves in the HD Remaster hold 0 in byte 12
-next to English names, which is why PS2 exports default to English. Writing a PS2 save never changes
+names with the known defaults instead. Every save and export keeps the detected language unless
+another one is picked. The 110 developer saves in the HD Remaster hold 0 (Japanese) in byte 12 next to
+English names, so pick English to use one in an English game. Writing a PS2 save never changes
 these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
+
+### Chapter skip
+
+`ffx_core::chapter`, with `ffx_core::vbf` reading the archive. The game's `FFX_Data.vbf` holds 110
+developer saves in `ffx_data/gamedata/ps3data/savesforviewer/` (`1` to `110`, PS2 size, valid
+checksums, story 42 to 3210). They are Square Enix's data: read them from the user's install, and
+never commit them or saves built from them. Tests use stand-ins made from the fixtures.
+
+Copied from the developer save:
+
+| Bytes | What |
+|-------|------|
+| 5-11, 24-25, 30 | load screen, including the place name |
+| 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
+| 556-4651 | story progress (3116), story, area, chest and side quest flags |
+| 4652-7211 | blitzball; kept if both saves are at story 610 or later |
+| 15768-15787 | party order |
+| 22072 + 148 per character | who has joined |
+
+15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
+stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
+items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+`ffx_core::strength` sets one level per chapter for the whole party. A character's level is the sphere
+levels spent (22088 + 148 per character) plus unspent (22087). The spent byte starts at 0, 2, 12, 6, 2,
+2, 25 for Tidus to Rikku, which is their head start in stats, and stops at 101. In the developer saves
+the active characters stay within a few levels of each other, although their node counts differ widely
+(at save 65: 27 for Rikku, 57 for Lulu). A chapter's level is the average of Tidus and
+Wakka, or Tidus alone before Wakka joins, never falling; past 101 it follows the nodes added. For the player's save, nodes set in an editor count as spent too.
+Characters who haven't joined by that chapter get nothing.
+
+The spheres offered cover the levels still to spend, at the developers' rate of nodes per level (about
+0.8, since doubling back costs levels), split by kind like each character's nodes in the last developer
+save, plus key spheres up to what the developers held. What has no
+stack or empty slot to go to is reported (`no_room`), not added.
+
+A kind never goes past 99 or onto a second line; `over_limit` says that more was needed. Tested in the
+Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
+shows 30 for each, and auto sort keeps the 99 and deletes the other.
+
+The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
+and finalpantasy/ffx-rust (MIT or Apache-2.0).
 
 ### Java stamp (platform marker)
 
@@ -219,7 +262,9 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
   triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items.
+  16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
+  In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
+  that already have duplicates open unchanged, with a warning and a button to combine them.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
   bosses, lightning dodging, chocobo training, cactuar sidequest, cloisters, blitzball flags, and the
   global overdrive and special-ability unlocks.

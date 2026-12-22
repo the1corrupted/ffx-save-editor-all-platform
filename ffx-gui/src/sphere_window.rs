@@ -241,7 +241,7 @@ impl Map {
 
 /// Changes made on the map, held until the file is saved. Several characters can share a node (after a Friend
 /// Sphere, for example), so activation is staged per node and character.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Pending {
     /// (save node, character) -> activated
     act: BTreeMap<(usize, usize), bool>,
