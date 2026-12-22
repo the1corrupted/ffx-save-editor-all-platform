@@ -199,10 +199,10 @@ enum Answer {
 fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
     ui.heading(format!("Chapter skip to {}: {}", c.number, c.place()));
     ui.add_space(4.0);
-    ui.label("Your party has less sphere grid progress than the developers' party had here. Do you want to add resources to make up for the gap?");
+    ui.label("Your party is under-leveled for this chapter. Do you want to add sphere levels and various spheres to the inventory?");
     ui.add_space(8.0);
     let mut answer = None;
-    egui::ScrollArea::vertical().max_height((ui.available_height() - 90.0).max(80.0)).show(ui, |ui| {
+    egui::ScrollArea::vertical().max_height((ui.available_height() - 160.0).max(80.0)).show(ui, |ui| {
         ui.horizontal_top(|ui| {
             egui::Grid::new("levels").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
                 ui.strong("Sphere levels");
@@ -217,12 +217,16 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
             egui::Grid::new("spheres").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
                 ui.strong("Party inventory");
                 ui.end_row();
-                for (name, n) in &catch_up.spheres {
-                    ui.label(*name);
-                    ui.label(format!("+{n}"));
+                for s in &catch_up.spheres {
+                    ui.label(s.name);
+                    ui.label(format!("+{}", s.add));
+                    ui.label(if s.lines > 1 { format!("{} lines", s.lines) } else { String::new() });
                     ui.end_row();
                 }
-                if catch_up.spheres.is_empty() {
+                if catch_up.spheres.is_empty() && !catch_up.no_room.is_empty() {
+                    ui.label("Nothing can be added.");
+                    ui.end_row();
+                } else if catch_up.spheres.is_empty() {
                     ui.label("You already have enough spheres.");
                     ui.end_row();
                 }
@@ -230,13 +234,17 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
         });
     });
     ui.add_space(6.0);
+    if !catch_up.no_room.is_empty() {
+        let list: Vec<String> = catch_up.no_room.iter().map(|(name, n)| format!("{n} {name}")).collect();
+        ui.colored_label(WARN, format!("No room in the inventory for: {}. To include them, cancel and empty some slots in the Items tab.", list.join(", ")));
+    }
     ui.label(RichText::new("You spend these on the sphere grid in the game. Stats and activated nodes are not changed.").small().color(MUTED));
-    if catch_up.over_limit {
-        ui.label(RichText::new("Filling the whole gap takes more spheres than the 99 of each kind the game can hold, so you will need to collect some more.").small().color(MUTED));
+    if catch_up.has_extra_lines() {
+        ui.colored_label(WARN, "A line holds 99, so some spheres take more than one line. Spend them before you sort the items in the game: sorting likely keeps only one line of each item, and the rest is lost.");
     }
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
-        for (label, a) in [("Add resources and skip", Answer::Add), ("Skip without them", Answer::Skip), ("Cancel", Answer::Cancel)] {
+        for (label, a) in [("Add and skip", Answer::Add), ("Skip without them", Answer::Skip), ("Cancel", Answer::Cancel)] {
             if ui.button(label).clicked() {
                 answer = Some(a);
             }

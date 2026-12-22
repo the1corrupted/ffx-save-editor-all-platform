@@ -252,8 +252,11 @@ fn run() -> Result<(), String> {
                 for (name, n) in fields::CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
                     println!("{name}: +{n} sphere levels");
                 }
-                for (name, n) in &catch_up.spheres {
-                    println!("+{n} {name}");
+                for s in &catch_up.spheres {
+                    println!("+{} {} (lines: {})", s.add, s.name, s.lines);
+                }
+                for (name, n) in &catch_up.no_room {
+                    println!("not added, the inventory is full: {n} {name}");
                 }
             }
             commit(&mut op, &file, &o)?;

@@ -210,7 +210,13 @@ of the HD Remaster installed. The editor looks for it in your Steam folders; if 
 When you pick a point, the window compares your party with the developers' party there. This game has no
 character levels, so it counts each character's activated sphere grid nodes plus unspent sphere levels.
 If anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
-characters, and spheres in the party inventory, for you to spend on the grid in the game.
+characters, and spheres in the party inventory, for you to spend on the grid in the game. Spheres only go
+onto stacks you have or into empty slots. If some don't fit, it tells you which.
+
+An inventory line holds 99, so a long jump can add a second line of the same sphere. The game wasn't
+made for that. From what is known of its code, it uses the lines one after the other, but sorting the
+items keeps only one of them. **Spend the extra spheres before you sort your items.** This hasn't been
+confirmed in the game yet.
 
 Chests the developers had opened by then count as opened, and you don't get what was in them. Use **Save As** with an unused slot to keep your original
 save.
