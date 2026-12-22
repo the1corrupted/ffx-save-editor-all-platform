@@ -36,7 +36,7 @@ A **⚠** button appears near the top right when something in the save looks wro
 
 An **amber number** is higher than the editor normally allows. It is left alone until you change it. Only HP, MP and overdrive gauges are corrected when you save.
 
-The gray lines about a **recommended maximum** are explained under **Characters**.
+Warnings about stats, HP and MP are explained under **Characters**.
 
 # Characters
 
@@ -44,34 +44,43 @@ The gray lines about a **recommended maximum** are explained under **Characters*
 
 A character's stat in the game is the **base stat** plus every node of that stat they have unlocked on the sphere grid. You edit the base stat here and the nodes in the Sphere Grid window.
 
-The total can't go over **255**. For HP the limit is **99999**, and for MP **9999**.
+The total can't go over **255**. HP and MP have their own limits, explained below.
 
-## Recommended maximum
+## Recommended maximum: Strength to Accuracy
 
-This is the highest base stat that can never go over the limit, even if the character unlocks every node of that stat later.
+This is the highest base stat that can never go over 255, even if the character unlocks every node of that stat later.
 
-- **How it is worked out:** the limit, minus all nodes of that stat on the grid.
-- **Strength:** the Strength nodes on the Standard grid add up to 172. 255 - 172 = **83**.
-- **MP:** the MP nodes on the Standard grid add up to 1340. 9999 - 1340 = **8659**.
+- **How it is worked out:** 255, minus all nodes of that stat on the grid.
+- **Example:** the Strength nodes on the Standard grid add up to 172. 255 - 172 = **83**.
 - The number is different on the Expert grid, or on a grid you have edited.
+- **Gray ⚠:** the base stat is above this number. That does no harm now, but nodes unlocked later may be wasted.
+- **Yellow ⚠:** the total is already over 255.
+- **Fix** unlocks every node of that stat and sets the base so that both add up to 255.
 
-A base stat above it is marked with a gray ⚠. That does no harm now, but nodes unlocked later may be wasted. A yellow ⚠ means the total is already over the limit.
+## HP and MP
 
-## HP and MP need special armor
+How high these can go depends on the armor the character is wearing:
 
-Without **Break HP Limit** armor, the game stops at 9999 HP. Without **Break MP Limit** armor, it stops at 999 MP. A gray ⚠ stays until the character wears it.
+- **Normal armor:** 9999 HP and 999 MP.
+- **Break HP Limit** armor: 99999 HP.
+- **Break MP Limit** armor: 9999 MP.
 
-The recommended maximum for HP and MP counts on that armor. There is also a number for playing without it, if one exists. On the Standard and Expert grids it doesn't, because the nodes alone go past 9999 HP and 999 MP. Armor with HP +% or MP +% raises the total further and isn't counted.
+A gray ⚠ means the character has more than the game will count right now. Their base stat, unlocked nodes and any HP +% or MP +% on their armor are all included. You can solve it in two ways:
+
+- **Equip the Break Limit armor** to keep the high value.
+- **Fix** lowers the base stat to the highest that still counts, and leaves the nodes alone. With 120 MP from nodes and normal armor, that is 999 - 120 = **879**.
+
+If the unlocked nodes alone go over the limit, there is no **Fix**, and only the armor helps. This is normal after **Max Stats**.
+
+Point at the warning to see the base to aim for in the end, with every node unlocked and the armor on. On the Standard grid, the MP nodes add up to 1340, so that is 9999 - 1340 = **8659**.
 
 ## Max Stats
 
-- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit. That is why Strength may show 83 and not 255.
+- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit: 99999 HP, 9999 MP and 255 for the rest. That is why Strength may show 83 and not 255. HP and MP need the Break Limit armor to count in full.
 - **Seymour** isn't on the sphere grid, so his base stats go straight to the limit.
 - **Aeons** get the highest bonus that fits. See below.
 - If you change the grid afterwards, press it again.
 - To take back the nodes and the stats that go with them, press **Discard** in the Sphere Grid window before you save.
-
-**Fix** on a stat warning does the same for that one stat.
 
 ## Aeons
 
