@@ -9,6 +9,7 @@ mod about;
 mod chapter_window;
 mod characters;
 mod equipment;
+mod help;
 mod items;
 mod misc_tab;
 mod sphere_window;
@@ -32,6 +33,20 @@ enum Tab {
     Misc,
 }
 
+impl Tab {
+    const ALL: [Tab; 4] = [Tab::Characters, Tab::Equipment, Tab::Items, Tab::Misc];
+
+    /// Shown on the tab, and the title of its Help topic.
+    fn name(self) -> &'static str {
+        match self {
+            Tab::Characters => "Characters",
+            Tab::Equipment => "Equipment",
+            Tab::Items => "Items",
+            Tab::Misc => "Misc / Flags",
+        }
+    }
+}
+
 #[derive(Default)]
 struct ExportResult {
     path: String,
@@ -45,6 +60,7 @@ struct App {
     show_details: bool,
     show_about: bool,
     about: about::State,
+    help: help::State,
     export_result: Option<ExportResult>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
@@ -93,6 +109,7 @@ impl App {
             show_details: false,
             show_about: false,
             about: Default::default(),
+            help: Default::default(),
             export_result: None,
             pending_open: None,
             confirm_close: false,
@@ -296,7 +313,7 @@ impl App {
         ui.add_space(4.0);
         // Wide window: buttons on the left, file status on the right of one row. Narrow window:
         // the status moves to its own row, and both rows wrap instead of overlapping.
-        let wide = ui.available_width() >= 1620.0;
+        let wide = ui.available_width() >= 1680.0;
         if wide {
             ui.horizontal(|ui| {
                 self.bar_buttons(ui);
@@ -313,7 +330,8 @@ impl App {
         if self.session.is_some() {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
-                for (t, n) in [(Tab::Characters, "Characters"), (Tab::Equipment, "Equipment"), (Tab::Items, "Items"), (Tab::Misc, "Misc / Flags")] {
+                for t in Tab::ALL {
+                    let n = t.name();
                     let selected = self.tab == t;
                     let text = RichText::new(n).size(15.0);
                     // Selected: filled accent. Others: outlined chips that light up on hover, so
@@ -367,6 +385,9 @@ impl App {
                 }
             });
         });
+        if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
+            self.help.toggle(if has { self.tab.name() } else { help::FILES });
+        }
         if let Some(s) = self.session.as_mut() {
             language_picker(ui, s);
         }
@@ -604,6 +625,21 @@ impl eframe::App for App {
             if close {
                 self.show_about = false;
             }
+        }
+
+        if self.help.open {
+            // Its own OS window, like About, so it can stay beside the editor.
+            let help = &mut self.help;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("help"),
+                egui::ViewportBuilder::default().with_title("FFX Save Editor Help").with_inner_size([720.0, 480.0]).with_min_inner_size([460.0, 300.0]),
+                |ctx, _class| {
+                    egui::CentralPanel::default().show(ctx, |ui| help::show(ui, help));
+                    if ctx.input(|i| i.viewport().close_requested()) {
+                        help.open = false;
+                    }
+                },
+            );
         }
 
         if self.show_details {
