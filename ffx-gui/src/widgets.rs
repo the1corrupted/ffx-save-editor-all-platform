@@ -127,7 +127,7 @@ pub fn table_combo_where(
     tip: String,
     keep: impl Fn(&Entry) -> bool,
 ) -> Option<&'static Entry> {
-    combo_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, keep)
+    combo_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, "", keep)
 }
 
 /// One section of a `grouped_combo` list.
@@ -206,6 +206,7 @@ pub fn grouped_combo(
 }
 
 /// A combo that shows `placeholder` instead of a current value, for picking something to add.
+/// `none` is shown in the list when nothing matches the search.
 #[allow(clippy::too_many_arguments)]
 pub fn table_picker(
     ui: &mut Ui,
@@ -215,9 +216,10 @@ pub fn table_picker(
     width: f32,
     filter: &mut String,
     tip: String,
+    none: &str,
     keep: impl Fn(&Entry) -> bool,
 ) -> Option<&'static Entry> {
-    combo_core(ui, id, table, &[], placeholder.to_owned(), width, filter, tip, keep)
+    combo_core(ui, id, table, &[], placeholder.to_owned(), width, filter, tip, none, keep)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -230,6 +232,7 @@ fn combo_core(
     width: f32,
     filter: &mut String,
     tip: String,
+    none: &str,
     keep: impl Fn(&Entry) -> bool,
 ) -> Option<&'static Entry> {
     let mut picked = None;
@@ -256,15 +259,20 @@ fn combo_core(
             let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
             ui.set_min_height((rows * row_h).min(360.0));
             let q = filter.to_lowercase();
+            let mut any = false;
             for e in table.iter().filter(|e| keep(e)) {
                 let label = entry_name(table, e);
                 if !q.is_empty() && !label.to_lowercase().contains(&q) {
                     continue;
                 }
+                any = true;
                 let selected = e.matches_memory(mem);
                 if ui.selectable_label(selected, label).clicked() {
                     picked = Some(e);
                 }
+            }
+            if !any && !none.is_empty() {
+                ui.label(RichText::new(none).color(MUTED));
             }
         });
     if r.inner.is_none() {

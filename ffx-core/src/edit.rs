@@ -221,6 +221,9 @@ pub const EMPTY_SLOT: [u8; 2] = [0xFF, 0];
 
 /// Put an item from `tables::ITEMS` into a slot. The quantity is left alone, except that
 /// emptying a slot (picking "Nothing") also sets its quantity to 0, as the game stores it.
+///
+/// An item another slot already holds is refused. The game keeps one line of up to 99 per item:
+/// it shows the wrong count for a second line on the sphere grid, and Sort deletes that line.
 pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), String> {
     if slot >= INVENTORY_SLOTS {
         return Err(format!("inventory slot {slot} is out of range"));
@@ -229,9 +232,52 @@ pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), S
         return Err(format!("{} is not an inventory item", item.name));
     }
     let mem = item.memory_bytes();
+    let now = inventory_slot(save, slot)?;
+    if mem[..] != EMPTY_SLOT && mem[..] != [now.index, now.kind] {
+        if let Some(i) = slot_holding(save, item)? {
+            return Err(format!("{} is already in slot {}", item.name, i + 1));
+        }
+    }
     save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)?;
     if mem[..] == EMPTY_SLOT {
         save.set(ITEM_QUANTITIES_OFFSET + slot, &[0])?;
+    }
+    Ok(())
+}
+
+/// The first slot (0-based) that holds `item`.
+pub fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
+    Ok(inventory(save)?.iter().position(|s| !s.is_empty() && item.matches_memory(&[s.index, s.kind])))
+}
+
+/// Slots (0-based) that hold the same item, one group for each item on more than one line.
+/// The editor doesn't create these, but a save edited elsewhere can have them.
+pub fn duplicate_slots(save: &Save) -> Result<Vec<Vec<usize>>, String> {
+    let slots = inventory(save)?;
+    let mut groups: Vec<Vec<usize>> = vec![];
+    for (i, s) in slots.iter().enumerate().filter(|(_, s)| !s.is_empty()) {
+        match groups.iter_mut().find(|g| (slots[g[0]].index, slots[g[0]].kind) == (s.index, s.kind)) {
+            Some(g) => g.push(i),
+            None => groups.push(vec![i]),
+        }
+    }
+    groups.retain(|g| g.len() > 1);
+    Ok(groups)
+}
+
+/// Combine every item that is on more than one line into its first line, capped at 99, and empty
+/// the other lines.
+pub fn combine_duplicates(save: &mut Save) -> Result<(), String> {
+    for group in duplicate_slots(save)? {
+        let mut total = 0u32;
+        for &i in &group {
+            total += inventory_slot(save, i)?.quantity as u32;
+        }
+        set_slot_quantity(save, group[0], total.min(MAX_QUANTITY as u32) as u8)?;
+        for &i in &group[1..] {
+            save.set(ITEM_CODES_OFFSET + 2 * i, &EMPTY_SLOT)?;
+            save.set(ITEM_QUANTITIES_OFFSET + i, &[0])?;
+        }
     }
     Ok(())
 }
@@ -254,9 +300,8 @@ pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String>
     if item.code.len() != 2 {
         return Err(format!("{} is not an inventory item", item.name));
     }
-    let mem = item.memory_bytes();
     let slots = inventory(save)?;
-    if let Some(i) = slots.iter().position(|s| !s.is_empty() && [s.index, s.kind] == mem[..]) {
+    if let Some(i) = slot_holding(save, item)? {
         let q = slots[i].quantity.saturating_add(qty);
         set_slot_quantity(save, i, q)?;
         return Ok(i);
@@ -346,12 +391,66 @@ mod tests {
     fn add_item_refuses_a_full_inventory() {
         let mut s = later();
         let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        // Fill every slot with a different item, leaving out the Elixir.
         for i in 0..INVENTORY_SLOTS {
-            set_slot_item(&mut s, i, find("Potion")).unwrap();
+            s.set(ITEM_CODES_OFFSET + 2 * i, &EMPTY_SLOT).unwrap();
+        }
+        let others = tables::ITEMS.iter().filter(|e| e.memory_bytes() != EMPTY_SLOT && e.name != "Elixir");
+        for (i, e) in others.take(INVENTORY_SLOTS).enumerate() {
+            set_slot_item(&mut s, i, e).unwrap();
         }
         assert!(add_item(&mut s, find("Elixir"), 1).is_err());
         // An item already there still stacks.
         assert_eq!(add_item(&mut s, find("Potion"), 1).unwrap(), 0);
+    }
+
+    #[test]
+    fn an_item_cannot_be_put_on_a_second_line() {
+        let mut s = later();
+        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        let empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
+        let before = s.buf.clone();
+        // Potion is in slot 1.
+        assert_eq!(set_slot_item(&mut s, empty, find("Potion")).unwrap_err(), "Potion is already in slot 1");
+        assert!(set_slot_item(&mut s, 1, find("Potion")).is_err());
+        assert!(s.buf == before);
+        // Picking what the slot already holds changes nothing, and any number of slots can be empty.
+        set_slot_item(&mut s, 0, find("Potion")).unwrap();
+        assert!(s.buf == before);
+        let nothing = tables::find_memory(tables::ITEMS, &EMPTY_SLOT).unwrap();
+        set_slot_item(&mut s, 0, nothing).unwrap();
+        set_slot_item(&mut s, 1, nothing).unwrap();
+        // Once it is gone from its slot, it can go anywhere.
+        set_slot_item(&mut s, empty, find("Potion")).unwrap();
+        assert!(duplicate_slots(&s).unwrap().is_empty());
+    }
+
+    #[test]
+    fn duplicate_lines_are_found_and_combined() {
+        for mut s in [early(), later()] {
+            assert!(duplicate_slots(&s).unwrap().is_empty());
+            let at = inventory(&s).unwrap().iter().position(|x| !x.is_empty()).unwrap();
+            let first = inventory_slot(&s, at).unwrap();
+            let empty: Vec<usize> = (at..INVENTORY_SLOTS).filter(|&i| inventory_slot(&s, i).unwrap().is_empty()).collect();
+            let (a, b) = (empty[0], empty[2]);
+            for i in [a, b] {
+                s.set(ITEM_CODES_OFFSET + 2 * i, &[first.index, first.kind]).unwrap();
+            }
+            for (i, q) in [(at, 10), (a, 20), (b, 5)] {
+                set_slot_quantity(&mut s, i, q).unwrap();
+            }
+            assert_eq!(duplicate_slots(&s).unwrap(), vec![vec![at, a, b]]);
+            let mut capped = s.clone();
+            combine_duplicates(&mut s).unwrap();
+            assert!(duplicate_slots(&s).unwrap().is_empty());
+            assert_eq!(inventory_slot(&s, at).unwrap(), InventorySlot { quantity: 35, ..first });
+            for i in [a, b] {
+                assert_eq!(inventory_slot(&s, i).unwrap(), InventorySlot { index: 0xFF, kind: 0, quantity: 0 });
+            }
+            set_slot_quantity(&mut capped, a, 99).unwrap();
+            combine_duplicates(&mut capped).unwrap();
+            assert_eq!(inventory_slot(&capped, at).unwrap().quantity, 99);
+        }
     }
 
     #[test]
