@@ -239,6 +239,8 @@ and warns if a save seems to have been converted from another release.
 **Actions** has Max All Levels, Learn All Techniques, Get All Tech Finds, Reset Tournament, and importing
 the players from another save.
 
+**Save all** (or Ctrl+S) saves the whole file, as in the sphere grid window.
+
 The editor keeps things in a state the game knows. Nobody is on two teams, every team has six to eight
 players, technique slots follow the level, and match winners are teams that played. Tidus stays
 with the Besaid Aurochs, and Wakka can leave them but not join another team.

@@ -257,6 +257,37 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(folder.untouched(), "quitting without saving");
 }
 
+/// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
+#[test]
+fn save_all_in_blitzball_saves_everything() {
+    use ffx_core::blitzball as blitz;
+    let folder = Folder::new("blitz-save", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.blitz.open = true;
+    let button = |ts: &[Target]| ts.iter().find(|t| t.label == "Save all").map(|t| t.rect.center());
+    frame(&ctx, &mut app, vec![]);
+    assert!(button(&frame(&ctx, &mut app, vec![])).is_none(), "nothing to save yet");
+
+    let s = app.session.as_mut().unwrap();
+    blitz::set_level(&mut s.opened.save, 5, 42).unwrap();
+    s.dirty = true;
+    app.sphere.pending.set_position(&app.session.as_ref().unwrap().opened.save, 0, 3);
+    frame(&ctx, &mut app, vec![]);
+    let at = button(&frame(&ctx, &mut app, vec![])).expect("the button");
+    assert!(folder.untouched());
+    click(&ctx, &mut app, at);
+    assert!(!app.unsaved(), "{}", app.status);
+    assert!(folder.dir.read_dir().unwrap().count() > 1, "a backup is kept");
+    app.open(&path);
+    let saved = &app.session.as_ref().unwrap().opened.save;
+    assert_eq!(blitz::LEVEL.read(saved, 5), 42);
+    assert_eq!(app.sphere.pending.position(saved, 0), Some(3));
+}
+
 /// Every kind of warning shows up in the ⚠ menu, its button makes it go away, and none of that writes to disk.
 #[test]
 fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {

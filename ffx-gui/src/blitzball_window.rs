@@ -38,6 +38,7 @@ pub struct State {
     message: Option<Message>,
     /// A save picked to import players from.
     import: Option<PathBuf>,
+    pub save_all: widgets::SaveAll,
 }
 
 struct Message {
@@ -64,6 +65,17 @@ impl State {
 
 /// Draws the window. Returns true if the save was changed.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    egui::TopBottomPanel::bottom("blitz_save").show_inside(ui, |ui| {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            st.save_all.button(ui);
+            st.save_all.message(ui);
+        });
+    });
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| pages(ui, st, save)).inner
+}
+
+fn pages(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (page, name) in PAGES {

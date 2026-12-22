@@ -612,7 +612,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid
   window keeps them, and the main window's Sphere Grid button shows how many are waiting. "Save all"
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
-  Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
+  Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
   their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves

@@ -75,6 +75,7 @@
 # Blitzball
 
 - A player is on one team at a time. Picking someone from another team swaps the two players. A free agent gets a 10-game contract, which you can change.
+- **Save all** writes the whole file, including edits from the other tabs and windows.
 - Every team keeps at least six players, and Tidus always stays with the Besaid Aurochs. Wakka can come and go, but no other team can have him.
 - Changing a level sets the technique slots that go with it. Experience is separate.
 - Equipping a technique the player doesn't know also teaches it. Forgetting one takes it off.
