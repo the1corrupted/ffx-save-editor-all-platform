@@ -322,7 +322,8 @@ saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
 primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
-in the inventory. Not yet tested in the game.
+in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
+with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 
 #### Auto-build
 
