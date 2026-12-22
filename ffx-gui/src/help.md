@@ -1,7 +1,7 @@
 # Files and saving
 
 - **Save** (Ctrl+S) writes the edits from every tab and window, including pending sphere grid changes. The first time, the original is kept next to the file as a `.bak` copy.
-- **Save As** writes to the file you pick and carries on editing that one. If the file already exists, it gets a `.bak` copy the same way.
+- **Save As** writes to the file you pick and carries on editing that one. It suggests the next number up, such as `ffx_004` for `ffx_003`. If the file already exists, it gets a `.bak` copy the same way.
 - **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
 - **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
 - **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
