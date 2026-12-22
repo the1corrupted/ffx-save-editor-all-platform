@@ -35,6 +35,10 @@ Tests worth knowing about:
 pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
 its area; until then it shows as "other changes". `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one go in `ignore_derived`.
 
+Details › Compare uses `changes::compare`, which has the same fields but lists every other differing value with
+its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
+abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
