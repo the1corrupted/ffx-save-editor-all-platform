@@ -14,6 +14,7 @@ mod sphere_window;
 mod widgets;
 
 use eframe::egui::{self, Color32, RichText};
+use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::session::Session;
 use std::path::{Path, PathBuf};
@@ -125,7 +126,7 @@ impl App {
 
     /// Anything not yet on disk: edits in the save, or staged edits that a save would apply.
     fn unsaved(&self) -> bool {
-        self.session.as_ref().is_some_and(|s| s.dirty) || self.has_staged()
+        self.session.as_ref().is_some_and(|s| s.dirty || s.language_changed()) || self.has_staged()
     }
 
     /// Put every staged edit into the save, so Save, Save As and Export write all of it.
@@ -169,6 +170,7 @@ impl App {
                 Ok(m) => m.join(" · "),
                 Err(e) => format!("Save failed: {e}"),
             };
+            self.chars.reload_name();
         }
     }
 
@@ -190,6 +192,7 @@ impl App {
                 Ok(m) => m.join(" · "),
                 Err(e) => format!("Save failed: {e}"),
             };
+            self.chars.reload_name();
         }
     }
 
@@ -205,6 +208,7 @@ impl App {
         }
         // Apply the Java stamp first so the export carries the current edits (same as Save).
         let _ = s.render();
+        self.chars.reload_name();
         let ex = match s.export(target) {
             Ok(ex) => ex,
             Err(e) => {
@@ -236,7 +240,7 @@ impl App {
         ui.add_space(4.0);
         // Wide window: buttons on the left, file status on the right of one row. Narrow window:
         // the status moves to its own row, and both rows wrap instead of overlapping.
-        let wide = ui.available_width() >= 1120.0;
+        let wide = ui.available_width() >= 1500.0;
         if wide {
             ui.horizontal(|ui| {
                 self.bar_buttons(ui);
@@ -307,6 +311,9 @@ impl App {
                 }
             });
         });
+        if let Some(s) = self.session.as_mut() {
+            language_picker(ui, s);
+        }
         if let Some(s) = self.session.as_ref() {
             let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
             let (label, tip) = if grid.is_international() {
@@ -374,6 +381,26 @@ impl App {
             }
         }
     }
+}
+
+/// The save's detected language, and a box to pick the one to write.
+fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
+    let ps2 = s.opened.platform == Platform::Ps2;
+    let detected = language::stored_name(&s.opened.save);
+    ui.label(RichText::new(format!("Detected language: {detected}")).color(MUTED))
+        .on_hover_text(widgets::offset_tip(language::LANGUAGE_OFFSET, 1));
+    let label = |l: Language| if l.verified() { l.name().to_string() } else { format!("{} (unverified)", l.name()) };
+    let current = s.language.map_or("Leave as it is".to_string(), label);
+    let r = egui::ComboBox::from_id_salt("save_language").selected_text(format!("{}: {current}", if ps2 { "Export as" } else { "Save as" })).width(130.0).height(300.0).show_ui(ui, |ui| {
+        for l in Language::ALL {
+            ui.selectable_value(&mut s.language, Some(l), label(l));
+        }
+    });
+    let mut tip = "Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in.".to_string();
+    if ps2 {
+        tip.push_str("\nPS2 saves: only used by Export.");
+    }
+    r.response.on_hover_text(tip);
 }
 
 fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
