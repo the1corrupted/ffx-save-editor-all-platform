@@ -205,6 +205,30 @@ from your save.
 **Details**, beside the file name, also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
+## Blitzball
+
+![The Blitzball window, on the page of teams](docs/screenshots/blitzball.png)
+
+**Blitzball**, to the right of the tabs, opens in its own window with four pages:
+
+* **Players:** level, experience, contract, salary, goals, technique slots, and the techniques each of the
+  60 players has equipped, knows or can find.
+* **Teams:** the six rosters. Pick any free agent, or swap players between teams.
+* **League & Prizes:** round, wins and losses, total games won and all eight prizes, including Wakka's
+  overdrives.
+* **Tournament:** status, the bracket and the winner of each match.
+
+**Actions** has Max All Levels, Learn All Techniques, Get All Tech Finds, Reset Tournament, and importing
+the players from another save.
+
+The editor keeps things in a state the game knows. Nobody is on two teams, every team has six to eight
+players, technique slots follow the level, and match winners are teams that played. Tidus stays
+with the Besaid Aurochs, and Wakka can leave them but not join another team.
+
+League standings, league goals and tech finds are marked **untested**: their places come from the original
+Java editor, and no save checked so far had anything in them. The same goes for a tournament in progress.
+If you have a save from the middle of a league or tournament, sharing it would help confirm them.
+
 ## Chapter skip
 
 ![The Chapter Skip window, with the save's own chapter in green and the chosen one in blue](docs/screenshots/chapter_skip.png)
@@ -287,7 +311,7 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
 
 ## Not available yet
 
-Blitzball players, teams and tournaments, and importing data from another save.
+Importing anything other than blitzball players from another save.
 
 ## Building from source
 
