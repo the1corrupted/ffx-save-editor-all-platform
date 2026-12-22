@@ -1,4 +1,5 @@
 use ffx_core::chapter;
+use ffx_core::strength;
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::edit::{self, CHARACTERS};
 use ffx_core::language::{self, Language};
@@ -19,7 +20,8 @@ commands:
   chapters                          list the story points `chapter` can move a save to
   chapter <file> <number>           move the save to one of them;
                                     --catch-up also adds sphere levels and spheres to bring the
-                                    whole party to that point's level
+                                    whole party to that point's level, or --auto-build spends
+                                    those levels on the sphere grid
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -78,10 +80,11 @@ struct Opts {
     switch_header: Option<[u8; 8]>,
     language: Option<Language>,
     catch_up: bool,
+    auto_build: bool,
 }
 
 fn parse_args(args: Vec<String>) -> Result<Opts, String> {
-    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None, language: None, catch_up: false };
+    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None, language: None, catch_up: false, auto_build: false };
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -100,6 +103,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
                 o.language = Some(Language::parse(&v).ok_or(format!("unknown language '{v}'"))?);
             }
             "--catch-up" => o.catch_up = true,
+            "--auto-build" => o.auto_build = true,
             "--force" => o.force = true,
             "--switch-header" => o.switch_header = Some(parse_header(&it.next().ok_or("missing value after --switch-header")?)?),
             _ => o.pos.push(a),
@@ -242,8 +246,22 @@ fn run() -> Result<(), String> {
             let n = num(arg(1)?)?;
             let chapters = chapter::all();
             let c = chapters.iter().find(|c| c.number == n).ok_or(format!("chapters go from 1 to {}", chapters.len()))?;
+            if o.catch_up && o.auto_build {
+                return Err("pick one of --catch-up and --auto-build".into());
+            }
             let catch_up = c.catch_up(&op.save);
             c.apply(&mut op.save);
+            if o.auto_build {
+                let build = c.auto_build(&op.save)?;
+                build.apply(&mut op.save)?;
+                strength::add_levels(&mut op.save, build.left());
+                for (name, r) in CHARACTERS.iter().zip(&build.routes).filter(|(_, r)| r.used + r.left > 0) {
+                    println!("{name}: {} sphere levels spent on {} nodes, {} left", r.used, r.nodes.len(), r.left);
+                }
+                if !build.locks.is_empty() {
+                    println!("locks opened: {}", build.locks.len());
+                }
+            }
             if o.catch_up {
                 catch_up.give(&mut op.save)?;
                 for (name, n) in CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
@@ -256,7 +274,7 @@ fn run() -> Result<(), String> {
                     println!("not added, the inventory is full: {n} {name}");
                 }
                 if catch_up.over_limit {
-                    println!("{}", ffx_core::strength::LIMIT_WARNING);
+                    println!("{}", strength::LIMIT_WARNING);
                 }
             }
             commit(&mut op, &file, &o)?;

@@ -261,6 +261,10 @@ If you skip ahead and anyone is behind, the editor asks whether to add resources
 characters, and spheres in the party inventory, for you to spend on the grid in the game. Spheres only go
 onto stacks you have or into empty slots. If some don't fit, it tells you which.
 
+**Auto-build and skip** spends those levels for you instead. Each character carries on from where they stand,
+along the path they usually take, on whichever grid the save uses. It takes no spheres from you. The new nodes
+show as pending in the Sphere Grid window, where you can change or discard them before you save.
+
 You can also go back to an earlier point. The story, flags, chests and party go back to how they were
 there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have
 stay too, including ones from later in the story.
@@ -306,6 +310,7 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor export  SAVES --to vita --from ps3
     ffx-save-editor chapters                         # list the points for chapter skip
     ffx-save-editor chapter ffx_001 32 --catch-up -o ffx_101
+    ffx-save-editor chapter ffx_001 32 --auto-build -o ffx_102
     ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.

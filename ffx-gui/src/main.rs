@@ -306,13 +306,16 @@ impl App {
         let (st, save) = (&mut self.chapter, &save);
         let mut skip = None;
         let close = window(ctx, "chapter_skip", "Chapter Skip", [860.0, 640.0], Some([560.0, 360.0]), |ui| {
-            if let Some((moved, c)) = chapter_window::show(ui, st, save) {
-                skip = Some((moved, format!("Moved to {} (story {})", c.place(), c.story())));
+            if let Some(s) = chapter_window::show(ui, st, save) {
+                skip = Some((s.save, s.build, format!("Moved to {} (story {})", s.chapter.place(), s.chapter.story())));
             }
         });
-        if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
-            s.opened.save = moved;
+        if let (Some((moved, build, mut status)), Some(s)) = (skip, self.session.as_mut()) {
             self.sphere.pending = pending;
+            if let Some(Err(e)) = build.map(|b| self.sphere.pending.stage(&moved, |new| b.apply(new))) {
+                status.push_str(&format!(", but Auto-build failed: {e}"));
+            }
+            s.opened.save = moved;
             s.dirty = true;
             self.status = status;
         }

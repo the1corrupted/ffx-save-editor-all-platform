@@ -46,7 +46,7 @@ editor's checkboxes use the same colours.
 
 ## Sphere grid maps
 
-`ffx-gui/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the
+`ffx-core/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the
 layout tables in `ffx-gui/assets/source/game_layout/`. The maps were first traced from community
 sphere grid pictures, then replaced by the game's own layouts; the pictures and tracing scripts
 were removed from the repository (see `THIRD_PARTY_NOTICES.md`). Neither the traced nor the game
@@ -109,7 +109,7 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 556-4651 | story and side quest flags (`misc_flags`); story progress is 3116-3117 |
 | 3212 | number of Al Bhed primers held |
 | 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
-| 11308-12188 | sphere grid links, one byte each with the same bits |
+| 11308-12188 | sphere grid links, one byte each; a character's bit is set once they have walked along the link |
 | 12588-12601 | node each party member stands on, 2 bytes each |
 | 15693 | grid: bit 6 Standard, bit 7 Expert, neither Original |
 | 15700-15703, 15752-15755 | battles fought, gil |
@@ -319,6 +319,43 @@ saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
 primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
 in the inventory. Not yet tested in the game.
+
+#### Auto-build
+
+`ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It
+starts from where they stand, their activated nodes and the links they have travelled.
+
+* **Cost.** One level for a new link, one for up to four links already travelled in a row. A node next to the
+  character can be activated without moving. In the developer saves the levels spent are the links travelled
+  plus a few for walking back (Tidus at save 57: 57 levels, 55 links).
+* **Route.** First the character's own abilities, nearest first, as long as the trip brings a new node for every
+  three levels; then the nearest missing node. Own abilities are those in the section of the Standard grid the
+  character can walk to without opening a lock, read from the grid itself (a test checks the list). Of equally
+  short ways, the one with most new nodes wins. Luck nodes are skipped.
+* **Locks** stay shut until a character has nothing else within reach. Then the nearest one that hides a missing
+  node is opened, up to the number of Key Spheres the chapter's goal has for each level, shared by the party.
+  The player's own spheres are not used. Levels with nowhere to go are added unspent.
+* **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101), and the
+  abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending` until the save, except
+  unspent levels, which go into the open save with the skip.
+
+The spent count stops at 101, so past that `strength::player` counts the links travelled instead. Otherwise a
+second skip late in the story would give the same levels again.
+
+Compared with the developer saves (Expert grid, played by hand), giving Auto-build the same start and the
+chapter's level. "Match" is the share of Auto-build's new nodes that the developers also had by then:
+
+| From save 1 to | Match, without Kimahri | Kimahri |
+|---|---|---|
+| 36 | 91% | 2 of 12 |
+| 57 | 92% | 4 of 39 |
+| 85 | 93% | 4 of 69 |
+| 110 | 88% | 4 of 85 |
+
+Kimahri has only four abilities of his own, so where he goes next is a free choice, and the developers chose
+another way. From save 85 to 110 alone, the match without Kimahri is about half: by then the usual paths are done
+and everyone goes wherever they like. Original and Standard have no saves to compare with. Not yet tested in
+the game.
 
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).

@@ -6,14 +6,14 @@ Grayfox96/FFX-Sphere-Grid-viewer (MIT, see game_layout/LICENSE-FFX-Sphere-Grid-v
 
 Map node i is save node i (the save keeps node i's type at 8748 + 2*i), so no matching is needed.
 
-Usage: python3 game_layout_to_map.py   (writes ../original_map.txt, ../standard_map.txt, ../expert_map.txt)
+Usage: python3 game_layout_to_map.py   (writes ffx-core/assets/{original,standard,expert}_map.txt)
 """
 import math
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "game_layout")
-OUT = os.path.dirname(HERE)
+OUT = os.path.normpath(os.path.join(HERE, "../../../ffx-core/assets"))
 SCALE = 0.6  # game units -> map units: closest node pair 43 -> 25.8, so radius-10 icons keep a >= 5 unit gap
 MARGIN = 40
 
