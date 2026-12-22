@@ -250,7 +250,11 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
   + 148 per character: a record index, 255 = none). The two agree for all 18 characters in the
   real saves. In reference to Java source, which wrote only +6, the port writes both and takes off
   the item worn before. It refuses to leave a character without a weapon, or to switch a worn item
-  between weapon and armor. Capacity (+11, offset
+  between weapon and armor. In reference to Java source, which offered all 18 characters, the port
+  equips an item only on its owner or nobody: every worn item in the real saves has the same
+  character in +4 and +6. Giving worn armor to another character takes it off, a worn weapon
+  refuses, and Paste onto worn gear keeps its owner. A mismatch already in a save is shown as it is.
+  Capacity (+11, offset
   17639) is a stored byte, not derived from the abilities. In reference to Java source, which let
   it be set below the abilities, the port kept it at least the number of filled ability slots:
   setting an ability raised it, and lowering it stopped at the filled count. A file loaded with
