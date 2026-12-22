@@ -88,6 +88,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
+![The Help window, open on Files and saving](docs/screenshots/help.png)
+
 The app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
@@ -200,6 +202,8 @@ from your save.
 and warns if a save seems to have been converted from another release.
 
 ## Chapter skip
+
+![The Chapter Skip window, with the save's own chapter in green and the chosen one in blue](docs/screenshots/chapter_skip.png)
 
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
