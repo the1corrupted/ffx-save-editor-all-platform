@@ -39,7 +39,8 @@ impl State {
 
     /// Move a copy of `save` to the selected chapter, adding resources if given.
     fn skip(&mut self, save: &Save, catch_up: Option<CatchUp>) -> Option<(Save, &Chapter)> {
-        let c = &self.chapters[self.selected?];
+        let i = self.selected?;
+        let c = &self.chapters[i];
         let mut moved = save.clone();
         c.apply(&mut moved);
         if let Some(Err(e)) = catch_up.map(|g| g.give(&mut moved)) {
@@ -48,7 +49,9 @@ impl State {
         }
         self.error = None;
         self.done = Some(DONE);
-        Some((moved, c))
+        // Nothing stays selected, so the row turns green: the save is there now.
+        self.selected = None;
+        Some((moved, &self.chapters[i]))
     }
 
     /// Another save was opened: the last skip's message no longer applies.
@@ -66,7 +69,7 @@ impl State {
 
 const DONE: &str = "Moved. Use Save As with an unused slot, so your original save stays as it is.";
 
-const COLUMNS: [(&str, f32); 5] = [("", 30.0), ("Place", 190.0), ("Story", 50.0), ("Time", 50.0), ("Joined", 0.0)];
+const COLUMNS: [(&str, f32); 5] = [("", 30.0), ("Place", 260.0), ("Story", 50.0), ("Time", 50.0), ("Joined", 0.0)];
 
 /// Draws the window. Returns the save moved to a chapter, and that chapter, once the user has
 /// asked for it and answered whether to add resources.
@@ -154,12 +157,18 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let texts = [c.number.to_string(), c.place().to_string(), c.story().to_string(), c.play_time(), joined.clone()];
-                            for ((_, width), text) in COLUMNS.into_iter().zip(texts) {
+                            for ((title, width), text) in COLUMNS.into_iter().zip(texts) {
                                 let text = RichText::new(text);
-                                if width == 0.0 && is_here {
-                                    ui.label(RichText::new("You are here").strong().color(if selected { egui::Color32::WHITE } else { OK }));
+                                let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
+                                if is_here && title == "Place" {
+                                    let mark = RichText::new("You are here").strong().color(if selected { egui::Color32::WHITE } else { OK });
+                                    in_cell(ui, width, |ui| {
+                                        ui.add(egui::Label::new(text).selectable(false));
+                                        ui.add(egui::Label::new(mark).selectable(false));
+                                    });
+                                } else {
+                                    cell(ui, width, text);
                                 }
-                                cell(ui, width, if selected || is_here { text.color(egui::Color32::WHITE) } else { text });
                             }
                         });
                     });
@@ -179,9 +188,11 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
     if !go {
         return None;
     }
-    let c = &st.chapters[st.selected?];
-    let catch_up = c.catch_up(save);
-    if !catch_up.is_empty() {
+    // Only a skip ahead leaves a gap in what the party had the chance to earn.
+    let i = st.selected?;
+    let ahead = here.is_none_or(|h| i > h);
+    let catch_up = st.chapters[i].catch_up(save);
+    if ahead && !catch_up.is_empty() {
         st.asking = Some(catch_up);
         return None;
     }
@@ -281,9 +292,15 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
 
 /// One table cell of a fixed width, or the rest of the row if `width` is 0. Long text is cut off.
 fn cell(ui: &mut Ui, width: f32, text: RichText) {
+    in_cell(ui, width, |ui| {
+        ui.add(egui::Label::new(text).truncate().selectable(false));
+    });
+}
+
+fn in_cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
     let width = if width > 0.0 { width } else { ui.available_width() };
     ui.allocate_ui_with_layout(egui::vec2(width, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_min_width(width);
-        ui.add(egui::Label::new(text).truncate().selectable(false));
+        add(ui);
     });
 }

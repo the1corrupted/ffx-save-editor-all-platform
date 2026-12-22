@@ -292,6 +292,24 @@ mod tests {
     }
 
     #[test]
+    fn going_back_undoes_the_later_chapter() {
+        let (first, second) = (Chapter::new(1, &early().buf).unwrap(), Chapter::new(2, &later().buf).unwrap());
+        let mut direct = later();
+        direct.buf[17616] = 0;
+        let mut back = direct.clone();
+        let mut ahead = second;
+        ahead.save.buf[17616] = 0b10; // a key item from the later chapter
+        ahead.apply(&mut back);
+        first.apply(&mut back);
+        first.apply(&mut direct);
+        assert_eq!(back.buf[17616] & 0b10, 0b10, "key items stay");
+        for i in COMBINED.into_iter().flatten() {
+            back.buf[i] = direct.buf[i];
+        }
+        assert!(back.buf == direct.buf);
+    }
+
+    #[test]
     fn copies_the_place_and_keeps_the_player() {
         let c = Chapter::new(29, &later().buf).unwrap();
         assert_eq!((c.place(), c.story()), ("Luca", 583));
