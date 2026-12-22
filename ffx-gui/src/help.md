@@ -23,6 +23,8 @@
 - Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.
 - Attack, Item, Switch, Escape, Weapon, Armor, Shield, Boost, Dismiss and Defend aren't listed. The game sets them for each character, and the editor keeps them as they are.
 - The list on the left keeps the original names. A new name is shown beside the original.
+- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour and the aeons have no grid, so their base stats get the maximum itself.
+- After **Max Stats**, HP and MP keep a ⚠ until the character wears Break HP Limit and Break MP Limit armor. Without it the game stops at 9999 HP and 999 MP.
 
 # Equipment
 
@@ -53,7 +55,7 @@
 
 - With a character picked at the top, click a node to unlock or lock it for them. In the node list, the tick box does the same, and the name only moves the map there.
 - Clicks wait as pending changes, even if you close the window, until you save. A dashed teal ring will unlock, a dashed red one will lock.
-- **Discard** drops the pending changes, including abilities ticked on the Characters tab. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
+- **Discard** drops the pending changes, including abilities ticked on the Characters tab. After **Max Stats** it also puts the base stats, HP and MP back. It does not undo the **Actions** menu, which changes the open save at once; only **Revert** in the main window does.
 - **Save all** writes the whole file, including edits from the other tabs.
 - Clicking a lock removes it for everyone and leaves an empty node when you save. Click it again before that to keep it.
 - Unlocking an ability node teaches the ability, and locking it takes the ability away.

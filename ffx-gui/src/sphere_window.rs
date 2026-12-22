@@ -8,7 +8,7 @@
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
 use ffx_core::abilities;
-use ffx_core::edit::CHARACTERS;
+use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
 use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
 use ffx_core::tables;
@@ -207,6 +207,14 @@ pub struct Pending {
     pos: BTreeMap<usize, u32>,
     /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
+    /// character -> stats Max Stats lowered in the save because of nodes that are still pending:
+    /// (before, after) for each of `kept_stats`. Not a change by itself; `discard` uses it.
+    stats: BTreeMap<usize, Vec<(u32, u32)>>,
+}
+
+/// The stats `Pending` puts back on Discard: the base stats, and the current HP and MP that go with them.
+fn kept_stats() -> impl Iterator<Item = &'static Stat> {
+    CHARACTER_STATS.iter().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label))
 }
 
 impl Pending {
@@ -347,8 +355,38 @@ impl Pending {
         for c in 0..PARTY {
             p.set_position(save, c, sphere::position(&new, c)?);
         }
+        p.stats = std::mem::take(&mut self.stats);
         *self = p;
         Ok(())
+    }
+
+    /// Remember one character's stats before Max Stats replaces them with those in `new`, if nodes it
+    /// counts on are only pending. After a second Max Stats, the first "before" still holds.
+    pub fn keep_stats(&mut self, save: &Save, new: &Save, ch: usize) {
+        if !self.act.iter().any(|(&(_, c), &on)| c == ch && on) {
+            return;
+        }
+        let read = |s: &Save| kept_stats().map(|st| edit::read_stat(s, st, ch).unwrap_or(0)).collect::<Vec<_>>();
+        let (old, new) = (read(save), read(new));
+        let kept = self.stats.entry(ch).or_insert_with(|| old.iter().map(|&v| (v, v)).collect());
+        for (k, (old, new)) in kept.iter_mut().zip(old.into_iter().zip(new)) {
+            // A value typed in since the last Max Stats is the one to go back to.
+            *k = (if k.1 == old { k.0 } else { old }, new);
+        }
+    }
+
+    /// Drop everything pending. Stats that Max Stats worked out from the pending nodes go back to what
+    /// they were, except those changed again since. Returns true if the save changed.
+    pub fn discard(&mut self, save: &mut Save) -> bool {
+        let mut changed = false;
+        for (ch, kept) in std::mem::take(self).stats {
+            for (stat, (before, after)) in kept_stats().zip(kept) {
+                if before != after && edit::read_stat(save, stat, ch) == Ok(after) {
+                    changed |= edit::write_stat(save, stat, ch, before).is_ok();
+                }
+            }
+        }
+        changed
     }
 
     /// A copy of the save with the pending changes in it.
@@ -368,6 +406,8 @@ impl Pending {
         self.act.retain(|&(n, c), v| sphere::activated(save, n, c).ok() != Some(*v));
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
+        // Max Stats has nothing to take back once the save holds every stat node.
+        self.stats.retain(|&c, _| (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
     }
 
     /// Write everything to the save. Returns true if anything changed.
@@ -382,6 +422,7 @@ impl Pending {
         self.act.clear();
         self.pos.clear();
         self.types.clear();
+        self.stats.clear();
         Ok(any)
     }
 }
@@ -505,9 +546,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             if ui.add_enabled(st.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(save_tip).clicked() || ctrl_s && st.unsaved {
                 st.save_requested = true;
             }
-            let discard_tip = "Forget the pending grid changes, including abilities ticked on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
+            let discard_tip = "Forget the pending grid changes, including abilities ticked and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
             if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
-                st.pending = Pending::default();
+                dirty |= st.pending.discard(save);
                 st.msg.clear();
                 // An ability whose node was only pending may be left without it.
                 dirty |= abilities::sync(save).is_ok_and(|fixed| !fixed.is_empty());
