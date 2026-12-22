@@ -1,10 +1,13 @@
 //! How strong the party is at a chapter, and the resources to catch up.
 //!
-//! The game has no character level. What the player earns is sphere levels, and what they become is
-//! activated sphere grid nodes, one level each unless the path doubles back. So a character's
-//! strength is counted as activated nodes plus unspent sphere levels. That works across the three
-//! grids, and it isn't thrown off by HP bonuses from armor or by the "spent levels" byte, which
-//! starts above 0, stops at 101 and isn't changed when nodes are edited.
+//! The game shows no character level, but it counts one: the sphere levels a character has spent
+//! (a byte per character) plus those still unspent. The spent count doesn't start at 0 for everyone.
+//! Auron starts at 12 and Rikku at 25, because their starting stats are already that far along, so
+//! the count compares characters fairly where activated nodes don't. In the developer saves it is
+//! nearly the same for the whole party at every point, while their node counts differ widely.
+//!
+//! So each chapter has one level for the whole party, set by Tidus and Wakka, and catching up means
+//! bringing everyone who has joined to it.
 
 use crate::edit;
 use crate::fields::CHAR_BLOCK_STRIDE;
@@ -14,6 +17,15 @@ use crate::tables;
 
 const SPHERE_LEVEL: usize = 22087;
 const MAX_LEVELS: u32 = 99;
+const SPENT: usize = 22088;
+/// The game stops counting spent levels here.
+const SPENT_CAP: u32 = 101;
+/// Spent levels and activated nodes at the start of the game, per party member. The same in the
+/// developer saves (Expert grid) and the fixtures (Standard grid).
+const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
+const START_NODES: [u32; PARTY] = [0, 2, 1, 1, 1, 4, 2];
+const TIDUS: usize = 0;
+const WAKKA: usize = 4;
 
 /// The spheres that activate nodes, and those that open locks.
 const NODE_SPHERES: [&str; 5] = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"];
@@ -36,8 +48,10 @@ fn sphere_for(node_type: u8) -> Option<usize> {
 pub struct Strength {
     /// Activated nodes, by the sphere they take (see `NODE_SPHERES`).
     by_sphere: [u32; 5],
+    /// Sphere levels spent, counting the head start.
+    pub spent: u32,
     /// Sphere levels not spent yet.
-    pub levels: u32,
+    pub unspent: u32,
 }
 
 impl Strength {
@@ -45,8 +59,8 @@ impl Strength {
         self.by_sphere.iter().sum()
     }
 
-    pub fn total(&self) -> u32 {
-        self.nodes() + self.levels
+    pub fn level(&self) -> u32 {
+        self.spent + self.unspent
     }
 }
 
@@ -54,7 +68,7 @@ impl Strength {
 pub fn party(save: &Save) -> [Strength; PARTY] {
     let mut out = [Strength::default(); PARTY];
     for (c, s) in out.iter_mut().enumerate() {
-        s.levels = save.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c] as u32;
+        s.unspent = save.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c] as u32;
     }
     for n in 0..NODE_SLOTS {
         let o = sphere::node_offset(n);
@@ -64,146 +78,155 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
             }
         }
     }
+    for (c, s) in out.iter_mut().enumerate() {
+        // Nodes activated in an editor don't raise the game's count, so count at least those.
+        let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
+        s.spent = (save.buf[SPENT + CHAR_BLOCK_STRIDE * c] as u32).max(from_nodes);
+    }
     out
 }
 
-/// What it takes to bring one save's party up to another's.
+/// What a party should have at a point of the story.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Goal {
+    /// The level for everyone who has joined.
+    pub level: u32,
+    /// Who has joined by then, even if they are away at the moment.
+    pub joined: [bool; PARTY],
+    /// Activated nodes for every 100 levels spent. Doubling back on the grid costs levels too.
+    nodes_per_100: u32,
+    /// Which spheres each character's nodes take.
+    mix: [[u32; 5]; PARTY],
+    /// Key spheres in the inventory, by level.
+    keys: [u32; 4],
+}
+
+impl Goal {
+    /// The goals along one playthrough, from its saves in order.
+    pub fn along(saves: &[&Save]) -> Vec<Goal> {
+        let parties: Vec<[Strength; PARTY]> = saves.iter().map(|s| party(s)).collect();
+        let Some(last) = parties.last() else { return vec![] };
+        // The last save shows best where on the grid each character is headed.
+        let mix = last.map(|s| s.by_sphere);
+        let mut levels = parties.first().map(|p| p.map(|s| s.level())).unwrap_or_default();
+        let mut reached = 0;
+        let mut out = Vec::with_capacity(saves.len());
+        for (i, (p, save)) in parties.iter().zip(saves).enumerate() {
+            for c in 0..PARTY {
+                // Past the cap, go by the nodes added since the save before.
+                let since = if i == 0 { 0 } else { p[c].nodes().saturating_sub(parties[i - 1][c].nodes()) };
+                levels[c] = if p[c].spent < SPENT_CAP { p[c].level() } else { p[c].level().max(levels[c] + since) };
+            }
+            let joined: [bool; PARTY] = std::array::from_fn(|c| levels[c] > START_SPENT[c] || edit::activation(save, c).is_ok_and(|a| a & 1 == 1));
+            // Tidus and Wakka set the pace: their average, or Tidus alone until Wakka joins.
+            let pace = if joined[WAKKA] { (levels[TIDUS] + levels[WAKKA]).div_ceil(2) } else { levels[TIDUS] };
+            reached = pace.max(reached);
+            let nodes: u32 = (0..PARTY).map(|c| p[c].nodes().saturating_sub(START_NODES[c])).sum();
+            let spent: u32 = (0..PARTY).map(|c| (levels[c] - p[c].unspent.min(levels[c])).saturating_sub(START_SPENT[c])).sum();
+            out.push(Goal {
+                level: reached,
+                joined,
+                nodes_per_100: (100 * nodes).checked_div(spent).unwrap_or(100).min(100),
+                mix,
+                keys: KEY_SPHERES.map(|k| held(save, k)),
+            });
+        }
+        out
+    }
+}
+
+/// What it takes to bring a party up to a goal.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CatchUp {
     /// Sphere levels to add, per party member.
     pub levels: [u32; PARTY],
-    /// Spheres to add. All of them fit in the inventory.
-    pub spheres: Vec<Spheres>,
-    /// Spheres that would help but have no room: name, how many.
+    /// Spheres to add: name, how many. All of them fit in the inventory.
+    pub spheres: Vec<(&'static str, u32)>,
+    /// Spheres that would help but have no slot.
     pub no_room: Vec<(&'static str, u32)>,
+    /// The gap calls for more than 99 of some sphere, which the game can't hold.
+    pub over_limit: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Spheres {
-    pub name: &'static str,
-    pub add: u32,
-    /// Inventory lines they will take in all, 99 to a line.
-    pub lines: usize,
-}
+/// Shown when `over_limit` is set.
+pub const LIMIT_WARNING: &str = "Maximum number of a single item in the game is 99. Please consider modifying the sphere grid for the party before skipping to this chapter";
 
 impl CatchUp {
     pub fn is_empty(&self) -> bool {
         self.levels.iter().all(|&l| l == 0)
     }
 
-    /// Some kind of sphere ends up on more than one line (see `give`).
-    pub fn has_extra_lines(&self) -> bool {
-        self.spheres.iter().any(|s| s.lines > 1)
-    }
-
-    /// What `mine` lacks to reach the party of `target`. Only what is missing is counted, and
-    /// nothing at all if no one is behind.
-    pub fn between(mine: &Save, target: &Save) -> CatchUp {
-        let (have, want) = (party(mine), party(target));
+    /// What `mine` lacks to reach `goal`. Only what is missing is counted, and nothing at all if
+    /// no one is behind. Characters who haven't joined by then are left as the game has them.
+    pub fn new(mine: &Save, goal: &Goal) -> CatchUp {
+        let have = party(mine);
         let mut out = CatchUp::default();
         let mut needed = [0u32; 5];
-        for c in 0..PARTY {
-            let (h, w) = (have[c], want[c]);
-            out.levels[c] = w.total().saturating_sub(h.total()).min(MAX_LEVELS.saturating_sub(h.levels));
-            // Every node still to fill takes a sphere. The kinds are split like the target's nodes.
-            let missing = w.total().saturating_sub(h.nodes());
-            for (n, k) in needed.iter_mut().zip(w.by_sphere) {
-                *n += (missing * k).div_ceil(w.nodes().max(1));
+        for c in (0..PARTY).filter(|&c| goal.joined[c]) {
+            let h = have[c];
+            out.levels[c] = goal.level.saturating_sub(h.level()).min(MAX_LEVELS.saturating_sub(h.unspent));
+            // Spheres for every level still to spend. The kinds are split like the developers' nodes.
+            let nodes = (goal.level.saturating_sub(h.spent) * goal.nodes_per_100).div_ceil(100);
+            let all: u32 = goal.mix[c].iter().sum();
+            for (n, k) in needed.iter_mut().zip(goal.mix[c]) {
+                *n += (nodes * k).div_ceil(all.max(1));
             }
         }
         if out.is_empty() {
             return out;
         }
-        let keys = KEY_SPHERES.map(|k| (k, total(&lines(target, k))));
-        // Name, how many are missing, how many are held, lines in use.
-        let wanted: Vec<(&str, u32, u32, usize)> = NODE_SPHERES
-            .into_iter()
-            .zip(needed)
-            .chain(keys)
-            .filter_map(|(name, n)| {
-                let l = lines(mine, name);
-                let held = total(&l);
-                (n > held).then(|| (name, n - held, held, l.len()))
-            })
-            .collect();
-        let mut free = free_slots(mine).len();
-        // If slots are short, every kind gets its first line before any gets another.
-        let first: Vec<usize> = wanted
-            .iter()
-            .map(|w| {
-                let new = (w.3 == 0 && free > 0) as usize;
-                free -= new;
-                w.3 + new
-            })
-            .collect();
-        for ((name, missing, held, _), first) in wanted.into_iter().zip(first) {
-            let extra = if first == 0 { 0 } else { ((held + missing).div_ceil(LINE) as usize).saturating_sub(first).min(free) };
-            free -= extra;
-            let lines = first + extra;
-            let add = missing.min((lines as u32 * LINE).saturating_sub(held));
+        let keys = KEY_SPHERES.into_iter().zip(goal.keys);
+        let mut free = free_slots(mine);
+        for (name, n) in NODE_SPHERES.into_iter().zip(needed).chain(keys) {
+            let held = held(mine, name);
+            // One line of 99 is the most: the game shows a wrong count for a second line of an item, and
+            // deletes it when it sorts.
+            let add = n.min(MAX_HELD).saturating_sub(held);
             if add > 0 {
-                out.spheres.push(Spheres { name, add, lines });
+                if held > 0 {
+                    out.spheres.push((name, add));
+                } else if free > 0 {
+                    free -= 1;
+                    out.spheres.push((name, add));
+                } else {
+                    out.no_room.push((name, add));
+                }
             }
-            if missing > add {
-                out.no_room.push((name, missing - add));
-            }
+            out.over_limit |= n > held.max(MAX_HELD);
         }
         out
     }
 
     /// Add the levels and spheres. If the spheres don't fit after all, the save is left as it was.
-    ///
-    /// The game has no notion of two lines of one item, but copes with most of it. According to
-    /// ffx-rust's port of the game code, it counts, uses and adds to the first line that isn't
-    /// empty, and moves on to the next once that is used up. But sorting the inventory merges
-    /// them into one line with the *last* line's amount. So the full lines go last and the
-    /// remainder first: the first line has room for more, and a sort keeps 99.
     pub fn give(&self, save: &mut Save) -> Result<(), String> {
         let mut s = save.clone();
         for (c, &l) in self.levels.iter().enumerate() {
             let o = SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c;
             s.buf[o] = (s.buf[o] as u32 + l).min(MAX_LEVELS.max(s.buf[o] as u32)) as u8;
         }
-        for x in &self.spheres {
-            let item = tables::ITEMS.iter().find(|e| e.name == x.name).ok_or_else(|| format!("unknown item {}", x.name))?;
-            let held = lines(&s, x.name);
-            let mut left = total(&held) + x.add;
-            let mut slots: Vec<usize> = held.iter().map(|l| l.0).collect();
-            let more = (left.div_ceil(LINE) as usize).saturating_sub(slots.len());
-            slots.extend(free_slots(&s).into_iter().take(more));
-            if slots.len() as u32 * LINE < left {
-                return Err(format!("the inventory has no room for {} {}", x.add, x.name));
+        for &(name, add) in &self.spheres {
+            let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
+            if held(&s, name) + add > MAX_HELD {
+                return Err(format!("the inventory has no room for {add} {name}"));
             }
-            slots.sort_unstable();
-            for (i, &slot) in slots.iter().enumerate().rev() {
-                // Leave at least 1 for each line before this one.
-                let n = left.saturating_sub(i as u32).min(LINE);
-                edit::set_slot_item(&mut s, slot, item)?;
-                edit::set_slot_quantity(&mut s, slot, n as u8)?;
-                left -= n;
-            }
+            edit::add_item(&mut s, item, add as u8)?;
         }
         *save = s;
         Ok(())
     }
 }
 
-/// The most of an item one inventory line holds.
-const LINE: u32 = edit::MAX_QUANTITY as u32;
+/// The most of one item the inventory holds.
+const MAX_HELD: u32 = edit::MAX_QUANTITY as u32;
 
-/// The inventory lines holding an item: slot, quantity.
-fn lines(save: &Save, name: &str) -> Vec<(usize, u8)> {
+/// How many of an item the inventory holds, over all its lines.
+fn held(save: &Save, name: &str) -> u32 {
     let slots = edit::inventory(save).unwrap_or_default();
-    slots.iter().enumerate().filter(|(_, s)| s.entry().is_some_and(|e| e.name == name)).map(|(i, s)| (i, s.quantity)).collect()
+    slots.iter().filter(|s| s.entry().is_some_and(|e| e.name == name)).map(|s| s.quantity as u32).sum()
 }
 
-fn total(lines: &[(usize, u8)]) -> u32 {
-    lines.iter().map(|l| l.1 as u32).sum()
-}
-
-fn free_slots(save: &Save) -> Vec<usize> {
-    let slots = edit::inventory(save).unwrap_or_default();
-    slots.iter().enumerate().filter(|(_, s)| s.is_empty()).map(|(i, _)| i).collect()
+fn free_slots(save: &Save) -> usize {
+    edit::inventory(save).unwrap_or_default().iter().filter(|s| s.is_empty()).count()
 }
 
 #[cfg(test)]
@@ -217,8 +240,8 @@ mod tests {
         Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
     }
 
-    fn held(save: &Save, name: &str) -> u32 {
-        total(&lines(save, name))
+    fn goal(s: &Save) -> Goal {
+        Goal::along(&[s]).remove(0)
     }
 
     #[test]
@@ -233,32 +256,69 @@ mod tests {
 
     #[test]
     fn reads_real_saves() {
-        assert_eq!(party(&early()).map(|s| (s.nodes(), s.levels)), [(0, 5), (2, 3), (1, 0), (1, 1), (1, 3), (4, 3), (2, 0)]);
-        assert_eq!(party(&later())[0].total(), 33);
+        // At the start everyone is at their head start, plus what was earned since.
+        assert_eq!(party(&early()).map(|s| s.nodes()), [0, 2, 1, 1, 1, 4, 2]);
+        assert_eq!(party(&early()).map(|s| (s.spent, s.unspent)), [(0, 5), (2, 3), (12, 0), (6, 1), (2, 3), (2, 3), (25, 0)]);
+        assert_eq!(party(&later()).map(|s| s.level()), [35, 31, 12, 25, 25, 31, 25]);
+        // Nodes switched on in an editor count, although the game's own count stays.
+        let mut s = early();
+        for n in 0..10 {
+            s.buf[sphere::node_offset(n)] = 2;
+            s.buf[sphere::node_offset(n) + 1] |= 1;
+        }
+        assert_eq!(party(&s)[0].spent, 10);
     }
 
     #[test]
-    fn catching_up_closes_the_gap_once() {
-        let (mut s, target) = (early(), later());
-        let c = CatchUp::between(&s, &target);
-        assert_eq!(c.levels[0], 28, "33 minus the 5 already there");
-        assert_eq!(c.levels[2], 0, "Auron is the same in both");
+    fn everyone_catches_up_to_the_same_level() {
+        let (mut s, goal) = (early(), goal(&later()));
+        assert_eq!(goal.level, 30, "between Tidus at 35 and Wakka at 25");
+        assert_eq!(goal.joined, [true, true, false, true, true, true, false]);
+        let c = CatchUp::new(&s, &goal);
+        assert_eq!(c.levels, [25, 25, 0, 23, 25, 25, 0], "Auron and Rikku haven't joined yet");
         c.give(&mut s).unwrap();
-        for (a, b) in party(&s).iter().zip(party(&target)) {
-            assert!(a.total() >= b.total());
-        }
-        let spheres: u32 = NODE_SPHERES.iter().map(|n| held(&s, n)).sum();
-        let nodes: u32 = party(&target).iter().zip(party(&early())).map(|(t, h)| t.total().saturating_sub(h.nodes())).sum();
-        assert!(spheres >= nodes, "{spheres} for {nodes}");
-        assert!(CatchUp::between(&s, &target).is_empty());
+        assert_eq!(party(&s).map(|s| s.level()), [30, 30, 12, 30, 30, 30, 25]);
+        assert!(CatchUp::new(&s, &goal).is_empty());
+        // Once Auron and Rikku have joined, their head starts count.
+        let later_goal = Goal { joined: [true; PARTY], ..goal.clone() };
+        assert_eq!(CatchUp::new(&s, &later_goal).levels, [0, 0, 18, 0, 0, 0, 5]);
         // A stronger party gets nothing.
-        assert_eq!(CatchUp::between(&target, &early()), CatchUp::default());
+        let weak = Goal { level: 5, ..goal };
+        assert_eq!(CatchUp::new(&s, &weak), CatchUp::default());
+    }
+
+    #[test]
+    fn tidus_alone_sets_the_pace_before_wakka_joins() {
+        let mut s = early();
+        s.buf[SPENT] = 9;
+        s.buf[SPENT + CHAR_BLOCK_STRIDE * WAKKA] = START_SPENT[WAKKA] as u8;
+        s.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * WAKKA] = 0;
+        edit::set_activation(&mut s, WAKKA, 0).unwrap();
+        let g = goal(&s);
+        assert!(!g.joined[WAKKA]);
+        assert_eq!(g.level, 14);
+    }
+
+    #[test]
+    fn goals_rise_past_the_cap_and_never_fall() {
+        let mut capped = later();
+        for c in 0..PARTY {
+            capped.buf[SPENT + CHAR_BLOCK_STRIDE * c] = SPENT_CAP as u8;
+            capped.buf[SPHERE_LEVEL + CHAR_BLOCK_STRIDE * c] = 0;
+        }
+        let mut more = capped.clone();
+        let fresh = (0..NODE_SLOTS).filter(|&n| sphere_for(more.buf[sphere::node_offset(n)]).is_some() && more.buf[sphere::node_offset(n) + 1] == 0).take(10);
+        for n in fresh.collect::<Vec<_>>() {
+            more.buf[sphere::node_offset(n) + 1] = 127;
+        }
+        let goals = Goal::along(&[&later(), &capped, &more, &early()]);
+        assert_eq!(goals.iter().map(|g| g.level).collect::<Vec<_>>(), [30, 101, 111, 111]);
     }
 
     #[test]
     fn only_spheres_with_room_are_offered() {
         let item = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
-        let all = CatchUp::between(&early(), &later());
+        let all = CatchUp::new(&early(), &goal(&later()));
         assert!(all.no_room.is_empty());
         // Every slot holds something else, except a stack of Mana Spheres.
         let mut s = early();
@@ -267,9 +327,9 @@ mod tests {
             edit::set_slot_quantity(&mut s, i, 1).unwrap();
         }
         edit::set_slot_item(&mut s, 50, item("Mana Sphere")).unwrap();
-        let c = CatchUp::between(&s, &later());
+        let c = CatchUp::new(&s, &goal(&later()));
         assert_eq!(c.levels, all.levels, "levels don't take inventory room");
-        assert_eq!(c.spheres.iter().map(|x| x.name).collect::<Vec<_>>(), ["Mana Sphere"]);
+        assert_eq!(c.spheres.iter().map(|x| x.0).collect::<Vec<_>>(), ["Mana Sphere"]);
         assert!(c.no_room.iter().any(|x| x.0 == "Power Sphere"));
         let codes = |s: &Save| s.buf[edit::ITEM_CODES_OFFSET..][..2 * edit::INVENTORY_SLOTS].to_vec();
         let before = codes(&s);
@@ -278,8 +338,8 @@ mod tests {
         // One free slot takes one more kind.
         edit::set_slot_item(&mut s, 7, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap()).unwrap();
         s.buf[SPHERE_LEVEL] = 0;
-        let c = CatchUp::between(&s, &later());
-        assert!(c.spheres.iter().any(|x| x.name == "Power Sphere"));
+        let c = CatchUp::new(&s, &goal(&later()));
+        assert!(c.spheres.iter().any(|x| x.0 == "Power Sphere"));
         assert!(c.no_room.iter().all(|x| x.0 != "Power Sphere"));
         c.give(&mut s).unwrap();
         assert_eq!(edit::inventory_slot(&s, 7).unwrap().name(), "Power Sphere");
@@ -295,21 +355,24 @@ mod tests {
     }
 
     #[test]
-    fn more_than_99_goes_on_more_lines_with_the_full_ones_last() {
+    fn never_more_than_99_of_a_kind() {
         let mut s = early();
-        let c = CatchUp::between(&s, &finished());
-        assert!(c.has_extra_lines() && c.no_room.is_empty());
-        let power = c.spheres.iter().find(|x| x.name == "Power Sphere").unwrap().clone();
+        let c = CatchUp::new(&s, &goal(&finished()));
+        let find = |l: &[(&'static str, u32)]| l.iter().find(|x| x.0 == "Power Sphere").map(|x| x.1);
         let before = held(&s, "Power Sphere");
+        assert_eq!(find(&c.spheres), Some(99 - before));
+        assert!(c.over_limit && c.no_room.is_empty());
+        assert!(!CatchUp::new(&s, &goal(&later())).over_limit);
         c.give(&mut s).unwrap();
-        let l = lines(&s, "Power Sphere");
-        assert_eq!((l.len(), total(&l)), (power.lines, before + power.add));
-        assert!(l.iter().all(|x| x.1 > 0));
-        assert!(l[1..].iter().all(|x| x.1 == 99), "{l:?}");
-        // Asking again finds the spheres on every line.
-        let mut again = CatchUp::between(&s, &finished());
-        again.spheres.retain(|x| x.name == "Power Sphere");
-        assert!(again.spheres.is_empty());
+        let slots = edit::inventory(&s).unwrap();
+        for name in NODE_SPHERES.iter().chain(&KEY_SPHERES) {
+            let lines: Vec<u8> = slots.iter().filter(|x| x.name() == *name).map(|x| x.quantity).collect();
+            assert!(lines.len() <= 1 && lines.iter().all(|&q| q <= 99), "{name}: {lines:?}");
+        }
+        // Asking again adds no more.
+        s.buf[SPHERE_LEVEL] = 0;
+        let again = CatchUp::new(&s, &goal(&finished()));
+        assert_eq!((find(&again.spheres), again.over_limit), (None, true));
     }
 
     #[test]
@@ -318,28 +381,7 @@ mod tests {
         edit::add_item(&mut s, item("Power Sphere"), 99).unwrap();
         let mut target = later();
         target.buf[SPHERE_LEVEL] = 0;
-        let c = CatchUp::between(&s, &target);
-        assert!(!c.is_empty() && c.spheres.iter().all(|x| x.name != "Power Sphere"));
-    }
-
-    #[test]
-    fn extra_lines_need_free_slots_too() {
-        let item = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
-        let mut s = early();
-        // Room for one more line than the kinds of spheres that aren't there yet.
-        let all = CatchUp::between(&s, &finished());
-        let new = all.spheres.iter().filter(|x| held(&s, x.name) == 0).count();
-        for &i in &free_slots(&s)[new + 1..] {
-            edit::set_slot_item(&mut s, i, item("Potion")).unwrap();
-            edit::set_slot_quantity(&mut s, i, 1).unwrap();
-        }
-        let c = CatchUp::between(&s, &finished());
-        assert_eq!(c.spheres.len(), all.spheres.len(), "each kind has a line");
-        assert!(!c.no_room.is_empty());
-        c.give(&mut s).unwrap();
-        assert!(free_slots(&s).is_empty());
-        for x in &c.spheres {
-            assert_eq!(lines(&s, x.name).len(), x.lines);
-        }
+        let c = CatchUp::new(&s, &goal(&target));
+        assert!(!c.is_empty() && c.spheres.iter().all(|x| x.0 != "Power Sphere"));
     }
 }

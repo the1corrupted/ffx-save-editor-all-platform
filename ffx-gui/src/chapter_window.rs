@@ -165,10 +165,10 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<(Save, &'
     st.skip(save, None)
 }
 
-/// The developers' party at a chapter next to the user's, so a gap shows before skipping.
+/// The level to have at a chapter next to the user's party, so a gap shows before skipping.
 fn compare(ui: &mut Ui, c: &Chapter, save: &Save) {
-    let (theirs, mine) = (c.party(), strength::party(save));
-    ui.label(RichText::new("Sphere grid progress: activated nodes plus unspent sphere levels").small().color(MUTED));
+    let mine = strength::party(save);
+    ui.label(RichText::new("Sphere levels earned, spent or not. Auron, Kimahri and Rikku start with some already counted.").small().color(MUTED));
     egui::Grid::new("strength").num_columns(8).spacing([18.0, 2.0]).show(ui, |ui| {
         ui.label("");
         for name in &CHARACTERS[..mine.len()] {
@@ -176,14 +176,18 @@ fn compare(ui: &mut Ui, c: &Chapter, save: &Save) {
         }
         ui.end_row();
         ui.label("Expected here");
-        for s in &theirs {
-            ui.label(s.total().to_string());
+        for joined in c.goal.joined {
+            if joined {
+                ui.label(c.goal.level.to_string());
+            } else {
+                ui.label(RichText::new("not yet").color(MUTED));
+            }
         }
         ui.end_row();
         ui.label("Your party");
-        for (m, t) in mine.iter().zip(&theirs) {
-            let text = RichText::new(m.total().to_string());
-            ui.label(if m.total() < t.total() { text.color(WARN) } else { text });
+        for (m, joined) in mine.iter().zip(c.goal.joined) {
+            let text = RichText::new(m.level().to_string());
+            ui.label(if joined && m.level() < c.goal.level { text.color(WARN) } else { text });
         }
         ui.end_row();
     });
@@ -217,10 +221,9 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
             egui::Grid::new("spheres").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
                 ui.strong("Party inventory");
                 ui.end_row();
-                for s in &catch_up.spheres {
-                    ui.label(s.name);
-                    ui.label(format!("+{}", s.add));
-                    ui.label(if s.lines > 1 { format!("{} lines", s.lines) } else { String::new() });
+                for (name, n) in &catch_up.spheres {
+                    ui.label(*name);
+                    ui.label(format!("+{n}"));
                     ui.end_row();
                 }
                 if catch_up.spheres.is_empty() && !catch_up.no_room.is_empty() {
@@ -236,12 +239,12 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp) -> Option<Answer> {
     ui.add_space(6.0);
     if !catch_up.no_room.is_empty() {
         let list: Vec<String> = catch_up.no_room.iter().map(|(name, n)| format!("{n} {name}")).collect();
-        ui.colored_label(WARN, format!("No room in the inventory for: {}. To include them, cancel and empty some slots in the Items tab.", list.join(", ")));
+        ui.colored_label(WARN, format!("Not enough inventory space for: {}. To include them, cancel and empty some slots in the Items tab.", list.join(", ")));
+    }
+    if catch_up.over_limit {
+        ui.colored_label(WARN, strength::LIMIT_WARNING);
     }
     ui.label(RichText::new("You spend these on the sphere grid in the game. Stats and activated nodes are not changed.").small().color(MUTED));
-    if catch_up.has_extra_lines() {
-        ui.colored_label(WARN, "A line holds 99, so some spheres take more than one line. Spend them before you sort the items in the game: sorting likely keeps only one line of each item, and the rest is lost.");
-    }
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
         for (label, a) in [("Add and skip", Answer::Add), ("Skip without them", Answer::Skip), ("Cancel", Answer::Cancel)] {

@@ -17,8 +17,8 @@ commands:
   chapters <source>                 list the story points `chapter` can move a save to
   chapter <file> <number> <source>  move the save to one of them; <source> is the game's own
                                     FFX_Data.vbf, or a folder with the saves from it (1 to 110)
-                                    --catch-up also adds the sphere levels and spheres to match
-                                    the developers' party at that point
+                                    --catch-up also adds sphere levels and spheres to bring the
+                                    whole party to that point's level
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -165,7 +165,7 @@ fn run() -> Result<(), String> {
 
     if cmd == "chapters" {
         for c in chapter::load(&file)? {
-            println!("{:>3}  {:<26} story {:<5} {:>5}  {}", c.number, c.place(), c.story(), c.play_time(), c.joined().join(" "));
+            println!("{:>3}  {:<26} story {:<5} {:>5}  level {:<4} {}", c.number, c.place(), c.story(), c.play_time(), c.goal.level, c.joined().join(" "));
         }
         return Ok(());
     }
@@ -252,11 +252,14 @@ fn run() -> Result<(), String> {
                 for (name, n) in fields::CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
                     println!("{name}: +{n} sphere levels");
                 }
-                for s in &catch_up.spheres {
-                    println!("+{} {} (lines: {})", s.add, s.name, s.lines);
+                for (name, n) in &catch_up.spheres {
+                    println!("+{n} {name}");
                 }
                 for (name, n) in &catch_up.no_room {
                     println!("not added, the inventory is full: {n} {name}");
+                }
+                if catch_up.over_limit {
+                    println!("{}", ffx_core::strength::LIMIT_WARNING);
                 }
             }
             commit(&mut op, &file, &o)?;

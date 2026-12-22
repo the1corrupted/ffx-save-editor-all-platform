@@ -11,8 +11,7 @@
 use crate::edit::{ACTIVATION_OFFSET, CHARACTER_COUNT};
 use crate::fields::{CHAR_BLOCK_STRIDE, PARTY_ORDER_BASE};
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
-use crate::sphere::PARTY;
-use crate::strength::{self, CatchUp, Strength};
+use crate::strength::{CatchUp, Goal};
 use crate::vbf::Vbf;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -47,6 +46,8 @@ pub struct Chapter {
     /// 1 to 110, in story order.
     pub number: usize,
     save: Save,
+    /// How strong the party should be, from all the saves up to this one.
+    pub goal: Goal,
 }
 
 impl Chapter {
@@ -54,7 +55,7 @@ impl Chapter {
         if data.len() != SAVE_LEN || !matches!(crc_status(data), CrcStatus::Valid(_)) {
             return Err(format!("developer save {number} is not a valid save"));
         }
-        Ok(Chapter { number, save: Save::from_bytes(data)? })
+        Ok(Chapter { number, save: Save::from_bytes(data)?, goal: Goal::default() })
     }
 
     fn u16(&self, off: usize) -> u32 {
@@ -84,14 +85,9 @@ impl Chapter {
         (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| crate::fields::CHARACTERS[c]).collect()
     }
 
-    /// The developers' party at this point: how strong the game expects players to be, roughly.
-    pub fn party(&self) -> [Strength; PARTY] {
-        strength::party(&self.save)
-    }
-
-    /// The sphere levels and spheres `save` needs to match that party.
+    /// The sphere levels and spheres `save` needs to reach this chapter's goal.
     pub fn catch_up(&self, save: &Save) -> CatchUp {
-        CatchUp::between(save, &self.save)
+        CatchUp::new(save, &self.goal)
     }
 
     /// Move `save` to this chapter.
@@ -142,6 +138,10 @@ pub fn load(path: &Path) -> Result<Vec<Chapter>, String> {
             let data = data.ok_or_else(|| format!("{} doesn't contain the developer saves. Pick {ARCHIVE_NAME} from the game's data folder.", path.display()))?;
             out.push(Chapter::new(n, &data)?);
         }
+    }
+    let goals = Goal::along(&out.iter().map(|c| &c.save).collect::<Vec<_>>());
+    for (c, g) in out.iter_mut().zip(goals) {
+        c.goal = g;
     }
     Ok(out)
 }

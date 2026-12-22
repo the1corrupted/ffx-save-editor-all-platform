@@ -189,18 +189,22 @@ Copied from the developer save:
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
 
-`ffx_core::strength` compares parties. Strength is activated nodes plus unspent sphere levels (22087 +
-148 per character). In the 110 developer saves it almost never falls from one to the next, and their
-stats look like normal play rather than boosted ones. The "spent levels" byte (22088) isn't used: it
-starts above 0, stops at 101 and doesn't follow edited nodes. The spheres offered cover the nodes still
-to fill, split by kind like the developers' own nodes, plus key spheres up to what they held. What has
-no line or empty slot to go to is reported (`no_room`), not added.
+`ffx_core::strength` sets one level per chapter for the whole party. A character's level is the sphere
+levels spent (22088 + 148 per character) plus unspent (22087). The spent byte starts at 0, 2, 12, 6, 2,
+2, 25 for Tidus to Rikku, which is their head start in stats, and stops at 101. In the developer saves
+the active characters stay within a few levels of each other, although their node counts differ widely
+(at save 65: 27 for Rikku, 57 for Lulu). A chapter's level is the average of Tidus and
+Wakka, or Tidus alone before Wakka joins, never falling; past 101 it follows the nodes added. For the player's save, nodes set in an editor count as spent too.
+Characters who haven't joined by that chapter get nothing.
 
-More than 99 of a kind goes on several lines. That is not confirmed in the game. In ffx-rust's port of
-the code, `MsGetSaveItemNum` counts the first line only, `MsSaveItemUse` takes from and adds to the
-first line with enough, so pickups are lost while that one is full, and `MenuItem_SortInventory` writes
-one line per item with the last line's amount. `CatchUp::give` therefore puts the remainder on the first
-line and the full lines after it, so that a sort keeps 99.
+The spheres offered cover the levels still to spend, at the developers' rate of nodes per level (about
+0.8, since doubling back costs levels), split by kind like each character's nodes in the last developer
+save, plus key spheres up to what the developers held. What has no
+stack or empty slot to go to is reported (`no_room`), not added.
+
+A kind never goes past 99 or onto a second line; `over_limit` says that more was needed. Tested in the
+Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
+shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
