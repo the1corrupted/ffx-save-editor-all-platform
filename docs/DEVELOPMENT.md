@@ -189,6 +189,13 @@ Copied from the developer save:
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
 
+`ffx_core::strength` compares parties. Strength is activated nodes plus unspent sphere levels (22087 +
+148 per character). In the 110 developer saves it almost never falls from one to the next, and their
+stats look like normal play rather than boosted ones. The "spent levels" byte (22088) isn't used: it
+starts above 0, stops at 101 and doesn't follow edited nodes. The spheres offered cover the nodes still
+to fill, split by kind like the developers' own nodes, plus key spheres up to what they held, and never
+more than 99 of a kind.
+
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
 

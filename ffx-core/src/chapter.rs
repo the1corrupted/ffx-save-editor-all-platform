@@ -11,6 +11,8 @@
 use crate::edit::{ACTIVATION_OFFSET, CHARACTER_COUNT};
 use crate::fields::{CHAR_BLOCK_STRIDE, PARTY_ORDER_BASE};
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
+use crate::sphere::PARTY;
+use crate::strength::{self, CatchUp, Strength};
 use crate::vbf::Vbf;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -80,6 +82,16 @@ impl Chapter {
     /// Characters and aeons who have joined at this point.
     pub fn joined(&self) -> Vec<&'static str> {
         (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| crate::fields::CHARACTERS[c]).collect()
+    }
+
+    /// The developers' party at this point: how strong the game expects players to be, roughly.
+    pub fn party(&self) -> [Strength; PARTY] {
+        strength::party(&self.save)
+    }
+
+    /// The sphere levels and spheres `save` needs to match that party.
+    pub fn catch_up(&self, save: &Save) -> CatchUp {
+        CatchUp::between(save, &self.save)
     }
 
     /// Move `save` to this chapter.

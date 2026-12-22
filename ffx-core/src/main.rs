@@ -1,6 +1,6 @@
 use ffx_core::chapter;
 use ffx_core::detect::{self, Detection, Opened};
-use ffx_core::fields::*;
+use ffx_core::fields::{self, *};
 use ffx_core::language::{self, Language};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
 use ffx_core::platform::Platform;
@@ -17,6 +17,8 @@ commands:
   chapters <source>                 list the story points `chapter` can move a save to
   chapter <file> <number> <source>  move the save to one of them; <source> is the game's own
                                     FFX_Data.vbf, or a folder with the saves from it (1 to 110)
+                                    --catch-up also adds the sphere levels and spheres to match
+                                    the developers' party at that point
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -74,10 +76,11 @@ struct Opts {
     force: bool,
     switch_header: Option<[u8; 8]>,
     language: Option<Language>,
+    catch_up: bool,
 }
 
 fn parse_args(args: Vec<String>) -> Result<Opts, String> {
-    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None, language: None };
+    let mut o = Opts { pos: vec![], from: None, to: None, out: None, force: false, switch_header: None, language: None, catch_up: false };
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -95,6 +98,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
                 let v = it.next().ok_or("missing value after --language")?;
                 o.language = Some(Language::parse(&v).ok_or(format!("unknown language '{v}'"))?);
             }
+            "--catch-up" => o.catch_up = true,
             "--force" => o.force = true,
             "--switch-header" => o.switch_header = Some(parse_header(&it.next().ok_or("missing value after --switch-header")?)?),
             _ => o.pos.push(a),
@@ -241,7 +245,17 @@ fn run() -> Result<(), String> {
             let n = num(arg(1)?)?;
             let chapters = chapter::load(Path::new(arg(2)?))?;
             let c = chapters.iter().find(|c| c.number == n).ok_or(format!("chapters go from 1 to {}", chapters.len()))?;
+            let catch_up = c.catch_up(&op.save);
             c.apply(&mut op.save);
+            if o.catch_up {
+                catch_up.give(&mut op.save)?;
+                for (name, n) in fields::CHARACTERS.iter().zip(catch_up.levels).filter(|(_, n)| *n > 0) {
+                    println!("{name}: +{n} sphere levels");
+                }
+                for (name, n) in &catch_up.spheres {
+                    println!("+{n} {name}");
+                }
+            }
             commit(&mut op, &file, &o)?;
             println!("moved to {} (story {})", c.place(), c.story());
         }

@@ -253,9 +253,7 @@ impl App {
             egui::ViewportBuilder::default().with_title("Chapter Skip").with_inner_size([860.0, 640.0]).with_min_inner_size([560.0, 360.0]),
             |ctx, _class| {
                 egui::CentralPanel::default().show(ctx, |ui| {
-                    if let Some(c) = chapter_window::show(ui, st, save) {
-                        let mut moved = save.clone();
-                        c.apply(&mut moved);
+                    if let Some((moved, c)) = chapter_window::show(ui, st, save) {
                         skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
                     }
                 });
