@@ -378,7 +378,7 @@ impl App {
             self.save_as();
         }
         ui.add_enabled_ui(has, |ui| {
-            ui.menu_button("Export", |ui| {
+            widgets::drop_menu(ui, "Export", |ui| {
                 let from = self.session.as_ref().map(|s| s.opened.platform);
                 for p in EXPORT_TARGETS {
                     let mut label = p.name().to_string();

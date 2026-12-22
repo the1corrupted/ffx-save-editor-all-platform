@@ -401,9 +401,9 @@ Rules the GUI follows so it only ever writes what you changed:
 
 ### Bulk actions: what each writes
 
-* Characters › More: Get All Abilities, Remove All Abilities (also clears the character's sphere
+* Characters › More, with the all-character versions in Party Order › All Characters: Get All Abilities, Remove All Abilities (also clears the character's sphere
   grid ability nodes, as Java does), Get All Overdrive Modes, and the all-character versions plus
-  Max All Stats, Only Tidus In Party and Set Activation (everyone): Enabled / Disabled /
+  Max All Stats, Only Tidus In Party and Set Activation: Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
   ComboActionButtonPanel "Set Activation" does. Max Stats was changed to match the Java source
   exactly (it also sets current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0).

@@ -43,6 +43,38 @@ fn activation_color(v: u8) -> egui::Color32 {
     }
 }
 
+/// The menu in the party order strip: actions on every character at once.
+fn all_characters_menu(ui: &mut Ui, save: &mut Save) -> bool {
+    let mut dirty = false;
+    widgets::drop_menu(ui, "All Characters", |ui| {
+        if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
+            dirty |= actions::max_all_stats(save).is_ok();
+            ui.close_menu();
+        }
+        if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
+            dirty |= actions::get_all_abilities_everyone(save).is_ok();
+            ui.close_menu();
+        }
+        if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
+            dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
+            ui.close_menu();
+        }
+        ui.menu_button("Set Activation", |ui| {
+            for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
+                if ui.button(name).clicked() {
+                    dirty |= actions::set_activation_everyone(save, v).is_ok();
+                    ui.close_menu();
+                }
+            }
+        });
+        if ui.button("Only Tidus In Party").on_hover_text(ONLY_TIDUS_TIP).clicked() {
+            dirty |= actions::only_tidus_in_party(save).is_ok();
+            ui.close_menu();
+        }
+    });
+    dirty
+}
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
@@ -59,6 +91,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. \
                  Without it, only the seven main characters who aren't inactivated are listed.",
             );
+            ui.add_space(12.0);
+            dirty |= all_characters_menu(ui, save);
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
@@ -185,7 +219,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 if ui.button("Max Stats").on_hover_text(MAX_STATS_TIP).clicked() {
                     dirty |= actions::max_stats(save, ch).is_ok();
                 }
-                ui.menu_button("More…", |ui| {
+                widgets::drop_menu(ui, "More", |ui| {
                     ui.label(RichText::new(edit::CHARACTERS[ch]).small().color(MUTED));
                     if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
                         dirty |= actions::get_all_abilities(save, ch).is_ok();
@@ -197,32 +231,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     }
                     if !aeon && ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner").clicked() {
                         dirty |= actions::get_all_overdrive_modes(save, ch).is_ok();
-                        ui.close_menu();
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("All characters").small().color(MUTED));
-                    if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
-                        dirty |= actions::max_all_stats(save).is_ok();
-                        ui.close_menu();
-                    }
-                    if ui.button("Get All Abilities (everyone)").on_hover_text(ABILITIES_TIP).clicked() {
-                        dirty |= actions::get_all_abilities_everyone(save).is_ok();
-                        ui.close_menu();
-                    }
-                    if ui.button("Get All Overdrive Modes (everyone)").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
-                        dirty |= actions::get_all_overdrive_modes_everyone(save).is_ok();
-                        ui.close_menu();
-                    }
-                    ui.menu_button("Set Activation (everyone)", |ui| {
-                        for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
-                            if ui.button(name).clicked() {
-                                dirty |= actions::set_activation_everyone(save, v).is_ok();
-                                ui.close_menu();
-                            }
-                        }
-                    });
-                    if ui.button("Only Tidus In Party").on_hover_text(ONLY_TIDUS_TIP).clicked() {
-                        dirty |= actions::only_tidus_in_party(save).is_ok();
                         ui.close_menu();
                     }
                 });
