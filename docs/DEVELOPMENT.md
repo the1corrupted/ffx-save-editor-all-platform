@@ -128,13 +128,14 @@ Per character, + 148 each:
 
 | Bytes | What |
 |-------|------|
-| 22032, 22036 | base HP, base MP (4 bytes each) |
+| 22032, 22036 | base HP, base MP (4 bytes each); for an aeon the Aeon's Soul bonus, as in the next line |
 | 22040-22047 | Strength, Defense, Magic, Magic Defense, Agility, Luck, Evasion, Accuracy |
 | 22052 | AP (4 bytes) |
 | 22056, 22060 | current HP, current MP (4 bytes each) |
 | 22064, 22068 | most HP, most MP: base plus nodes, raised by armor (4 bytes each) |
 | 22072 | activation: 17 enabled, 16 disabled, 0 inactivated |
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
+| 22075-22082 | Strength to Accuracy again, as totals the game last worked out |
 | 22083 | poison damage % |
 | 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
 | 22087, 22088 | sphere levels unspent, spent |
@@ -419,6 +420,10 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   A small gray one marks a base stat above `stat_caps::over_base_max`: the limit less every node of the stat on
   the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
   limit on their own.
+  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
+  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
+  shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
+  bonus when the save was opened; if the total is below the bonus (stale) or at the limit, it isn't known and shows as "?".
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
