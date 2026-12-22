@@ -2,6 +2,7 @@ pub mod abilities;
 pub mod ability_types;
 pub mod actions;
 pub mod bits;
+pub mod blitzball;
 pub mod chapter;
 pub mod crc;
 pub mod detect;
