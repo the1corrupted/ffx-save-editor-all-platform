@@ -17,8 +17,8 @@ use crate::save::Save;
 /// The save's language, in the header (outside the checksummed range).
 pub const LANGUAGE_OFFSET: usize = 12;
 /// Two copies of an "English" option the PS2 version used. The HD Remaster writes 0 in both.
-const ENGLISH_OPTION_BYTE: usize = 31;
-const ENGLISH_OPTION_BIT: usize = 15694;
+pub(crate) const ENGLISH_OPTION_BYTE: usize = 31;
+pub(crate) const ENGLISH_OPTION_BIT: usize = 15694;
 
 /// The languages the Steam version offers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

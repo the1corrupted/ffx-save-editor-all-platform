@@ -12,9 +12,10 @@ use crate::equipment::{self, Record};
 use crate::flags::{Flag, CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS, SPECIAL_ABILITIES};
 use crate::misc::{self, Kind};
 use crate::misc_flags::KEY_ITEMS;
-use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET};
+use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
+use crate::unmapped::{self, Value};
 use crate::{abilities, aeon};
 
 /// Which way a change goes.
@@ -276,28 +277,45 @@ pub fn between(before: &Save, after: &Save, synced: &[(usize, &'static str)]) ->
         return Ok(out);
     }
     let mut d = Diff { before, after, seen: vec![0; before.buf.len()] };
-    ignore_derived(&mut d);
-    let on_grid = grid_abilities(before, after)?;
-    for ch in 0..CHARACTER_COUNT {
-        let areas = character(&mut d, ch, &on_grid);
-        if !areas.is_empty() {
-            out.characters.push(Character { ch, areas });
-        }
-    }
-    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, name, true)).collect();
-    grid.extend(sphere_grid(&mut d)?);
-    out.add("sphere grid", "sphere grid", grid);
-    out.add("item", "items", items(&mut d)?);
-    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| d.multi(f)).collect());
-    out.add("blitzball", "blitzball", blitzball(&mut d));
-    out.add("equipment", "equipment", equipment(&mut d)?);
-    out.add("party change", "party changes", party(&mut d));
-    out.add("misc", "misc", misc_values(&mut d));
+    fields(&mut d, synced, &mut out)?;
+    let unmapped = unmapped_values(&mut d);
+    out.add("unmapped value", "unmapped values", unmapped);
     if d.rest() {
         let line = Line::new(Sign::Other, "Values the editor has no name for");
         out.areas.push(Area { one: "other changes", many: "", counted: false, changes: vec![Change::new("", line)] });
     }
     Ok(out)
+}
+
+/// The bits of a save that a field in the editor covers, one mask for each byte. `unmapped` lists the others.
+pub(crate) fn mapped_bits() -> Vec<u8> {
+    let blank = Save { buf: vec![0; SAVE_LEN] };
+    let mut d = Diff { before: &blank, after: &blank, seen: vec![0; SAVE_LEN] };
+    fields(&mut d, &[], &mut Changes::default()).expect("a blank save has every field");
+    d.seen
+}
+
+/// The changes to everything the editor has a field for.
+fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> Result<(), String> {
+    let (before, after) = (d.before, d.after);
+    ignore_derived(d);
+    let on_grid = grid_abilities(before, after)?;
+    for ch in 0..CHARACTER_COUNT {
+        let areas = character(d, ch, &on_grid);
+        if !areas.is_empty() {
+            out.characters.push(Character { ch, areas });
+        }
+    }
+    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, name, true)).collect();
+    grid.extend(sphere_grid(d)?);
+    out.add("sphere grid", "sphere grid", grid);
+    out.add("item", "items", items(d)?);
+    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| d.multi(f)).collect());
+    out.add("blitzball", "blitzball", blitzball(d));
+    out.add("equipment", "equipment", equipment(d)?);
+    out.add("party change", "party changes", party(d));
+    out.add("misc", "misc", misc_values(d));
+    Ok(())
 }
 
 /// Bytes that are written along with something else.
@@ -595,6 +613,25 @@ fn misc_values(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
+/// More unmapped values than this at once come from a chapter skip or a bulk action, not from someone who typed them.
+/// A list of them all would say nothing, so they are "other changes".
+const MOST_UNMAPPED: usize = 50;
+
+/// The values under Misc / Flags › Advanced.
+fn unmapped_values(d: &mut Diff) -> Vec<Change> {
+    let differs = |i: usize| (d.before.buf[i] ^ d.after.buf[i]) & !d.seen[i] != 0;
+    let changed: Vec<&Value> = unmapped::values().iter().filter(|v| (v.offset..v.offset + v.size).any(differs)).collect();
+    if changed.len() > MOST_UNMAPPED {
+        return vec![];
+    }
+    let change = |v: &&Value| {
+        d.bytes(v.offset, v.size);
+        let (old, new) = (v.read(d.before), v.read(d.after));
+        Change::other(v.title(), &v.text(old), &v.text(new))
+    };
+    changed.iter().map(change).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -714,6 +751,21 @@ mod tests {
     fn a_change_without_an_area_is_not_left_out() {
         assert_eq!(text(actions::capture_all_monsters), "other changes");
         assert!(text(|s| { chapter::all()[3].apply(s); Ok(()) }).ends_with("other changes"));
+    }
+
+    #[test]
+    fn unmapped_values_are_listed_one_by_one() {
+        let before = later();
+        let mut s = before.clone();
+        s.set(697, &[before.buf[697] ^ 1]).unwrap();
+        s.set(3300, &[before.buf[3300] ^ 0x10]).unwrap();
+        // The Ultima Weapon's bit shares its byte with the Omega Ruins, which stay as they are.
+        s.set_bit(1022, 1, !before.bit(1022, 1).unwrap()).unwrap();
+        let c = between(&before, &s, &[]).unwrap();
+        assert_eq!(c.text(), "1 misc, 2 unmapped values");
+        assert_eq!(c.names(9)[1].1, "Calm Lands quests at 697 (0x02B9), Unknown value at 3300 (0x0CE4)");
+        let lines = list(&before, &s);
+        assert!(lines.contains("Unmapped values:\n~ Calm Lands quests at 697 (0x02B9): "), "{lines}");
     }
 
     /// Checkboxes that also set other flags are one change each.
