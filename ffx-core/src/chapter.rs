@@ -1,28 +1,21 @@
 //! Chapter skip: move a save to another point of the story.
 //!
-//! The HD Remaster's `FFX_Data.vbf` contains 110 saves its developers made along one playthrough,
-//! from Baaj Temple to the last save sphere. A skip copies the place, story progress, story and
-//! area flags, party and joined characters from one of them, and keeps what belongs to the
-//! player: stats, sphere grid, equipment, items, gil, play time, names and settings.
+//! `chapters.txt` describes 110 points, from Baaj Temple to the last save sphere: the place, story
+//! progress, story and area flags, party and joined characters. A skip writes those and keeps what
+//! belongs to the player: stats, sphere grid, equipment, items, gil, play time, names and settings.
 //!
-//! The developer saves are Square Enix's data, so they are read from the player's own copy of the
-//! game and never shipped with the editor.
+//! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
+//! only lists what changes from one point to the next, so the editor needs nothing from the game.
 
 use crate::edit::{ACTIVATION_OFFSET, CHARACTER_COUNT};
 use crate::fields::{CHAR_BLOCK_STRIDE, PARTY_ORDER_BASE};
-use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
+use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
-use crate::vbf::Vbf;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
 
-pub const CHAPTER_COUNT: usize = 110;
-pub const ARCHIVE_NAME: &str = "FFX_Data.vbf";
-const FOLDER: &str = "ffx_data/gamedata/ps3data/savesforviewer/";
-const GAME_FOLDER: &str = "steamapps/common/FINAL FANTASY FFX&FFX-2 HD Remaster/data";
+static TABLE: &str = include_str!("chapters.txt");
 
 const ROOM: usize = 250;
-const PLAY_TIME: usize = 252;
 const STORY: usize = 3116;
 
 /// Copied as they are. Left out in between: 108..220 (affection) and 252..256 (play time).
@@ -43,23 +36,19 @@ const AFTER_TOURNAMENT: u32 = 610;
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
 const COMBINED: [Range<usize>; 2] = [15696..15700, 17612..17628];
 
-/// One of the developers' saves.
+/// One point of the story.
 pub struct Chapter {
     /// 1 to 110, in story order.
     pub number: usize,
+    /// Only the bytes the table covers are set; the others are 0 and never used.
     save: Save,
-    /// How strong the party should be, from all the saves up to this one.
+    /// How strong the party should be.
     pub goal: Goal,
+    /// Play time at this point, in minutes.
+    minutes: u32,
 }
 
 impl Chapter {
-    fn new(number: usize, data: &[u8]) -> Result<Chapter, String> {
-        if data.len() != SAVE_LEN || !matches!(crc_status(data), CrcStatus::Valid(_)) {
-            return Err(format!("developer save {number} is not a valid save"));
-        }
-        Ok(Chapter { number, save: Save::from_bytes(data)?, goal: Goal::default() })
-    }
-
     fn u16(&self, off: usize) -> u32 {
         self.save.uint(off, 2).unwrap_or(0)
     }
@@ -76,10 +65,9 @@ impl Chapter {
         place(self.room())
     }
 
-    /// The developers' play time, as h:mm.
+    /// Roughly how long it takes to get here, as h:mm.
     pub fn play_time(&self) -> String {
-        let s = self.save.uint(PLAY_TIME, 4).unwrap_or(0);
-        format!("{}:{:02}", s / 3600, s / 60 % 60)
+        format!("{}:{:02}", self.minutes / 60, self.minutes % 60)
     }
 
     /// Characters and aeons who have joined at this point.
@@ -115,6 +103,21 @@ fn activation(ch: usize) -> usize {
     ACTIVATION_OFFSET + CHAR_BLOCK_STRIDE * ch
 }
 
+/// Every byte a skip covers, in order. The table holds all of them for every chapter.
+pub fn covered() -> Vec<usize> {
+    let mut all: Vec<usize> = COPIED.into_iter().chain([BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
+    all.sort_unstable();
+    all
+}
+
+/// A checksum (64-bit FNV-1a) of everything the table says about one chapter. The tests compare it
+/// with `tests/chapter_checksums.txt`, which was made from the original saves.
+pub fn checksum(save: &Save, minutes: u32, goal: &Goal) -> u64 {
+    let head = format!("{minutes} {} {}", goal.line(), goal.mix_line());
+    let bytes = covered().into_iter().map(|i| save.buf[i]).chain(head.into_bytes());
+    bytes.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
+}
+
 /// Story progress of a save, 0 to 3400 in normal play.
 pub fn story(save: &Save) -> u32 {
     save.uint(STORY, 2).unwrap_or(0)
@@ -143,60 +146,43 @@ pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
     Some(just_short.unwrap_or(best))
 }
 
-/// Read the developer saves from `FFX_Data.vbf`, or from a folder that holds them as `1` to `110`.
-pub fn load(path: &Path) -> Result<Vec<Chapter>, String> {
-    let mut out = Vec::with_capacity(CHAPTER_COUNT);
-    if path.is_dir() {
-        for n in 1..=CHAPTER_COUNT {
-            let p = path.join(n.to_string());
-            out.push(Chapter::new(n, &std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?)?);
-        }
-    } else {
-        let mut vbf = Vbf::open(path)?;
-        for n in 1..=CHAPTER_COUNT {
-            let data = vbf.read(&format!("{FOLDER}{n}"))?;
-            let data = data.ok_or_else(|| format!("{} doesn't contain the developer saves. Pick {ARCHIVE_NAME} from the game's data folder.", path.display()))?;
-            out.push(Chapter::new(n, &data)?);
-        }
-    }
-    let goals = Goal::along(&out.iter().map(|c| &c.save).collect::<Vec<_>>());
-    for (c, g) in out.iter_mut().zip(goals) {
-        c.goal = g;
-    }
-    Ok(out)
+/// Every chapter, in story order.
+pub fn all() -> Vec<Chapter> {
+    parse(TABLE).expect("the built-in chapter table is valid")
 }
 
-/// Look for `FFX_Data.vbf` in this computer's Steam libraries.
-pub fn find_archive() -> Option<PathBuf> {
-    let mut roots = vec![];
-    for (var, dirs) in [
-        ("ProgramFiles(x86)", &["Steam"][..]),
-        ("ProgramFiles", &["Steam"]),
-        ("HOME", &[".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"]),
-    ] {
-        if let Some(base) = std::env::var_os(var) {
-            roots.extend(dirs.iter().map(|d| Path::new(&base).join(d)));
+/// Read the table. After a `mix` line, each chapter is a line `<number> time <minutes> <goal>`
+/// followed by indented lines `<offset> <value>...`: the bytes from that offset on that differ from
+/// the chapter before. Before the first chapter, everything is 0.
+fn parse(table: &str) -> Result<Vec<Chapter>, String> {
+    let mut mix = "";
+    let mut buf = vec![0u8; SAVE_LEN];
+    let mut heads = vec![];
+    for (i, line) in table.lines().enumerate().filter(|(_, l)| !l.is_empty() && !l.starts_with('#')) {
+        let bad = || format!("line {}: {line}", i + 1);
+        if let Some(m) = line.strip_prefix("mix ") {
+            mix = m;
+        } else if let Some(change) = line.strip_prefix(' ') {
+            let mut n = change.split_whitespace();
+            let start: usize = n.next().and_then(|n| n.parse().ok()).ok_or_else(bad)?;
+            let values = n.map(|v| v.parse().ok()).collect::<Option<Vec<u8>>>().ok_or_else(bad)?;
+            let (_, _, _, saved): &mut (usize, u32, Goal, Vec<u8>) = heads.last_mut().ok_or_else(bad)?;
+            buf.get_mut(start..start + values.len()).ok_or_else(bad)?.copy_from_slice(&values);
+            saved.copy_from_slice(&buf);
+        } else {
+            let (number, rest) = line.split_once(" time ").ok_or_else(bad)?;
+            let (minutes, goal) = rest.split_once(' ').ok_or_else(bad)?;
+            let goal = Goal::parse(goal, mix).ok_or_else(bad)?;
+            heads.push((number.parse().map_err(|_| bad())?, minutes.parse().map_err(|_| bad())?, goal, buf.clone()));
         }
     }
-    find_in(&roots)
-}
-
-fn find_in(steam_roots: &[PathBuf]) -> Option<PathBuf> {
-    steam_roots.iter().find_map(|root| {
-        let list = std::fs::read_to_string(root.join("steamapps/libraryfolders.vdf")).unwrap_or_default();
-        std::iter::once(root.clone()).chain(library_paths(&list)).map(|l| l.join(GAME_FOLDER).join(ARCHIVE_NAME)).find(|p| p.is_file())
-    })
-}
-
-/// The `"path" "<folder>"` lines of Steam's libraryfolders.vdf.
-fn library_paths(vdf: &str) -> Vec<PathBuf> {
-    vdf.lines()
-        .filter_map(|l| l.trim().strip_prefix("\"path\"")?.trim().strip_prefix('"')?.strip_suffix('"'))
-        .map(|p| PathBuf::from(p.replace("\\\\", "\\")))
+    heads
+        .into_iter()
+        .map(|(number, minutes, goal, buf)| Ok(Chapter { number, save: Save::from_bytes(&buf)?, goal, minutes }))
         .collect()
 }
 
-/// Names of the rooms the developer saves are in; other rooms only get a number elsewhere.
+/// Names of the rooms the chapters are in; other rooms only get a number elsewhere.
 /// Based on the area list in yutamago/ffx-atel-sharp (MIT, (c) 2026 Yutamago).
 fn place(room: u32) -> &'static str {
     match room {
@@ -254,20 +240,23 @@ mod tests {
         save(include_bytes!("../tests/fixtures/ffx_000.work"))
     }
 
-    /// A stand-in for a developer save, with a different value in every byte that matters.
+    fn at(number: usize, save: Save) -> Chapter {
+        Chapter { number, save, goal: Goal::default(), minutes: 0 }
+    }
+
+    /// A stand-in chapter, with a different value in every byte that matters.
     fn chapter(story: u32) -> Chapter {
         let mut s = later();
         for b in s.buf[64..].iter_mut() {
             *b = b.wrapping_add(1);
         }
         s.set_uint(STORY, 2, story).unwrap();
-        s.refresh_crc(true);
-        Chapter::new(1, &s.buf).unwrap()
+        at(1, s)
     }
 
     #[test]
     fn finds_the_chapter_a_save_is_at() {
-        let at = |story: u32, room: u32, flag: u8| {
+        let save_at = |story: u32, room: u32, flag: u8| {
             let mut s = later();
             s.set_uint(STORY, 2, story).unwrap();
             s.set_uint(ROOM, 2, room).unwrap();
@@ -276,9 +265,9 @@ mod tests {
         };
         let list: Vec<Chapter> = [(100, 5, 0), (200, 6, 0), (200, 7, 1), (200, 7, 2), (300, 7, 0)]
             .into_iter()
-            .map(|(story, room, flag)| Chapter { number: 0, save: at(story, room, flag), goal: Goal::default() })
+            .map(|(story, room, flag)| at(0, save_at(story, room, flag)))
             .collect();
-        let find = |story, room, flag| closest(&list, &at(story, room, flag));
+        let find = |story, room, flag| closest(&list, &save_at(story, room, flag));
         assert_eq!(find(100, 5, 0), Some(0));
         assert_eq!(find(199, 99, 0), Some(0), "200 isn't reached yet, although it is closer");
         assert_eq!(find(199, 6, 0), Some(1), "but it is if the save is in its room already");
@@ -293,7 +282,7 @@ mod tests {
 
     #[test]
     fn going_back_undoes_the_later_chapter() {
-        let (first, second) = (Chapter::new(1, &early().buf).unwrap(), Chapter::new(2, &later().buf).unwrap());
+        let (first, second) = (at(1, early()), at(2, later()));
         let mut direct = later();
         direct.buf[17616] = 0;
         let mut back = direct.clone();
@@ -311,7 +300,7 @@ mod tests {
 
     #[test]
     fn copies_the_place_and_keeps_the_player() {
-        let c = Chapter::new(29, &later().buf).unwrap();
+        let c = at(29, later());
         assert_eq!((c.place(), c.story()), ("Luca", 583));
         let mut s = early();
         c.apply(&mut s);
@@ -349,34 +338,50 @@ mod tests {
     }
 
     #[test]
-    fn loads_from_an_archive_or_a_folder_and_finds_the_game() {
-        let steam = std::env::temp_dir().join(format!("ffx-chapter-{}", std::process::id()));
-        let library = steam.join("library two");
-        let data = library.join(GAME_FOLDER);
-        std::fs::create_dir_all(&data).unwrap();
-        std::fs::create_dir_all(steam.join("steamapps")).unwrap();
-        assert_eq!(find_in(&[steam.clone()]), None);
-        let files: Vec<_> = (1..=CHAPTER_COUNT).map(|n| (format!("{FOLDER}{n}"), later().buf)).collect();
-        std::fs::write(data.join(ARCHIVE_NAME), crate::vbf::tests::build(&files)).unwrap();
-        std::fs::write(steam.join("steamapps/libraryfolders.vdf"), format!("\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n", library.display())).unwrap();
-        let found = find_in(&[steam.clone()]).unwrap();
-        let chapters = load(&found).unwrap();
-        assert_eq!((chapters.len(), chapters[109].number, chapters[109].story()), (110, 110, 583));
-
-        let folder = steam.join("loose");
-        std::fs::create_dir(&folder).unwrap();
-        assert!(load(&folder).is_err());
-        for n in 1..=CHAPTER_COUNT {
-            std::fs::write(folder.join(n.to_string()), later().buf).unwrap();
+    fn the_built_in_table_is_complete() {
+        let all = all();
+        assert_eq!(all.iter().map(|c| c.number).collect::<Vec<_>>(), (1..=110).collect::<Vec<_>>());
+        assert!(all.windows(2).all(|w| w[0].story() <= w[1].story() && w[0].goal.level <= w[1].goal.level && w[0].minutes <= w[1].minutes));
+        assert!(all.iter().all(|c| c.place() != place(9999)));
+        let c = &all[17];
+        assert_eq!((c.place(), c.story()), ("Kilika Temple", 333));
+        assert_eq!(c.joined(), ["Tidus", "Yuna", "Kimahri", "Wakka", "Lulu", "Valefor"]);
+        // Every chapter is recognised after skipping to it, and a later one leaves nothing behind.
+        for (i, c) in all.iter().enumerate() {
+            let mut s = early();
+            c.apply(&mut s);
+            assert_eq!(closest(&all, &s), Some(i));
+            assert!(s.buf[FLAGS] == c.save.buf[FLAGS]);
         }
-        assert_eq!(load(&folder).unwrap().len(), 110);
-        std::fs::write(folder.join("5"), &later().buf[1..]).unwrap();
-        assert!(load(&folder).is_err());
-        std::fs::remove_dir_all(&steam).unwrap();
+    }
+
+    /// Most values have no known meaning, so a changed one wouldn't be noticed otherwise.
+    #[test]
+    fn no_value_in_the_table_was_changed() {
+        let expected: Vec<&str> = include_str!("../tests/chapter_checksums.txt").lines().collect();
+        let sums = |all: &[Chapter]| all.iter().map(|c| format!("{} {:016x}", c.number, checksum(&c.save, c.minutes, &c.goal))).collect::<Vec<_>>();
+        let all = all();
+        assert_eq!(expected.len(), all.len());
+        for (have, want) in sums(&all).iter().zip(&expected) {
+            assert_eq!(have, want, "chapter table changed; restore src/chapters.txt");
+        }
+        // Any single byte a skip covers would be caught.
+        let c = &all[17];
+        for i in covered() {
+            let mut s = c.save.clone();
+            s.buf[i] ^= 1;
+            assert_ne!(checksum(&s, c.minutes, &c.goal), checksum(&c.save, c.minutes, &c.goal), "{i}");
+        }
     }
 
     #[test]
-    fn windows_library_paths_are_unescaped() {
-        assert_eq!(library_paths("\t\"path\"\t\t\"D:\\\\Games\\\\Steam\"\n\"label\" \"\""), [PathBuf::from("D:\\Games\\Steam")]);
+    fn a_broken_table_is_an_error() {
+        let mix = "mix 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n";
+        let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0\n";
+        let good = parse(&format!("{mix}{head} 3116 42 0\n 5000 0 7\n2{} 3116 50\n", &head[1..])).unwrap();
+        assert_eq!((good[0].story(), good[1].story(), good[1].save.buf[5001]), (42, 50, 7));
+        for bad in [" 3116 42", &format!("{mix}{head} 3116 300"), &format!("{mix}{head} 25848 1"), head, &format!("{mix}1 time 5 level 2")] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 }

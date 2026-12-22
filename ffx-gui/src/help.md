@@ -56,7 +56,7 @@
 
 # Chapter Skip
 
-- The list comes from the game's own `FFX_Data.vbf`, so the Steam version has to be installed. The file is only read.
+- The list is built into the editor. None of the game's own files are opened.
 - **You are here** marks the point your save has most likely reached, judged by its story progress, room and flags.
 - A skip replaces the place, story progress, flags, opened chests and party. Stats, sphere grid, equipment, items, gil, play time and names stay yours.
 - Key items and Al Bhed primers from that point are added to yours.
