@@ -179,6 +179,10 @@ To make it again: `cargo run -p ffx-core --example chapter_table -- <FFX_Data.vb
 move the file to `ffx-core/src/`. The saves themselves are Square Enix's data: never commit them or saves
 built from them. Only that example needs `miniz_oxide`.
 
+Most values have no known meaning, so never edit the table by hand. `ffx-core/tests/chapter_checksums.txt`
+has a checksum per point, made from the saves with the same command and `--checksums`, and a test compares
+the table with it.
+
 Of the 4,096 bytes at 556-4651, 3,793 are 0 at every point, 8 have one other value and 295 change. Those
 hold about 1,030 switches, of which 27 have a known name (see `misc_flags`).
 

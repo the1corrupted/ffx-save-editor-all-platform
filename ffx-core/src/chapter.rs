@@ -19,7 +19,7 @@ const ROOM: usize = 250;
 const STORY: usize = 3116;
 
 /// Copied as they are. Left out in between: 108..220 (affection) and 252..256 (play time).
-pub const COPIED: [Range<usize>; 7] = [
+const COPIED: [Range<usize>; 7] = [
     5..12,  // load screen
     24..26, // load screen: place name
     30..31, // load screen
@@ -30,11 +30,11 @@ pub const COPIED: [Range<usize>; 7] = [
 ];
 /// Location, then story, area, chest and side quest flags.
 const FLAGS: Range<usize> = 256..4652;
-pub const BLITZBALL: Range<usize> = 4652..7212;
+const BLITZBALL: Range<usize> = 4652..7212;
 /// The Luca tournament is over from this story value on.
 const AFTER_TOURNAMENT: u32 = 610;
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
-pub const COMBINED: [Range<usize>; 2] = [15696..15700, 17612..17628];
+const COMBINED: [Range<usize>; 2] = [15696..15700, 17612..17628];
 
 /// One point of the story.
 pub struct Chapter {
@@ -99,8 +99,23 @@ impl Chapter {
     }
 }
 
-pub fn activation(ch: usize) -> usize {
+fn activation(ch: usize) -> usize {
     ACTIVATION_OFFSET + CHAR_BLOCK_STRIDE * ch
+}
+
+/// Every byte a skip covers, in order. The table holds all of them for every chapter.
+pub fn covered() -> Vec<usize> {
+    let mut all: Vec<usize> = COPIED.into_iter().chain([BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
+    all.sort_unstable();
+    all
+}
+
+/// A checksum (64-bit FNV-1a) of everything the table says about one chapter. The tests compare it
+/// with `tests/chapter_checksums.txt`, which was made from the original saves.
+pub fn checksum(save: &Save, minutes: u32, goal: &Goal) -> u64 {
+    let head = format!("{minutes} {} {}", goal.line(), goal.mix_line());
+    let bytes = covered().into_iter().map(|i| save.buf[i]).chain(head.into_bytes());
+    bytes.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// Story progress of a save, 0 to 3400 in normal play.
@@ -337,6 +352,25 @@ mod tests {
             c.apply(&mut s);
             assert_eq!(closest(&all, &s), Some(i));
             assert!(s.buf[FLAGS] == c.save.buf[FLAGS]);
+        }
+    }
+
+    /// Most values have no known meaning, so a changed one wouldn't be noticed otherwise.
+    #[test]
+    fn no_value_in_the_table_was_changed() {
+        let expected: Vec<&str> = include_str!("../tests/chapter_checksums.txt").lines().collect();
+        let sums = |all: &[Chapter]| all.iter().map(|c| format!("{} {:016x}", c.number, checksum(&c.save, c.minutes, &c.goal))).collect::<Vec<_>>();
+        let all = all();
+        assert_eq!(expected.len(), all.len());
+        for (have, want) in sums(&all).iter().zip(&expected) {
+            assert_eq!(have, want, "chapter table changed; restore src/chapters.txt");
+        }
+        // Any single byte a skip covers would be caught.
+        let c = &all[17];
+        for i in covered() {
+            let mut s = c.save.clone();
+            s.buf[i] ^= 1;
+            assert_ne!(checksum(&s, c.minutes, &c.goal), checksum(&c.save, c.minutes, &c.goal), "{i}");
         }
     }
 
