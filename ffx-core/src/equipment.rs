@@ -174,7 +174,14 @@ fn set_byte(save: &mut Save, record: usize, field: usize, v: u8) -> Result<(), S
 pub fn set_occupied(save: &mut Save, record: usize, on: bool) -> Result<(), String> {
     save.set_bit(record_offset(record) + OCCUPIED, 0, on)
 }
+/// Set the character an item belongs to. Gear is only ever worn by its own character, so an item
+/// worn by someone else comes off them first. Fails without writing anything if that would leave
+/// them without a weapon (see `set_equipped_on`).
 pub fn set_owner(save: &mut Save, record: usize, character: u8) -> Result<(), String> {
+    let r = Record::read(save, record)?;
+    if r.owner() != character && r.equipped_on() != character {
+        set_equipped_on(save, record, NOBODY)?;
+    }
     set_byte(save, record, OWNER, character)
 }
 pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), String> {
@@ -184,6 +191,12 @@ pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), Stri
 
 /// `equipped_on` when nobody wears the item, and the character's index byte for an empty slot.
 pub const NOBODY: u8 = 0xFF;
+/// Whether "equipped on" can be set to this value: the item's own character, or `NOBODY`. Every
+/// worn item in the real saves is worn by its own character.
+pub fn can_equip_on(r: &Record, character: u8) -> bool {
+    character == NOBODY || character == r.owner()
+}
+
 /// Tidus's equipped weapon and armor: one byte each holding a record index. Add 148 per character.
 const WORN_WEAPON: usize = 22073;
 
@@ -203,7 +216,7 @@ fn worn_by(save: &Save, record: usize) -> Result<Option<usize>, String> {
     Ok(None)
 }
 
-/// Equip an item on a character, or on `NOBODY`. The game stores this twice: in the item's
+/// Equip an item on its own character, or on `NOBODY`. The game stores this twice: in the item's
 /// `EQUIPPED_ON` byte and as a record index in the character's block. The two agree for every
 /// character in the real saves, so both are written here, and the item the character wore before
 /// is taken off (Java wrote only the item's byte).
@@ -218,6 +231,9 @@ pub fn set_equipped_on(save: &mut Save, record: usize, character: u8) -> Result<
         }
         if !r.occupied() {
             return Err("an empty slot can't be equipped".into());
+        }
+        if !can_equip_on(&r, character) {
+            return Err("an item can only be equipped on its own character".into());
         }
     }
     let armor = r.is_armor();
@@ -440,14 +456,14 @@ pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Resul
     if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
         check_type_change(save, record, armor)?;
     }
-    set_appearance(save, record, e)?;
     let r = Record::read(save, record)?;
-    let m = e.memory_bytes();
-    let Some((owner, armor)) = look_owner([m[0], m[1]]) else { return Ok(false) };
-    if r.owner() >= 7 || (r.owner(), r.is_armor()) == (owner, armor) {
+    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.owner() < 7 && l != (r.owner(), r.is_armor())) else {
+        set_appearance(save, record, e)?;
         return Ok(false);
-    }
+    };
+    // The owner goes first: it's the step that can be refused.
     set_owner(save, record, owner)?;
+    set_appearance(save, record, e)?;
     set_armor(save, record, armor)?;
     fix_look_and_name(save, record)?;
     Ok(true)
@@ -510,7 +526,8 @@ pub fn can_toggle_occupied(r: &Record) -> bool {
 ///
 /// The Java code builds a merged record: the clipboard, but keeping the target's own byte +3 and
 /// "equipped on" (+6); if the target is in use (+3 != 0 or equipped) it also keeps the target's
-/// type (+5) and marks it occupied; if +3 != 0 it keeps the owner (+4). The dialog then writes the
+/// type (+5) and marks it occupied; if +3 != 0 it keeps the owner (+4). Rule added in the port: a
+/// worn target keeps its owner too, so it isn't left on a character it doesn't belong to. The dialog then writes the
 /// merged values through its fields, which cover +0..=+1, bit 0 of +2, +4, +5, +6 and +8..=+21.
 /// Bytes +3, +7 and the other bits of +2 keep the target's values.
 pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String> {
@@ -523,7 +540,7 @@ pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String
         m[OCCUPIED] = 1;
         m[KIND] = w[KIND];
     }
-    if w[3] != 0 {
+    if w[3] != 0 || w[EQUIPPED_ON] != NOBODY {
         m[OWNER] = w[OWNER];
     }
     let mut out = w;
@@ -659,6 +676,72 @@ mod tests {
     }
 
     #[test]
+    fn gear_is_only_worn_by_its_own_character() {
+        for armor in [false, true] {
+            let mut s = later();
+            let before = s.buf.clone();
+            let item = free_item(&s, 0, armor);
+            assert!(set_equipped_on(&mut s, item, 4).is_err());
+            assert!(s.buf == before, "a refused edit writes nothing");
+        }
+    }
+
+    #[test]
+    fn changing_the_owner_takes_worn_armor_off_but_keeps_a_worn_weapon() {
+        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        let start = later();
+        let armor = start.u8(worn_offset(0, true)).unwrap() as usize;
+        let weapon = start.u8(worn_offset(0, false)).unwrap() as usize;
+        let edits: [fn(&mut Save, usize, &Entry) -> Result<(), String>; 3] = [
+            |s, rec, _| set_owner(s, rec, 4),
+            |s, rec, _| set_owner_linked(s, rec, 4).map(|_| ()),
+            |s, rec, look| set_appearance_linked(s, rec, look).map(|_| ()),
+        ];
+        for edit in edits {
+            let mut s = start.clone();
+            edit(&mut s, armor, first_look(4, true).unwrap()).unwrap();
+            let r = Record::read(&s, armor).unwrap();
+            assert_eq!((r.owner(), r.equipped_on()), (4, NOBODY));
+            assert_eq!(s.u8(worn_offset(0, true)).unwrap(), NOBODY);
+            assert_worn_gear_agrees(&s);
+
+            let mut s = start.clone();
+            assert!(edit(&mut s, weapon, find("Ball Standard")).is_err());
+            assert!(s.buf == start.buf, "a refused edit writes nothing");
+        }
+        // Picking the owner it already has changes nothing.
+        let mut s = start.clone();
+        set_owner(&mut s, weapon, 0).unwrap();
+        assert!(s.buf == start.buf);
+    }
+
+    #[test]
+    fn an_item_worn_by_the_wrong_character_can_be_put_right() {
+        // Tidus's worn weapon, marked as Wakka's.
+        let mut s = later();
+        let good = s.buf.clone();
+        let weapon = s.u8(worn_offset(0, false)).unwrap() as usize;
+        set_byte(&mut s, weapon, OWNER, 4).unwrap();
+        set_owner(&mut s, weapon, 0).unwrap();
+        assert!(s.buf == good, "giving it back to its wearer keeps it worn");
+    }
+
+    #[test]
+    fn paste_keeps_the_owner_of_worn_gear() {
+        let mut s = later();
+        let worn = s.u8(worn_offset(0, false)).unwrap() as usize;
+        assert_eq!(Record::read(&s, worn).unwrap().owner(), 0);
+        let clip = Record::read(&s, free_item(&s, 4, false)).unwrap();
+        for rec in [worn, s.u8(worn_offset(1, false)).unwrap() as usize] {
+            let owner = Record::read(&s, rec).unwrap().owner();
+            paste(&mut s, rec, &clip).unwrap();
+            let r = Record::read(&s, rec).unwrap();
+            assert_eq!((r.owner(), r.equipped_on()), (owner, owner));
+        }
+        assert_worn_gear_agrees(&s);
+    }
+
+    #[test]
     fn equipping_repairs_a_save_with_only_the_item_byte_set() {
         let mut s = later();
         // What the editor used to write: the item's byte alone.
@@ -704,7 +787,8 @@ mod tests {
             let r = Record::read(&s, r).unwrap();
             r.occupied() && r.owner() == 0 && !r.is_armor()
         }).unwrap();
-        let name_before = Record::read(&s, rec).unwrap().raw[NAME];
+        let before = Record::read(&s, rec).unwrap();
+        let name_before = before.raw[NAME];
 
         // Character first: Tidus's sword becomes a Wakka weapon with a blitzball look.
         assert!(set_owner_linked(&mut s, rec, 4).unwrap());
@@ -712,6 +796,8 @@ mod tests {
         assert_eq!((r.owner(), r.is_armor()), (4, false));
         assert_eq!(look_owner(r.appearance_code()), Some((4, false)));
         assert_eq!(r.raw[NAME], name_before, "the same slot of Wakka's table");
+        assert_eq!(r.raw[DAMAGE_FORMULA..APPEARANCE], before.raw[DAMAGE_FORMULA..APPEARANCE], "combat values stay");
+        assert_eq!(r.raw[AUTO_ABILITY..], before.raw[AUTO_ABILITY..], "abilities stay");
 
         // Type: armor gets an armor look and an armor name.
         assert!(set_armor_linked(&mut s, rec, true).unwrap());
