@@ -20,14 +20,14 @@ NAMES = {
  2250: ('BLITZ_TEAMS', 'Blitzball teams.'),
  2251: ('BLITZ_TOURNAMENT_STATUS', 'Blitzball tournament progress.'),
  2303: ('SPHERE_GRID_NODES', 'Sphere grid node contents (code is the node byte).'),
- 2338: ('SPHERE_GRID_TYPES', 'Sphere grid layouts (name only; chosen by flag bits at 15693).'),
  2419: ('CACTUAR_QUEST_STATUS', 'Cactuar side-quest progress.'),
  2429: ('YOJIMBO_MODES', 'Yojimbo compatibility mode.'),
 }
 CHARS = ['TIDUS', 'YUNA', 'AURON', 'KIMAHRI', 'WAKKA', 'LULU', 'RIKKU']
 HEADER = open('tools/tables_header.rs').read()
 
-def esc(s): return s.replace('\\', '\\\\').replace('"', '\\"')
+# The Java source spells the arrow in "Overdrive \\u2192 AP" as an escape; "->" shows in every font.
+def esc(s): return s.replace('\\u2192', '->').replace('\\', '\\\\').replace('"', '\\"')
 
 out = [HEADER]
 def emit(name, doc, t, src):

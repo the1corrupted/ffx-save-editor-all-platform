@@ -190,87 +190,75 @@ pub fn edition(s: &Save) -> Result<Edition, String> {
 
 // ------------------------------------------------------------------ actions
 
-fn each_node(s: &mut Save, mut f: impl FnMut(u8) -> Option<(u8, Option<u8>)>) -> Result<(), String> {
+/// Change the type of every node that `f` gives a new one for.
+fn retype(s: &mut Save, f: impl Fn(u8) -> Option<u8>) -> Result<(), String> {
     for i in 0..NODE_SLOTS {
-        let o = node_offset(i);
-        let t = s.u8(o)?;
-        if let Some((nt, act)) = f(t) {
-            s.set(o, &[nt])?;
-            if let Some(a) = act {
-                s.set(o + 1, &[a])?;
-            }
+        if let Some(t) = f(node_type(s, i)?) {
+            set_node_type(s, i, t)?;
         }
     }
     Ok(())
 }
 
-/// Java 11 "Delete All Nodes": every node that isn't 0xFF becomes Empty (1) with no activation.
-pub fn delete_all_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| (t != 0xFF).then_some((1, Some(0))))
+/// Turn every matching node into an empty one with no activation.
+fn delete_nodes(s: &mut Save, matching: impl Fn(u8) -> bool) -> Result<(), String> {
+    for i in 0..NODE_SLOTS {
+        if matching(node_type(s, i)?) {
+            s.set(node_offset(i), &[EMPTY_NODE, 0])?;
+        }
+    }
+    Ok(())
 }
-/// Java 12 "Delete All Non-Ability Nodes": types 0..=41, 127 and 0x81.
+
+/// Everything but ability nodes and unused slots: types 0..=41, 127 and 0x81.
+fn is_non_ability(t: u8) -> bool {
+    t < 42 || is_lock(t)
+}
+
+/// Java 11 "Delete All Nodes": every node that isn't 0xFF.
+pub fn delete_all_nodes(s: &mut Save) -> Result<(), String> {
+    delete_nodes(s, |t| t != 0xFF)
+}
+/// Java 12 "Delete All Non-Ability Nodes".
 pub fn delete_non_ability_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| ((0..42).contains(&signed(t)) || t == 0x81 || t == 127).then_some((1, Some(0))))
+    delete_nodes(s, is_non_ability)
 }
 /// Java 13 "Delete All Lock Nodes".
 pub fn delete_lock_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| matches!(t, 39 | 40 | 0 | 41 | 0x81 | 127).then_some((1, Some(0))))
+    delete_nodes(s, is_lock)
 }
-/// Java 14 "Delete All Stat Nodes" (`> 1 && < 39`).
+/// Java 14 "Delete All Stat Nodes".
 pub fn delete_stat_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| is_stat(t).then_some((1, Some(0))))
+    delete_nodes(s, is_stat)
 }
-/// Java 32 "Delete All Ability Nodes" (`> 41 && != 127`, signed).
+/// Java 32 "Delete All Ability Nodes".
 pub fn delete_ability_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| (signed(t) > 41 && t != 127).then_some((1, Some(0))))
+    delete_nodes(s, is_ability)
 }
+
+/// Stat node types in groups, one per stat: first and last type, then the weakest and strongest.
+/// MP counts down (36 is +40, 38 is +10), the others count up.
+const STAT_GROUPS: [(u8, u8, u8, u8); 10] = [
+    (2, 5, 2, 5),
+    (6, 9, 6, 9),
+    (10, 13, 10, 13),
+    (14, 17, 14, 17),
+    (18, 21, 18, 21),
+    (22, 25, 22, 25),
+    (26, 29, 26, 29),
+    (30, 33, 30, 33),
+    (34, 35, 34, 35),
+    (36, 38, 38, 36),
+];
 
 /// Java 17 "Maximize All Stat Nodes": each stat node becomes the +4 (or HP +300 / MP +40) version.
 pub fn maximize_stat_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| {
-        let n = signed(t);
-        if n < 2 {
-            return None;
-        }
-        let v = match n {
-            ..=5 => 5,
-            ..=9 => 9,
-            ..=13 => 13,
-            ..=17 => 17,
-            ..=21 => 21,
-            ..=25 => 25,
-            ..=29 => 29,
-            ..=33 => 33,
-            ..=35 => 35,
-            ..=38 => 36,
-            _ => return None,
-        };
-        Some((v, None))
-    })
+    retype(s, |t| STAT_GROUPS.iter().find(|g| (g.0..=g.1).contains(&t)).map(|g| g.3))
 }
 
 /// Java 33 "Minimize All Stat Nodes": each stat node becomes the +1 (or HP +200 / MP +10) version.
 pub fn minimize_stat_nodes(s: &mut Save) -> Result<(), String> {
-    each_node(s, |t| {
-        let n = signed(t);
-        if n < 2 {
-            return None;
-        }
-        let v = match n {
-            ..=5 => 2,
-            ..=9 => 6,
-            ..=13 => 10,
-            ..=17 => 14,
-            ..=21 => 18,
-            ..=25 => 22,
-            ..=29 => 26,
-            ..=33 => 30,
-            ..=35 => 34,
-            ..=38 => 38,
-            _ => return None,
-        };
-        Some((v, None))
-    })
+    retype(s, |t| STAT_GROUPS.iter().find(|g| (g.0..=g.1).contains(&t)).map(|g| g.2))
 }
 
 /// Java 19 "Max Sphere Grid" (`FFXSaveEditor.a(int, int, int)`): walking from the first node,
@@ -290,7 +278,7 @@ pub fn max_sphere_grid(s: &mut Save) -> Result<(), String> {
         let mut end = n + 2 * count;
         while n < end {
             let t = s.u8(n)?;
-            if (0..42).contains(&signed(t)) || t == 0x81 || t == 127 {
+            if is_non_ability(t) {
                 s.set(n, &[ty])?;
             } else {
                 end += 2;
@@ -301,43 +289,31 @@ pub fn max_sphere_grid(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
-/// Java 22 (one character, "Activate", All Nodes): set the character's bit on every stat and
-/// ability node (`FFXSaveEditor.a(int)`).
-pub fn activate_all(s: &mut Save, ch: usize) -> Result<(), String> {
+/// Set one character's bit on a node, or everyone's (`ch = None`, which writes 127 / 0).
+fn activate(s: &mut Save, i: usize, ch: Option<usize>, on: bool) -> Result<(), String> {
+    match ch {
+        None => s.set(node_offset(i) + 1, &[if on { 127 } else { 0 }]),
+        Some(c) => set_activated(s, i, c, on),
+    }
+}
+
+/// "Activate", All Nodes: every stat and ability node, for one character (Java 22,
+/// `FFXSaveEditor.a(int)`) or for everyone (`ch = None`, Java 15).
+pub fn activate_all(s: &mut Save, ch: Option<usize>) -> Result<(), String> {
     for i in 0..NODE_SLOTS {
         let t = node_type(s, i)?;
         if is_stat(t) || is_ability(t) {
-            set_activated(s, i, ch, true)?;
+            activate(s, i, ch, true)?;
         }
     }
     Ok(())
 }
-/// Java 23 (one character, "Deactivate", All Nodes): clear the character's bit on every node.
+/// "Deactivate", All Nodes, for one character (Java 23) or for everyone (`ch = None`, Java 16).
 /// In reference to Java source, empty nodes are skipped: their bits stay as saved.
-pub fn deactivate_all(s: &mut Save, ch: usize) -> Result<(), String> {
+pub fn deactivate_all(s: &mut Save, ch: Option<usize>) -> Result<(), String> {
     for i in 0..NODE_SLOTS {
         if node_type(s, i)? != EMPTY_NODE {
-            set_activated(s, i, ch, false)?;
-        }
-    }
-    Ok(())
-}
-/// Java 15 (all characters, "Activate", All Nodes): activation byte 127 on every stat and ability node.
-pub fn activate_all_everyone(s: &mut Save) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        let t = node_type(s, i)?;
-        if is_stat(t) || is_ability(t) {
-            s.set(node_offset(i) + 1, &[127])?;
-        }
-    }
-    Ok(())
-}
-/// Java 16 (all characters, "Deactivate", All Nodes): activation byte 0 everywhere.
-/// In reference to Java source, empty nodes are skipped: their bytes stay as saved.
-pub fn deactivate_all_everyone(s: &mut Save) -> Result<(), String> {
-    for i in 0..NODE_SLOTS {
-        if node_type(s, i)? != EMPTY_NODE {
-            s.set(node_offset(i) + 1, &[0])?;
+            activate(s, i, ch, false)?;
         }
     }
     Ok(())
@@ -346,16 +322,13 @@ pub fn deactivate_all_everyone(s: &mut Save) -> Result<(), String> {
 /// `FFXSaveEditor.a(ch, range, on)`: (de)activate nodes whose type is in `lo..=hi`, for one
 /// character, or for everyone (`ch = None`, which writes 127 / 0). Characters above 6 are ignored.
 pub fn set_category(s: &mut Save, ch: Option<usize>, lo: u8, hi: u8, on: bool) -> Result<(), String> {
-    if ch.is_some_and(|c| c > 6) {
+    if ch.is_some_and(|c| c >= PARTY) {
         return Ok(());
     }
     for i in 0..NODE_SLOTS {
         let t = signed(node_type(s, i)?);
         if t >= lo as i8 && t <= hi as i8 {
-            match ch {
-                None => s.set(node_offset(i) + 1, &[if on { 127 } else { 0 }])?,
-                Some(c) => set_activated(s, i, c, on)?,
-            }
+            activate(s, i, ch, on)?;
         }
     }
     Ok(())
@@ -424,11 +397,8 @@ impl SplitMix {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::later;
     use crate::tables;
-
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
 
 
     #[test]
@@ -441,10 +411,10 @@ mod tests {
             s.set(node_offset(i) + 1, &[0x55]).unwrap();
         }
         let before: Vec<u8> = empties.iter().map(|&i| s.buf[node_offset(i) + 1]).collect();
-        activate_all(&mut s, 0).unwrap();
-        deactivate_all(&mut s, 1).unwrap();
-        activate_all_everyone(&mut s).unwrap();
-        deactivate_all_everyone(&mut s).unwrap();
+        activate_all(&mut s, Some(0)).unwrap();
+        deactivate_all(&mut s, Some(1)).unwrap();
+        activate_all(&mut s, None).unwrap();
+        deactivate_all(&mut s, None).unwrap();
         for (lo, hi) in CATEGORIES.iter().map(|c| (c.1, c.2)) {
             set_category(&mut s, Some(2), lo, hi, true).unwrap();
             set_category(&mut s, None, lo, hi, false).unwrap();

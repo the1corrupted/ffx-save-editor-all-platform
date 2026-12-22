@@ -9,6 +9,8 @@ mod about;
 mod chapter_window;
 mod characters;
 mod equipment;
+#[cfg(test)]
+mod fixtures;
 mod help;
 mod items;
 mod misc_tab;
@@ -78,6 +80,19 @@ struct App {
     misc: misc_tab::State,
     sphere: sphere_window::State,
     chapter: chapter_window::State,
+}
+
+/// Draw one of the editor's extra windows, each an OS window of its own. `min` is its smallest size.
+/// Returns true when the user closes it.
+fn window(ctx: &egui::Context, id: &str, title: &str, size: [f32; 2], min: Option<[f32; 2]>, mut add: impl FnMut(&mut egui::Ui)) -> bool {
+    let mut builder = egui::ViewportBuilder::default().with_title(title).with_inner_size(size);
+    if let Some(min) = min {
+        builder = builder.with_min_inner_size(min);
+    }
+    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), builder, |ctx, _class| {
+        egui::CentralPanel::default().show(ctx, &mut add);
+        ctx.input(|i| i.viewport().close_requested())
+    })
 }
 
 /// The save as the user sees it, with the sphere grid's pending changes in it, and what is still
@@ -285,19 +300,12 @@ impl App {
         };
         let (save, pending) = with_pending(&s.opened.save, &self.sphere.pending);
         let (st, save) = (&mut self.chapter, &save);
-        let (mut skip, mut close) = (None, false);
-        ctx.show_viewport_immediate(
-            egui::ViewportId::from_hash_of("chapter_skip"),
-            egui::ViewportBuilder::default().with_title("Chapter Skip").with_inner_size([860.0, 640.0]).with_min_inner_size([560.0, 360.0]),
-            |ctx, _class| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    if let Some((moved, c)) = chapter_window::show(ui, st, save) {
-                        skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
-                    }
-                });
-                close = ctx.input(|i| i.viewport().close_requested());
-            },
-        );
+        let mut skip = None;
+        let close = window(ctx, "chapter_skip", "Chapter Skip", [860.0, 640.0], Some([560.0, 360.0]), |ui| {
+            if let Some((moved, c)) = chapter_window::show(ui, st, save) {
+                skip = Some((moved, format!("Moved to {} (story {}). Nothing is written until you save.", c.place(), c.story())));
+            }
+        });
         if let (Some((moved, status)), Some(s)) = (skip, self.session.as_mut()) {
             s.opened.save = moved;
             self.sphere.pending = pending;
@@ -605,18 +613,10 @@ impl eframe::App for App {
                 let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
                 let st = &mut self.sphere;
                 st.unsaved = unsaved;
-                ctx.show_viewport_immediate(
-                    egui::ViewportId::from_hash_of("sphere_grid"),
-                    egui::ViewportBuilder::default().with_title(format!("Sphere Grid ({})", grid.name())).with_inner_size([1300.0, 900.0]),
-                    |ctx, _class| {
-                        egui::CentralPanel::default().show(ctx, |ui| {
-                            s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
-                        });
-                        if ctx.input(|i| i.viewport().close_requested()) {
-                            st.open = false;
-                        }
-                    },
-                );
+                let close = window(ctx, "sphere_grid", &format!("Sphere Grid ({})", grid.name()), [1300.0, 900.0], None, |ui| {
+                    s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
+                });
+                st.open &= !close;
             } else {
                 self.sphere.open = false;
             }
@@ -632,78 +632,42 @@ impl eframe::App for App {
         }
 
         if self.show_about {
-            // Its own OS window, like the sphere grid editor. The Windows release is a single .exe,
-            // so the licence texts travel inside it.
-            let mut close = false;
+            // The Windows release is a single .exe, so the licence texts travel inside it.
             let about = &mut self.about;
-            ctx.show_viewport_immediate(
-                egui::ViewportId::from_hash_of("about"),
-                egui::ViewportBuilder::default().with_title("About FFX Save Editor").with_inner_size([680.0, 560.0]).with_min_inner_size([400.0, 300.0]),
-                |ctx, _class| {
-                    egui::CentralPanel::default().show(ctx, |ui| about::show(ui, about));
-                    if ctx.input(|i| i.viewport().close_requested()) {
-                        close = true;
-                    }
-                },
-            );
-            if close {
-                self.show_about = false;
-            }
+            self.show_about = !window(ctx, "about", "About FFX Save Editor", [680.0, 560.0], Some([400.0, 300.0]), |ui| about::show(ui, about));
         }
 
         if self.help.open {
-            // Its own OS window, like About, so it can stay beside the editor.
             let help = &mut self.help;
-            ctx.show_viewport_immediate(
-                egui::ViewportId::from_hash_of("help"),
-                egui::ViewportBuilder::default().with_title("FFX Save Editor Help").with_inner_size([720.0, 480.0]).with_min_inner_size([460.0, 300.0]),
-                |ctx, _class| {
-                    egui::CentralPanel::default().show(ctx, |ui| help::show(ui, help));
-                    if ctx.input(|i| i.viewport().close_requested()) {
-                        help.open = false;
-                    }
-                },
-            );
+            let close = window(ctx, "help", "FFX Save Editor Help", [720.0, 480.0], Some([460.0, 300.0]), |ui| help::show(ui, help));
+            help.open &= !close;
         }
 
         if self.show_details {
             if let Some(s) = self.session.as_ref() {
-                // Its own OS window, like About and the sphere grid editor.
                 let o = &s.opened;
-                let mut close = false;
-                ctx.show_viewport_immediate(
-                    egui::ViewportId::from_hash_of("details"),
-                    egui::ViewportBuilder::default().with_title(format!("File details: {}", s.path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())).with_inner_size([560.0, 420.0]).with_min_inner_size([320.0, 200.0]),
-                    |ctx, _class| {
-                        egui::CentralPanel::default().show(ctx, |ui| {
-                            egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                                ui.label(format!("Platform: {}", o.platform.name()));
-                                ui.label(format!("Layout: {:?}", o.container.format));
-                                if !o.platform.verified() {
-                                    ui.colored_label(WARN, o.platform.verification_note());
-                                }
-                                ui.separator();
-                                ui.label(RichText::new("Detection checks").strong());
-                                for c in &o.detection.checks {
-                                    let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.colored_label(col, m);
-                                        ui.label(format!("{}: {}", c.name, c.detail));
-                                    });
-                                }
-                                for w in &o.detection.warnings {
-                                    ui.colored_label(WARN, w);
-                                }
-                            });
-                        });
-                        if ctx.input(|i| i.viewport().close_requested()) {
-                            close = true;
+                let title = format!("File details: {}", s.path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default());
+                self.show_details = !window(ctx, "details", &title, [560.0, 420.0], Some([320.0, 200.0]), |ui| {
+                    egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                        ui.label(format!("Platform: {}", o.platform.name()));
+                        ui.label(format!("Layout: {:?}", o.container.format));
+                        if !o.platform.verified() {
+                            ui.colored_label(WARN, o.platform.verification_note());
                         }
-                    },
-                );
-                if close {
-                    self.show_details = false;
-                }
+                        ui.separator();
+                        ui.label(RichText::new("Detection checks").strong());
+                        for c in &o.detection.checks {
+                            let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
+                            ui.horizontal_wrapped(|ui| {
+                                ui.colored_label(col, m);
+                                ui.label(format!("{}: {}", c.name, c.detail));
+                            });
+                        }
+                        for w in &o.detection.warnings {
+                            ui.colored_label(WARN, w);
+                        }
+                    });
+                });
             } else {
                 self.show_details = false;
             }
@@ -726,7 +690,7 @@ impl eframe::App for App {
         if let Some((s, why)) = self.suspect.as_ref() {
             let name = s.path.display().to_string();
             let mut choice = None;
-            egui::Window::new("This doesn't look like a Final Fantasy X save").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            widgets::dialog(ctx, "This doesn't look like a Final Fantasy X save", |ui| {
                 ui.set_max_width(460.0);
                 ui.label(RichText::new(&name).strong());
                 ui.label(why);
@@ -756,7 +720,7 @@ impl eframe::App for App {
         if self.warn_duplicates {
             if let Some(s) = self.session.as_mut() {
                 let mut combine = None;
-                egui::Window::new("This inventory isn't right").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                widgets::dialog(ctx, "This inventory isn't right", |ui| {
                     ui.set_max_width(460.0);
                     ui.label("This save has the same item on more than one line:");
                     egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
@@ -809,7 +773,7 @@ impl eframe::App for App {
         }
 
         if let Some(p) = self.pending_open.clone() {
-            egui::Window::new("Unsaved changes").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            widgets::dialog(ctx, "Unsaved changes", |ui| {
                 ui.label(format!("Discard your edits and open {}?", p.display()));
                 ui.horizontal(|ui| {
                     if ui.button("Discard and open").clicked() {
@@ -988,8 +952,8 @@ mod tests {
     /// Drawing a tab must never change the save: only clicks and typing may write bytes.
     #[test]
     fn drawing_every_tab_leaves_the_save_untouched() {
-        for fixture in [&include_bytes!("../../ffx-core/tests/fixtures/ffx_000.work")[..], &include_bytes!("../../ffx-core/tests/fixtures/ffx_012")[..]] {
-            let mut save = Save::from_bytes(&fixture[..25848]).unwrap();
+        for fixture in [fixtures::EARLY, fixtures::LATER] {
+            let mut save = fixtures::save(fixture);
             let before = save.buf.clone();
             let ctx = egui::Context::default();
             let mut chars = characters::State::default();
@@ -1045,7 +1009,7 @@ mod tests {
     #[test]
     fn chapter_skip_counts_pending_grid_changes() {
         use ffx_core::{sphere, strength};
-        let save = Save::from_bytes(&include_bytes!("../../ffx-core/tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let save = fixtures::save(fixtures::EARLY);
         let mut pending = sphere_window::Pending::default();
         let stat = |n: &usize| sphere::node_type(&save, *n).is_ok_and(sphere::is_stat) && !sphere::activated(&save, *n, 0).unwrap();
         for n in (0..sphere::NODE_SLOTS).filter(stat).take(20) {
@@ -1064,7 +1028,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ffx-save-state-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("ffx_012");
-        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&path, fixtures::LATER).unwrap();
         let state = |a: &App| a.save_state().unwrap().0;
         let mut app = App::empty();
         assert!(app.save_state().is_none());
@@ -1103,7 +1067,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ffx-grid-pending-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("ffx_012");
-        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        std::fs::write(&path, fixtures::LATER).unwrap();
         let mut app = App::empty();
         app.open(&path);
 

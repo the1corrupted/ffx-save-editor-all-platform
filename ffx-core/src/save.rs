@@ -13,8 +13,6 @@ pub const KEY_OFFSET: usize = 32;
 /// (`SaveDataManager` line 58, written by `c(32, e)` next to the 0xFE marker); in reference to
 /// Java source, this port wrote "Edited by FFXSE" instead, the same length. Nothing reads it back.
 pub const KEY: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58, 85, 85, 103, 98, 84, 0];
-/// The Java editor's original block, for reference.
-pub const KEY_FFXED: [u8; 16] = [84, 115, 120, 0x83, 116, 115, 58, 113, 0x88, 58, 85, 85, 103, 84, 83, 0];
 
 /// Result of checking the two stored CRC slots against a fresh computation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,18 +24,29 @@ pub enum CrcStatus {
     Mismatch { stored: (u16, u16), computed: u16 },
 }
 
+const CRC_FIELDS: [usize; 2] = [CRC_FIELD_A, CRC_FIELD_B];
+
+fn stored_crc(buf: &[u8]) -> (u16, u16) {
+    let r = |o: usize| u16::from_le_bytes([buf[o], buf[o + 1]]);
+    (r(CRC_FIELD_A), r(CRC_FIELD_B))
+}
+
+/// The save data with both CRC slots zero, as the game hashes it.
+fn without_crc(buf: &[u8]) -> Vec<u8> {
+    let mut c = buf[..SAVE_LEN].to_vec();
+    for o in CRC_FIELDS {
+        c[o..o + 2].fill(0);
+    }
+    c
+}
+
 /// Check the CRC of a save buffer found at the start of `buf` (needs at least 25,848 bytes).
 pub fn crc_status(buf: &[u8]) -> CrcStatus {
     if buf.len() < SAVE_LEN {
         return CrcStatus::Unset;
     }
-    let mut c = buf[..SAVE_LEN].to_vec();
-    let rd = |b: &[u8], o: usize| u16::from_le_bytes([b[o], b[o + 1]]);
-    let stored = (rd(&c, CRC_FIELD_A), rd(&c, CRC_FIELD_B));
-    for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
-        c[o] = 0;
-    }
-    let computed = ffx_crc16(&c);
+    let c = without_crc(buf);
+    let (stored, computed) = (stored_crc(buf), ffx_crc16(&c));
     // One save in 65,536 has a CRC that is really 0, so compare before calling it unset.
     if stored == (computed, computed) && c.iter().any(|&b| b != 0) {
         CrcStatus::Valid(computed)
@@ -127,46 +136,25 @@ impl Save {
 
     /// CRC as the game computes it: the two CRC slots are zero while hashing.
     pub fn computed_crc(&self) -> u16 {
-        let mut c = self.buf.clone();
-        c[CRC_FIELD_A] = 0;
-        c[CRC_FIELD_A + 1] = 0;
-        c[CRC_FIELD_B] = 0;
-        c[CRC_FIELD_B + 1] = 0;
-        ffx_crc16(&c)
+        ffx_crc16(&without_crc(&self.buf))
     }
 
     pub fn stored_crc(&self) -> (u16, u16) {
-        let r = |o: usize| u16::from_le_bytes([self.buf[o], self.buf[o + 1]]);
-        (r(CRC_FIELD_A), r(CRC_FIELD_B))
-    }
-
-    /// Recompute only the CRC. Unlike `finalize` this leaves every other byte untouched (the
-    /// cross-platform converter script's behaviour). Not used by `export`, which follows the Java editor. With `with_crc == false` the CRC
-    /// slots are cleared instead (a PS2 save that came without one).
-    pub fn refresh_crc(&mut self, with_crc: bool) {
-        for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
-            self.buf[o] = 0;
-        }
-        if with_crc {
-            let crc = ffx_crc16(&self.buf).to_le_bytes();
-            self.buf[CRC_FIELD_A..CRC_FIELD_A + 2].copy_from_slice(&crc);
-            self.buf[CRC_FIELD_B..CRC_FIELD_B + 2].copy_from_slice(&crc);
-        }
+        stored_crc(&self.buf)
     }
 
     /// Mirrors what the original does before every write: clear the CRC slots, set the
     /// marker byte and description text, then store the fresh CRC if `with_crc`
     /// (the original does so for PC/Switch/Vita only; see `Container::writes_crc`).
     pub fn finalize(&mut self, with_crc: bool) {
-        for o in [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1] {
-            self.buf[o] = 0;
-        }
+        self.buf = without_crc(&self.buf);
         self.buf[MARKER_OFFSET] = 0xFE;
         self.buf[KEY_OFFSET..KEY_OFFSET + 16].copy_from_slice(&KEY);
         if with_crc {
             let crc = ffx_crc16(&self.buf).to_le_bytes();
-            self.buf[CRC_FIELD_A..CRC_FIELD_A + 2].copy_from_slice(&crc);
-            self.buf[CRC_FIELD_B..CRC_FIELD_B + 2].copy_from_slice(&crc);
+            for o in CRC_FIELDS {
+                self.buf[o..o + 2].copy_from_slice(&crc);
+            }
         }
     }
 }
@@ -194,7 +182,6 @@ mod tests {
     #[test]
     fn stamp_text_decodes() {
         assert_eq!(text::decode(&KEY, 0), "Edited by FFXSE");
-        assert_eq!(text::decode(&KEY_FFXED, 0), "Edited by FFXED");
         let mut want = text::encode("Edited by FFXSE");
         want.resize(16, 0);
         assert_eq!(KEY.to_vec(), want);
@@ -208,16 +195,6 @@ mod tests {
         assert!(s.bit(100, 9).unwrap());
         s.set_uint(200, 3, 0x0001_0203).unwrap();
         assert_eq!(s.uint(200, 3).unwrap(), 0x0001_0203);
-    }
-
-    #[test]
-    fn refresh_crc_changes_nothing_but_the_crc_slots() {
-        let mut s = Save { buf: (0..SAVE_LEN).map(|i| (i % 241) as u8).collect() };
-        let before = s.buf.clone();
-        s.refresh_crc(true);
-        let changed: Vec<usize> = (0..SAVE_LEN).filter(|&i| s.buf[i] != before[i]).collect();
-        assert!(changed.iter().all(|i| [CRC_FIELD_A, CRC_FIELD_A + 1, CRC_FIELD_B, CRC_FIELD_B + 1].contains(i)));
-        assert_eq!(s.stored_crc().0, s.computed_crc());
     }
 
     #[test]

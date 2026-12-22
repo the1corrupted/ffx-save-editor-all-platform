@@ -23,7 +23,7 @@ pub struct Field {
     pub label: &'static str,
     pub offset: usize,
     pub kind: Kind,
-    /// Editor-side limit (same limits as `edit::GLOBALS`); 0 means "whatever fits".
+    /// Editor-side limit; 0 means "whatever fits".
     pub limit: u32,
 }
 
@@ -80,10 +80,7 @@ pub struct Group {
 }
 
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
-static PARTY_SEVEN: &[Entry] = &[
-    Entry::new("Tidus", &[0]), Entry::new("Yuna", &[1]), Entry::new("Auron", &[2]), Entry::new("Kimahri", &[3]),
-    Entry::new("Wakka", &[4]), Entry::new("Lulu", &[5]), Entry::new("Rikku", &[6]),
-];
+static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(7).0;
 
 pub static GROUPS: &[Group] = &[
     Group {
@@ -180,10 +177,7 @@ pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
+    use crate::fixtures::{early, later};
 
     #[test]
     fn names_use_fixed_twenty_byte_slots() {
@@ -198,6 +192,10 @@ mod tests {
         let mut s = later();
         let gil = &GROUPS[0].fields[0];
         assert_eq!(gil.read(&s).unwrap(), 999_982_003);
+        assert_eq!(gil.read(&early()).unwrap(), 673);
+        assert_eq!(gil.write(&mut s, u32::MAX).unwrap(), 999_999_999);
+        let battles = GROUPS[0].fields.iter().find(|f| f.label == "Battles Fought").unwrap();
+        assert_eq!((battles.read(&early()).unwrap(), battles.read(&s).unwrap()), (21, 420));
         let spawn = GROUPS[1].fields.iter().find(|f| f.label == "Spawn Point").unwrap();
         assert_eq!(spawn.write(&mut s, 1000).unwrap(), 255);
         for g in GROUPS {
@@ -212,7 +210,7 @@ mod tests {
 
     #[test]
     fn renaming_stays_inside_its_slot() {
-        let mut s = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap();
+        let mut s = early();
         let before = s.buf.clone();
         set_character_name(&mut s, 17, "Abcdefghijklmnop").unwrap();
         assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopq").is_err(), "17 characters are refused");
@@ -228,8 +226,7 @@ mod tests {
     #[test]
     fn oaka_donation_is_a_float() {
         let f = GROUPS.iter().flat_map(|g| g.fields).find(|f| f.label == "Gil Donated to O'aka").unwrap();
-        let early = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap();
-        let later = Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap();
+        let (early, later) = (early(), later());
         assert_eq!(f.read(&early).unwrap(), 700);
         assert_eq!(f.read(&later).unwrap(), 10001);
         let mut s = early.clone();

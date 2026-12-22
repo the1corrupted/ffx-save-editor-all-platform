@@ -1133,7 +1133,6 @@ dependencies = [
  "eframe",
  "egui_commonmark",
  "ffx-core",
- "image",
  "rfd",
 ]
 

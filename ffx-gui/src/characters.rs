@@ -7,7 +7,7 @@ use ffx_core::stat_caps;
 use ffx_core::flags::{CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
-use ffx_core::{actions, fields, misc, tables};
+use ffx_core::{actions, misc, tables};
 
 const MAX_STATS_TIP: &str = "Java \"Max Stats\": base and current HP 99999, base and current MP 9999, \
 the eight base stats 255, sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000, AP 0";
@@ -99,7 +99,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             egui::Grid::new("char_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(12.0).show(ui, |ui| {
                 for i in 0..CHARACTER_COUNT {
                     // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
-                    let original = fields::CHARACTERS[i];
+                    let original = edit::CHARACTERS[i];
                     let saved = misc::character_name(save, i).unwrap_or_default();
                     let act = edit::activation(save, i).unwrap_or(0);
                     widgets::dot(ui, activation_color(act));
@@ -145,7 +145,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.set_max_width(ui.available_width() - 12.0);
             // ---------------------------------------------------------------- header
             ui.horizontal(|ui| {
-                ui.heading(RichText::new(fields::CHARACTERS[ch]).strong());
+                ui.heading(RichText::new(edit::CHARACTERS[ch]).strong());
                 ui.add_space(12.0);
                 ui.label("Name");
                 let r = ui
@@ -181,7 +181,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     dirty |= actions::max_stats(save, ch).is_ok();
                 }
                 ui.menu_button("More…", |ui| {
-                    ui.label(RichText::new(fields::CHARACTERS[ch]).small().color(MUTED));
+                    ui.label(RichText::new(edit::CHARACTERS[ch]).small().color(MUTED));
                     if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
                         dirty |= actions::get_all_abilities(save, ch).is_ok();
                         ui.close_menu();

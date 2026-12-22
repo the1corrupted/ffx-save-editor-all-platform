@@ -146,15 +146,12 @@ fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::later;
     use crate::misc_flags::{KEY_ITEMS, OPTIONAL_BOSSES};
-
-    fn save() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
 
     #[test]
     fn multi_bit_flags_write_every_bit_and_nothing_else() {
-        let mut s = save();
+        let mut s = later();
         let before = s.buf.clone();
         let primer = KEY_ITEMS.iter().find(|f| f.label == "Al Bhed Primer X").unwrap();
         assert_eq!(primer.bits.len(), 2);
@@ -171,7 +168,7 @@ mod tests {
 
     #[test]
     fn inverted_bits_read_ticked_when_clear() {
-        let mut s = save();
+        let mut s = later();
         let pen = OPTIONAL_BOSSES.iter().find(|f| f.label == "Penance Disabled").unwrap();
         assert!(!pen.bits[0].set_when_on);
         pen.write(&mut s, true).unwrap();
@@ -181,7 +178,7 @@ mod tests {
 
     #[test]
     fn handlers_match_conditional_checkbox_panel() {
-        let mut s = save();
+        let mut s = later();
         let by = |n: &str| KEY_ITEMS.iter().chain(OPTIONAL_BOSSES).find(|f| f.label == n).unwrap();
 
         // 2: Dark Ifrit; ticking zeroes byte 3274 then sets bit 7.
@@ -217,7 +214,7 @@ mod tests {
 
     #[test]
     fn unchanged_box_writes_nothing() {
-        let mut s = save();
+        let mut s = later();
         let before = s.buf.clone();
         for f in KEY_ITEMS.iter().chain(OPTIONAL_BOSSES) {
             let cur = f.java_checked(&s).unwrap();

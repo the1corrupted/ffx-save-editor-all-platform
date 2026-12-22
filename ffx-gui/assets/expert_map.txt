@@ -1,1169 +1,1168 @@
 # expert sphere grid, from the game's layout data (dat03.dat, contents dat11.dat) by game_layout_to_map.py
 # map node i = save node i
-indexed
 size 1561 1904
-node 925.6 1069.0 10 empty
-node 925.6 1030.6 10 empty
-node 782.8 1133.8 10 empty
-node 744.4 1133.8 10 empty
-node 744.4 1172.2 10 empty
-node 782.8 1172.2 10 empty
-node 887.2 1030.6 10 empty
-node 906.4 1049.8 10 empty
-node 887.2 1069.0 10 empty
-node 830.8 1030.6 10 empty
-node 761.2 1059.4 10 empty
-node 763.6 1153.0 10 empty
-node 859.6 961.0 10 empty
-node 761.2 961.0 10 empty
-node 626.2 1030.6 10 empty
-node 587.8 1030.6 10 empty
-node 587.8 1069.0 10 empty
-node 626.2 1069.0 10 empty
-node 607.0 1049.8 10 empty
-node 691.6 1030.6 10 empty
-node 675.4 1129.6 10 empty
-node 637.0 1168.0 10 empty
-node 713.2 1009.0 10 empty
-node 694.0 961.0 10 empty
-node 662.8 961.0 10 empty
-node 573.4 961.0 10 empty
-node 480.4 961.0 10 empty
-node 461.8 916.6 10 empty
-node 418.0 898.6 10 empty
-node 418.0 927.4 10 empty
-node 418.0 961.0 10 empty
-node 713.2 913.0 10 empty
-node 761.2 925.0 10 empty
-node 809.2 913.0 10 empty
-node 809.2 1009.0 10 empty
-node 828.4 961.0 10 empty
-node 830.8 891.4 10 empty
-node 761.2 893.8 10 empty
-node 691.6 891.4 10 empty
-node 570.4 891.4 10 empty
-node 913.0 876.4 10 empty
-node 913.0 960.4 10 empty
-node 868.6 810.4 10 empty
-node 761.2 862.6 10 empty
-node 761.2 773.8 10 empty
-node 799.6 773.8 10 empty
-node 799.6 735.4 10 empty
-node 780.4 754.6 10 empty
-node 614.2 817.0 10 empty
-node 632.8 772.0 10 empty
-node 614.2 727.6 10 empty
-node 734.8 934.6 10 empty
-node 725.2 961.0 10 empty
-node 734.8 987.4 10 empty
-node 761.2 997.0 10 empty
-node 787.6 987.4 10 empty
-node 797.2 961.0 10 empty
-node 787.6 934.6 10 empty
-node 761.2 1028.2 10 empty
-node 761.2 686.8 10 empty
-node 761.2 735.4 10 empty
-node 1009.6 876.4 10 empty
-node 991.6 920.8 10 empty
-node 1009.6 965.8 10 empty
-node 1054.0 920.8 10 empty
-node 570.4 772.0 10 empty
-node 761.2 655.6 10 empty
-node 761.2 624.4 10 empty
-node 761.2 588.4 10 empty
-node 761.2 552.4 10 empty
-node 713.2 636.4 10 empty
-node 691.6 658.0 10 empty
-node 570.4 709.6 10 empty
-node 526.0 727.6 10 empty
-node 508.0 772.0 10 empty
-node 725.2 588.4 10 empty
-node 761.2 521.2 10 empty
-node 761.2 490.0 10 empty
-node 830.8 518.8 10 empty
-node 859.6 588.4 10 empty
-node 913.0 827.8 10 empty
-node 1054.0 858.4 10 empty
-node 971.2 1265.2 10 empty
-node 926.8 1283.2 10 empty
-node 913.0 765.4 10 empty
-node 850.6 765.4 10 empty
-node 868.6 721.0 10 empty
-node 830.8 658.0 10 empty
-node 695.8 752.8 10 empty
-node 715.0 733.6 10 empty
-node 715.0 772.0 10 empty
-node 676.6 772.0 10 empty
-node 676.6 733.6 10 empty
-node 526.0 817.0 10 empty
-node 475.0 856.6 10 empty
-node 787.6 562.0 10 empty
-node 797.2 588.4 10 empty
-node 787.6 614.8 10 empty
-node 809.2 636.4 10 empty
-node 365.2 772.0 10 empty
-node 336.4 702.4 10 empty
-node 197.2 702.4 10 empty
-node 266.8 704.8 10 empty
-node 266.8 673.6 10 empty
-node 168.4 772.0 10 empty
-node 266.8 870.4 10 empty
-node 197.2 841.6 10 empty
-node 199.6 772.0 10 empty
-node 230.8 772.0 10 empty
-node 266.8 772.0 10 empty
-node 266.8 808.0 10 empty
-node 266.8 839.2 10 empty
-node 314.8 724.0 10 empty
-node 334.0 772.0 10 empty
-node 302.8 772.0 10 empty
-node 266.8 736.0 10 empty
-node 240.4 745.6 10 empty
-node 218.8 724.0 10 empty
-node 373.6 1006.0 10 empty
-node 322.0 1123.6 10 empty
-node 418.0 1023.4 10 empty
-node 442.0 937.0 10 empty
-node 355.6 961.0 10 empty
-node 302.8 1075.6 10 empty
-node 353.2 1123.6 10 empty
-node 809.2 540.4 10 empty
-node 828.4 588.4 10 empty
-node 691.6 518.8 10 empty
-node 713.2 540.4 10 empty
-node 694.0 588.4 10 empty
-node 662.8 588.4 10 empty
-node 734.8 562.0 10 empty
-node 830.8 1086.4 10 empty
-node 691.6 1084.6 10 empty
-node 637.0 1129.6 10 empty
-node 656.2 1148.8 10 empty
-node 675.4 1168.0 10 empty
-node 596.2 1168.0 10 empty
-node 557.8 1192.0 10 empty
-node 418.0 1123.6 10 empty
-node 533.8 1230.4 10 empty
-node 533.8 1168.0 10 empty
-node 324.4 1054.0 10 empty
-node 577.6 1123.6 10 empty
-node 533.8 1105.6 10 empty
-node 489.4 1123.6 10 empty
-node 509.8 1144.0 10 empty
-node 557.8 1144.0 10 empty
-node 842.2 1172.2 10 empty
-node 577.6 1213.0 10 empty
-node 489.4 1213.0 10 empty
-node 577.6 1279.0 10 empty
-node 647.2 1250.2 10 empty
-node 716.8 1279.0 10 empty
-node 647.2 1312.6 10 empty
-node 683.2 1348.6 10 empty
-node 647.2 1384.6 10 empty
-node 611.2 1348.6 10 empty
-node 548.8 1348.6 10 empty
-node 904.6 1172.2 10 empty
-node 860.2 1127.8 10 empty
-node 904.6 1109.8 10 empty
-node 948.4 1127.8 10 empty
-node 983.8 1069.0 10 empty
-node 967.0 1172.2 10 empty
-node 1054.0 983.2 10 empty
-node 471.4 1168.0 10 empty
-node 254.8 1056.4 10 empty
-node 187.6 1123.6 10 empty
-node 206.8 1075.6 10 empty
-node 647.2 1348.6 10 empty
-node 1167.4 1105.0 10 empty
-node 880.6 1196.2 10 empty
-node 254.8 1123.6 10 empty
-node 860.2 1217.2 10 empty
-node 866.2 1279.0 10 empty
-node 948.4 1217.2 10 empty
-node 904.6 1234.6 10 empty
-node 1167.4 1073.8 10 empty
-node 835.0 1400.2 10 empty
-node 928.6 1148.2 10 empty
-node 418.6 1325.8 10 empty
-node 880.6 1148.2 10 empty
-node 928.6 1196.2 10 empty
-node 971.2 1327.6 10 empty
-node 1167.4 1172.2 10 empty
-node 1069.0 1172.2 10 empty
-node 1097.8 1102.6 10 empty
-node 1119.4 1124.2 10 empty
-node 1203.4 1172.2 10 empty
-node 1167.4 1270.6 10 empty
-node 1234.6 1172.2 10 empty
-node 1215.4 1124.2 10 empty
-node 1193.8 1145.8 10 empty
-node 1141.0 1145.8 10 empty
-node 1141.0 1198.6 10 empty
-node 1167.4 1208.2 10 empty
-node 1131.4 1172.2 10 empty
-node 166.6 1329.4 10 empty
-node 187.0 1349.8 10 empty
-node 1100.2 1172.2 10 empty
-node 647.2 1281.4 10 empty
-node 714.4 1348.6 10 empty
-node 745.6 1348.6 10 empty
-node 835.0 1348.6 10 empty
-node 577.6 1418.2 10 empty
-node 647.2 1447.0 10 empty
-node 835.0 1462.6 10 empty
-node 811.0 1486.6 10 empty
-node 859.0 1486.6 10 empty
-node 716.8 1418.2 10 empty
-node 1019.8 1482.4 10 empty
-node 228.4 1097.2 10 empty
-node 1197.4 1625.8 10 empty
-node 281.2 1097.2 10 empty
-node 281.2 1150.0 10 empty
-node 228.4 1150.0 10 empty
-node 206.8 1171.6 10 empty
-node 254.8 1190.8 10 empty
-node 302.8 1171.6 10 empty
-node 324.4 1193.2 10 empty
-node 418.6 1192.6 10 empty
-node 418.6 1263.4 10 empty
-node 462.4 1281.4 10 empty
-node 518.8 1281.4 10 empty
-node 868.6 1462.6 10 empty
-node 790.6 1418.2 10 empty
-node 481.0 1325.8 10 empty
-node 452.2 1325.8 10 empty
-node 347.8 588.4 10 empty
-node 356.2 1325.8 10 empty
-node 385.0 1325.8 10 empty
-node 273.4 1373.8 10 empty
-node 315.4 1373.8 10 empty
-node 418.6 1359.4 10 empty
-node 442.6 1301.8 10 empty
-node 462.4 1370.8 10 empty
-node 504.4 1418.2 10 empty
-node 515.2 1472.2 10 empty
-node 811.0 1438.6 10 empty
-node 515.2 1534.6 10 empty
-node 545.8 588.4 10 empty
-node 517.0 588.4 10 empty
-node 706.6 455.2 10 empty
-node 706.6 392.8 10 empty
-node 750.4 437.8 10 empty
-node 507.4 612.4 10 empty
-node 1031.2 418.0 10 empty
-node 483.4 622.0 10 empty
-node 662.2 437.8 10 empty
-node 483.4 554.8 10 empty
-node 483.4 526.0 10 empty
-node 439.0 544.0 10 empty
-node 673.0 392.8 10 empty
-node 421.0 588.4 10 empty
-node 254.8 1025.2 10 empty
-node 106.6 634.6 10 empty
-node 195.4 972.4 10 empty
-node 185.2 1054.0 10 empty
-node 156.4 1123.6 10 empty
-node 293.2 798.4 10 empty
-node 314.8 820.0 10 empty
-node 336.4 841.6 10 empty
-node 195.4 934.0 10 empty
-node 176.2 953.2 10 empty
-node 271.0 588.4 10 empty
-node 57.4 1012.0 10 empty
-node 57.4 1084.6 10 empty
-node 57.4 1156.6 10 empty
-node 57.4 1234.0 10 empty
-node 214.0 528.4 10 empty
-node 254.8 1329.4 10 empty
-node 211.0 1311.4 10 empty
-node 500.2 1168.0 10 empty
-node 211.0 1373.8 10 empty
-node 908.8 1327.6 10 empty
-node 1198.6 1426.6 10 empty
-node 878.8 1418.2 10 empty
-node 1054.0 887.2 10 empty
-node 971.2 1294.0 10 empty
-node 1015.0 1372.6 10 empty
-node 937.6 1327.6 10 empty
-node 1167.4 1239.4 10 empty
-node 926.8 1372.6 10 empty
-node 801.4 1462.6 10 empty
-node 772.6 1462.6 10 empty
-node 790.6 1507.6 10 empty
-node 878.8 1507.6 10 empty
-node 975.4 1471.6 10 empty
-node 835.0 1525.0 10 empty
-node 652.0 1553.8 10 empty
-node 897.4 1462.6 10 empty
-node 957.4 1516.0 10 empty
-node 738.4 1765.6 10 empty
-node 986.2 1516.0 10 empty
-node 254.8 1418.8 10 empty
-node 286.0 1447.6 10 empty
-node 915.4 1549.6 10 empty
-node 671.2 1619.8 10 empty
-node 559.0 1490.2 10 empty
-node 330.4 1525.6 10 empty
-node 1019.8 1549.6 10 empty
-node 1053.4 1516.0 10 empty
-node 539.2 1558.6 10 empty
-node 491.2 1558.6 10 empty
-node 1019.8 1453.6 10 empty
-node 1197.4 1678.6 10 empty
-node 1097.8 965.8 10 empty
-node 1097.8 1241.8 10 empty
-node 1043.2 1241.8 10 empty
-node 971.2 1361.2 10 empty
-node 971.2 1390.0 10 empty
-node 995.2 1351.6 10 empty
-node 995.2 1303.6 10 empty
-node 1015.0 1283.2 10 empty
-node 1033.6 1327.6 10 empty
-node 707.2 1765.6 10 empty
-node 540.4 1645.0 10 empty
-node 194.2 507.4 10 empty
-node 449.8 588.4 10 empty
-node 483.4 588.4 10 empty
-node 527.2 633.4 10 empty
-node 218.8 820.0 10 empty
-node 185.2 1193.2 10 empty
-node 254.8 1222.0 10 empty
-node 244.6 1373.8 10 empty
-node 211.0 1340.2 10 empty
-node 146.2 507.4 10 empty
-node 125.8 528.4 10 empty
-node 125.8 615.4 10 empty
-node 170.2 483.4 10 empty
-node 170.2 545.8 10 empty
-node 125.8 653.8 10 empty
-node 125.8 755.2 10 empty
-node 125.8 867.4 10 empty
-node 57.4 934.0 10 empty
-node 157.0 934.0 10 empty
-node 157.0 972.4 10 empty
-node 1122.4 1327.6 10 empty
-node 1019.8 1578.4 10 empty
-node 1063.6 1471.6 10 empty
-node 1119.4 1220.2 10 empty
-node 1159.0 1031.8 10 empty
-node 1237.0 1241.8 10 empty
-node 1265.8 1172.2 10 empty
-node 1237.0 1102.6 10 empty
-node 1197.4 1031.8 10 empty
-node 913.0 799.0 10 empty
-node 889.0 789.4 10 empty
-node 879.4 765.4 10 empty
-node 913.0 731.8 10 empty
-node 946.6 765.4 10 empty
-node 937.0 789.4 10 empty
-node 956.8 810.4 10 empty
-node 1054.0 810.4 10 empty
-node 1020.4 920.8 10 empty
-node 1054.0 954.4 10 empty
-node 1087.6 920.8 10 empty
-node 1116.4 920.8 10 empty
-node 1097.8 876.4 10 empty
-node 1167.4 876.4 10 empty
-node 1210.6 833.2 10 empty
-node 1237.0 874.0 10 empty
-node 1237.0 842.8 10 empty
-node 1201.0 806.8 10 empty
-node 1210.6 780.4 10 empty
-node 1237.0 770.8 10 empty
-node 1263.4 780.4 10 empty
-node 1285.0 758.8 10 empty
-node 1197.4 993.4 10 empty
-node 1237.0 806.8 10 empty
-node 1237.0 905.2 10 empty
-node 1189.0 854.8 10 empty
-node 1169.8 806.8 10 empty
-node 1189.0 758.8 10 empty
-node 1167.4 737.2 10 empty
-node 1099.0 667.6 10 empty
-node 1055.2 589.0 10 empty
-node 1055.2 685.0 10 empty
-node 1055.2 622.6 10 empty
-node 1138.6 806.8 10 empty
-node 1237.0 739.6 10 empty
-node 1159.0 993.4 10 empty
-node 1178.2 1012.6 10 empty
-node 1306.6 876.4 10 empty
-node 1335.4 806.8 10 empty
-node 1306.6 737.2 10 empty
-node 1285.0 854.8 10 empty
-node 1263.4 833.2 10 none
-node 1273.0 806.8 10 empty
-node 1304.2 806.8 10 empty
-node 1237.0 708.4 10 empty
-node 1348.0 649.6 10 empty
-node 1392.4 604.6 10 empty
-node 1216.0 498.4 10 empty
-node 1007.2 442.0 10 empty
-node 875.2 461.2 10 empty
-node 1330.0 604.6 10 empty
-node 1182.4 498.4 10 empty
-node 1108.0 397.6 10 empty
-node 1348.0 560.2 10 empty
-node 1295.8 649.6 10 empty
-node 1216.0 560.8 10 empty
-node 1216.0 532.0 10 empty
-node 1051.0 397.6 10 empty
-node 1117.6 622.6 10 empty
-node 1007.2 379.6 10 empty
-node 730.6 416.8 10 empty
-node 983.2 466.0 10 empty
-node 330.4 1554.4 10 empty
-node 944.8 442.0 10 empty
-node 894.4 442.0 10 empty
-node 1079.2 598.6 10 empty
-node 1079.2 646.6 10 empty
-node 1021.6 622.6 10 empty
-node 1055.2 656.2 10 empty
-node 962.8 487.0 10 empty
-node 992.8 622.6 10 empty
-node 1010.8 578.2 10 empty
-node 1007.2 504.4 10 empty
-node 856.0 442.0 10 empty
-node 1235.2 623.8 10 empty
-node 1368.4 628.6 10 empty
-node 1358.8 604.6 10 empty
-node 1249.6 498.4 10 empty
-node 1216.0 464.8 10 empty
-node 1171.6 454.0 10 empty
-node 877.6 301.6 10 empty
-node 894.4 480.4 10 empty
-node 856.0 480.4 10 empty
-node 769.0 392.8 10 empty
-node 1007.2 475.6 10 empty
-node 682.6 416.8 10 empty
-node 644.2 392.8 10 empty
-node 578.8 333.4 10 empty
-node 516.4 367.0 10 empty
-node 516.4 333.4 10 empty
-node 472.0 378.4 10 empty
-node 540.4 309.4 10 empty
-node 454.0 333.4 10 empty
-node 482.8 333.4 10 empty
-node 516.4 395.8 10 empty
-node 560.2 378.4 10 empty
-node 170.2 449.8 10 empty
-node 492.4 309.4 10 empty
-node 540.4 357.4 10 empty
-node 808.0 272.8 10 empty
-node 1198.6 1489.0 10 empty
-node 1019.8 1516.0 10 empty
-node 1082.2 1516.0 10 empty
-node 1198.6 1460.2 10 empty
-node 1165.0 1426.6 10 empty
-node 1232.2 1426.6 10 empty
-node 1261.0 1426.6 10 empty
-node 1154.2 1471.6 10 empty
-node 1198.6 1393.0 10 empty
-node 1436.2 751.6 10 empty
-node 1436.2 713.2 10 empty
-node 1397.8 713.2 10 empty
-node 1397.8 751.6 10 empty
-node 1385.8 806.8 10 empty
-node 1385.8 929.2 10 empty
-node 1320.4 979.6 10 empty
-node 1320.4 1076.8 10 empty
-node 1320.4 1177.6 10 empty
-node 1320.4 1300.0 10 empty
-node 1320.4 1382.2 10 empty
-node 1242.4 1382.2 10 empty
-node 1198.6 1364.2 10 empty
-node 1154.2 1382.2 10 empty
-node 1136.2 1426.6 10 empty
-node 1242.4 1471.6 10 empty
-node 1417.0 732.4 10 empty
-node 1436.2 649.6 10 empty
-node 1454.8 604.6 10 empty
-node 1436.2 560.2 10 empty
-node 1392.4 542.2 10 empty
-node 1254.4 604.6 10 empty
-node 1259.8 454.0 10 empty
-node 1241.2 251.8 10 empty
-node 1212.4 321.4 10 empty
-node 1392.4 667.0 10 empty
-node 374.2 483.4 10 empty
-node 1142.8 251.8 10 empty
-node 1142.8 153.4 10 empty
-node 1044.4 251.8 10 empty
-node 829.6 251.2 10 empty
-node 810.4 203.2 10 empty
-node 971.8 541.0 10 empty
-node 1073.2 182.2 10 empty
-node 913.6 203.2 10 empty
-node 1212.4 182.2 10 empty
-node 1075.6 251.8 10 empty
-node 1094.8 203.8 10 empty
-node 1142.8 184.6 10 empty
-node 1190.8 203.8 10 empty
-node 1210.0 251.8 10 empty
-node 962.8 397.6 10 empty
-node 1190.8 299.8 10 empty
-node 1142.8 319.0 10 empty
-node 1142.8 287.8 10 empty
-node 1178.8 251.8 10 empty
-node 1142.8 215.8 10 empty
-node 1106.8 251.8 10 empty
-node 976.0 203.2 10 empty
-node 877.6 397.6 10 empty
-node 877.6 167.2 10 empty
-node 841.6 203.2 10 empty
-node 983.2 418.0 10 empty
-node 170.2 421.0 10 empty
-node 214.0 439.0 10 empty
-node 1099.0 578.2 10 empty
-node 1055.2 560.2 10 empty
-node 286.0 1537.0 10 empty
-node 1094.8 299.8 10 empty
-node 208.0 1537.0 10 empty
-node 1051.0 487.0 10 empty
-node 1031.2 466.0 10 empty
-node 138.4 1508.2 10 empty
-node 68.8 1537.0 10 empty
-node 90.4 1558.6 10 empty
-node 138.4 1606.6 10 empty
-node 186.4 1558.6 10 empty
-node 138.4 1539.4 10 empty
-node 138.4 1570.6 10 empty
-node 102.4 1606.6 10 empty
-node 509.8 1192.0 10 empty
-node 211.0 1407.4 10 empty
-node 177.4 1373.8 10 empty
-node 148.6 1373.8 10 empty
-node 166.6 1418.8 10 empty
-node 211.0 1436.2 10 empty
-node 394.6 1301.8 10 empty
-node 374.2 1281.4 10 empty
-node 374.2 1370.8 10 empty
-node 442.6 1349.8 10 empty
-node 374.2 1447.6 10 empty
-node 392.8 1492.0 10 empty
-node 330.4 1492.0 10 empty
-node 330.4 1429.6 10 empty
-node 330.4 1458.4 10 empty
-node 364.0 1492.0 10 empty
-node 296.8 1492.0 10 empty
-node 138.4 1642.6 10 empty
-node 174.4 1606.6 10 empty
-node 205.6 1606.6 10 empty
-node 186.4 1654.6 10 empty
-node 138.4 1673.8 10 empty
-node 90.4 1654.6 10 empty
-node 452.8 1534.6 10 empty
-node 470.8 1490.2 10 empty
-node 491.2 1510.6 10 empty
-node 539.2 1510.6 10 empty
-node 470.8 1579.6 10 empty
-node 481.6 1534.6 10 empty
-node 515.2 1597.0 10 empty
-node 577.6 1534.6 10 empty
-node 632.8 1534.6 10 empty
-node 559.0 1579.6 10 empty
-node 71.2 1606.6 10 empty
-node 40.0 1606.6 10 empty
-node 68.8 1676.2 10 empty
-node 138.4 1705.0 10 empty
-node 409.6 1765.0 10 empty
-node 208.0 1676.2 10 empty
-node 236.8 1606.6 10 empty
-node 340.0 1606.6 10 empty
-node 340.0 1695.4 10 empty
-node 311.2 1765.0 10 empty
-node 340.0 1834.6 10 empty
-node 409.6 1863.4 10 empty
-node 479.2 1834.6 10 empty
-node 508.0 1765.0 10 empty
-node 476.8 1765.0 10 empty
-node 457.6 1813.0 10 empty
-node 409.6 1832.2 10 empty
-node 361.6 1813.0 10 empty
-node 342.4 1765.0 10 empty
-node 361.6 1717.0 10 empty
-node 383.2 1738.6 10 empty
-node 671.2 1667.2 10 empty
-node 601.6 1696.0 10 empty
-node 623.2 1717.6 10 empty
-node 604.0 1765.6 10 empty
-node 623.2 1813.6 10 empty
-node 599.2 1300.6 10 empty
-node 580.0 1348.6 10 empty
-node 599.2 1396.6 10 empty
-node 647.2 1415.8 10 empty
-node 632.8 1573.0 10 empty
-node 671.2 1534.6 10 empty
-node 671.2 1573.0 10 empty
-node 671.2 1832.8 10 empty
-node 719.2 1813.6 10 empty
-node 740.8 1835.2 10 empty
-node 769.6 1765.6 10 empty
-node 719.2 1717.6 10 empty
-node 671.2 1765.6 10 empty
-node 740.8 1696.0 10 empty
-node 671.2 1801.6 10 empty
-node 671.2 1729.6 10 empty
-node 691.6 1746.4 10 none
-node 691.6 1799.2 10 none
-node 638.8 1799.2 10 none
-node 635.2 1765.6 10 empty
-node 638.8 1746.4 10 none
-node 915.4 1597.6 10 empty
-node 915.4 1628.8 10 empty
-node 867.4 1648.0 10 empty
-node 848.2 1696.0 10 empty
-node 915.4 1696.0 10 empty
-node 817.0 1696.0 10 empty
-node 845.8 1765.6 10 empty
-node 1175.8 1604.2 10 none
-node 915.4 1794.4 10 empty
-node 985.0 1765.6 10 empty
-node 879.4 1696.0 10 empty
-node 915.4 1660.0 10 empty
-node 941.8 1669.6 10 empty
-node 941.8 1722.4 10 empty
-node 1013.8 1696.0 10 empty
-node 963.4 1648.0 10 empty
-node 1097.8 1582.6 10 empty
-node 1125.4 1652.2 10 empty
-node 1154.2 1721.8 10 empty
-node 1259.8 370.0 10 empty
-node 1073.2 321.4 10 empty
-node 1216.0 436.0 10 empty
-node 383.2 1791.4 10 empty
-node 829.6 155.2 10 empty
-node 877.6 136.0 10 empty
-node 925.6 155.2 10 empty
-node 944.8 203.2 10 empty
-node 436.0 1791.4 10 empty
-node 436.0 1738.6 10 empty
-node 1223.8 1750.6 10 empty
-node 877.6 203.2 10 empty
-node 1293.4 1721.8 10 empty
-node 1322.2 1652.2 10 empty
-node 1293.4 1582.6 10 empty
-node 1223.8 1553.8 10 empty
-node 1223.8 1652.2 10 empty
-node 1223.8 1585.0 10 empty
-node 1156.6 1652.2 10 none
-node 1175.8 1700.2 10 empty
-node 1223.8 1719.4 10 empty
-node 1271.8 1700.2 10 empty
-node 1291.0 1652.2 10 empty
-node 1271.8 1604.2 10 empty
-node 1250.2 1625.8 10 empty
-node 982.6 1696.0 10 empty
-node 963.4 1744.0 10 empty
-node 915.4 1763.2 10 empty
-node 867.4 1744.0 10 empty
-node 889.0 1722.4 10 empty
-node 985.0 1626.4 10 empty
-node 1197.4 1625.8 10 none
-node 1197.4 1678.6 10 none
-node 1250.2 1678.6 10 empty
-node 293.2 745.6 10 empty
-node 1423.0 370.0 10 empty
-node 1459.0 370.0 10 empty
-node 1423.0 334.0 10 empty
-node 1423.0 406.0 10 empty
-node 1387.0 370.0 10 empty
-node 245.8 246.4 10 empty
-node 637.0 138.4 10 empty
-node 409.6 1573.0 10 empty
-node 570.4 834.4 10 empty
-node 570.4 738.4 10 empty
-node 536.8 772.0 10 empty
-node 570.4 805.6 10 empty
-node 604.0 772.0 10 empty
-node 461.8 1006.0 10 empty
-node 442.0 985.0 10 empty
-node 373.6 916.6 10 empty
-node 394.0 937.0 10 empty
-node 394.0 985.0 10 empty
-node 877.6 104.8 10 empty
-node 877.6 239.2 10 empty
-node 877.6 270.4 10 empty
-node 925.6 251.2 10 empty
-node 997.0 321.4 10 empty
-node 947.2 272.8 10 empty
-node 947.2 133.6 10 empty
-node 808.0 133.6 10 empty
-node 779.2 203.2 10 empty
-node 1324.6 370.0 10 empty
-node 245.8 148.0 10 empty
-node 602.2 544.0 10 empty
-node 527.2 544.0 10 empty
-node 374.2 521.8 10 empty
-node 232.6 483.4 10 empty
-node 203.8 483.4 10 empty
-node 735.4 138.4 10 empty
-node 757.6 280.6 10 empty
-node 750.4 348.4 10 empty
-node 706.6 330.4 10 empty
-node 730.6 368.8 10 empty
-node 706.6 280.0 10 empty
-node 662.2 348.4 10 empty
-node 1416.4 628.6 10 empty
-node 1416.4 580.6 10 empty
-node 1368.4 580.6 10 empty
-node 1392.4 638.2 10 empty
-node 570.4 676.6 10 empty
-node 483.4 650.8 10 empty
-node 439.0 633.4 10 empty
-node 483.4 698.8 10 empty
-node 459.4 612.4 10 empty
-node 1153.6 498.4 10 empty
-node 1171.6 543.4 10 empty
-node 1353.4 300.4 10 empty
-node 1423.0 271.6 10 empty
-node 1492.6 300.4 10 empty
-node 1521.4 370.0 10 empty
-node 1492.6 439.6 10 empty
-node 1423.0 468.4 10 empty
-node 1353.4 439.6 10 empty
-node 1375.0 418.0 10 empty
-node 1355.8 370.0 10 empty
-node 1375.0 322.0 10 empty
-node 1423.0 302.8 10 empty
-node 1471.0 322.0 10 empty
-node 1490.2 370.0 10 empty
-node 1471.0 418.0 10 empty
-node 1423.0 437.2 10 empty
-node 87.4 615.4 10 empty
-node 87.4 653.8 10 empty
-node 146.2 459.4 10 empty
-node 125.8 439.0 10 empty
-node 107.8 483.4 10 empty
-node 601.6 1645.0 10 empty
-node 409.6 1697.8 10 empty
-node 409.6 1666.6 10 empty
-node 479.2 1695.4 10 empty
-node 601.6 1835.2 10 empty
-node 671.2 1864.0 10 empty
-node 572.8 1765.6 10 empty
-node 790.6 1574.2 10 empty
-node 845.8 1626.4 10 empty
-node 1154.2 1582.6 10 empty
-node 374.2 1537.0 10 empty
-node 685.0 186.4 10 empty
-node 637.0 102.4 10 empty
-node 673.0 138.4 10 empty
-node 637.0 174.4 10 empty
-node 601.0 138.4 10 empty
-node 706.6 208.0 10 empty
-node 685.0 90.4 10 empty
-node 589.0 90.4 10 empty
-node 589.0 186.4 10 empty
-node 637.0 40.0 10 empty
-node 637.0 71.2 10 empty
-node 567.4 68.8 10 empty
-node 538.6 138.4 10 empty
-node 567.4 208.0 10 empty
-node 637.0 236.8 10 empty
-node 607.0 289.0 10 empty
-node 560.2 289.0 10 empty
-node 472.0 289.0 10 empty
-node 409.0 246.4 10 empty
-node 344.2 246.4 10 empty
-node 315.4 176.8 10 empty
-node 293.8 198.4 10 empty
-node 245.8 179.2 10 empty
-node 315.4 316.0 10 empty
-node 209.8 246.4 10 empty
-node 197.8 198.4 10 empty
-node 176.2 176.8 10 empty
-node 147.4 246.4 10 empty
-node 245.8 344.8 10 empty
-node 176.2 316.0 10 empty
-node 293.8 294.4 10 empty
-node 197.8 294.4 10 empty
-node 313.0 246.4 10 empty
-node 281.8 246.4 10 empty
-node 245.8 210.4 10 empty
-node 245.8 282.4 10 empty
-node 913.0 587.8 10 empty
-node 913.0 703.0 10 empty
-node 956.8 721.0 10 empty
-node 1022.8 721.0 10 empty
-node 975.4 765.4 10 empty
-node 1075.6 1372.6 10 empty
-node 178.6 246.4 10 empty
-node 1064.2 1626.4 10 empty
-node 479.2 1645.0 10 empty
-node 315.4 1329.4 10 empty
-node 335.8 483.4 10 empty
-node 335.8 521.8 10 empty
-node 355.0 502.6 10 empty
-node 483.4 472.0 10 empty
-node 1348.0 498.4 10 empty
-node 1278.4 498.4 10 empty
-node 1216.0 604.6 10 empty
-node 1254.4 643.0 10 empty
-node 1216.0 643.0 10 empty
-node 1168.0 643.0 10 empty
-node 1259.8 543.4 10 empty
-node 1237.0 1053.4 10 empty
-node 1256.2 1034.2 10 empty
-node 1237.0 1015.0 10 empty
-node 288.4 935.2 10 empty
-node 307.6 916.0 10 empty
-node 307.6 954.4 10 empty
-node 269.2 916.0 10 empty
-node 269.2 954.4 10 empty
-node 1275.4 1015.0 10 empty
-node 1275.4 1053.4 10 empty
-node 354.4 1516.0 10 empty
-node 376.6 315.4 10 empty
-node 366.4 378.4 10 empty
-node 294.4 439.0 10 empty
-node 369.4 342.4 10 none
-node 132.4 325.0 10 none
-node 593.8 1205.2 10 none
-node 308.2 958.6 10 none
-node 329.2 881.8 10 none
-node 1205.8 631.6 10 none
-node 1088.2 938.2 10 none
-node 1126.6 938.2 10 none
-node 201.4 1003.6 10 none
-node 212.2 958.6 10 none
-node 279.4 958.6 10 none
-node 245.8 925.0 10 none
-node 1280.8 719.8 10 none
-node 406.6 1097.8 10 none
+node 925.6 1069.0
+node 925.6 1030.6
+node 782.8 1133.8
+node 744.4 1133.8
+node 744.4 1172.2
+node 782.8 1172.2
+node 887.2 1030.6
+node 906.4 1049.8
+node 887.2 1069.0
+node 830.8 1030.6
+node 761.2 1059.4
+node 763.6 1153.0
+node 859.6 961.0
+node 761.2 961.0
+node 626.2 1030.6
+node 587.8 1030.6
+node 587.8 1069.0
+node 626.2 1069.0
+node 607.0 1049.8
+node 691.6 1030.6
+node 675.4 1129.6
+node 637.0 1168.0
+node 713.2 1009.0
+node 694.0 961.0
+node 662.8 961.0
+node 573.4 961.0
+node 480.4 961.0
+node 461.8 916.6
+node 418.0 898.6
+node 418.0 927.4
+node 418.0 961.0
+node 713.2 913.0
+node 761.2 925.0
+node 809.2 913.0
+node 809.2 1009.0
+node 828.4 961.0
+node 830.8 891.4
+node 761.2 893.8
+node 691.6 891.4
+node 570.4 891.4
+node 913.0 876.4
+node 913.0 960.4
+node 868.6 810.4
+node 761.2 862.6
+node 761.2 773.8
+node 799.6 773.8
+node 799.6 735.4
+node 780.4 754.6
+node 614.2 817.0
+node 632.8 772.0
+node 614.2 727.6
+node 734.8 934.6
+node 725.2 961.0
+node 734.8 987.4
+node 761.2 997.0
+node 787.6 987.4
+node 797.2 961.0
+node 787.6 934.6
+node 761.2 1028.2
+node 761.2 686.8
+node 761.2 735.4
+node 1009.6 876.4
+node 991.6 920.8
+node 1009.6 965.8
+node 1054.0 920.8
+node 570.4 772.0
+node 761.2 655.6
+node 761.2 624.4
+node 761.2 588.4
+node 761.2 552.4
+node 713.2 636.4
+node 691.6 658.0
+node 570.4 709.6
+node 526.0 727.6
+node 508.0 772.0
+node 725.2 588.4
+node 761.2 521.2
+node 761.2 490.0
+node 830.8 518.8
+node 859.6 588.4
+node 913.0 827.8
+node 1054.0 858.4
+node 971.2 1265.2
+node 926.8 1283.2
+node 913.0 765.4
+node 850.6 765.4
+node 868.6 721.0
+node 830.8 658.0
+node 695.8 752.8
+node 715.0 733.6
+node 715.0 772.0
+node 676.6 772.0
+node 676.6 733.6
+node 526.0 817.0
+node 475.0 856.6
+node 787.6 562.0
+node 797.2 588.4
+node 787.6 614.8
+node 809.2 636.4
+node 365.2 772.0
+node 336.4 702.4
+node 197.2 702.4
+node 266.8 704.8
+node 266.8 673.6
+node 168.4 772.0
+node 266.8 870.4
+node 197.2 841.6
+node 199.6 772.0
+node 230.8 772.0
+node 266.8 772.0
+node 266.8 808.0
+node 266.8 839.2
+node 314.8 724.0
+node 334.0 772.0
+node 302.8 772.0
+node 266.8 736.0
+node 240.4 745.6
+node 218.8 724.0
+node 373.6 1006.0
+node 322.0 1123.6
+node 418.0 1023.4
+node 442.0 937.0
+node 355.6 961.0
+node 302.8 1075.6
+node 353.2 1123.6
+node 809.2 540.4
+node 828.4 588.4
+node 691.6 518.8
+node 713.2 540.4
+node 694.0 588.4
+node 662.8 588.4
+node 734.8 562.0
+node 830.8 1086.4
+node 691.6 1084.6
+node 637.0 1129.6
+node 656.2 1148.8
+node 675.4 1168.0
+node 596.2 1168.0
+node 557.8 1192.0
+node 418.0 1123.6
+node 533.8 1230.4
+node 533.8 1168.0
+node 324.4 1054.0
+node 577.6 1123.6
+node 533.8 1105.6
+node 489.4 1123.6
+node 509.8 1144.0
+node 557.8 1144.0
+node 842.2 1172.2
+node 577.6 1213.0
+node 489.4 1213.0
+node 577.6 1279.0
+node 647.2 1250.2
+node 716.8 1279.0
+node 647.2 1312.6
+node 683.2 1348.6
+node 647.2 1384.6
+node 611.2 1348.6
+node 548.8 1348.6
+node 904.6 1172.2
+node 860.2 1127.8
+node 904.6 1109.8
+node 948.4 1127.8
+node 983.8 1069.0
+node 967.0 1172.2
+node 1054.0 983.2
+node 471.4 1168.0
+node 254.8 1056.4
+node 187.6 1123.6
+node 206.8 1075.6
+node 647.2 1348.6
+node 1167.4 1105.0
+node 880.6 1196.2
+node 254.8 1123.6
+node 860.2 1217.2
+node 866.2 1279.0
+node 948.4 1217.2
+node 904.6 1234.6
+node 1167.4 1073.8
+node 835.0 1400.2
+node 928.6 1148.2
+node 418.6 1325.8
+node 880.6 1148.2
+node 928.6 1196.2
+node 971.2 1327.6
+node 1167.4 1172.2
+node 1069.0 1172.2
+node 1097.8 1102.6
+node 1119.4 1124.2
+node 1203.4 1172.2
+node 1167.4 1270.6
+node 1234.6 1172.2
+node 1215.4 1124.2
+node 1193.8 1145.8
+node 1141.0 1145.8
+node 1141.0 1198.6
+node 1167.4 1208.2
+node 1131.4 1172.2
+node 166.6 1329.4
+node 187.0 1349.8
+node 1100.2 1172.2
+node 647.2 1281.4
+node 714.4 1348.6
+node 745.6 1348.6
+node 835.0 1348.6
+node 577.6 1418.2
+node 647.2 1447.0
+node 835.0 1462.6
+node 811.0 1486.6
+node 859.0 1486.6
+node 716.8 1418.2
+node 1019.8 1482.4
+node 228.4 1097.2
+node 1197.4 1625.8
+node 281.2 1097.2
+node 281.2 1150.0
+node 228.4 1150.0
+node 206.8 1171.6
+node 254.8 1190.8
+node 302.8 1171.6
+node 324.4 1193.2
+node 418.6 1192.6
+node 418.6 1263.4
+node 462.4 1281.4
+node 518.8 1281.4
+node 868.6 1462.6
+node 790.6 1418.2
+node 481.0 1325.8
+node 452.2 1325.8
+node 347.8 588.4
+node 356.2 1325.8
+node 385.0 1325.8
+node 273.4 1373.8
+node 315.4 1373.8
+node 418.6 1359.4
+node 442.6 1301.8
+node 462.4 1370.8
+node 504.4 1418.2
+node 515.2 1472.2
+node 811.0 1438.6
+node 515.2 1534.6
+node 545.8 588.4
+node 517.0 588.4
+node 706.6 455.2
+node 706.6 392.8
+node 750.4 437.8
+node 507.4 612.4
+node 1031.2 418.0
+node 483.4 622.0
+node 662.2 437.8
+node 483.4 554.8
+node 483.4 526.0
+node 439.0 544.0
+node 673.0 392.8
+node 421.0 588.4
+node 254.8 1025.2
+node 106.6 634.6
+node 195.4 972.4
+node 185.2 1054.0
+node 156.4 1123.6
+node 293.2 798.4
+node 314.8 820.0
+node 336.4 841.6
+node 195.4 934.0
+node 176.2 953.2
+node 271.0 588.4
+node 57.4 1012.0
+node 57.4 1084.6
+node 57.4 1156.6
+node 57.4 1234.0
+node 214.0 528.4
+node 254.8 1329.4
+node 211.0 1311.4
+node 500.2 1168.0
+node 211.0 1373.8
+node 908.8 1327.6
+node 1198.6 1426.6
+node 878.8 1418.2
+node 1054.0 887.2
+node 971.2 1294.0
+node 1015.0 1372.6
+node 937.6 1327.6
+node 1167.4 1239.4
+node 926.8 1372.6
+node 801.4 1462.6
+node 772.6 1462.6
+node 790.6 1507.6
+node 878.8 1507.6
+node 975.4 1471.6
+node 835.0 1525.0
+node 652.0 1553.8
+node 897.4 1462.6
+node 957.4 1516.0
+node 738.4 1765.6
+node 986.2 1516.0
+node 254.8 1418.8
+node 286.0 1447.6
+node 915.4 1549.6
+node 671.2 1619.8
+node 559.0 1490.2
+node 330.4 1525.6
+node 1019.8 1549.6
+node 1053.4 1516.0
+node 539.2 1558.6
+node 491.2 1558.6
+node 1019.8 1453.6
+node 1197.4 1678.6
+node 1097.8 965.8
+node 1097.8 1241.8
+node 1043.2 1241.8
+node 971.2 1361.2
+node 971.2 1390.0
+node 995.2 1351.6
+node 995.2 1303.6
+node 1015.0 1283.2
+node 1033.6 1327.6
+node 707.2 1765.6
+node 540.4 1645.0
+node 194.2 507.4
+node 449.8 588.4
+node 483.4 588.4
+node 527.2 633.4
+node 218.8 820.0
+node 185.2 1193.2
+node 254.8 1222.0
+node 244.6 1373.8
+node 211.0 1340.2
+node 146.2 507.4
+node 125.8 528.4
+node 125.8 615.4
+node 170.2 483.4
+node 170.2 545.8
+node 125.8 653.8
+node 125.8 755.2
+node 125.8 867.4
+node 57.4 934.0
+node 157.0 934.0
+node 157.0 972.4
+node 1122.4 1327.6
+node 1019.8 1578.4
+node 1063.6 1471.6
+node 1119.4 1220.2
+node 1159.0 1031.8
+node 1237.0 1241.8
+node 1265.8 1172.2
+node 1237.0 1102.6
+node 1197.4 1031.8
+node 913.0 799.0
+node 889.0 789.4
+node 879.4 765.4
+node 913.0 731.8
+node 946.6 765.4
+node 937.0 789.4
+node 956.8 810.4
+node 1054.0 810.4
+node 1020.4 920.8
+node 1054.0 954.4
+node 1087.6 920.8
+node 1116.4 920.8
+node 1097.8 876.4
+node 1167.4 876.4
+node 1210.6 833.2
+node 1237.0 874.0
+node 1237.0 842.8
+node 1201.0 806.8
+node 1210.6 780.4
+node 1237.0 770.8
+node 1263.4 780.4
+node 1285.0 758.8
+node 1197.4 993.4
+node 1237.0 806.8
+node 1237.0 905.2
+node 1189.0 854.8
+node 1169.8 806.8
+node 1189.0 758.8
+node 1167.4 737.2
+node 1099.0 667.6
+node 1055.2 589.0
+node 1055.2 685.0
+node 1055.2 622.6
+node 1138.6 806.8
+node 1237.0 739.6
+node 1159.0 993.4
+node 1178.2 1012.6
+node 1306.6 876.4
+node 1335.4 806.8
+node 1306.6 737.2
+node 1285.0 854.8
+unused
+node 1273.0 806.8
+node 1304.2 806.8
+node 1237.0 708.4
+node 1348.0 649.6
+node 1392.4 604.6
+node 1216.0 498.4
+node 1007.2 442.0
+node 875.2 461.2
+node 1330.0 604.6
+node 1182.4 498.4
+node 1108.0 397.6
+node 1348.0 560.2
+node 1295.8 649.6
+node 1216.0 560.8
+node 1216.0 532.0
+node 1051.0 397.6
+node 1117.6 622.6
+node 1007.2 379.6
+node 730.6 416.8
+node 983.2 466.0
+node 330.4 1554.4
+node 944.8 442.0
+node 894.4 442.0
+node 1079.2 598.6
+node 1079.2 646.6
+node 1021.6 622.6
+node 1055.2 656.2
+node 962.8 487.0
+node 992.8 622.6
+node 1010.8 578.2
+node 1007.2 504.4
+node 856.0 442.0
+node 1235.2 623.8
+node 1368.4 628.6
+node 1358.8 604.6
+node 1249.6 498.4
+node 1216.0 464.8
+node 1171.6 454.0
+node 877.6 301.6
+node 894.4 480.4
+node 856.0 480.4
+node 769.0 392.8
+node 1007.2 475.6
+node 682.6 416.8
+node 644.2 392.8
+node 578.8 333.4
+node 516.4 367.0
+node 516.4 333.4
+node 472.0 378.4
+node 540.4 309.4
+node 454.0 333.4
+node 482.8 333.4
+node 516.4 395.8
+node 560.2 378.4
+node 170.2 449.8
+node 492.4 309.4
+node 540.4 357.4
+node 808.0 272.8
+node 1198.6 1489.0
+node 1019.8 1516.0
+node 1082.2 1516.0
+node 1198.6 1460.2
+node 1165.0 1426.6
+node 1232.2 1426.6
+node 1261.0 1426.6
+node 1154.2 1471.6
+node 1198.6 1393.0
+node 1436.2 751.6
+node 1436.2 713.2
+node 1397.8 713.2
+node 1397.8 751.6
+node 1385.8 806.8
+node 1385.8 929.2
+node 1320.4 979.6
+node 1320.4 1076.8
+node 1320.4 1177.6
+node 1320.4 1300.0
+node 1320.4 1382.2
+node 1242.4 1382.2
+node 1198.6 1364.2
+node 1154.2 1382.2
+node 1136.2 1426.6
+node 1242.4 1471.6
+node 1417.0 732.4
+node 1436.2 649.6
+node 1454.8 604.6
+node 1436.2 560.2
+node 1392.4 542.2
+node 1254.4 604.6
+node 1259.8 454.0
+node 1241.2 251.8
+node 1212.4 321.4
+node 1392.4 667.0
+node 374.2 483.4
+node 1142.8 251.8
+node 1142.8 153.4
+node 1044.4 251.8
+node 829.6 251.2
+node 810.4 203.2
+node 971.8 541.0
+node 1073.2 182.2
+node 913.6 203.2
+node 1212.4 182.2
+node 1075.6 251.8
+node 1094.8 203.8
+node 1142.8 184.6
+node 1190.8 203.8
+node 1210.0 251.8
+node 962.8 397.6
+node 1190.8 299.8
+node 1142.8 319.0
+node 1142.8 287.8
+node 1178.8 251.8
+node 1142.8 215.8
+node 1106.8 251.8
+node 976.0 203.2
+node 877.6 397.6
+node 877.6 167.2
+node 841.6 203.2
+node 983.2 418.0
+node 170.2 421.0
+node 214.0 439.0
+node 1099.0 578.2
+node 1055.2 560.2
+node 286.0 1537.0
+node 1094.8 299.8
+node 208.0 1537.0
+node 1051.0 487.0
+node 1031.2 466.0
+node 138.4 1508.2
+node 68.8 1537.0
+node 90.4 1558.6
+node 138.4 1606.6
+node 186.4 1558.6
+node 138.4 1539.4
+node 138.4 1570.6
+node 102.4 1606.6
+node 509.8 1192.0
+node 211.0 1407.4
+node 177.4 1373.8
+node 148.6 1373.8
+node 166.6 1418.8
+node 211.0 1436.2
+node 394.6 1301.8
+node 374.2 1281.4
+node 374.2 1370.8
+node 442.6 1349.8
+node 374.2 1447.6
+node 392.8 1492.0
+node 330.4 1492.0
+node 330.4 1429.6
+node 330.4 1458.4
+node 364.0 1492.0
+node 296.8 1492.0
+node 138.4 1642.6
+node 174.4 1606.6
+node 205.6 1606.6
+node 186.4 1654.6
+node 138.4 1673.8
+node 90.4 1654.6
+node 452.8 1534.6
+node 470.8 1490.2
+node 491.2 1510.6
+node 539.2 1510.6
+node 470.8 1579.6
+node 481.6 1534.6
+node 515.2 1597.0
+node 577.6 1534.6
+node 632.8 1534.6
+node 559.0 1579.6
+node 71.2 1606.6
+node 40.0 1606.6
+node 68.8 1676.2
+node 138.4 1705.0
+node 409.6 1765.0
+node 208.0 1676.2
+node 236.8 1606.6
+node 340.0 1606.6
+node 340.0 1695.4
+node 311.2 1765.0
+node 340.0 1834.6
+node 409.6 1863.4
+node 479.2 1834.6
+node 508.0 1765.0
+node 476.8 1765.0
+node 457.6 1813.0
+node 409.6 1832.2
+node 361.6 1813.0
+node 342.4 1765.0
+node 361.6 1717.0
+node 383.2 1738.6
+node 671.2 1667.2
+node 601.6 1696.0
+node 623.2 1717.6
+node 604.0 1765.6
+node 623.2 1813.6
+node 599.2 1300.6
+node 580.0 1348.6
+node 599.2 1396.6
+node 647.2 1415.8
+node 632.8 1573.0
+node 671.2 1534.6
+node 671.2 1573.0
+node 671.2 1832.8
+node 719.2 1813.6
+node 740.8 1835.2
+node 769.6 1765.6
+node 719.2 1717.6
+node 671.2 1765.6
+node 740.8 1696.0
+node 671.2 1801.6
+node 671.2 1729.6
+unused
+unused
+unused
+node 635.2 1765.6
+unused
+node 915.4 1597.6
+node 915.4 1628.8
+node 867.4 1648.0
+node 848.2 1696.0
+node 915.4 1696.0
+node 817.0 1696.0
+node 845.8 1765.6
+unused
+node 915.4 1794.4
+node 985.0 1765.6
+node 879.4 1696.0
+node 915.4 1660.0
+node 941.8 1669.6
+node 941.8 1722.4
+node 1013.8 1696.0
+node 963.4 1648.0
+node 1097.8 1582.6
+node 1125.4 1652.2
+node 1154.2 1721.8
+node 1259.8 370.0
+node 1073.2 321.4
+node 1216.0 436.0
+node 383.2 1791.4
+node 829.6 155.2
+node 877.6 136.0
+node 925.6 155.2
+node 944.8 203.2
+node 436.0 1791.4
+node 436.0 1738.6
+node 1223.8 1750.6
+node 877.6 203.2
+node 1293.4 1721.8
+node 1322.2 1652.2
+node 1293.4 1582.6
+node 1223.8 1553.8
+node 1223.8 1652.2
+node 1223.8 1585.0
+unused
+node 1175.8 1700.2
+node 1223.8 1719.4
+node 1271.8 1700.2
+node 1291.0 1652.2
+node 1271.8 1604.2
+node 1250.2 1625.8
+node 982.6 1696.0
+node 963.4 1744.0
+node 915.4 1763.2
+node 867.4 1744.0
+node 889.0 1722.4
+node 985.0 1626.4
+unused
+unused
+node 1250.2 1678.6
+node 293.2 745.6
+node 1423.0 370.0
+node 1459.0 370.0
+node 1423.0 334.0
+node 1423.0 406.0
+node 1387.0 370.0
+node 245.8 246.4
+node 637.0 138.4
+node 409.6 1573.0
+node 570.4 834.4
+node 570.4 738.4
+node 536.8 772.0
+node 570.4 805.6
+node 604.0 772.0
+node 461.8 1006.0
+node 442.0 985.0
+node 373.6 916.6
+node 394.0 937.0
+node 394.0 985.0
+node 877.6 104.8
+node 877.6 239.2
+node 877.6 270.4
+node 925.6 251.2
+node 997.0 321.4
+node 947.2 272.8
+node 947.2 133.6
+node 808.0 133.6
+node 779.2 203.2
+node 1324.6 370.0
+node 245.8 148.0
+node 602.2 544.0
+node 527.2 544.0
+node 374.2 521.8
+node 232.6 483.4
+node 203.8 483.4
+node 735.4 138.4
+node 757.6 280.6
+node 750.4 348.4
+node 706.6 330.4
+node 730.6 368.8
+node 706.6 280.0
+node 662.2 348.4
+node 1416.4 628.6
+node 1416.4 580.6
+node 1368.4 580.6
+node 1392.4 638.2
+node 570.4 676.6
+node 483.4 650.8
+node 439.0 633.4
+node 483.4 698.8
+node 459.4 612.4
+node 1153.6 498.4
+node 1171.6 543.4
+node 1353.4 300.4
+node 1423.0 271.6
+node 1492.6 300.4
+node 1521.4 370.0
+node 1492.6 439.6
+node 1423.0 468.4
+node 1353.4 439.6
+node 1375.0 418.0
+node 1355.8 370.0
+node 1375.0 322.0
+node 1423.0 302.8
+node 1471.0 322.0
+node 1490.2 370.0
+node 1471.0 418.0
+node 1423.0 437.2
+node 87.4 615.4
+node 87.4 653.8
+node 146.2 459.4
+node 125.8 439.0
+node 107.8 483.4
+node 601.6 1645.0
+node 409.6 1697.8
+node 409.6 1666.6
+node 479.2 1695.4
+node 601.6 1835.2
+node 671.2 1864.0
+node 572.8 1765.6
+node 790.6 1574.2
+node 845.8 1626.4
+node 1154.2 1582.6
+node 374.2 1537.0
+node 685.0 186.4
+node 637.0 102.4
+node 673.0 138.4
+node 637.0 174.4
+node 601.0 138.4
+node 706.6 208.0
+node 685.0 90.4
+node 589.0 90.4
+node 589.0 186.4
+node 637.0 40.0
+node 637.0 71.2
+node 567.4 68.8
+node 538.6 138.4
+node 567.4 208.0
+node 637.0 236.8
+node 607.0 289.0
+node 560.2 289.0
+node 472.0 289.0
+node 409.0 246.4
+node 344.2 246.4
+node 315.4 176.8
+node 293.8 198.4
+node 245.8 179.2
+node 315.4 316.0
+node 209.8 246.4
+node 197.8 198.4
+node 176.2 176.8
+node 147.4 246.4
+node 245.8 344.8
+node 176.2 316.0
+node 293.8 294.4
+node 197.8 294.4
+node 313.0 246.4
+node 281.8 246.4
+node 245.8 210.4
+node 245.8 282.4
+node 913.0 587.8
+node 913.0 703.0
+node 956.8 721.0
+node 1022.8 721.0
+node 975.4 765.4
+node 1075.6 1372.6
+node 178.6 246.4
+node 1064.2 1626.4
+node 479.2 1645.0
+node 315.4 1329.4
+node 335.8 483.4
+node 335.8 521.8
+node 355.0 502.6
+node 483.4 472.0
+node 1348.0 498.4
+node 1278.4 498.4
+node 1216.0 604.6
+node 1254.4 643.0
+node 1216.0 643.0
+node 1168.0 643.0
+node 1259.8 543.4
+node 1237.0 1053.4
+node 1256.2 1034.2
+node 1237.0 1015.0
+node 288.4 935.2
+node 307.6 916.0
+node 307.6 954.4
+node 269.2 916.0
+node 269.2 954.4
+node 1275.4 1015.0
+node 1275.4 1053.4
+node 354.4 1516.0
+node 376.6 315.4
+node 366.4 378.4
+node 294.4 439.0
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
+unused
 arc 1 0 7
-link 7 1 0
-link 6 7 0
+link 7 1
+link 6 7
 arc 9 10 13
 arc 3 4 11
 arc 4 5 11
-link 18 15 0
+link 18 15
 arc 15 16 18
 arc 16 17 18
-link 18 14 0
-link 19 14 0
+link 18 14
+link 19 14
 arc 19 10 13
-link 23 24 0
-link 30 29 0
-link 29 28 0
+link 23 24
+link 30 29
+link 29 28
 arc 28 27 30
 arc 26 27 30
-link 25 26 0
-link 25 24 0
-link 47 46 0
+link 25 26
+link 25 24
+link 47 46
 arc 46 45 47
 arc 45 44 47
-link 44 43 0
+link 44 43
 arc 35 34 13
 arc 58 22 13
-link 58 54 0
-link 12 35 0
-link 13 55 0
+link 58 54
+link 12 35
+link 13 55
 arc 33 37 13
 arc 55 56 13
 arc 53 54 13
 arc 52 53 13
-link 13 51 0
+link 13 51
 arc 51 52 13
 arc 36 43 13
-link 38 39 0
-link 48 38 0
-link 40 41 0
-link 56 35 0
+link 38 39
+link 48 38
+link 40 41
+link 56 35
 arc 23 31 13
-link 22 19 0
+link 22 19
 arc 12 9 13
-link 34 9 0
-link 12 41 0
-link 31 51 0
+link 34 9
+link 12 41
+link 31 51
 arc 62 61 64
 arc 62 63 64
-link 47 60 0
-link 60 59 0
+link 47 60
+link 60 59
 arc 49 48 65
 arc 49 50 65
-link 69 68 0
-link 68 67 0
-link 66 59 0
-link 66 67 0
-link 68 70 0
-link 70 71 0
-link 71 50 0
+link 69 68
+link 68 67
+link 66 59
+link 66 67
+link 68 70
+link 70 71
+link 71 50
 arc 74 73 65
 arc 72 73 65
 arc 72 50 65
-link 40 80 0
-link 89 59 0
+link 40 80
+link 89 59
 arc 89 92 88
-link 92 88 0
-link 88 90 0
+link 92 88
+link 88 90
 arc 91 90 88
 arc 74 93 65
-link 93 94 0
-link 94 28 0
+link 93 94
+link 94 28
 arc 96 95 68
 arc 96 97 68
-link 69 76 0
+link 69 76
 arc 69 95 68
-link 98 97 0
-link 87 86 0
+link 98 97
+link 87 86
 arc 86 85 84
 arc 85 42 84
 arc 104 101 109
-link 74 99 0
+link 74 99
 arc 100 99 109
 arc 100 103 109
-link 114 113 0
+link 114 113
 arc 113 112 109
-link 102 103 0
+link 102 103
 arc 102 112 109
-link 114 109 0
-link 117 116 0
+link 114 109
+link 117 116
 arc 115 116 109
 arc 76 125 68
 arc 125 126 68
-link 126 79 0
+link 126 79
 arc 78 79 68
 arc 78 77 68
 arc 131 75 68
-link 75 129 0
-link 129 130 0
+link 75 129
+link 129 130
 arc 129 128 68
-link 128 127 0
+link 128 127
 arc 127 77 68
-link 6 9 0
+link 6 9
 arc 8 0 7
-link 9 132 0
-link 132 2 0
-link 19 133 0
-link 133 134 0
+link 9 132
+link 132 2
+link 19 133
+link 133 134
 arc 134 20 135
-link 135 21 0
-link 137 21 0
-link 136 135 0
+link 135 21
+link 137 21
+link 136 135
 arc 136 20 135
 arc 143 137 141
 arc 143 144 141
 arc 144 145 141
-link 145 139 0
-link 145 146 0
+link 145 139
+link 145 146
 arc 147 146 141
-link 138 141 0
+link 138 141
 arc 138 147 141
-link 11 2 0
-link 11 3 0
-link 148 5 0
-link 124 139 0
-link 142 123 0
+link 11 2
+link 11 3
+link 148 5
+link 124 139
+link 142 123
 arc 123 167 173
 arc 169 167 173
 arc 169 168 173
-link 168 173 0
+link 168 173
 arc 162 161 159
 arc 160 161 159
 arc 160 148 159
-link 140 141 0
+link 140 141
 arc 140 149 141
 arc 166 150 141
-link 149 151 0
+link 149 151
 arc 151 152 170
 arc 152 153 170
-link 172 174 0
-link 180 162 0
+link 172 174
+link 180 162
 arc 180 182 159
 arc 172 182 159
-link 183 159 0
-link 172 159 0
+link 183 159
+link 172 159
 arc 176 164 159
 arc 177 174 159
-link 175 177 0
-link 176 183 0
-link 164 186 0
+link 175 177
+link 176 183
+link 164 186
 arc 165 63 64
-link 61 40 0
+link 61 40
 arc 79 87 68
 arc 42 80 84
-link 192 193 0
+link 192 193
 arc 193 194 185
 arc 197 194 185
 arc 197 195 185
 arc 196 195 185
 arc 214 215 173
-link 212 173 0
-link 220 219 0
+link 212 173
+link 220 219
 arc 219 218 173
 arc 218 217 173
-link 217 216 0
+link 217 216
 arc 216 215 173
-link 221 220 0
+link 221 220
 arc 223 222 181
-link 222 221 0
-link 158 224 0
+link 222 221
+link 158 224
 arc 223 227 181
-link 228 227 0
-link 228 181 0
-link 237 236 0
+link 228 227
+link 228 181
+link 237 236
 arc 245 243 244
-link 101 117 0
-link 107 108 0
-link 107 104 0
+link 101 117
+link 107 108
+link 107 104
 arc 110 108 109
 arc 110 260 109
-link 261 262 0
-link 261 260 0
+link 261 262
+link 261 260
 arc 105 262 109
-link 268 269 0
-link 268 267 0
-link 266 267 0
-link 264 263 0
-link 263 105 0
-link 277 283 0
-link 309 308 0
+link 268 269
+link 268 267
+link 266 267
+link 264 263
+link 263 105
+link 277 283
+link 309 308
 arc 275 83 184
 arc 275 283 184
 arc 82 83 184
-link 82 309 0
-link 279 82 0
+link 82 309
+link 279 82
 arc 281 279 184
 arc 281 310 184
-link 311 310 0
-link 313 184 0
-link 184 312 0
-link 312 280 0
+link 311 310
+link 313 184
+link 184 312
+link 312 280
 arc 280 311 184
 arc 315 314 184
-link 314 313 0
-link 153 175 0
-link 241 130 0
-link 241 242 0
+link 314 313
+link 153 175
+link 241 130
+link 241 242
 arc 246 242 320
 arc 246 248 320
-link 248 320 0
-link 250 320 0
+link 248 320
+link 250 320
 arc 250 319 320
-link 319 254 0
+link 319 254
 arc 104 106 109
-link 106 322 0
+link 106 322
 arc 322 111 109
 arc 326 325 274
-link 264 257 0
-link 257 255 0
+link 264 257
+link 257 255
 arc 258 255 173
 arc 258 259 173
 arc 323 324 173
 arc 323 259 173
-link 265 270 0
-link 328 329 0
-link 329 256 0
-link 266 335 0
-link 335 334 0
-link 334 333 0
-link 333 332 0
-link 332 256 0
-link 335 336 0
+link 265 270
+link 328 329
+link 329 256
+link 266 335
+link 335 334
+link 334 333
+link 333 332
+link 332 256
+link 335 336
 arc 336 337 264
-link 337 264 0
-link 315 338 0
-link 341 308 0
+link 337 264
+link 315 338
+link 341 308
 arc 282 341 185
-link 186 200 0
+link 186 200
 arc 200 188 185
-link 307 187 0
-link 187 188 0
-link 342 307 0
-link 178 171 0
+link 307 187
+link 187 188
+link 342 307
+link 178 171
 arc 171 192 185
-link 189 191 0
-link 189 185 0
+link 189 191
+link 189 185
 arc 189 196 185
 arc 282 191 185
 arc 165 307 64
-link 163 0 0
-link 190 338 0
-link 274 199 0
-link 198 199 0
-link 198 269 0
+link 163 0
+link 190 338
+link 274 199
+link 198 199
+link 198 269
 arc 344 343 185
 arc 344 345 185
 arc 343 190 185
-link 347 80 0
+link 347 80
 arc 348 347 84
 arc 348 349 84
-link 349 84 0
+link 349 84
 arc 351 352 84
 arc 351 350 84
-link 350 84 0
-link 81 354 0
-link 354 353 0
-link 353 352 0
-link 81 278 0
+link 350 84
+link 81 354
+link 354 353
+link 353 352
+link 81 278
 arc 355 278 64
 arc 355 356 64
-link 356 64 0
-link 357 358 0
-link 357 64 0
-link 360 359 0
+link 356 64
+link 357 358
+link 357 64
+link 360 359
 arc 359 358 64
-link 362 363 0
-link 376 375 0
-link 375 374 0
+link 362 363
+link 376 375
+link 375 374
 arc 381 374 370
 arc 360 380 370
-link 380 373 0
+link 380 373
 arc 373 372 370
 arc 372 362 370
-link 368 367 0
+link 368 367
 arc 368 381 370
 arc 366 367 370
 arc 366 365 370
 arc 364 365 370
 arc 364 361 370
 arc 363 361 370
-link 383 382 0
+link 383 382
 arc 385 386 370
 arc 385 384 370
 arc 384 371 370
 arc 390 368 370
 arc 390 387 370
-link 387 384 0
-link 389 390 0
+link 387 384
+link 389 390
 arc 391 386 370
-link 403 402 0
+link 403 402
 arc 418 417 379
-link 397 423 0
+link 397 423
 arc 423 422 393
-link 422 392 0
-link 394 424 0
-link 410 411 0
-link 244 253 0
-link 430 429 0
-link 253 433 0
-link 433 434 0
-link 444 436 0
-link 454 340 0
-link 467 466 0
-link 465 466 0
-link 465 464 0
-link 464 463 0
-link 463 462 0
-link 462 461 0
-link 461 460 0
-link 460 456 0
+link 422 392
+link 394 424
+link 410 411
+link 244 253
+link 430 429
+link 253 433
+link 433 434
+link 444 436
+link 454 340
+link 467 466
+link 465 466
+link 465 464
+link 464 463
+link 463 462
+link 462 461
+link 461 460
+link 460 456
 arc 468 467 276
 arc 468 469 276
 arc 470 469 276
 arc 470 454 276
-link 292 294 0
-link 292 291 0
+link 292 294
+link 292 291
 arc 288 305 448
 arc 340 305 448
 arc 339 292 448
-link 449 302 0
+link 449 302
 arc 455 452 276
-link 447 450 0
-link 451 276 0
-link 276 452 0
+link 447 450
+link 451 276
+link 276 452
 arc 471 453 276
-link 453 452 0
+link 453 452
 arc 400 476 393
 arc 475 474 393
 arc 475 476 393
@@ -1172,117 +1171,117 @@ arc 458 459 472
 arc 473 481 393
 arc 481 392 393
 arc 411 428 396
-link 396 428 0
+link 396 428
 arc 420 429 396
-link 396 420 0
-link 419 488 0
-link 488 418 0
-link 517 516 0
-link 326 272 0
+link 396 420
+link 419 488
+link 488 418
+link 517 516
+link 326 272
 arc 272 271 274
-link 271 324 0
-link 141 526 0
+link 271 324
+link 141 526
 arc 526 273 141
-link 273 166 0
+link 273 166
 arc 325 527 274
-link 527 274 0
-link 274 528 0
-link 528 529 0
+link 527 274
+link 274 528
+link 528 529
 arc 530 531 274
 arc 530 529 274
-link 533 532 0
+link 533 532
 arc 231 234 181
-link 231 230 0
+link 231 230
 arc 230 533 181
-link 233 232 0
-link 232 325 0
-link 535 236 0
+link 233 232
+link 232 325
+link 535 236
 arc 535 234 181
-link 235 181 0
+link 235 181
 arc 235 532 181
 arc 536 537 538
-link 540 539 0
+link 540 539
 arc 539 296 538
-link 296 295 0
+link 296 295
 arc 295 531 274
-link 538 542 0
+link 538 542
 arc 540 541 538
-link 541 538 0
-link 549 537 0
-link 151 585 0
+link 541 538
+link 549 537
+link 151 585
 arc 585 201 170
-link 201 154 0
+link 201 154
 arc 154 157 170
 arc 156 155 170
-link 170 157 0
-link 170 156 0
-link 202 203 0
-link 202 155 0
-link 588 156 0
+link 170 157
+link 170 156
+link 202 203
+link 202 155
+link 588 156
 arc 587 588 170
 arc 587 586 170
-link 586 158 0
-link 204 203 0
-link 204 179 0
+link 586 158
+link 204 203
+link 204 179
 arc 209 208 207
 arc 209 225 207
-link 225 291 0
+link 225 291
 arc 179 277 207
-link 277 207 0
-link 207 208 0
-link 205 237 0
+link 277 207
+link 207 208
+link 205 237
 arc 289 287 207
 arc 289 286 207
 arc 286 285 207
-link 285 284 0
+link 285 284
 arc 284 239 207
-link 239 226 0
-link 226 210 0
+link 239 226
+link 226 210
 arc 210 206 170
 arc 206 205 170
-link 287 297 0
-link 554 549 0
-link 554 240 0
-link 240 551 0
-link 550 551 0
+link 287 297
+link 554 549
+link 554 240
+link 240 551
+link 550 551
 arc 550 238 240
 arc 299 238 240
-link 552 299 0
+link 552 299
 arc 556 558 240
 arc 555 558 240
 arc 555 553 240
-link 553 304 0
+link 553 304
 arc 303 552 240
 arc 303 304 240
-link 298 591 0
+link 298 591
 arc 591 590 290
-link 290 590 0
-link 290 589 0
+link 290 590
+link 290 589
 arc 557 589 290
-link 557 556 0
-link 580 298 0
-link 581 582 0
+link 557 556
+link 580 298
+link 581 582
 arc 581 580 597
 arc 583 582 597
 arc 583 584 597
 arc 592 584 597
 arc 592 593 597
-link 594 593 0
+link 594 593
 arc 594 595 597
-link 606 297 0
-link 606 607 0
+link 606 297
+link 606 607
 arc 608 607 610
 arc 608 609 610
 arc 611 612 610
-link 609 611 0
-link 625 480 0
+link 609 611
+link 625 480
 arc 485 489 483
-link 625 478 0
+link 625 478
 arc 484 489 483
 arc 484 491 483
 arc 479 491 483
 arc 479 480 483
-link 503 483 0
+link 503 483
 arc 503 502 483
 arc 501 500 483
 arc 501 502 483
@@ -1290,14 +1289,14 @@ arc 494 493 483
 arc 494 495 483
 arc 496 498 483
 arc 496 495 483
-link 500 499 0
+link 500 499
 arc 499 498 483
 arc 492 493 483
-link 492 485 0
-link 399 426 0
-link 399 404 0
-link 394 398 0
-link 425 627 0
+link 492 485
+link 399 426
+link 399 404
+link 394 398
+link 425 627
 arc 425 398 394
 arc 426 627 394
 arc 406 404 395
@@ -1306,82 +1305,82 @@ arc 630 629 636
 arc 632 631 636
 arc 487 629 636
 arc 487 486 636
-link 486 446 0
+link 486 446
 arc 427 446 636
-link 427 505 0
-link 497 505 0
+link 427 505
+link 497 505
 arc 497 406 395
-link 490 632 0
+link 490 632
 arc 490 506 636
-link 507 636 0
+link 507 636
 arc 507 506 636
 arc 510 509 330
-link 443 330 0
-link 443 509 0
-link 436 440 0
-link 440 439 0
+link 443 330
+link 443 509
+link 436 440
+link 440 439
 arc 439 437 436
 arc 434 442 436
 arc 442 441 436
-link 441 435 0
-link 435 436 0
+link 441 435
+link 435 436
 arc 438 445 436
 arc 438 444 436
-link 419 431 0
+link 419 431
 arc 431 408 395
-link 430 244 0
+link 430 244
 arc 404 516 395
 arc 247 517 395
 arc 247 508 395
-link 508 395 0
+link 508 395
 arc 253 432 244
-link 407 245 0
+link 407 245
 arc 407 432 244
 arc 243 249 244
 arc 405 376 379
 arc 405 511 379
 arc 512 511 379
 arc 378 417 379
-link 377 512 0
+link 377 512
 arc 377 414 379
 arc 414 415 379
-link 415 378 0
-link 413 379 0
+link 415 378
+link 413 379
 arc 413 412 379
 arc 412 377 379
 arc 410 416 395
-link 416 408 0
+link 416 408
 arc 300 542 538
-link 300 409 0
+link 300 409
 arc 409 513 538
-link 513 515 0
+link 513 515
 arc 515 518 521
 arc 518 519 521
-link 519 520 0
-link 522 515 0
-link 521 543 0
+link 519 520
+link 522 515
+link 521 543
 arc 543 525 521
 arc 524 525 521
-link 524 523 0
+link 524 523
 arc 523 522 521
-link 544 545 0
-link 544 521 0
+link 544 545
+link 544 521
 arc 546 545 521
 arc 546 547 521
 arc 548 559 521
 arc 548 547 521
-link 560 559 0
+link 560 559
 arc 561 560 521
 arc 561 562 521
 arc 564 562 521
 arc 569 570 563
 arc 569 568 563
 arc 567 568 563
-link 567 566 0
-link 566 565 0
+link 567 566
+link 566 565
 arc 565 564 521
-link 573 572 0
-link 579 578 0
+link 573 572
+link 579 578
 arc 577 578 563
 arc 577 576 563
 arc 575 574 563
@@ -1389,11 +1388,11 @@ arc 575 576 563
 arc 573 574 563
 arc 571 570 563
 arc 571 572 563
-link 634 563 0
+link 634 563
 arc 634 633 563
 arc 628 579 563
 arc 628 633 563
-link 609 616 0
+link 609 616
 arc 616 617 610
 arc 620 615 610
 arc 614 615 610
@@ -1407,78 +1406,78 @@ arc 639 638 641
 arc 648 647 641
 arc 646 645 641
 arc 646 647 641
-link 642 640 0
+link 642 640
 arc 645 644 641
-link 650 620 0
+link 650 620
 arc 650 651 610
 arc 652 651 610
 arc 652 653 610
-link 653 654 0
+link 653 654
 arc 654 619 610
-link 610 617 0
-link 655 621 0
-link 621 618 0
+link 610 617
+link 655 621
+link 621 618
 arc 618 619 610
-link 91 49 0
+link 91 49
 arc 659 115 109
-link 109 659 0
+link 109 659
 arc 661 662 660
 arc 661 663 660
 arc 672 671 65
-link 671 668 0
-link 668 39 0
+link 671 668
+link 668 39
 arc 669 672 65
 arc 669 670 65
-link 670 65 0
+link 670 65
 arc 120 673 30
-link 30 121 0
+link 30 121
 arc 674 121 30
-link 139 120 0
-link 674 673 0
-link 139 142 0
+link 139 120
+link 674 673
+link 139 142
 arc 118 120 30
-link 118 142 0
-link 119 124 0
-link 677 30 0
+link 118 142
+link 119 124
+link 677 30
 arc 677 676 30
-link 676 675 0
+link 676 675
 arc 675 122 30
-link 683 682 0
-link 683 681 0
+link 683 682
+link 683 681
 arc 681 680 636
-link 680 679 0
-link 679 636 0
-link 483 514 0
-link 514 626 0
-link 626 682 0
+link 680 679
+link 679 636
+link 483 514
+link 514 626
+link 626 682
 arc 685 686 636
 arc 685 678 636
 arc 684 504 636
 arc 684 678 636
 arc 504 683 636
-link 687 625 0
-link 330 693 0
-link 693 692 0
+link 687 625
+link 330 693
+link 693 692
 arc 251 252 320
 arc 251 690 320
-link 690 689 0
-link 700 244 0
+link 690 689
+link 700 244
 arc 700 697 244
 arc 697 696 244
-link 696 698 0
-link 697 699 0
-link 699 695 0
-link 393 704 0
-link 393 703 0
+link 696 698
+link 697 699
+link 699 695
+link 393 704
+link 393 703
 arc 702 701 393
 arc 702 703 393
-link 701 473 0
-link 709 320 0
-link 709 707 0
+link 701 473
+link 709 320
+link 709 707
 arc 706 321 320
 arc 706 707 320
-link 321 705 0
-link 705 72 0
+link 321 705
+link 705 72
 arc 710 711 394
 arc 710 426 394
 arc 687 712 660
@@ -1488,7 +1487,7 @@ arc 715 716 660
 arc 715 714 660
 arc 717 716 660
 arc 717 718 660
-link 718 719 0
+link 718 719
 arc 719 720 660
 arc 721 720 660
 arc 721 722 660
@@ -1496,171 +1495,171 @@ arc 723 724 660
 arc 723 722 660
 arc 725 724 660
 arc 725 726 660
-link 726 663 0
-link 660 664 0
+link 726 663
+link 660 664
 arc 664 662 660
-link 256 727 0
+link 256 727
 arc 727 728 256
 arc 731 328 330
 arc 731 730 330
-link 729 330 0
-link 729 730 0
+link 729 330
+link 729 730
 arc 270 331 330
-link 563 733 0
-link 733 734 0
+link 563 733
+link 733 734
 arc 734 735 563
-link 317 732 0
-link 667 734 0
+link 317 732
+link 667 734
 arc 738 581 597
 arc 738 736 597
 arc 737 736 597
-link 740 739 0
-link 286 739 0
-link 741 622 0
+link 740 739
+link 286 739
+link 741 622
 arc 741 640 641
-link 741 449 0
-link 742 667 0
-link 748 699 0
+link 741 449
+link 742 667
+link 748 699
 arc 748 694 666
 arc 753 749 666
-link 752 753 0
+link 752 753
 arc 752 694 666
 arc 753 750 666
 arc 750 751 666
 arc 751 743 666
-link 694 745 0
+link 694 745
 arc 745 744 666
 arc 747 744 666
 arc 747 746 666
-link 746 666 0
-link 758 700 0
-link 758 757 0
+link 746 666
+link 758 700
+link 758 757
 arc 756 757 666
 arc 756 755 666
 arc 754 755 666
 arc 754 752 666
-link 761 760 0
+link 761 760
 arc 760 759 436
-link 759 758 0
-link 765 688 0
+link 759 758
+link 765 688
 arc 765 764 665
-link 764 763 0
+link 764 763
 arc 763 762 665
-link 762 761 0
+link 762 761
 arc 772 771 665
 arc 772 770 665
 arc 769 770 665
-link 769 768 0
+link 769 768
 arc 768 765 665
 arc 766 771 665
-link 665 778 0
+link 665 778
 arc 778 767 665
 arc 777 767 665
 arc 777 776 665
-link 776 775 0
+link 776 775
 arc 775 773 665
 arc 773 774 665
-link 775 762 0
-link 773 766 0
-link 781 782 0
+link 775 762
+link 773 766
+link 781 782
 arc 781 780 84
-link 780 779 0
-link 779 79 0
+link 780 779
+link 779 79
 arc 783 353 84
 arc 783 781 84
-link 784 280 0
-link 784 470 0
+link 784 280
+link 784 470
 arc 785 774 665
 arc 327 318 330
-link 318 270 0
+link 318 270
 arc 331 328 330
-link 224 223 0
-link 786 623 0
-link 786 655 0
-link 735 787 0
-link 787 317 0
-link 534 536 0
-link 534 788 0
-link 788 233 0
-link 708 706 0
-link 265 229 0
-link 229 254 0
-link 789 692 0
+link 224 223
+link 786 623
+link 786 655
+link 735 787
+link 787 317
+link 534 536
+link 534 788
+link 788 233
+link 708 706
+link 265 229
+link 229 254
+link 789 692
 arc 789 790 791
-link 790 791 0
+link 790 791
 arc 482 691 791
-link 691 791 0
-link 482 252 0
-link 392 401 0
-link 401 391 0
-link 792 251 0
-link 793 400 0
-link 794 793 0
+link 691 791
+link 482 252
+link 392 401
+link 401 391
+link 792 251
+link 793 400
+link 794 793
 arc 794 478 394
 arc 403 424 394
-link 402 795 0
-link 477 397 0
+link 402 795
+link 477 397
 arc 477 795 421
-link 798 797 0
+link 798 797
 arc 797 796 421
-link 796 421 0
-link 421 795 0
+link 796 421
+link 421 795
 arc 799 794 394
 arc 799 402 394
-link 457 473 0
-link 472 456 0
-link 472 459 0
+link 457 473
+link 472 456
+link 472 459
 arc 457 458 472
 arc 802 800 801
-link 802 371 0
-link 345 800 0
+link 802 371
+link 345 800
 arc 346 342 383
-link 178 346 0
-link 369 383 0
-link 383 346 0
+link 178 346
+link 369 383
+link 383 346
 arc 807 806 803
-link 806 803 0
-link 803 805 0
+link 806 803
+link 803 805
 arc 805 804 803
-link 804 122 0
-link 801 809 0
+link 804 122
+link 801 809
 arc 809 808 801
-link 808 462 0
-link 810 742 0
-link 811 439 0
-link 766 811 0
-link 437 812 0
-link 813 510 0
-link 813 812 0
-link 32 37 0
-link 57 13 0
-link 33 36 0
+link 808 462
+link 810 742
+link 811 439
+link 766 811
+link 437 812
+link 813 510
+link 813 812
+link 32 37
+link 57 13
+link 33 36
 arc 32 57 13
 arc 339 449 448
-link 448 302 0
+link 448 302
 arc 301 302 448
 arc 301 294 448
 arc 288 292 448
-link 211 305 0
-link 211 448 0
-link 470 451 0
+link 211 305
+link 211 448
+link 470 451
 arc 447 471 276
 arc 214 212 173
-link 213 641 0
-link 741 213 0
+link 213 641
+link 741 213
 arc 648 642 641
 arc 658 649 641
-link 641 649 0
+link 641 649
 arc 306 658 641
-link 306 644 0
-link 293 595 0
-link 316 293 0
-link 596 598 0
-link 596 597 0
-link 597 600 0
-link 598 611 0
+link 306 644
+link 293 595
+link 316 293
+link 596 598
+link 596 597
+link 597 600
+link 598 611
 arc 604 600 597
 arc 604 599 597
 arc 599 316 597
-link 732 581 0
-link 389 370 0
+link 732 581
+link 389 370

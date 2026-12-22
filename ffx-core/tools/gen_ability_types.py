@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the weapon/armor split in src/ability_types.rs.
+"""Rebuild the weapon/armor split in src/ability_types/data.rs.
 
 Source: ffx_mon_data.csv from Grayfox96/FFX-RNG-tracker (MIT), the game's monster data as hex.
 Each monster has, per character, 8 weapon and 8 armor auto-ability codes (bytes 178.., stride 32,
@@ -9,7 +9,7 @@ in armor pools "armor", in both "both".
 Abilities no monster drops come from the same project's equipment naming rules
 (ffx_rng_tracker/data/equipment.py: get_weapon_name / get_armor_name), listed in EXTRA below.
 
-    python3 tools/gen_ability_types.py path/to/ffx_mon_data.csv > src/ability_types.rs
+    python3 tools/gen_ability_types.py path/to/ffx_mon_data.csv > src/ability_types/data.rs
 """
 import sys
 

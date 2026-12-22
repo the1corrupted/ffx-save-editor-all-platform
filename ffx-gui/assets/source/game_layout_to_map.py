@@ -50,14 +50,12 @@ for grid, lay, con in GRIDS:
     out = [
         f"# {grid} sphere grid, from the game's layout data (dat{lay}.dat, contents dat{con}.dat) by game_layout_to_map.py",
         "# map node i = save node i",
-        "indexed",
         f"size {w:.0f} {h:.0f}",
     ]
     for i, (x, y) in enumerate(pts):
-        kind = "empty" if used[i] else "none"
-        out.append(f"node {(x - x0) * SCALE + MARGIN:.1f} {(y - y0) * SCALE + MARGIN:.1f} 10 {kind}")
+        out.append(f"node {(x - x0) * SCALE + MARGIN:.1f} {(y - y0) * SCALE + MARGIN:.1f}" if used[i] else "unused")
     for a, b, c in ls:
-        out.append(f"link {a} {b} 0" if c is None else f"arc {a} {b} {c}")
+        out.append(f"link {a} {b}" if c is None else f"arc {a} {b} {c}")
     with open(os.path.join(OUT, f"{grid}_map.txt"), "w") as f:
         f.write("\n".join(out) + "\n")
     print(grid, len(pts), "nodes,", sum(used), "used,", len(ls), "links,", sum(c is not None for _, _, c in ls), "arcs, size", round(w), round(h))

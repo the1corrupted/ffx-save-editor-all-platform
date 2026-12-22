@@ -22,7 +22,12 @@ const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat
     Stat { label, offset, size, max }
 }
 
-pub const CHARACTER_COUNT: usize = 18;
+/// The characters' English names, in save order.
+pub const CHARACTERS: [&str; 18] = [
+    "Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Valefor", "Ifrit",
+    "Ixion", "Shiva", "Bahamut", "Anima", "Yojimbo", "Cindy", "Sandy", "Mindy",
+];
+pub const CHARACTER_COUNT: usize = CHARACTERS.len();
 
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values).
@@ -49,7 +54,6 @@ pub static CHARACTER_STATS: &[Stat] = &[
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
-
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
@@ -73,49 +77,19 @@ pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
 pub const ACTIVATION_OFFSET: usize = 22072;
 pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
 
-/// Whole-save numbers (verified: gil and battles read plausibly on both saves).
-pub static GLOBALS: &[Stat] = &[
-    stat("Gil", 15752, 4, 999_999_999),
-    stat("Battles Fought", 15700, 4, 999_999_999),
-    stat("Game Time (seconds)", 252, 4, u32::MAX),
-    stat("Storyline Progress", 3116, 2, 65535),
-    stat("Room Number", 250, 2, 65535),
-    stat("Spawn Point", 248, 1, 255),
-    // O'aka's donation total (3168) is a float, not an integer: see misc::Kind::Float32.
-];
-
 pub fn char_offset(base: usize, ch: usize) -> usize {
     base + CHARACTER_STRIDE * ch
 }
 
-fn per_char(s: &Stat, ch: usize) -> usize {
-    char_offset(s.offset, ch)
-}
-
 pub fn read_stat(save: &Save, s: &Stat, ch: usize) -> Result<u32, String> {
-    save.uint(per_char(s, ch), s.size)
+    save.uint(char_offset(s.offset, ch), s.size)
 }
 
 /// Write a per-character stat, clamped to its limit. Returns the stored value.
 pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, String> {
     let v = v.min(s.max);
-    save.set_uint(per_char(s, ch), s.size, v)?;
+    save.set_uint(char_offset(s.offset, ch), s.size, v)?;
     Ok(v)
-}
-
-pub fn read_global(save: &Save, s: &Stat) -> Result<u32, String> {
-    save.uint(s.offset, s.size)
-}
-
-pub fn write_global(save: &mut Save, s: &Stat, v: u32) -> Result<u32, String> {
-    let v = v.min(s.max);
-    save.set_uint(s.offset, s.size, v)?;
-    Ok(v)
-}
-
-/// The Java "Max Stats" button; see `actions::max_stats` for exactly what it sets.
-pub fn max_stats(save: &mut Save, ch: usize) -> Result<(), String> {
-    crate::actions::max_stats(save, ch)
 }
 
 /// Per-character flag (abilities, overdrive modes): `flag.offset` is Tidus's.
@@ -127,22 +101,8 @@ pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Res
     save.set_bit(char_offset(f.offset, ch), f.bit, on)
 }
 
-/// Whole-save flag (overdrives, special abilities).
-pub fn global_flag(save: &Save, f: &Flag) -> Result<bool, String> {
-    save.bit(f.offset, f.bit)
-}
-
-pub fn set_global_flag(save: &mut Save, f: &Flag, on: bool) -> Result<(), String> {
-    save.set_bit(f.offset, f.bit, on)
-}
-
-/// The Java "Get All" abilities button; see `actions::get_all_abilities` for which bits it sets.
-pub fn grant_all_abilities(save: &mut Save, ch: usize) -> Result<(), String> {
-    crate::actions::get_all_abilities(save, ch)
-}
-
-pub const PARTY_SLOTS: usize = 7;
-pub const PARTY_ORDER_OFFSET: usize = crate::fields::PARTY_ORDER_BASE;
+/// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody).
+pub const PARTY_ORDER_OFFSET: usize = 15768;
 
 /// Character id in a party-order slot (0xFF = nobody).
 pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
@@ -339,14 +299,9 @@ pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{early, later};
     use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES};
 
-    fn early() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()
-    }
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
     fn stat_named(n: &str) -> &'static Stat {
         CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
     }
@@ -454,20 +409,11 @@ mod tests {
     }
 
     #[test]
-    fn globals_read_back() {
-        let (a, b) = (early(), later());
-        assert_eq!(read_global(&a, &GLOBALS[0]).unwrap(), 673);
-        assert_eq!(read_global(&a, &GLOBALS[1]).unwrap(), 21);
-        assert_eq!(read_global(&b, &GLOBALS[1]).unwrap(), 420);
-    }
-
-    #[test]
     fn writes_clamp_to_the_limit_and_round_trip() {
         let mut s = early();
         let hp = stat_named("Base HP");
         assert_eq!(write_stat(&mut s, hp, 0, 1_000_000).unwrap(), 99999);
         assert_eq!(read_stat(&s, hp, 0).unwrap(), 99999);
-        assert_eq!(write_global(&mut s, &GLOBALS[0], u32::MAX).unwrap(), 999_999_999);
         // neighbours untouched
         assert_eq!(read_stat(&s, hp, 1).unwrap(), 475);
         assert_eq!(read_stat(&s, stat_named("Base MP"), 0).unwrap(), 12);

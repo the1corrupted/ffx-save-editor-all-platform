@@ -8,10 +8,11 @@
 //! * `saveData.c(off, byte[])` writes the array forwards.
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
-use crate::edit::{CHARACTER_COUNT, PARTY_ORDER_OFFSET};
+use crate::edit::{self, char_offset, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
+use crate::sphere;
 
 type R = Result<(), String>;
 
@@ -54,7 +55,7 @@ pub fn all_ability_bits() -> impl Iterator<Item = usize> {
 
 /// Java action 1 (one character, "Get All", through the checkboxes) and 8 (every character).
 pub fn get_all_abilities(s: &mut Save, ch: usize) -> R {
-    all_ability_bits().try_for_each(|b| s.set_bit(22090 + CHARACTER_STRIDE * ch, b, true))
+    all_ability_bits().try_for_each(|b| s.set_bit(char_offset(22090, ch), b, true))
 }
 
 pub fn get_all_abilities_everyone(s: &mut Save) -> R {
@@ -66,29 +67,18 @@ pub fn get_all_abilities_everyone(s: &mut Save) -> R {
 /// also deactivates their sphere grid nodes whose type is 42..=126 (`FFXSaveEditor.a(ch, aw[1], false)`).
 pub fn remove_all_abilities(s: &mut Save, ch: usize) -> R {
     for f in &crate::flags::CHARACTER_ABILITIES[9..] {
-        s.set_bit(f.offset + CHARACTER_STRIDE * ch, f.bit, false)?;
+        edit::set_character_flag(s, f, ch, false)?;
     }
-    if ch <= 6 {
-        let mut n = 8748;
-        while n <= 10466 {
-            let t = s.u8(n)? as i8;
-            if (42..=126).contains(&t) {
-                s.set_bit(n + 1, ch, false)?;
-            }
-            n += 2;
-        }
-    }
-    Ok(())
+    let (_, lo, hi) = sphere::CATEGORIES[1];
+    sphere::set_category(s, Some(ch), lo, hi, false)
 }
 
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
 /// (Stoic..Loner) and sets their counters to 0.
 pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
-    for i in 0..17 {
-        let f = &OVERDRIVE_MODE_FLAGS[i];
-        s.set_bit(f.offset + CHARACTER_STRIDE * ch, f.bit, true)?;
-        let c = &OVERDRIVE_MODE_COUNTERS[i];
-        s.set_uint(c.offset + CHARACTER_STRIDE * ch, c.size, 0)?;
+    for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(17) {
+        edit::set_character_flag(s, f, ch, true)?;
+        s.set_uint(char_offset(c.offset, ch), c.size, 0)?;
     }
     Ok(())
 }
@@ -133,7 +123,7 @@ pub fn remove_all_from_party(s: &mut Save) -> R {
 /// Inactivated = 17 / 16 / 0), `FFXSaveEditor.a(byte)`: writes the byte at 22072 + 148·k for
 /// every k while the offset is at most 24588, which is all 18 characters.
 pub fn set_activation_everyone(s: &mut Save, v: u8) -> R {
-    (0..CHARACTER_COUNT).try_for_each(|ch| crate::edit::set_activation(s, ch, v))
+    (0..CHARACTER_COUNT).try_for_each(|ch| edit::set_activation(s, ch, v))
 }
 
 // ------------------------------------------------------------------ items
@@ -326,14 +316,8 @@ pub static MISC_ACTIONS: &[MiscAction] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::{early, later};
     use crate::flags::CHARACTER_ABILITIES;
-
-    fn early() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_000.work")[..25848]).unwrap()
-    }
-    fn later() -> Save {
-        Save::from_bytes(&include_bytes!("../tests/fixtures/ffx_012")[..25848]).unwrap()
-    }
 
 
     #[test]
@@ -393,10 +377,10 @@ mod tests {
     fn get_99_fills_every_slot_in_order() {
         let mut s = early();
         get_99_of_every_item(&mut s).unwrap();
-        let inv = crate::edit::inventory(&s).unwrap();
+        let inv = edit::inventory(&s).unwrap();
         assert_eq!(inv[6].name(), "Phoenix Down");
         assert!(inv.iter().all(|x| x.quantity == 99 && x.kind == 0x20));
-        assert!(crate::edit::duplicate_slots(&s).unwrap().is_empty());
+        assert!(edit::duplicate_slots(&s).unwrap().is_empty());
     }
 
     #[test]
@@ -441,7 +425,7 @@ mod tests {
     fn remove_all_abilities_keeps_the_basics() {
         let mut s = later();
         remove_all_abilities(&mut s, 0).unwrap();
-        let known: Vec<&str> = CHARACTER_ABILITIES.iter().filter(|f| crate::edit::character_flag(&s, f, 0).unwrap()).map(|f| f.label).collect();
+        let known: Vec<&str> = CHARACTER_ABILITIES.iter().filter(|f| edit::character_flag(&s, f, 0).unwrap()).map(|f| f.label).collect();
         assert!(known.iter().all(|l| CHARACTER_ABILITIES[..9].iter().any(|f| f.label == *l)));
         assert!(known.contains(&"Attack"));
     }

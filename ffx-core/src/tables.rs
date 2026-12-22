@@ -442,11 +442,6 @@ pub static SPHERE_GRID_NODES: &[Entry] = &[
     Entry::new("Lv. 3 Lock", &[129]), Entry::new("Null", &[255]),
 ];
 
-/// Sphere grid layouts (name only; chosen by flag bits at 15693). (Java line 2338, 3 entries)
-pub static SPHERE_GRID_TYPES: &[Entry] = &[
-    Entry::new("Standard", &[]), Entry::new("Expert", &[]), Entry::new("Original", &[]),
-];
-
 /// Cactuar side-quest progress. (Java line 2419, 20 entries)
 pub static CACTUAR_QUEST_STATUS: &[Entry] = &[
     Entry::new("Not Started", &[0]), Entry::new("Mission 1: Tomay", &[1]), Entry::new("Mission 1 Complete", &[2]),
