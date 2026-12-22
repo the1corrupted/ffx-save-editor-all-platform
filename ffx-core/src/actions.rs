@@ -31,7 +31,8 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// Java action 44 (one character, "Max Stats") and 7 (every character, "Max All Stats").
 /// Both set the same fields (`FFXSaveEditor.a(boolean)` and the action 7 loop): the ten base
 /// stats, sphere level 99 / 101 used, overdrive gauge 255, enemies defeated 10000, AP 0,
-/// current HP 99999, current MP 9999.
+/// current HP 99999, current MP 9999. The port fills current HP and MP to the most the character can
+/// have instead (`stat_caps::fill`), which is less without Break HP / MP Limit armor.
 ///
 /// Java writes the limits (HP 99999, MP 9999, the others 255) as the base stats. The game adds the
 /// activated stat nodes on top, so for the seven characters on the sphere grid this also activates
@@ -46,8 +47,7 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
         let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
         edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(1))?;
     }
-    s.set_uint(b + 22056, 4, 99999)?;
-    s.set_uint(b + 22060, 4, 9999)?;
+    stat_caps::fill(s, ch)?;
     byte(s, b + 22087, 99)?;
     byte(s, b + 22088, 101)?;
     s.set_uint(b + 22052, 4, 0)?;
@@ -352,13 +352,15 @@ mod tests {
     }
 
     #[test]
-    fn max_stats_without_a_grid_matches_java() {
+    fn max_stats_without_a_grid_matches_java_but_for_the_real_maximum() {
         for ch in sphere::PARTY..CHARACTER_COUNT {
             let mut s = later();
             let mut want = s.buf.clone();
             max_stats(&mut s, ch).unwrap();
             let b = CHARACTER_STRIDE * ch;
-            for (o, v) in [(22032, 99999u32), (22036, 9999), (22052, 0), (22056, 99999), (22060, 9999), (22112, 10000)] {
+            // The aeons have Break HP Limit and Break MP Limit armor; Seymour doesn't.
+            let (hp, mp) = if ch >= FIRST_AEON { (99999, 9999) } else { (9999, 999) };
+            for (o, v) in [(22032, 99999u32), (22036, 9999), (22052, 0), (22056, hp), (22060, mp), (22064, hp), (22068, mp), (22112, 10000)] {
                 want[b + o..b + o + 4].copy_from_slice(&v.to_le_bytes());
             }
             want[b + 22040..=b + 22047].fill(255);
@@ -391,6 +393,8 @@ mod tests {
                         assert_eq!(edit::read_stat(&s, stat, other), edit::read_stat(&before, stat, other));
                     }
                 }
+                let stored = |o| s.uint(CHARACTER_STRIDE * ch + o, 4).unwrap();
+                assert_eq!((stored(22056), stored(22060)), stat_caps::maximum(&s, ch).unwrap());
                 let once = s.buf.clone();
                 max_stats(&mut s, ch).unwrap();
                 assert_eq!(s.buf, once, "a second click changes nothing");

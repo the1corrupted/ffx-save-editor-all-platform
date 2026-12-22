@@ -5,7 +5,7 @@
 - **Revert**, beside the file name, reloads the file and drops every unsaved edit. There is no undo for a single edit.
 - **Export** writes a copy for another platform and leaves the open file alone. Switch, PS3 and Vita are unverified. PS2 exports have not been tested on a PS2.
 - **Save as: language** should match the language your game runs in. If they differ, the game resets the characters' names, except those you changed yourself.
-- Only what you change is written. Values the editor doesn't recognise are kept.
+- Saving also sets current HP and MP to the maximum for Tidus to Rikku, once they have joined. Apart from that, only what you change is written. Values the editor doesn't recognise are kept.
 - An amber number is above the editor's limit. It stays as it is until you change it.
 - Hover a field to see where it is stored in the save.
 
@@ -23,7 +23,8 @@
 - Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.
 - Attack, Item, Switch, Escape, Weapon, Armor, Shield, Boost, Dismiss and Defend aren't listed. The game sets them for each character, and the editor keeps them as they are.
 - The list on the left keeps the original names. A new name is shown beside the original.
-- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour and the aeons have no grid, so their base stats get the maximum itself.
+- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour and the aeons have no grid, so their base stats get the maximum itself. Current HP and MP are filled to the most the character can have.
+- **Click for HP**, beside the file name, shows when someone's current HP or MP is over or under the maximum, armor bonuses included. It sets both to the maximum for everyone it names. Saving does the same. Seymour and the aeons are left out: the game works out the aeons' HP and MP itself.
 - After **Max Stats**, HP and MP keep a ⚠ until the character wears Break HP Limit and Break MP Limit armor. Without it the game stops at 9999 HP and 999 MP.
 
 # Equipment
@@ -85,5 +86,8 @@
 - Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
 - Chests that count as opened don't give you what was in them.
 - Skipping back works too. Key items, primers, stats and equipment you have now stay, including ones from later in the story.
-- If you skip ahead and your party is behind the level expected there, you can add sphere levels and spheres. You spend them on the grid in the game.
+- If you skip ahead and your party is behind the level expected there, you choose how to catch up:
+  - **Do it yourself** adds nothing.
+  - **Add levels and spheres** gives you both, to spend on the grid in the game.
+  - **Auto-build** spends all sphere levels for you, including any saved up. Characters follow their own path first, then the one they usually take next. It takes no spheres from you, opens locks only on the way, and skips Luck nodes. The new nodes are pending in the Sphere Grid window until you save, and **Discard** there drops them. Current HP and MP are filled up to match the new nodes; **Discard** puts them back too.
 - Use **Save As** with an unused slot to keep your original save.

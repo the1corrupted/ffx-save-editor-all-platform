@@ -8,6 +8,7 @@
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
 
 use crate::actions::{sync_primer_count, PRIMERS};
+use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
@@ -98,6 +99,11 @@ impl Chapter {
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
     pub fn catch_up(&self, save: &Save) -> CatchUp {
         CatchUp::new(save, &self.goal)
+    }
+
+    /// How to spend the sphere levels `save` lacks here on its grid.
+    pub fn auto_build(&self, save: &Save) -> Result<Build, String> {
+        Build::new(save, &self.goal)
     }
 
     /// Move `save` to this chapter.

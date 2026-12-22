@@ -85,6 +85,33 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     out
 }
 
+/// The game's own count of levels a character has spent.
+pub fn spent(save: &Save, ch: usize) -> u32 {
+    save.buf[char_offset(SPENT, ch)] as u32
+}
+
+pub fn unspent(save: &Save, ch: usize) -> u32 {
+    save.buf[char_offset(SPHERE_LEVEL, ch)] as u32
+}
+
+/// Count more levels as spent, and add or take unspent ones, within what the game holds.
+pub fn change_levels(save: &mut Save, ch: usize, spent_more: u32, unspent_more: i32) {
+    let (now, left) = (spent(save, ch), unspent(save, ch));
+    save.buf[char_offset(SPENT, ch)] = (now + spent_more).min(SPENT_CAP.max(now)) as u8;
+    save.buf[char_offset(SPHERE_LEVEL, ch)] = left.saturating_add_signed(unspent_more).min(MAX_LEVELS.max(left)) as u8;
+}
+
+/// `party` for the player's save. Past the cap the game's count says nothing more, so the links they have
+/// walked along count instead: each cost a level.
+pub fn player(save: &Save) -> [Strength; PARTY] {
+    let mut out = party(save);
+    for (c, s) in out.iter_mut().enumerate().filter(|(_, s)| s.spent >= SPENT_CAP) {
+        let walked = save.buf[sphere::LINKS..][..sphere::LINK_COUNT].iter().filter(|&&b| b >> c & 1 == 1).count();
+        s.spent = s.spent.max(START_SPENT[c] + walked as u32);
+    }
+    out
+}
+
 /// What a party should have at a point of the story.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Goal {
@@ -97,7 +124,7 @@ pub struct Goal {
     /// Which spheres each character's nodes take.
     mix: [[u32; 5]; PARTY],
     /// Key spheres in the inventory, by level.
-    keys: [u32; 4],
+    pub(crate) keys: [u32; 4],
 }
 
 impl Goal {
@@ -135,6 +162,12 @@ impl Goal {
 }
 
 impl Goal {
+    /// The levels each character is short of this goal. Characters who haven't joined by then aren't.
+    pub fn gaps(&self, mine: &Save) -> [u32; PARTY] {
+        let have = player(mine);
+        std::array::from_fn(|c| if self.joined[c] { self.level.saturating_sub(have[c].level()) } else { 0 })
+    }
+
     /// The goal as one line of the chapter table; `parse` reads it back. The mix is the same for
     /// every chapter and has its own line.
     pub fn line(&self) -> String {
@@ -192,12 +225,12 @@ impl CatchUp {
     /// What `mine` lacks to reach `goal`. Only what is missing is counted, and nothing at all if
     /// no one is behind. Characters who haven't joined by then are left as the game has them.
     pub fn new(mine: &Save, goal: &Goal) -> CatchUp {
-        let have = party(mine);
+        let (have, gaps) = (player(mine), goal.gaps(mine));
         let mut out = CatchUp::default();
         let mut needed = [0u32; 5];
         for c in (0..PARTY).filter(|&c| goal.joined[c]) {
             let h = have[c];
-            out.levels[c] = goal.level.saturating_sub(h.level()).min(MAX_LEVELS.saturating_sub(h.unspent));
+            out.levels[c] = gaps[c].min(MAX_LEVELS.saturating_sub(h.unspent));
             // Spheres for every level still to spend. The kinds are split like the developers' nodes.
             let nodes = (goal.level.saturating_sub(h.spent) * goal.nodes_per_100).div_ceil(100);
             let all: u32 = goal.mix[c].iter().sum();
@@ -234,8 +267,7 @@ impl CatchUp {
     pub fn give(&self, save: &mut Save) -> Result<(), String> {
         let mut s = save.clone();
         for (c, &l) in self.levels.iter().enumerate() {
-            let o = char_offset(SPHERE_LEVEL, c);
-            s.buf[o] = (s.buf[o] as u32 + l).min(MAX_LEVELS.max(s.buf[o] as u32)) as u8;
+            change_levels(&mut s, c, 0, l as i32);
         }
         for &(name, add) in &self.spheres {
             let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
@@ -407,6 +439,32 @@ mod tests {
         s.buf[SPHERE_LEVEL] = 0;
         let again = CatchUp::new(&s, &goal(&finished()));
         assert_eq!((find(&again.spheres), again.over_limit), (None, true));
+    }
+
+    /// Past the cap, the links walked along show what was spent, so a second skip doesn't give it again.
+    #[test]
+    fn levels_spent_past_the_cap_still_count() {
+        let mut s = later();
+        s.buf[SPENT] = SPENT_CAP as u8;
+        for l in 0..110 {
+            sphere::set_travelled(&mut s, l, 0).unwrap();
+        }
+        let links = (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&s, l, 0).unwrap()).count() as u32;
+        assert_eq!((party(&s)[0].spent, player(&s)[0].spent), (SPENT_CAP, links));
+        s.buf[SPENT] = 50;
+        assert_eq!(party(&s), player(&s), "only past the cap");
+    }
+
+    #[test]
+    fn level_counts_stop_where_the_game_does() {
+        let mut s = early();
+        change_levels(&mut s, 0, 90, -100);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (90, 0));
+        change_levels(&mut s, 0, 90, 200);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (SPENT_CAP, MAX_LEVELS));
+        s.buf[SPENT] = 200;
+        change_levels(&mut s, 0, 1, -9);
+        assert_eq!((spent(&s, 0), unspent(&s, 0)), (200, 90));
     }
 
     #[test]

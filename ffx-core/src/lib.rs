@@ -1,6 +1,7 @@
 pub mod abilities;
 pub mod ability_types;
 pub mod actions;
+pub mod auto_build;
 pub mod bits;
 pub mod blitzball;
 pub mod chapter;

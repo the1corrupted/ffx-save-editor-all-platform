@@ -49,7 +49,7 @@ editor's checkboxes use the same colours.
 
 ## Sphere grid maps
 
-`ffx-gui/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the
+`ffx-core/assets/<grid>_map.txt` is built by `ffx-gui/assets/source/game_layout_to_map.py` from the
 layout tables in `ffx-gui/assets/source/game_layout/`. The maps were first traced from community
 sphere grid pictures, then replaced by the game's own layouts; the pictures and tracing scripts
 were removed from the repository (see `THIRD_PARTY_NOTICES.md`). Neither the traced nor the game
@@ -112,7 +112,7 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 556-4651 | story and side quest flags (`misc_flags`); story progress is 3116-3117 |
 | 3212 | number of Al Bhed primers held |
 | 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
-| 11308-12188 | sphere grid links, one byte each with the same bits |
+| 11308-12188 | sphere grid links, one byte each; a character's bit is set once they have walked along the link |
 | 12588-12601 | node each party member stands on, 2 bytes each |
 | 15693 | grid: bit 6 Standard, bit 7 Expert, neither Original |
 | 15700-15703, 15752-15755 | battles fought, gil |
@@ -132,6 +132,7 @@ Per character, + 148 each:
 | 22040-22047 | Strength, Defense, Magic, Magic Defense, Agility, Luck, Evasion, Accuracy |
 | 22052 | AP (4 bytes) |
 | 22056, 22060 | current HP, current MP (4 bytes each) |
+| 22064, 22068 | most HP, most MP: base plus nodes, raised by armor (4 bytes each) |
 | 22072 | activation: 17 enabled, 16 disabled, 0 inactivated |
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22083 | poison damage % |
@@ -323,6 +324,59 @@ Unlike a skip, it clears the key items (17612-17627) except the primer bits. 156
 primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
 in the inventory. Not yet tested in the game.
 
+#### Auto-build
+
+`ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It
+starts from where they stand, their activated nodes and the links they have travelled.
+
+Tested in the game: `ffx_012` skipped from Luca to Lake Macalania (chapter 56) with Auto-build loads and can be
+played, and a battle works from start to finish. It is also the longest skip tested so far. Moving on the grid
+afterwards with a newly earned level is not tested yet.
+
+* **Cost.** One level for a new link, one for up to four links already travelled in a row. A node next to the
+  character can be activated without moving. In the developer saves the levels spent are the links travelled
+  plus a few for walking back (Tidus at save 57: 57 levels, 55 links).
+* **Levels.** Those missing for the chapter plus any the character had saved up. All are spent, unless no node
+  is within reach: then the rest stays unspent and the prompt says so.
+* **Route.** First the character's own abilities, nearest first, as long as the trip brings a new node for every
+  three levels. Then nodes nearby in their own section, then the abilities of the characters whose path they
+  usually take next (`NEXT`), then the nearest missing node. Own abilities are those in the section of the
+  Standard grid the character can walk to without opening a lock (a test checks the list). Of equally short ways,
+  the one with most new nodes wins. Luck nodes are skipped.
+* **Next paths**, from the advice in [this sphere grid guide](https://ffwalkthrough2026.pages.dev/final-fantasy-10/sphere-grid),
+  [Gamer Guides](https://www.gamerguides.com/final-fantasy-x-hd/guide/characters/kimahri) and
+  [this Steam discussion](https://steamcommunity.com/app/359870/discussions/0/135509823669810697): Kimahri takes
+  Steal and Use, then Tidus's path; Tidus and Auron take each other's; Wakka takes Auron's; Yuna and Lulu take
+  each other's; Rikku takes Tidus's.
+* **Locks** are opened only on the way to someone else's abilities, or when nothing else is left, up to the number
+  of Key Spheres the chapter's goal has for each level, shared by the party. The player's own spheres are not used.
+* **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101) and
+  unspent (22087), and the abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending`
+  until the save.
+* **HP and MP.** Everyone who gets new nodes also has current HP and MP filled up (`stat_caps::fill`). The game
+  works out the maximum again when it loads a save, but leaves the current values. They include the armor bonus:
+  (base + nodes) × (100 + HP +%) / 100, rounded down, as the game's own saves show for +5%, +10% and +20% HP and
+  +10% MP. `stat_caps::maximum` matches the maximum stored in the 110 developer saves and `ffx_012` for all
+  seven characters. No save has two of these on one armor; the port adds them up. These values go into the open save right
+  away, as with Max Stats, and Discard puts the old ones back.
+
+The spent count stops at 101, so past that `strength::player` counts the links travelled instead. Otherwise a
+second skip late in the story would give the same levels again.
+
+Compared with the developer saves (Expert grid, played by hand), giving Auto-build the same start and the
+chapter's level. "Match" is the share of Auto-build's new nodes that the developers also had by then:
+
+| From save 1 to | Match, without Kimahri | Kimahri |
+|---|---|---|
+| 36 | 91% | 5 of 11 |
+| 57 | 92% | 28 of 36 |
+| 85 | 94% | 53 of 61 |
+| 110 | 84% | 68 of 77 |
+
+From save 85 to 110 alone, the match without Kimahri is 29%: by then the usual paths are done, and the developers
+went elsewhere than the guides suggest. Original and Standard have no saves to compare with. Not yet tested in the
+game.
+
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
 
@@ -436,7 +490,8 @@ Rules the GUI follows so it only ever writes what you changed:
   ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
   does (also current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
-  plus nodes is 99999 HP, 9999 MP and 255. Java wrote those limits as the base stats. A base stat is
+  plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
+  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. A base stat is
   at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
   grid changes while the stats go into the open save, and `Pending` keeps the old base and current
   HP/MP and base stats, so Discard puts those back with the nodes.
@@ -549,7 +604,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. "Discard" drops the staged changes; Revert or opening another save does too.
+  out of a write. It then runs `Pending::fix_hp_mp`, as the "Click for HP" button does: Tidus to Rikku, if
+  their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
+  0 as their base HP and MP and works out the rest from Yuna. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

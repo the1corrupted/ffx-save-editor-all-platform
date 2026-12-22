@@ -7,14 +7,14 @@
 //!   has one activation bit per party member (bit 0 Tidus .. bit 6 Rikku; 127 = all seven).
 //!   The Java editor always walks 8748..=10466, i.e. 860 slots, whatever the grid.
 //! * the grid in use: byte 15693, bit 6 = Standard, bit 7 = Expert, neither = Original.
-//! * links: 881 bytes from 11308 with the same per-character bits (Java "Activate All Links").
+//! * links: 881 bytes from 11308 with the same per-character bits, set for links that character has
+//!   walked along (Java "Activate All Links").
 //! * where each party member stands: 7 little-endian u16 node numbers from 12588.
 //!
 //! Every change made here keeps what the characters know in step with their activated ability nodes
 //! (see `abilities`).
 //!
-//! The save holds no geometry: nodes are a numbered list. Drawing them on a map needs a separate
-//! position table per grid.
+//! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
 use crate::abilities::{follow_node, grid_edit};
 use crate::save::Save;
@@ -119,6 +119,38 @@ fn check_node(i: usize) -> Result<(), String> {
         return Err(format!("node {i} is out of range"));
     }
     Ok(())
+}
+
+/// The map of a grid, one line per node and link. `ffx-gui/assets/source/game_layout_to_map.py` builds
+/// it from the game's own layout tables: map node i is save node i, and links are in the save's order.
+pub fn map_text(grid: Grid) -> &'static str {
+    match grid {
+        Grid::Original => include_str!("../assets/original_map.txt"),
+        Grid::Expert => include_str!("../assets/expert_map.txt"),
+        Grid::Standard => include_str!("../assets/standard_map.txt"),
+    }
+}
+
+/// The two nodes of every link, in the save's order.
+pub fn links(grid: Grid) -> Vec<(usize, usize)> {
+    let link = |l: &str| {
+        let mut words = l.split_whitespace();
+        words.next().filter(|w| ["link", "arc"].contains(w))?;
+        Some((words.next()?.parse().ok()?, words.next()?.parse().ok()?))
+    };
+    map_text(grid).lines().filter_map(link).collect()
+}
+
+/// Whether a character has walked along a link.
+pub fn travelled(s: &Save, link: usize, ch: usize) -> Result<bool, String> {
+    s.bit(LINKS + link, ch)
+}
+
+pub fn set_travelled(s: &mut Save, link: usize, ch: usize) -> Result<(), String> {
+    if link >= LINK_COUNT || ch >= PARTY {
+        return Err(format!("link {link} of character {ch} is out of range"));
+    }
+    s.set_bit(LINKS + link, ch, true)
 }
 
 pub fn position(s: &Save, ch: usize) -> Result<u32, String> {

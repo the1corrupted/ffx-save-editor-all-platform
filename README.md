@@ -91,7 +91,10 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 ![The Help window, open on Files and saving](docs/screenshots/help.png)
 
-The app only writes what you change. Simply looking at a tab never changes the save, and a stored
+When someone's current HP or MP is over or under the maximum, a **Click for HP** button beside the file name
+sets both to the maximum. Saving and exporting do the same. A small note says who when you open a save.
+
+Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
 If a file is the right size but doesn't look like a Final Fantasy X save (it is blank, or its
@@ -258,9 +261,16 @@ characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. T
 average of Tidus and Wakka at that point of the playthrough the table was made from, and it is the same for everyone who has joined, so
 the party ends up evenly levelled.
 
-If you skip ahead and anyone is behind, the editor asks whether to add resources for the gap: sphere levels for those
-characters, and spheres in the party inventory, for you to spend on the grid in the game. Spheres only go
-onto stacks you have or into empty slots. If some don't fit, it tells you which.
+If you skip ahead and anyone is behind, the editor asks how to catch up:
+
+1. **Do it yourself** skips and adds nothing.
+2. **Add levels and spheres** adds sphere levels for those characters, and spheres in the party inventory, for
+   you to spend on the grid in the game. Spheres only go onto stacks you have or into empty slots. If some don't
+   fit, it tells you which.
+3. **Auto-build** spends the levels for you, including any the characters had saved up. Each one carries on from
+   where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
+   you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
+   you save. Current HP and MP are filled up to match.
 
 You can also go back to an earlier point. The story, flags, chests and party go back to how they were
 there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have
@@ -307,6 +317,7 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor export  SAVES --to vita --from ps3
     ffx-save-editor chapters                         # list the points for chapter skip
     ffx-save-editor chapter ffx_001 32 --catch-up -o ffx_101
+    ffx-save-editor chapter ffx_001 32 --auto-build -o ffx_102
     ffx-save-editor export  ps2save --to steam --language french
 
 * If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.
