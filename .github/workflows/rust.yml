@@ -2,7 +2,7 @@ name: Rust
 
 # Pushes to main and pull requests run the tests and build release binaries for Windows and Linux
 # (downloadable from the run's "Artifacts" section), but only when code changes: the two crates,
-# the Cargo files or this workflow. README, licence and other doc-only changes don't trigger it.
+# the Cargo files, tools/ or this workflow. README, licence and other doc-only changes don't trigger it.
 # Pushing a tag such as v0.1.0 always builds (GitHub ignores path filters for tags) and also
 # publishes a GitHub release with the binaries. "Run workflow" on the Actions tab builds on demand.
 on:
@@ -14,6 +14,7 @@ on:
       - "ffx-gui/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "tools/**"
       - ".github/workflows/rust.yml"
   pull_request:
     branches: [ "main" ]
@@ -23,6 +24,7 @@ on:
       - "ffx-gui/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "tools/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
 
@@ -67,6 +69,21 @@ jobs:
           key: ${{ matrix.name }}
       - name: Build release binaries
         run: cargo build --release --workspace --locked
+      - name: Collect the library licenses
+        if: runner.os == 'Linux'
+        run: |
+          name=cargo-about-0.8.4-x86_64-unknown-linux-musl
+          curl -fsSL -o about.tar.gz "https://github.com/EmbarkStudios/cargo-about/releases/download/0.8.4/$name.tar.gz"
+          echo "c7381aa0cdc41fc0ee662cec8daa260da7817ad8ddea04cd4ddad425460adf14  about.tar.gz" | sha256sum -c
+          tar -xzf about.tar.gz -C "$RUNNER_TEMP"
+          PATH="$RUNNER_TEMP/$name:$PATH" python3 tools/gen_licenses.py THIRD_PARTY_LICENSES.txt
+      # Its own release download, since Windows is a lone .exe.
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: licenses
+          path: THIRD_PARTY_LICENSES.txt
+          if-no-files-found: error
       - name: Package
         shell: bash
         run: |
@@ -80,7 +97,7 @@ jobs:
             dir="ffx-save-editor-${ref}-${{ matrix.name }}"
             mkdir "$dir"
             cp target/release/ffx-gui target/release/ffx-save-editor "$dir/"
-            cp README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
+            cp README.md LICENSE THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.txt "$dir/"
             asset="$dir.tar.gz"
             tar -czf "$asset" "$dir"
           fi
