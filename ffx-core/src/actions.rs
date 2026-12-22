@@ -396,6 +396,7 @@ mod tests {
         let inv = crate::edit::inventory(&s).unwrap();
         assert_eq!(inv[6].name(), "Phoenix Down");
         assert!(inv.iter().all(|x| x.quantity == 99 && x.kind == 0x20));
+        assert!(crate::edit::duplicate_slots(&s).unwrap().is_empty());
     }
 
     #[test]

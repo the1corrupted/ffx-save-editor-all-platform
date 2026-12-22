@@ -129,9 +129,11 @@ is a save.
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a small yellow ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
-  key items. The **Add item…** row at the bottom adds an item like picking it up: onto its stack if
-  you already have it, otherwise into the first empty slot. Picking **Nothing** sets the quantity
-  to 0, and saving clears any count left on an empty slot (the status bar names those slots).
+  key items. The game keeps one line of up to 99 per item, so the lists leave out items that are
+  already on another line. The **Add item…** row at the bottom puts a new item in the first empty
+  slot. If a save has the same item on more than one line, the editor warns you when you open it and
+  offers to combine them. Picking **Nothing** sets the quantity to 0, and saving clears any count
+  left on an empty slot (the status bar names those slots).
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.

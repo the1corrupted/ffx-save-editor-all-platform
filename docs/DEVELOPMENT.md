@@ -219,7 +219,9 @@ to open it; Ctrl+S saves). Hover any control to see the exact offset and size it
   triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items.
+  16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
+  In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
+  that already have duplicates open unchanged, with a warning and a button to combine them.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
   bosses, lightning dodging, chocobo training, cactuar sidequest, cloisters, blitzball flags, and the
   global overdrive and special-ability unlocks.

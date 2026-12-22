@@ -52,6 +52,8 @@ struct App {
     allow_close: bool,
     /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
     suspect: Option<(Session, String)>,
+    /// The save just opened has items on more than one inventory line; warn about them.
+    warn_duplicates: bool,
     chars: characters::State,
     equip: equipment::State,
     items: items::State,
@@ -74,6 +76,7 @@ impl App {
             confirm_close: false,
             allow_close: false,
             suspect: None,
+            warn_duplicates: false,
             chars: Default::default(),
             equip: Default::default(),
             items: Default::default(),
@@ -109,6 +112,7 @@ impl App {
 
     fn show_session(&mut self, s: Session) {
         self.status = format!("Opened {} as {}", s.path.display(), s.opened.platform.name());
+        self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.session = Some(s);
         self.chars = Default::default();
         self.equip = Default::default();
@@ -612,6 +616,38 @@ impl eframe::App for App {
                     self.status = format!("Didn't open {name}");
                 }
                 None => {}
+            }
+        }
+
+        if self.warn_duplicates {
+            if let Some(s) = self.session.as_mut() {
+                let mut combine = None;
+                egui::Window::new("This inventory isn't right").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                    ui.set_max_width(460.0);
+                    ui.label("This save has the same item on more than one line:");
+                    egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                        for d in items::duplicate_list(&s.opened.save) {
+                            ui.label(RichText::new(format!("⚠ {d}")).color(WARN));
+                        }
+                    });
+                    ui.label(items::ONE_LINE);
+                    ui.label(RichText::new("Combining adds the quantities together on the first line. Anything over 99 is lost. Nothing is written to the file until you save.").color(MUTED));
+                    ui.horizontal(|ui| {
+                        if ui.button("Combine duplicates").on_hover_text(items::COMBINE_TIP).clicked() {
+                            combine = Some(true);
+                        }
+                        if ui.button("Leave as they are").on_hover_text("The Items tab keeps a note of them, with the same button.").clicked() {
+                            combine = Some(false);
+                        }
+                    });
+                });
+                if let Some(yes) = combine {
+                    self.warn_duplicates = false;
+                    if yes && ffx_core::edit::combine_duplicates(&mut s.opened.save).is_ok() {
+                        s.dirty = true;
+                        self.status = "Combined the duplicate inventory lines. Nothing is written until you save.".into();
+                    }
+                }
             }
         }
 

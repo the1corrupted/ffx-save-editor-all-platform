@@ -8,6 +8,20 @@ use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
 
+/// Why an item belongs on one line, seen in the game with two lines of Power Spheres.
+pub const ONE_LINE: &str = "The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line.";
+pub const COMBINE_TIP: &str = "Adds the quantities together on the item's first line and empties the other lines. Anything over 99 is lost, because the game holds 99 of an item at most.";
+
+/// The items on more than one line, such as "Power Sphere: 5 in slot 8, 99 in slot 11".
+pub fn duplicate_list(save: &Save) -> Vec<String> {
+    let slot = |i: usize| edit::inventory_slot(save, i).ok();
+    let line = |g: &Vec<usize>| {
+        let lines: Vec<String> = g.iter().filter_map(|&i| Some(format!("{} in slot {}", slot(i)?.quantity, i + 1))).collect();
+        format!("{}: {}", slot(g[0]).map(|s| s.name()).unwrap_or_default(), lines.join(", "))
+    };
+    edit::duplicate_slots(save).unwrap_or_default().iter().map(line).collect()
+}
+
 pub struct State {
     hide_empty: bool,
     search: String,
@@ -90,8 +104,23 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 st.confirm_fill = true;
             }
         });
+        // A save edited elsewhere can hold an item on several lines. They are only pointed out;
+        // nothing is combined until the button is pressed.
+        let doubles = duplicate_list(save);
+        if !doubles.is_empty() {
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(format!("⚠ On more than one line: {}", doubles.join("; "))).color(widgets::WARN)).on_hover_text(ONE_LINE);
+                if ui.button("Combine duplicates").on_hover_text(COMBINE_TIP).clicked() {
+                    dirty |= edit::combine_duplicates(save).is_ok();
+                }
+            });
+        }
         ui.add_space(6.0);
         card(ui, "Inventory", |ui| {
+            // Each item goes on one line only, so the lists leave out what other lines hold.
+            let slots = edit::inventory(save).unwrap_or_default();
+            let held = |e: &tables::Entry| slots.iter().any(|s| !s.is_empty() && e.matches_memory(&[s.index, s.kind]));
             let q = st.search.to_lowercase();
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
@@ -109,11 +138,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(MUTED));
                         let tip = format!(
-                            "code {}\nquantity {}",
+                            "code {}\nquantity {}\nItems on other lines aren't listed.",
                             offset_tip(ITEM_CODES_OFFSET + 2 * i, 2),
                             offset_tip(ITEM_QUANTITIES_OFFSET + i, 1)
                         );
-                        if let Some(e) = widgets::table_combo(ui, ("item", i), tables::ITEMS, &[slot.index, slot.kind], 240.0, &mut st.combo_filter, tip) {
+                        if let Some(e) = widgets::table_combo_where(ui, ("item", i), tables::ITEMS, &[slot.index, slot.kind], 240.0, &mut st.combo_filter, tip, |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
                             dirty |= edit::set_slot_item(save, i, e).is_ok();
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
@@ -122,14 +151,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         ui.end_row();
                     }
 
-                    // The "Add item" row: picks an item (type 0x20, the real inventory items) and
-                    // adds it like a pickup: onto its own stack if it's there, else into the
-                    // first empty slot.
+                    // The "Add item" row: picks an item (type 0x20, the real inventory items) that
+                    // isn't in the inventory yet and puts it in the first empty slot.
                     let free = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map_or(false, |s| s.is_empty())).count();
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
-                        let tip = "Adds to the item's stack if you already have it, otherwise fills the first empty slot.".to_string();
-                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, "Add item…", 240.0, &mut st.combo_filter, tip, |e| e.code.first() == Some(&0x20)) {
+                        let tip = "Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.".to_string();
+                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, "Add item…", 240.0, &mut st.combo_filter, tip, "No match. Items you already\nhave aren't listed.", |e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
                                     dirty = true;
