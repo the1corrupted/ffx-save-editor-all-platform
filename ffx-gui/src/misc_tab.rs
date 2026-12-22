@@ -101,9 +101,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     if let Some(i) = st.confirm {
         let a = &MISC_ACTIONS[i];
         widgets::dialog(ui.ctx(), a.label, |ui| {
+            ui.set_max_width(420.0);
             ui.label(a.confirm.unwrap_or(""));
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if ui.button("Yes").clicked() {
+                if ui.button(a.label).clicked() {
                     dirty |= run_action(save, i);
                     st.confirm = None;
                 }

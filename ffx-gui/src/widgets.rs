@@ -279,6 +279,11 @@ fn search_combo(
     picked
 }
 
+/// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
+pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
+    ui.menu_button(format!("{label} ⏷"), contents);
+}
+
 /// Small yellow warning triangle for a value the save holds that isn't what the game expects.
 /// The value itself is left as it is.
 pub fn caution(ui: &mut Ui, why: &str) {

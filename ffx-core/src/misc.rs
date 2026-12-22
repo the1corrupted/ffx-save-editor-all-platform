@@ -65,6 +65,8 @@ impl Field {
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
         let v = v.min(self.max());
         match self.kind {
+            // The blitzball rank goes with it.
+            Kind::Number { .. } if self.offset == crate::blitzball::GAMES_WON => crate::blitzball::set_games_won(save, v)?,
             Kind::Number { size } => save.set_uint(self.offset, size, v)?,
             Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
             Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,

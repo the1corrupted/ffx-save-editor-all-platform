@@ -104,7 +104,8 @@ is a save.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned. The party order is
+  overdrive gauge, AP, kills, abilities, overdrive modes and how many more times each needs to be learned
+  (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
   the aeons. Anyone unusual already in your party order is kept and marked with a ⚠.
@@ -152,14 +153,21 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 
 ## Shortcuts for common jobs
 
-* **Characters › More:** Get All Abilities, Remove All Abilities (also removes them from the
-  sphere grid), Get All Overdrive Modes, Max Stats, and versions for every character at once: Max
-  All Stats, Remove Everyone From Party, and Set Activation (Enabled, Disabled or Inactivated).
+* **Characters › More:** for the selected character: Get All Abilities, Remove All Abilities (also
+  removes them from the sphere grid) and Get All Overdrive Modes (not for aeons, which can't use
+  them). Max Stats has its own button.
+* **Characters › Party Order › All Characters:** Max All Stats, Get All Abilities, Get All Overdrive
+  Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other main
+  characters become inactivated).
 * **Items:** Get All Key Items, Get 99 of Every Item (replaces the whole inventory, and asks first),
   and the gentler "Set owned items to 99".
 * **Misc / Flags › Actions:** Capture All Monsters, unlock airship destinations, Luca theater
   spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor
   glitch, Get All Overdrives, and New Game+.
+
+**New Game+** starts the story over from the opening, like a [chapter skip](#chapter-skip) to before the
+first point. Story, side quests, chests, party, blitzball and key items go back to the start. Your Al Bhed
+primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items and gil.
 
 ## Sphere grid
 
@@ -200,6 +208,30 @@ from your save.
 
 **Details**, beside the file name, also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
+
+## Blitzball
+
+![The Blitzball window, on the page of teams](docs/screenshots/blitzball.png)
+
+**Blitzball**, to the right of the tabs, opens in its own window with four pages:
+
+* **Players:** level, experience, contract, salary, goals, technique slots, and the techniques each of the
+  60 players has equipped, knows or can find.
+* **Teams:** the six rosters. Pick any free agent, or swap players between teams.
+* **League & Prizes:** round, wins and losses, total games won and all eight prizes, including Wakka's
+  overdrives.
+* **Tournament:** status, the bracket and the winner of each match.
+
+**Actions** has Max All Levels, Learn All Techniques, Get All Tech Finds, Reset Tournament, and importing
+the players from another save.
+
+The editor keeps things in a state the game knows. Nobody is on two teams, every team has six to eight
+players, technique slots follow the level, and match winners are teams that played. Tidus stays
+with the Besaid Aurochs, and Wakka can leave them but not join another team.
+
+League standings, league goals and tech finds are marked **untested**: their places come from the original
+Java editor, and no save checked so far had anything in them. The same goes for a tournament in progress.
+If you have a save from the middle of a league or tournament, sharing it would help confirm them.
 
 ## Chapter skip
 
@@ -283,7 +315,7 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
 
 ## Not available yet
 
-Blitzball players, teams and tournaments, and importing data from another save.
+Importing anything other than blitzball players from another save.
 
 ## Building from source
 
