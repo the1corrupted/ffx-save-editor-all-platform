@@ -246,7 +246,7 @@ The editor keeps things in a state the game knows. Nobody is on two teams, every
 players, technique slots follow the level, and match winners are teams that played. Tidus stays
 with the Besaid Aurochs, and Wakka can leave them but not join another team.
 
-League standings, league goals and Tech Finds are marked **untested**: their places come from other
+League standings and Tech Finds are marked **untested**: their places come from other
 editors and tools, and no save checked so far had anything in them. The same goes for a tournament in progress.
 If you have a save from the middle of a league or tournament, sharing it would help confirm them.
 

@@ -284,8 +284,6 @@ fn stats(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize, team: Option<us
                     ui.label(RichText::new("doesn't follow the level").small().color(MUTED)).on_hover_text("The experience each level needs isn't known, so the two are set separately.");
                 } else if f == blitz::CONTRACT && f.read(save, p) == blitz::NO_LIMIT as u32 {
                     ui.label(RichText::new("no limit").small().color(MUTED));
-                } else if f == blitz::LEAGUE_GOALS {
-                    untested(ui);
                 }
             });
             ui.end_row();
