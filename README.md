@@ -229,6 +229,8 @@ releases.
 
 ## License
 
-Original code is intended to be under Apache-2.0 (see [`LICENSE`](LICENSE)). The port comes from a
-decompiled Java build, and the grid images and save fixtures have their own owners, so read
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) before publishing anything. Not legal advice.
+Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions derived from a
+decompiled Java build, game data and other third-party material are not covered by that license and
+remain the property of their respective owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+This is an unofficial tool, not affiliated with or endorsed by Square Enix.
