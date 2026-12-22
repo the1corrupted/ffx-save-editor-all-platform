@@ -7,9 +7,11 @@
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
 use ffx_core::abilities;
+use ffx_core::auto_build::Build;
 use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
 use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
+use ffx_core::stat_caps::{self, Mismatch};
 use ffx_core::strength;
 use ffx_core::tables;
 use std::collections::{BTreeMap, BTreeSet};
@@ -202,14 +204,14 @@ pub struct Pending {
     links: BTreeSet<(usize, usize)>,
     /// character -> sphere levels to count as spent, and the change to their unspent ones
     levels: BTreeMap<usize, (u32, i32)>,
-    /// character -> stats Max Stats lowered in the save because of nodes that are still pending:
+    /// character -> stats Max Stats or Auto-build changed in the save because of nodes that are still pending:
     /// (before, after) for each of `kept_stats`. Not a change by itself; `discard` uses it.
     stats: BTreeMap<usize, Vec<(u32, u32)>>,
 }
 
-/// The stats `Pending` puts back on Discard: the base stats, and the current HP and MP that go with them.
+/// The stats `Pending` puts back on Discard: the base stats, and the current and most HP and MP that go with them.
 fn kept_stats() -> impl Iterator<Item = &'static Stat> {
-    CHARACTER_STATS.iter().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label))
+    CHARACTER_STATS.iter().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label)).chain([&stat_caps::MAX_HP, &stat_caps::MAX_MP])
 }
 
 impl Pending {
@@ -367,22 +369,69 @@ impl Pending {
         Ok(())
     }
 
-    /// Remember one character's stats before Max Stats replaces them with those in `new`, if nodes it
-    /// counts on are only pending. After a second Max Stats, the first "before" still holds.
+    /// Stage an Auto-build. The HP and MP it fills up go into the save, for Discard to take back.
+    /// If it fails, nothing changes.
+    pub fn build(&mut self, save: &mut Save, build: &Build) -> Result<(), String> {
+        let mut new = None;
+        self.stage(save, |s| {
+            build.apply(s)?;
+            new = Some(s.clone());
+            Ok(())
+        })?;
+        let new = new.ok_or("nothing was built")?;
+        for ch in build.built() {
+            self.keep_stats(save, &new, ch);
+            for stat in kept_stats() {
+                edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Remember one character's stats before Max Stats or Auto-build replaces them with those in `new`, if nodes it
+    /// counts on are only pending. After a second time, the first "before" still holds.
     pub fn keep_stats(&mut self, save: &Save, new: &Save, ch: usize) {
         if !self.act.iter().any(|(&(_, c), &on)| c == ch && on) {
             return;
         }
+        self.remember(save, new, ch);
+    }
+
+    /// Note one character's stats in `save`, about to become those in `new`, for Discard to put back.
+    fn remember(&mut self, save: &Save, new: &Save, ch: usize) {
         let read = |s: &Save| kept_stats().map(|st| edit::read_stat(s, st, ch).unwrap_or(0)).collect::<Vec<_>>();
         let (old, new) = (read(save), read(new));
         let kept = self.stats.entry(ch).or_insert_with(|| old.iter().map(|&v| (v, v)).collect());
         for (k, (old, new)) in kept.iter_mut().zip(old.into_iter().zip(new)) {
-            // A value typed in since the last Max Stats is the one to go back to.
+            // A value typed in since the last time is the one to go back to.
             *k = (if k.1 == old { k.0 } else { old }, new);
         }
     }
 
-    /// Drop everything pending. Stats that Max Stats worked out from the pending nodes go back to what
+    /// The characters whose current HP or MP isn't at the maximum they have with the pending changes.
+    pub fn mismatched(&self, save: &Save) -> Vec<Mismatch> {
+        self.applied(save).map(|new| stat_caps::mismatched(&new)).unwrap_or_default()
+    }
+
+    /// Set current HP and MP in the save to that maximum for everyone `mismatched`, and return them.
+    /// The button in the main window and every save run this. Discard puts the old values back for those
+    /// with pending changes.
+    pub fn fix_hp_mp(&mut self, save: &mut Save) -> Result<Vec<Mismatch>, String> {
+        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+        let list = stat_caps::mismatched(&new);
+        for ch in list.iter().map(|m| m.ch) {
+            stat_caps::fill(&mut new, ch)?;
+            if !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == ch) {
+                self.remember(save, &new, ch);
+            }
+            for stat in kept_stats() {
+                edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+            }
+        }
+        Ok(list)
+    }
+
+    /// Drop everything pending. Stats worked out from the pending nodes go back to what
     /// they were, except those changed again since. Returns true if the save changed.
     pub fn discard(&mut self, save: &mut Save) -> bool {
         let mut changed = false;
@@ -414,8 +463,9 @@ impl Pending {
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
         self.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false));
-        // Max Stats has nothing to take back once the save holds every stat node.
-        self.stats.retain(|&c, _| (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
+        // There is nothing to take back once the save holds every stat node and none is being turned off.
+        let act = &self.act;
+        self.stats.retain(|&c, _| act.keys().any(|&(n, k)| k == c && sphere::node_type(save, n).is_ok_and(sphere::is_stat)) || (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
     }
 
     /// Write everything to the save. Returns true if anything changed.
@@ -1329,18 +1379,57 @@ mod tests {
         build.apply(&mut built).unwrap();
         let mut pending = Pending::default();
         pending.toggle(&save, 300, 0);
-        pending.stage(&save, |s| build.apply(s)).unwrap();
+        let mut open = save.clone();
+        pending.build(&mut open, &build).unwrap();
+        // Current HP is full right away: Kimahri has HP +5% armor.
+        let hp = |s: &Save| s.uint(22056 + 3 * 148, 4).unwrap();
+        assert!(hp(&open) > hp(&save));
+        assert_eq!(hp(&open), stat_caps::maximum(&built, 3).unwrap().0);
         assert!(pending.active(&save, 300, 0), "what was pending before stays");
         assert!(!build.locks.is_empty() && build.locks.iter().all(|&n| pending.unlocking(n)));
         // More pending changes on top don't lose or double anything.
-        pending.stage(&save, |_| Ok(())).unwrap();
-        pending.toggle(&save, 300, 0);
-        pending.prune(&save);
-        let mut saved = save.clone();
+        pending.stage(&open, |_| Ok(())).unwrap();
+        pending.toggle(&open, 300, 0);
+        pending.prune(&open);
+        let mut saved = open.clone();
         assert_eq!(pending.clone().apply(&mut saved), Ok(true));
         assert!(saved.buf == built.buf);
-        let mut same = save.clone();
-        assert!(!pending.discard(&mut same) && pending.is_empty());
-        assert!(same.buf == save.buf);
+        assert!(pending.discard(&mut open) && pending.is_empty());
+        assert!(open.buf == save.buf, "Discard takes back HP and MP too");
+    }
+
+    /// The warning counts pending changes, and filling HP and MP is undone with them.
+    #[test]
+    fn current_hp_mismatch_follows_the_grid() {
+        let start = fixtures::save(fixtures::LATER);
+        let names = |p: &Pending, s: &Save| p.mismatched(s).iter().map(|m| (m.ch, m.hp, m.mp)).collect::<Vec<_>>();
+        let node = |kind: u8, ch, on| (0..NODE_SLOTS).find(|&n| sphere::node_type(&start, n) == Ok(kind) && sphere::activated(&start, n, ch) == Ok(on)).unwrap();
+        let (hp, mp) = (node(34, 3, false), node(36, 1, false));
+        let (mut save, mut p) = (start.clone(), Pending::default());
+        assert!(names(&p, &save).is_empty());
+        p.toggle(&save, hp, 3);
+        p.toggle(&save, mp, 1);
+        assert_eq!(names(&p, &save), [(1, false, true), (3, true, false)]);
+        p.fix_hp_mp(&mut save).unwrap();
+        assert!(names(&p, &save).is_empty());
+        // Taking the node back leaves HP too high.
+        p.toggle(&save, hp, 3);
+        assert_eq!(names(&p, &save), [(3, true, false)]);
+        p.toggle(&save, hp, 3);
+        p.discard(&mut save);
+        assert!(save.buf == start.buf);
+
+        // Turning a node off.
+        p.toggle(&save, node(34, 0, true), 0);
+        assert_eq!(names(&p, &save), [(0, true, false)]);
+        p.fix_hp_mp(&mut save).unwrap();
+        p.discard(&mut save);
+        assert!(save.buf == start.buf);
+
+        // Without pending changes there is nothing for Discard to take back.
+        save.set_uint(22056, 4, 1).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        assert!(names(&p, &save).is_empty());
+        assert!(!p.discard(&mut save) && names(&p, &save).is_empty());
     }
 }

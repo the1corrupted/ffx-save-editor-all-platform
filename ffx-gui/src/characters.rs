@@ -14,7 +14,7 @@ const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats 
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
 Seymour and the aeons have no sphere grid, so their base stats get the maximum itself.\n\
-Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so.\n\
+Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
 Also sets sphere level 99 / 101, overdrive gauge 255, enemies defeated 10000 and AP 0.";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
 const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the sphere grid";
@@ -360,7 +360,7 @@ fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
     let mut dirty = false;
     for &ch in chars {
         grid.keep_stats(save, &maxed, ch);
-        for stat in CHARACTER_STATS {
+        for stat in CHARACTER_STATS.iter().chain([&stat_caps::MAX_HP, &stat_caps::MAX_MP]) {
             dirty |= edit::read_stat(&maxed, stat, ch).and_then(|v| edit::write_stat(save, stat, ch, v)).is_ok();
         }
     }

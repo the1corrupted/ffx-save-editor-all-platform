@@ -21,10 +21,12 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
+use ffx_core::edit;
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
 use ffx_core::session::Session;
+use ffx_core::stat_caps::{self, Mismatch};
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, WARN};
 
@@ -77,6 +79,8 @@ struct App {
     suspect: Option<(Session, String)>,
     /// The save just opened has items on more than one inventory line; warn about them.
     warn_duplicates: bool,
+    /// Someone's HP or MP wasn't at the maximum in the save just opened: a bubble says so once.
+    low_hp: Option<Bubble>,
     chars: characters::State,
     equip: equipment::State,
     items: items::State,
@@ -135,6 +139,7 @@ impl App {
             allow_close: false,
             suspect: None,
             warn_duplicates: false,
+            low_hp: None,
             chars: Default::default(),
             equip: Default::default(),
             items: Default::default(),
@@ -169,6 +174,7 @@ impl App {
     fn show_session(&mut self, s: Session) {
         self.status = s.synced_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
+        self.low_hp = Bubble::new(&s.opened.save);
         self.session = Some(s);
         self.chars = Default::default();
         self.equip = Default::default();
@@ -191,7 +197,8 @@ impl App {
         self.session.as_ref().is_some_and(|s| s.dirty || s.language_changed()) || self.has_staged()
     }
 
-    /// Put every staged edit into the save, so Save, Save As and Export write all of it.
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and set current
+    /// HP and MP to the maximum.
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         let Some(s) = self.session.as_mut() else { return Ok(()) };
@@ -202,6 +209,7 @@ impl App {
             Ok(changed) => s.dirty |= changed,
             Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
         }
+        s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
         Ok(())
     }
 
@@ -326,7 +334,8 @@ impl App {
         });
         if let (Some((moved, build, mut status)), Some(s)) = (skip, self.session.as_mut()) {
             self.sphere.pending = pending;
-            if let Some(Err(e)) = build.map(|b| self.sphere.pending.stage(&moved, |new| b.apply(new))) {
+            let mut moved = moved;
+            if let Some(Err(e)) = build.map(|b| self.sphere.pending.build(&mut moved, &b)) {
                 status.push_str(&format!(", but Auto-build failed: {e}"));
             }
             s.opened.save = moved;
@@ -436,11 +445,7 @@ impl App {
         }
         const BLITZBALL: &str = "Blitzball";
         const CHAPTER: &str = "Chapter Skip";
-        let width = |text: &str| {
-            let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
-            text.size().x + 2.0 * ui.spacing().button_padding.x
-        };
-        let need = width(&label) + width(BLITZBALL) + width(CHAPTER) + 2.0 * ui.spacing().item_spacing.x;
+        let need = button_width(ui, &label) + button_width(ui, BLITZBALL) + button_width(ui, CHAPTER) + 2.0 * ui.spacing().item_spacing.x;
         let spare = ui.available_size_before_wrap().x - need;
         if spare > 0.0 {
             ui.add_space(spare.floor());
@@ -477,6 +482,7 @@ impl App {
     /// The open file: its name, status pills, Details and Revert, then its language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
+        let off = self.session.as_ref().map(|s| self.sphere.pending.mismatched(&s.opened.save)).unwrap_or_default();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         // A long name is cut short, so the rest of the row (up to about 800 points) still fits.
@@ -491,11 +497,34 @@ impl App {
                 r.on_hover_text(tip);
             }
         }
+        let fix = !off.is_empty() && {
+            // The bubble and the hover text would cover each other.
+            let r = fill_button(ui, &off, self.low_hp.is_none());
+            if self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), r.rect)) {
+                self.low_hp = None;
+            }
+            r.clicked()
+        };
+        if off.is_empty() || fix {
+            self.low_hp = None;
+        }
+        if fix {
+            match self.sphere.pending.fix_hp_mp(&mut s.opened.save) {
+                Ok(_) => self.status = "Current HP and MP now match the maximum".into(),
+                Err(e) => self.status = format!("Could not fill HP: {e}"),
+            }
+            s.dirty = true;
+        }
         if ui.button("Details").clicked() {
             self.show_details = !self.show_details;
         }
         let revert = ui.button("Revert").on_hover_text("Reload the file from disk, dropping unsaved edits").clicked();
-        ui.separator();
+        // The picker's box doesn't wrap by itself.
+        if ui.available_size_before_wrap().x < language_width(ui, s) {
+            ui.end_row();
+        } else {
+            ui.separator();
+        }
         language_picker(ui, s);
         if revert {
             let p = s.path.clone();
@@ -504,17 +533,128 @@ impl App {
     }
 }
 
+/// The warning that current HP or MP is over or under the maximum, as a button that fixes it.
+/// A narrow window gets a shorter text.
+fn fill_button(ui: &mut egui::Ui, off: &[Mismatch], tip: bool) -> egui::Response {
+    let what = if off.iter().any(|m| m.hp) { "HP" } else { "MP" };
+    let names: Vec<_> = off.iter().map(|m| edit::CHARACTERS[m.ch]).collect();
+    let says = if ui.ctx().screen_rect().width() < 1100.0 { format!("{what} not at max") } else { format!("Current {what} does not match max {what}") };
+    let text = RichText::new(format!("⚠ {says}. Click for {what}")).strong().color(Color32::BLACK);
+    let r = ui.add(egui::Button::new(text).fill(WARN)).on_hover_cursor(egui::CursorIcon::PointingHand);
+    if !tip {
+        return r;
+    }
+    r.on_hover_text(format!("Fix mismatched {what}: {}\nSets their current HP and MP to the maximum, armor included. Saving does this too.", names.join(", ")))
+}
+
+/// "Tidus", "Tidus and Lulu", "Tidus, Yuna and Lulu", "Tidus, Yuna and 3 others".
+fn name_list(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [a, b] => format!("{a} and {b}"),
+        [a, b, c] => format!("{a}, {b} and {c}"),
+        [a, b, rest @ ..] => format!("{a}, {b} and {} others", rest.len()),
+    }
+}
+
+/// A note under the "Click for HP" button, shown once when a save is opened with someone's HP or MP over
+/// or under the maximum. It goes away by itself, or when it or the button is clicked.
+struct Bubble {
+    text: String,
+    /// When it first showed, in egui's time.
+    since: Option<f64>,
+}
+
+impl Bubble {
+    const SECONDS: f64 = 20.0;
+
+    fn new(save: &Save) -> Option<Bubble> {
+        Self::text(&stat_caps::mismatched(save)).map(|text| Bubble { text, since: None })
+    }
+
+    fn text(off: &[Mismatch]) -> Option<String> {
+        let names: Vec<_> = off.iter().map(|m| edit::CHARACTERS[m.ch]).collect();
+        let one = match names.len() {
+            0 => return None,
+            n => n == 1,
+        };
+        let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
+            (true, true) => "HP and MP",
+            (true, false) => "HP",
+            _ => "MP",
+        };
+        let problem = if off.iter().any(|m| m.over) {
+            let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
+            format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
+        } else {
+            format!("{} low on {what}", if one { "is" } else { "are" })
+        };
+        Some(format!("{} {problem}. Saving or exporting this will restore them to their maximum values.", name_list(&names)))
+    }
+
+    /// Draw it with its tip on `target`. Returns true once it is over.
+    fn show(&mut self, ctx: &egui::Context, target: egui::Rect) -> bool {
+        let now = ctx.input(|i| i.time);
+        let age = now - *self.since.get_or_insert(now);
+        if age >= Self::SECONDS {
+            return true;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(Self::SECONDS - age));
+        let tip = target.center_bottom() + egui::vec2(0.0, 2.0);
+        let fill = ctx.style().visuals.window_fill;
+        let area = egui::Area::new("low_hp".into()).order(egui::Order::Foreground).sense(egui::Sense::click()).pivot(egui::Align2::CENTER_TOP).fixed_pos(tip + egui::vec2(0.0, 7.0)).show(ctx, |ui| {
+            egui::Frame::popup(ui.style()).fill(fill).stroke(egui::Stroke::new(1.0_f32, WARN)).show(ui, |ui| {
+                ui.set_max_width(360.0);
+                ui.add(egui::Label::new(RichText::new(&self.text).color(WARN)).selectable(false).wrap());
+            });
+            let base = tip.y + 8.0;
+            let (left, right) = (egui::pos2(tip.x - 7.0, base), egui::pos2(tip.x + 7.0, base));
+            let p = ui.ctx().layer_painter(ui.layer_id());
+            p.add(egui::Shape::convex_polygon(vec![tip, right, left], fill, egui::Stroke::NONE));
+            p.line_segment([left, tip], egui::Stroke::new(1.0_f32, WARN));
+            p.line_segment([tip, right], egui::Stroke::new(1.0_f32, WARN));
+        });
+        area.response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+    }
+}
+
+/// How wide a button with this text is.
+fn button_width(ui: &egui::Ui, text: &str) -> f32 {
+    let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+    text.size().x + 2.0 * ui.spacing().button_padding.x
+}
+
+fn language_label(l: Language) -> String {
+    if l.verified() { l.name().to_string() } else { format!("{} (unverified)", l.name()) }
+}
+
+/// What the language picker shows: the detected language, and the choice in the box.
+fn language_texts(s: &Session) -> (String, String) {
+    let current = s.language.map_or("Leave as it is".to_string(), language_label);
+    let action = if s.opened.platform == Platform::Ps2 { "Export as" } else { "Save as" };
+    (format!("Detected language: {}", language::stored_name(&s.opened.save)), format!("{action}: {current}"))
+}
+
+/// The room the language picker takes, with the line before it.
+fn language_width(ui: &egui::Ui, s: &Session) -> f32 {
+    let (detected, choice) = language_texts(s);
+    let sp = ui.spacing();
+    let label = button_width(ui, &detected) - 2.0 * sp.button_padding.x;
+    let choice = (button_width(ui, &choice) + sp.icon_width + sp.icon_spacing).max(130.0);
+    // The line is 6 wide.
+    label + choice + 6.0 + 2.0 * sp.item_spacing.x
+}
+
 /// The save's detected language, and a box to pick the one to write.
 fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
     let ps2 = s.opened.platform == Platform::Ps2;
-    let detected = language::stored_name(&s.opened.save);
-    ui.label(RichText::new(format!("Detected language: {detected}")).color(MUTED))
+    let (detected, choice) = language_texts(s);
+    ui.label(RichText::new(detected).color(MUTED))
         .on_hover_text(widgets::offset_tip(language::LANGUAGE_OFFSET, 1));
-    let label = |l: Language| if l.verified() { l.name().to_string() } else { format!("{} (unverified)", l.name()) };
-    let current = s.language.map_or("Leave as it is".to_string(), label);
-    let r = egui::ComboBox::from_id_salt("save_language").selected_text(format!("{}: {current}", if ps2 { "Export as" } else { "Save as" })).width(130.0).height(300.0).show_ui(ui, |ui| {
+    let r = egui::ComboBox::from_id_salt("save_language").selected_text(choice).width(130.0).height(300.0).show_ui(ui, |ui| {
         for l in Language::ALL {
-            ui.selectable_value(&mut s.language, Some(l), label(l));
+            ui.selectable_value(&mut s.language, Some(l), language_label(l));
         }
     });
     let mut tip = "Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in.".to_string();
@@ -1050,6 +1190,53 @@ mod tests {
                 assert!(save.buf == before, "tab {tab} changed bytes just by being drawn");
             }
         }
+    }
+
+    #[test]
+    fn the_bubble_fits_the_case() {
+        let m = |ch, hp, mp, over| Mismatch { ch, hp, mp, over };
+        let first = |off: &[Mismatch]| Bubble::text(off).map(|t| t.split(". ").next().unwrap().to_string());
+        assert_eq!(first(&[]), None);
+        assert_eq!(first(&[m(0, true, false, false), m(5, true, false, false)]).unwrap(), "Tidus and Lulu are low on HP");
+        assert_eq!(first(&[m(1, true, false, false), m(0, false, true, false), m(5, true, false, false)]).unwrap(), "Yuna, Tidus and Lulu are low on HP and MP");
+        assert_eq!(first(&[m(0, false, true, true)]).unwrap(), "Tidus has MP that doesn't match the maximum");
+        let all: Vec<_> = (0..7).map(|c| m(c, true, true, c == 3)).collect();
+        assert_eq!(first(&all).unwrap(), "Tidus, Yuna and 5 others have HP and MP that don't match the maximum");
+    }
+
+    /// Every save path fills HP and MP, for pending nodes and for damage. Looking at a hurt party
+    /// doesn't make the save unsaved.
+    #[test]
+    fn saving_sets_hp_and_mp_to_the_maximum() {
+        use ffx_core::sphere;
+        let dir = std::env::temp_dir().join(format!("ffx-hp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        let mut hurt = fixtures::save(fixtures::LATER);
+        hurt.set_uint(22056, 4, 1).unwrap();
+        hurt.finalize(true);
+        std::fs::write(&path, &hurt.buf).unwrap();
+        let mut app = App::empty();
+        app.open(&path);
+        assert!(app.session.is_some() && !app.unsaved());
+        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some("Tidus is low on HP. Saving or exporting this will restore them to their maximum values."));
+        let save = &app.session.as_ref().unwrap().opened.save;
+        assert_eq!(app.sphere.pending.mismatched(save).len(), 1);
+        let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(save, n) == Ok(34) && sphere::activated(save, n, 3) == Ok(false)).unwrap();
+        app.sphere.pending.toggle(save, node, 3);
+        app.save();
+        assert!(!app.unsaved(), "{}", app.status);
+        app.open(&path);
+        assert!(app.low_hp.is_none(), "nobody is hurt any more");
+        let new = &app.session.as_ref().unwrap().opened.save;
+        assert_eq!(stat_caps::mismatched(new), []);
+        // Nobody else's HP or MP is touched, and nothing but HP, MP, the node and the stamp changes.
+        let allowed = |i: usize| (22056..22072).contains(&i) || (22056 + 3 * 148..22072 + 3 * 148).contains(&i) || i == sphere::node_offset(node) + 1;
+        let mut want = hurt.clone();
+        (0..want.buf.len()).filter(|&i| allowed(i)).for_each(|i| want.buf[i] = new.buf[i]);
+        want.finalize(true);
+        assert!(want.buf == new.buf);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Chapter skip suggests changing the sphere grid first, so changes that aren't saved yet count.

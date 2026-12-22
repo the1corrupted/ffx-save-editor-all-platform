@@ -91,7 +91,10 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 ![The Help window, open on Files and saving](docs/screenshots/help.png)
 
-The app only writes what you change. Simply looking at a tab never changes the save, and a stored
+When someone's current HP or MP is over or under the maximum, a **Click for HP** button beside the file name
+sets both to the maximum. Saving and exporting do the same. A small note says who when you open a save.
+
+Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
 If a file is the right size but doesn't look like a Final Fantasy X save (it is blank, or its
@@ -267,7 +270,7 @@ If you skip ahead and anyone is behind, the editor asks how to catch up:
 3. **Auto-build** spends the levels for you, including any the characters had saved up. Each one carries on from
    where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
    you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
-   you save.
+   you save. Current HP and MP are filled up to match.
 
 You can also go back to an earlier point. The story, flags, chests and party go back to how they were
 there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have

@@ -132,6 +132,7 @@ Per character, + 148 each:
 | 22040-22047 | Strength, Defense, Magic, Magic Defense, Agility, Luck, Evasion, Accuracy |
 | 22052 | AP (4 bytes) |
 | 22056, 22060 | current HP, current MP (4 bytes each) |
+| 22064, 22068 | most HP, most MP: base plus nodes, raised by armor (4 bytes each) |
 | 22072 | activation: 17 enabled, 16 disabled, 0 inactivated |
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22083 | poison damage % |
@@ -328,6 +329,10 @@ in the inventory. Not yet tested in the game.
 `ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It
 starts from where they stand, their activated nodes and the links they have travelled.
 
+Tested in the game: `ffx_012` skipped from Luca to Lake Macalania (chapter 56) with Auto-build loads and can be
+played, and a battle works from start to finish. It is also the longest skip tested so far. Moving on the grid
+afterwards with a newly earned level is not tested yet.
+
 * **Cost.** One level for a new link, one for up to four links already travelled in a row. A node next to the
   character can be activated without moving. In the developer saves the levels spent are the links travelled
   plus a few for walking back (Tidus at save 57: 57 levels, 55 links).
@@ -348,6 +353,12 @@ starts from where they stand, their activated nodes and the links they have trav
 * **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101) and
   unspent (22087), and the abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending`
   until the save.
+* **HP and MP.** Everyone who gets new nodes also has current HP and MP filled up (`stat_caps::fill`). The game
+  works out the maximum again when it loads a save, but leaves the current values. They include the armor bonus:
+  (base + nodes) × (100 + HP +%) / 100, rounded down, as the game's own saves show for +5%, +10% and +20% HP and
+  +10% MP. `stat_caps::maximum` matches the maximum stored in the 110 developer saves and `ffx_012` for all
+  seven characters. No save has two of these on one armor; the port adds them up. These values go into the open save right
+  away, as with Max Stats, and Discard puts the old ones back.
 
 The spent count stops at 101, so past that `strength::player` counts the links travelled instead. Otherwise a
 second skip late in the story would give the same levels again.
@@ -479,7 +490,8 @@ Rules the GUI follows so it only ever writes what you changed:
   ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
   does (also current HP/MP, sphere levels 99/101, overdrive 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
-  plus nodes is 99999 HP, 9999 MP and 255. Java wrote those limits as the base stats. A base stat is
+  plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
+  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. A base stat is
   at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
   grid changes while the stats go into the open save, and `Pending` keeps the old base and current
   HP/MP and base stats, so Discard puts those back with the nodes.
@@ -592,7 +604,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. "Discard" drops the staged changes; Revert or opening another save does too.
+  out of a write. It then runs `Pending::fix_hp_mp`, as the "Click for HP" button does: Tidus to Rikku, if
+  their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
+  0 as their base HP and MP and works out the rest from Yuna. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

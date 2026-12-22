@@ -2,7 +2,8 @@
 //! cap the game shows. The save keeps the stats without the nodes (verified: in the later test
 //! save, Tidus has Base HP 520 plus two HP +200 nodes, and Current HP 920; Base MP 12 plus two
 //! MP +40 and two MP +20, and Current MP 132; Yuna, Kimahri and Wakka match with their HP +5%
-//! armor on top). This is for a caution only; nothing is changed.
+//! armor on top). `overflow` is for a caution only and changes nothing; `fill` sets current HP and MP
+//! to the most the character can have.
 //!
 //! Added in the port; the Java editor had no such check.
 
@@ -20,6 +21,14 @@ pub const MP_CAP_BREAK: u32 = 9999;
 /// Break HP Limit / Break MP Limit, stored low byte first.
 const BREAK_HP: [u8; 2] = [23, 0x80];
 const BREAK_MP: [u8; 2] = [24, 0x80];
+
+/// The most HP and MP the character has, with nodes and armor. The game works them out again when it
+/// loads a save, and shows them next to the current HP and MP.
+pub const MAX_HP: Stat = Stat { label: "Max HP", offset: 22064, size: 4, max: HP_CAP_BREAK };
+pub const MAX_MP: Stat = Stat { label: "Max MP", offset: 22068, size: 4, max: MP_CAP_BREAK };
+/// HP +5%, +10%, +20% and +30% by the first byte of their code; the second is 0x80.
+const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
+const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];
 
 /// Which stat a sphere node type raises, and by how much. Stat names match `edit::CHARACTER_STATS`.
 pub fn node_bonus(t: u8) -> Option<(&'static str, u32)> {
@@ -48,11 +57,76 @@ pub fn sphere_bonus(save: &Save, ch: usize, label: &str) -> u32 {
         .sum()
 }
 
+/// The abilities on the armor equipped on `ch`.
+fn armor_abilities(save: &Save, ch: usize) -> Vec<[u8; 2]> {
+    (0..eq::RECORDS)
+        .filter_map(|r| Record::read(save, r).ok())
+        .filter(|r| r.occupied() && r.is_armor() && r.equipped_on() as usize == ch)
+        .flat_map(|r| (0..eq::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).collect::<Vec<_>>())
+        .collect()
+}
+
 /// Whether armor equipped on `ch` carries this ability.
 fn armor_has(save: &Save, ch: usize, code: [u8; 2]) -> bool {
-    (0..eq::RECORDS).filter_map(|r| Record::read(save, r).ok()).any(|r| {
-        r.occupied() && r.is_armor() && r.equipped_on() as usize == ch && (0..eq::AUTO_ABILITY_SLOTS).any(|i| r.auto_ability_code(i) == code)
-    })
+    armor_abilities(save, ch).contains(&code)
+}
+
+/// The most HP and MP a character can have: the base stat and the activated nodes, raised by the HP +%
+/// and MP +% on their armor and rounded down, up to the cap. This is what the game stores.
+pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
+    let armor = armor_abilities(save, ch);
+    let total = |label: &str, percents: [(u8, u32); 4], cap: u32| -> Result<u32, String> {
+        let stat = edit::BASE_STATS.iter().find(|s| s.label == label).ok_or("no such stat")?;
+        let percent: u32 = percents.iter().map(|&(id, p)| p * armor.iter().filter(|&&a| a == [id, 0x80]).count() as u32).sum();
+        let sum = (edit::read_stat(save, stat, ch)? + sphere_bonus(save, ch, label)) as u64;
+        Ok((sum * (100 + percent) as u64 / 100).min(cap as u64) as u32)
+    };
+    let cap = |code, normal, broken| if armor.contains(&code) { broken } else { normal };
+    Ok((
+        total("Base HP", HP_PERCENT, cap(BREAK_HP, HP_CAP, HP_CAP_BREAK))?,
+        total("Base MP", MP_PERCENT, cap(BREAK_MP, MP_CAP, MP_CAP_BREAK))?,
+    ))
+}
+
+/// Set a character's current HP and MP to their `maximum`, and store that maximum too.
+pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
+    let (hp, mp) = maximum(save, ch)?;
+    for stat in edit::CHARACTER_STATS.iter().chain([&MAX_HP, &MAX_MP]) {
+        let full = match stat.label {
+            "Current HP" | "Max HP" => hp,
+            "Current MP" | "Max MP" => mp,
+            _ => continue,
+        };
+        edit::write_stat(save, stat, ch, full)?;
+    }
+    Ok(())
+}
+
+/// A character whose current HP or MP isn't at the maximum, over or under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mismatch {
+    pub ch: usize,
+    pub hp: bool,
+    pub mp: bool,
+    /// One of them is over the maximum, not under it.
+    pub over: bool,
+}
+
+/// Tidus to Rikku, once they have joined, if their current HP or MP isn't at the maximum. Seymour is
+/// left out because he only visits, and the aeons because the game works theirs out from Yuna's stats
+/// and keeps no base stat for them.
+pub fn mismatched(save: &Save) -> Vec<Mismatch> {
+    let off = |ch: usize| {
+        if edit::activation(save, ch).ok()? == 0 {
+            return None;
+        }
+        let (hp, mp) = maximum(save, ch).ok()?;
+        let now = |o| save.uint(edit::char_offset(o, ch), 4).ok();
+        let (now_hp, now_mp) = (now(22056)?, now(22060)?);
+        let m = Mismatch { ch, hp: now_hp != hp, mp: now_mp != mp, over: now_hp > hp || now_mp > mp };
+        (m.hp || m.mp).then_some(m)
+    };
+    (0..sphere::PARTY).filter_map(off).collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,6 +193,40 @@ mod tests {
             assert_eq!(full("Base HP", ch) * 105 / 100, edit::read_stat(&s, stat("Current HP"), ch).unwrap(), "HP of {ch}");
         }
         assert_eq!(sphere_bonus(&s, 0, "Strength"), 6);
+    }
+
+    #[test]
+    fn maximum_is_what_the_game_stored() {
+        let s = later();
+        for ch in 0..sphere::PARTY {
+            if edit::activation(&s, ch).unwrap() & 1 == 1 {
+                let stored = |stat| edit::read_stat(&s, stat, ch).unwrap();
+                assert_eq!(maximum(&s, ch).unwrap(), (stored(&MAX_HP), stored(&MAX_MP)), "character {ch}");
+            }
+        }
+    }
+
+    #[test]
+    fn mismatched_is_over_or_under_for_those_who_joined() {
+        let mut s = later();
+        assert_eq!(mismatched(&s), [], "nobody in this save is hurt, and armor counts");
+        edit::write_stat(&mut s, stat("Current HP"), 0, 1).unwrap();
+        edit::write_stat(&mut s, stat("Current MP"), 3, 999).unwrap();
+        assert_eq!(mismatched(&s), [Mismatch { ch: 0, hp: true, mp: false, over: false }, Mismatch { ch: 3, hp: false, mp: true, over: true }]);
+        fill(&mut s, 0).unwrap();
+        edit::set_activation(&mut s, 3, 0).unwrap();
+        assert_eq!(mismatched(&s), []);
+    }
+
+    #[test]
+    fn fill_goes_up_to_the_cap() {
+        let mut s = later();
+        edit::write_stat(&mut s, stat("Base HP"), 3, 9900).unwrap();
+        edit::write_stat(&mut s, stat("Base MP"), 3, 990).unwrap();
+        fill(&mut s, 3).unwrap();
+        let now = |stat| edit::read_stat(&s, stat, 3).unwrap();
+        assert_eq!((now(stat("Current HP")), now(&MAX_HP)), (HP_CAP, HP_CAP));
+        assert_eq!((now(stat("Current MP")), now(&MAX_MP)), (MP_CAP, MP_CAP));
     }
 
     #[test]

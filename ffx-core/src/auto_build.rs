@@ -10,6 +10,7 @@
 
 use crate::save::Save;
 use crate::sphere::{self, Grid, EMPTY_NODE, PARTY};
+use crate::stat_caps;
 use crate::strength::{self, Goal};
 use crate::tables::SPHERE_GRID_NODES;
 use std::cmp::Reverse;
@@ -135,7 +136,13 @@ impl Build {
         self.routes.iter().all(|r| r.nodes.is_empty() && r.links.is_empty())
     }
 
-    /// Write nodes, locks, links, where everyone stands and their levels, spent and left.
+    /// The characters who get new nodes, and with them full HP and MP.
+    pub fn built(&self) -> impl Iterator<Item = usize> + '_ {
+        self.routes.iter().enumerate().filter(|(_, r)| !r.nodes.is_empty()).map(|(ch, _)| ch)
+    }
+
+    /// Write nodes, locks, links, where everyone stands and their levels, spent and left. Current HP and
+    /// MP then go to the new maximum: the game raises the maximum when it loads the save, but not these.
     pub fn apply(&self, save: &mut Save) -> Result<(), String> {
         let act: BTreeMap<_, _> = self.routes.iter().enumerate().flat_map(|(ch, r)| r.nodes.iter().map(move |&n| ((n, ch), true))).collect();
         sphere::change_nodes(save, &self.locks.iter().map(|&n| (n, EMPTY_NODE)).collect(), &act)?;
@@ -147,7 +154,7 @@ impl Build {
             let had = strength::unspent(save, ch) as i32;
             strength::change_levels(save, ch, r.used, r.left as i32 - had);
         }
-        Ok(())
+        self.built().try_for_each(|ch| stat_caps::fill(save, ch))
     }
 }
 
@@ -469,12 +476,16 @@ mod tests {
                 assert!(!b.is_empty());
                 assert!(keys != [0; 4] || b.locks.is_empty(), "no keys, no locks opened");
                 assert_eq!(abilities::sync(&mut new.clone()).unwrap(), [], "abilities follow the nodes");
-                // Nothing already active is switched off, and only grid, levels spent and abilities change.
+                for ch in b.built() {
+                    let hp_mp = |i| new.uint(148 * ch + i, 4).unwrap();
+                    assert_eq!((hp_mp(22056), hp_mp(22060)), stat_caps::maximum(&new, ch).unwrap(), "full HP and MP");
+                }
+                // Nothing already active is switched off, and only grid, levels, abilities, HP and MP change.
                 for n in 0..NODE_SLOTS {
                     let o = sphere::node_offset(n) + 1;
                     assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
                 }
-                let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22087 | 22088 | 22090..=22101);
+                let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22056..=22071 | 22087 | 22088 | 22090..=22101);
                 for i in (0..s.buf.len()).filter(|&i| s.buf[i] != new.buf[i]) {
                     let grid = (sphere::NODES..sphere::NODES + 2 * NODE_SLOTS).contains(&i)
                         || (sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT).contains(&i)
