@@ -88,6 +88,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
+![The Help window, open on Files and saving](docs/screenshots/help.png)
+
 The app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
