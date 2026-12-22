@@ -43,7 +43,7 @@ Tests worth knowing about:
 ## App theming
 
 The sphere grid's saved-versus-pending markers use Catppuccin Mocha colours: green for unlocked in
-the save, teal for will unlock on Apply, red for will lock on Apply. The node list and the node
+the save, teal for will unlock on save, red for will lock on save. The node list and the node
 editor's checkboxes use the same colours.
 
 ## Sphere grid maps
@@ -261,7 +261,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
   showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
   source, clicking a lock no longer toggles its activation bits: it stages a node type change to
-  Empty (type 1), written on Apply. The activation byte is left as saved.
+  Empty (type 1), written on save. The activation byte is left as saved.
   Checked against two Steam saves from before and after Tidus used a Lv. 1 Key Sphere on node 1
   (`ffx-core/tests/fixtures/keysphere_before` and `keysphere_after`): the node's type went from 39
   to 1 and its activation byte was unchanged. The game also used up one Lv. 1 Key Sphere
@@ -289,8 +289,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   * Positions are scaled so the closest two nodes still have a gap of more than 4 px between their
     icons at zoom 1.
 * Saved versus pending: a solid green ring is unlocked in the save; a
-  dashed teal ring with "+" will unlock on Apply; a dashed red ring with "-" is unlocked in the save
-  but will lock on Apply. The node list and the node editor's checkboxes use the same colours
+  dashed teal ring with "+" will unlock on save; a dashed red ring with "-" is unlocked in the save
+  but will lock on save. The node list and the node editor's checkboxes use the same colours
   (pending locks are also struck through), and the bottom bar counts each kind.
 * Empty nodes (type 1): the game needs no unlock for them, though it still draws the bit as a glow.
   In reference to Java source, which toggled any node, the port stopped the map click, the node
@@ -302,11 +302,14 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). In "Unlock / lock" mode a click toggles the node for that character.
   The mouse never moves a character: change where a character stands only by typing the node
-  number in "Standing on node". Nothing is written until "Apply changes" in the bar at the
-  bottom, which puts the staged changes into the loaded save; "Save all" (or Ctrl+S) next to it
-  runs the main window's Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first
-  applies the staged grid changes and a character name still being typed (`App::commit_staged`),
-  so nothing staged is left out of a write. "Discard" drops the staged changes. The node editor's checkboxes and the "Standing on node"
+  number in "Standing on node". Changes are staged in
+  `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid
+  window keeps them, and the main window's Sphere Grid button shows how many are waiting. "Save all"
+  (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
+  Save. Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
+  changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
+  out of a write. "Discard" drops the staged changes; Revert or opening another save does too.
+  The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
 * Picking a character at the top centres the map on the node they stand on (zooming in to at
