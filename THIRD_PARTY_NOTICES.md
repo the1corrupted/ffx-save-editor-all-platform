@@ -1,163 +1,64 @@
 # Licensing and Third-Party Notices
 
-This project is a Rust port of a *Final Fantasy X / X-2 HD Remaster* multiplatform
-save editor and format-conversion utility. This file states the project's license
-position and records where each part of the project came from, so that a release can
-include the right notices or leave out what it may not redistribute. The verbatim
-Apache-2.0 text is in the root [`LICENSE`](LICENSE) file.
+FFX Save Editor is an unofficial Rust port of a *Final Fantasy X / X-2 HD Remaster* save editor
+and format converter. This file sets out the license for the project's own code and the origin of
+everything else in the repository.
 
-> **Disclaimer:** This document is a project notice and record, not legal advice.
-> Verify all upstream repository licenses and terms before distributing source or
-> compiled releases (including on Nexus Mods).
+## Project license
 
-## Project license (draft: Apache-2.0)
+Original code in this repository is licensed under the Apache License, Version 2.0. The full text
+is in [`LICENSE`](LICENSE). That license does not extend to the material listed in sections 2 to 5,
+which remains under the terms of its respective owners.
 
-Original code written for this repository is intended to be licensed under the
-Apache License, Version 2.0 (the "License"); except where noted below, you may
-not use these files except in compliance with the License.
+## 1. Original work
 
-- Full Apache-2.0 text: <https://www.apache.org/licenses/LICENSE-2.0>
-- The verbatim Apache-2.0 license text is in the root [`LICENSE`](LICENSE) file so
-  tools and hosting platforms recognize it cleanly.
-- Section 1 below lists the parts that were independently verified or written from
-  scratch for this port. Sections 2 to 5 cover everything in this repository that is
-  *not* original code.
+The user interface, the sphere grid map tool, the save checksum code and the Steam save support were
+written for this project and verified against real save files and published standards.
 
-## 1. Independently verified or original work
+## 2. Third-party sources
 
-These parts were written for this port, or checked against real save files and
-standard references rather than taken on trust from the decompiled build. They
-are the strongest candidates for the project's own Apache-2.0 license.
+### Decompiled Java build (license unverified)
 
-| Part | Where | How it was established |
-|---|---|---|
-| Save checksum (CRC-16/CCITT, poly 0x1021, init and final XOR 0xFFFF, over bytes 64..=25847, table entry 255 = 0) | `ffx-core/src/crc.rs` | Written from the published CRC-16/CCITT algorithm. The entry-255 quirk and the byte range were confirmed by reproducing the stored checksums (offsets 26 and 25844) of two real Steam saves. Also cross-checked by reading, statically and without running it, the CRC routine of a third-party checksum tool (MemorySumChecker / `msc4.dll`); no code or data from that tool is included. |
-| O'aka donation total stored as a 32-bit little-endian float | `ffx-core/src/misc.rs` (`Kind::Float32`) | Confirmed by checking offset 3168 in two real saves: `00 00 2F 44` = 700.0 and `00 44 1C 46` = 10001.0. The decompiled build also reads it as a float (`NumericInputField` float mode); an early version of this port missed that and read it as an integer. |
-| Steam save layout (26,880-byte file, save data at offset 0) | `ffx-core/src/format.rs`, `detect.rs` | Measured on two real Steam saves; the decompiled build did not handle this layout correctly. |
-| Text encoding fix (digits at 48..=57, `A`..`~` at 80..=141) and fixed 20-byte name slots | `ffx-core/src/text.rs`, `misc.rs` | Checked against the names stored in a real save ("Tidus", "Yuna"). |
-| Sphere grid edition evidence (International-only node types, grid flag at 15693) | `ffx-core/src/sphere.rs` | Checked against two real Steam saves and the game's grid layouts. |
-| Sphere grid map tool | `ffx-gui/assets/source/game_layout_to_map.py` | Original script written for this project (the data it reads is covered in section 2). |
-| GUI (egui front end, sphere grid window, layouts) | `ffx-gui/src/` | Original code written for this project. |
+Portions of this project, including lookup tables, flag definitions, save offsets, bulk actions and
+platform export rules, were ported from a decompiled Java build of FFXED, the original editor by
+fuzzymillipede, and from gabacode's restructured source,
+[gabacode/FFXED](https://github.com/gabacode/FFXED). All rights in those works remain with their
+respective authors. The license terms of the derived portions are unverified, no ownership of them
+is claimed, and they are not offered under Apache-2.0.
 
-Items in this table still interoperate with the game's save format. Facts about a
-file format are generally not themselves copyrightable, but check this for your
-own jurisdiction.
+### Save converter (license unverified)
 
-## 2. Derived from the decompiled Java build (license unverified)
+This project also draws on the
+[Final Fantasy X HD Cross-platform Save Converter](https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter)
+by mrhappyasthma. Its license terms are unverified, and any terms that apply to it govern the
+portions derived from it.
 
-### How this port was made
+### Grayfox96
 
-The Rust code was ported from a **decompiled, obfuscated Java build** of the
-editor, not from readable upstream source code. Class, field and method names in
-that build were machine-generated (for example `saveData.b(...)`, `FFXSaveEditor.aw`),
-and the port reconstructs behaviour, save offsets and lookup tables from it.
+Sphere grid node positions, links and contents come from
+[FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer), copyright (c) 2024
+Grayfox96. Weapon and armor ability data comes from
+[FFX-RNG-tracker](https://github.com/Grayfox96/FFX-RNG-tracker), copyright (c) 2021 Grayfox96. Both
+are used under the MIT License.
 
-This is the largest licensing risk in the project:
+### Game data
 
-- Decompiling a program does not change who owns it. Offsets, tables and logic
-  ported from the decompiled build may still be covered by the original author's
-  copyright and terms, whatever license this repository uses.
-- Item, ability, equipment and node tables in `ffx-core/src/tables.rs` and the
-  checkbox definitions in `ffx-core/src/misc_flags.rs` were transcribed from that
-  build and are the parts most directly derived from it.
-- Until the original author's terms are known, treat those parts as
-  "upstream-derived, license unverified" (listed below), not as Apache-2.0 original work.
+The underlying game data is the property of Square Enix.
 
-### What was taken from it
+### Community sphere grid maps
 
-- Lookup tables: items, abilities, equipment names, auto-abilities, sphere grid
-  node types (`ffx-core/src/tables.rs`).
-- Checkbox and flag definitions, including the special handlers
-  (`ffx-core/src/misc_flags.rs`, `bits.rs`; generated by `ffx-core/tools/gen_misc.py` from
-  the Java panel classes).
-- Field offsets and bulk actions (Max Stats, Get All Abilities, New Game+, the
-  sphere grid actions including Scramble and Set Activation from ComboActionButtonPanel,
-  and so on) in `ffx-core/src/edit.rs`, `actions.rs`,
-  `equipment.rs`, `sphere.rs`.
-- The export "stamp" (byte 16384 = 0xFE, key block at offset 32) and the
-  per-platform container rules for Switch, Vita, PS3 and PS2, which have not been
-  verified against real saves.
+Sphere grid drawings from anna.chimp.ca/ffx, Zomgmeister and a printed strategy guide were consulted
+for reference. They are owned by their respective authors and are not included in this project.
 
-### Upstream basis
+## 3. Bundled save files
 
-This editor builds on concepts, layouts, and workflows associated with two
-community projects whose licensing was not confirmed as clear/permissive at
-drafting time:
-
-- **FFXED** — `https://github.com/gabacode/FFXED`
-  - Role in this port: Save-editing conventions, character/field references,
-    CRC/table observations, and default Switch header context.
-  - Status: Licensing unverified; check the repository root, history, and any
-    author notes before redistributing ported code or tables.
-- **Final Fantasy X HD Cross-platform Save Converter** —
-  `https://github.com/mrhappyasthma/Final-Fantasy-X-HD-Cross-platform-Save-Converter`
-  - Role in this port: Multiplatform container layout knowledge, conversion
-    workflows, and Switch header reference context.
-  - Status: Licensing unverified; check the repository root, scripts, and README
-    before redistributing ported code or scripts.
-
-### Distribution rules until verified
-
-- Do not treat an unlicensed or ambiguously licensed upstream repository as
-  automatically relicensable under Apache-2.0.
-- If either project has a copyleft license (such as GPL), follow that license's
-  terms for any derivative portions rather than Apache-2.0 alone.
-- If you obtain written permission or replace borrowed tables/code with
-  independently verified/clean-room implementations, record that in this file
-  (move the part to section 1).
-
-### Sphere grid layouts (`ffx-gui/assets/source/game_layout/`, `ffx-gui/assets/*_map.txt`)
-
-The node positions, links and default node contents of the three sphere grids are tables from
-the game's own data files (`dat01`-`dat03.dat`, `dat09`-`dat11.dat` in `FFX_Data.vbf`), taken in
-CSV form from [Grayfox96/FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer)
-(commit c191aa6, MIT License, copyright 2024 Grayfox96; the licence text is in
-`game_layout/LICENSE-FFX-Sphere-Grid-viewer`). The MIT licence covers that project's work; the
-underlying layout data is Square Enix's game data, the same as the item and ability tables in
-section 2. The `*_map.txt` files embedded in the app are derived from these tables.
-
-### Weapon and armor auto-ability split (`ffx-core/src/ability_types/data.rs`)
-
-Which item type each auto-ability belongs on was worked out from the monster drop pools in
-`ffx_mon_data.csv` (the game's monster data in hex) and the equipment naming rules in
-[Grayfox96/FFX-RNG-tracker](https://github.com/Grayfox96/FFX-RNG-tracker) (commit 27e1864, MIT
-License, copyright 2021 Grayfox96; the licence text is in `ffx-core/tools/LICENSE-FFX-RNG-tracker`).
-Only the resulting table is bundled, made by `ffx-core/tools/gen_ability_types.py`. As with the
-sphere grid layouts, the underlying data is Square Enix's game data.
-
-## 3. Bundled assets with their own copyright
-
-These files are **not** covered by the Apache-2.0 grant above. Each has its own
-owner.
-
-| File(s) | What it is | Owner / source |
-|---|---|---|
-| `ffx-core/tests/fixtures/ffx_000.work`, `ffx_012` | Real Steam save files used as test fixtures | One from the project owner's playthrough, one from a Nexus Mods upload (its uploader) |
-
-The save fixtures are compiled into the tests only, not into the app.
-
-### Community sphere grid maps (reference only)
-
-While the sphere grid view was being built, three community sphere grid pictures were consulted
-for reference only: the Original grid drawing from anna.chimp.ca/ffx, Zomgmeister's Standard grid
-drawing, and a printed strategy guide's Expert grid. They are owned by their respective authors.
-None of them is included in this repository or in the app. The app's maps are built from the
-MIT-licensed game layout tables credited in section 2.
-
-### `ffx-core/tests/fixtures/ffx_000.work`, `ffx-core/tests/fixtures/ffx_012`
-Real Steam save files used as test fixtures. One comes from the project owner's
-own playthrough; the other was downloaded from **Nexus Mods**, and its uploader
-holds whatever rights it carries (check that mod page's permissions before
-redistributing it). Which file is which is not yet recorded here. Both contain
-game data, and the owner's own save may contain personal play data. They are only
-needed to run the tests; leave them out of public releases unless their use is
-confirmed.
+The save files bundled in `ffx-core/tests/fixtures/` are not covered by the Apache-2.0 license.
 
 ## 4. Rust dependencies
 
-The crates in `Cargo.lock` (eframe/egui, egui_commonmark, rfd, image and their dependencies) are
-used under their own licenses, mostly MIT and/or Apache-2.0. A binary release
-should include their notices; `cargo about` or `cargo deny` can generate the list.
+The crates listed in `Cargo.lock` (eframe/egui, egui_commonmark, rfd, image and their dependencies)
+are the property of their respective authors and are used under their own licenses, mostly MIT
+and/or Apache-2.0.
 
 ## 5. Trademarks
 
