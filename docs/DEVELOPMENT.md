@@ -34,6 +34,8 @@ Tests worth knowing about:
 `ffx-core/src/changes.rs` compares `Session::saved` (the save as last opened or saved) with the open save, with the
 pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
 its area; until then it shows as "other changes". `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one go in `ignore_derived`.
+An unmapped value (below) is listed with its address. If more than 50 of them differ, a chapter skip or bulk action
+did it, and they are "other changes" together.
 
 Details › Compare uses `changes::compare`, which has the same fields but lists every other differing value with
 its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
@@ -172,6 +174,24 @@ Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 
 | +14 to +21 | four auto-abilities, 2 bytes each |
 
 Every other single field is in `misc::GROUPS`, `misc_flags` and `flags`.
+
+### Unmapped values
+
+`ffx_core::unmapped` lists the values no other part of the editor covers; Misc / Flags › Advanced › Unmapped values
+shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting a note to reach one, on purpose.
+
+* The list is worked out, not written down: `changes::mapped_bits` runs the comparison behind the unsaved changes and
+  notes every bit it looks at. All the rest is unmapped, except `MANAGED`: checksums, editor stamp, language, and
+  spare bits in lists the editor covers. So a new field in `changes.rs` leaves the list by itself. If it
+  covers a whole entry of `NAMED`, delete that entry; a test says so.
+* `NAMED` and `PER_CHARACTER` hold what someone has an idea about. "Partly understood" means that FFXDataParser names
+  it without a question mark, or that real saves show it. "Guess" covers its names with a question mark and
+  everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte. For bytes
+  a chapter skip writes, the note says at which chapter they first change.
+* If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
+* From comparing saves: monsters met and defeated (17484, 17548, one bit for each monster number), and in the character
+  block AP earned in total (+16, guess), effects of worn abilities (+70 to +72), battles taken part in (+76) and
+  times knocked out (+88, guess). None of the values has been edited and then tested in the game.
 
 ### Opening a file
 

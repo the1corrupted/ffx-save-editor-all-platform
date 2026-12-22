@@ -90,8 +90,8 @@ impl Value {
 
 pub struct Group {
     pub title: &'static str,
-    /// Which unnamed bytes belong here. Empty for the groups of named values.
-    unnamed: &'static [Range<usize>],
+    /// Where the unnamed bytes in it are. Empty for the groups of named values.
+    unnamed: Range<usize>,
 }
 
 impl Group {
@@ -102,10 +102,10 @@ impl Group {
 }
 
 const fn named(title: &'static str) -> Group {
-    Group { title, unnamed: &[] }
+    Group { title, unnamed: 0..0 }
 }
 
-const fn unnamed(title: &'static str, unnamed: &'static [Range<usize>]) -> Group {
+const fn unnamed(title: &'static str, unnamed: Range<usize>) -> Group {
     Group { title, unnamed }
 }
 
@@ -128,13 +128,13 @@ pub static GROUPS: &[Group] = &[
     named("Blitzball match"),
     named("Monsters"),
     named("Characters"),
-    unnamed("Header and location", &[0..556]),
-    unnamed("Story and side quests", &[556..4652]),
-    unnamed("Blitzball", &[4652..7212]),
-    unnamed("Around the sphere grid", &[7212..15692]),
-    unnamed("Settings, party and items", &[15692..FIRST_CHARACTER]),
-    unnamed("Characters", &[FIRST_CHARACTER..CHARACTERS_END]),
-    unnamed("End of the save", &[CHARACTERS_END..SAVE_LEN]),
+    unnamed("Header and location", 0..556),
+    unnamed("Story and side quests", 556..4652),
+    unnamed("Blitzball", 4652..7212),
+    unnamed("Around the sphere grid", 7212..15692),
+    unnamed("Settings, party and items", 15692..FIRST_CHARACTER),
+    unnamed("Characters", FIRST_CHARACTER..CHARACTERS_END),
+    unnamed("End of the save", CHARACTERS_END..SAVE_LEN),
 ];
 
 /// A named value, or a row of `count` alike.
@@ -372,7 +372,7 @@ fn build() -> Vec<Value> {
 
     let story = chapter::first_changes();
     for (group, g) in GROUPS.iter().enumerate() {
-        for offset in g.unnamed.iter().cloned().flatten().filter(|&o| !taken[o] && mapped[o] != 0xFF) {
+        for offset in g.unnamed.clone().filter(|&o| !taken[o] && mapped[o] != 0xFF) {
             let note = match &story[offset] {
                 _ if (FIRST_CHARACTER..CHARACTERS_END).contains(&offset) => {
                     let at = offset - FIRST_CHARACTER;

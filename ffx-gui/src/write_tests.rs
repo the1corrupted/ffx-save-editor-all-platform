@@ -309,6 +309,45 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(folder.untouched(), "quitting without saving");
 }
 
+/// It takes four clicks from the Misc / Flags tab to reach an unmapped value. Editing one shows as unsaved, and
+/// reverting takes it back.
+#[test]
+fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
+    let folder = Folder::new("unmapped", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.tab = Tab::Misc;
+    frame(&ctx, &mut app, vec![]);
+    let mut shown = frame(&ctx, &mut app, vec![]);
+    for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        click(&ctx, &mut app, at);
+        // Until Advanced has slid open.
+        (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+    }
+    assert!(!app.unsaved());
+
+    let v = ffx_core::unmapped::at(697).unwrap();
+    let value = |app: &App| v.read(&app.session.as_ref().unwrap().opened.save);
+    let old = value(&app);
+    app.misc.unmapped.find("697");
+    frame(&ctx, &mut app, vec![]);
+    let shown = frame(&ctx, &mut app, vec![]);
+    // One row is left. Its bits are the only square things on screen, with bit 0 on the right.
+    let bits = shown.iter().map(|t| t.rect).filter(|r| (r.width() - r.height()).abs() < 0.1);
+    let bit_0 = bits.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap();
+    click(&ctx, &mut app, bit_0.center());
+    assert_eq!(value(&app), old ^ 1);
+    assert!(app.unsaved() && folder.untouched());
+    assert_eq!(app.changes().text(), "1 unmapped value");
+    app.open(&path);
+    assert_eq!(value(&app), old);
+    assert!(!app.unsaved());
+}
+
 /// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
 #[test]
 fn save_all_in_blitzball_saves_everything() {
