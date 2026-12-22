@@ -26,13 +26,15 @@
   - An aeon's own value grows with Yuna and with battles, so a maxed bonus can become too high later. The save doesn't show it while the total is at the limit, so the ⚠ list has a gray line to remind you.
   - A bonus that is over the limit for sure gets a yellow line. **Fix** lowers it to the highest bonus. If the total is already stored at the limit, the aeon's own value is hidden and **Fix** sets the bonus to 0. Load and save in the game, then use **Max Stats**.
   - After you raise Yuna's stats, **Max Stats** leaves the aeons' bonuses alone, because hers raise theirs. Load and save in the game first, then use it on the aeons. The same goes for **Max All Stats**.
-- **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So the highest base that never goes over the limit is the limit (255, 99999 HP or 9999 MP) minus all nodes of that stat on the save's grid.
+- **Recommended maximum:** a stat's total is its base plus the character's activated nodes of that stat. So for Strength to Accuracy, the highest base that never goes over the limit is 255 minus all nodes of that stat on the save's grid.
   - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
   - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
-  - **HP and MP** have two limits: 9999 HP and 999 MP, or 99999 and 9999 with Break HP Limit or Break MP Limit armor. The ⚠ gives the recommended maximum with the armor, and the one without it if there is one. On the Standard and Expert grids there isn't: all the HP nodes together already pass 9999, and all the MP nodes pass 999.
-  - Example: the MP nodes on a Standard grid add up to 1340. 9999 - 1340 = 8659, so 8659 is the recommended maximum for base MP with the armor.
-  - HP +% and MP +% armor raises the total further. These numbers leave that out.
-- **Fix** for a stat, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
+- **HP and MP** go by what Tidus to Rikku have now: base plus activated nodes, plus HP +% or MP +% armor. The limit is 9999 HP and 999 MP, or 99999 and 9999 while they wear Break HP Limit or Break MP Limit armor.
+  - A gray ⚠ means that comes out over the limit. It gives the highest base that still counts. **Fix** lowers the base to that and leaves the nodes alone. Break Limit armor raises the limit, so the base can often stay.
+  - Example: with 120 MP from activated nodes and no such armor, the highest base MP is 999 - 120 = 879.
+  - If the activated nodes pass the limit on their own, as after **Max Stats**, only the armor helps.
+  - The hover text also gives the maximum in the long run, with every node active and the armor on. On a Standard grid with 1340 MP on its nodes that is 9999 - 1340 = 8659.
+- **Fix** for Strength to Accuracy, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
 - The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
 - Abilities are linked to the sphere grid for Tidus to Rikku. Ticking one unlocks its node, and unticking it locks the node. The change shows as pending in the sphere grid window until you save.
 - If a save has only one of the two on, the other is switched on when you open it. The bar at the bottom lists what changed. Your file stays as it was until you save.

@@ -77,7 +77,15 @@ fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
 /// If all the stat's nodes together are too much for that, the nodes stay as they are and only the
 /// base stat goes down. HP and MP also fill up. Fails without a change if the activated nodes reach the limit
 /// on their own.
+///
+/// HP and MP of Tidus to Rikku are different: their limit depends on the armor, so only the base goes down, to the
+/// highest that fits with the nodes and armor they have now (`stat_caps::over_now`).
 pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    if let Some(over) = stat_caps::over_now(s, ch, stat) {
+        let base = over.highest.ok_or_else(|| format!("the activated nodes alone go over the {} limit", stat.label))?;
+        edit::write_stat(s, stat, ch, base)?;
+        return stat_caps::fill(s, ch);
+    }
     let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
     if nodes >= stat.max {
         return Err(format!("the sphere grid alone reaches the {} limit", stat.label));
@@ -346,7 +354,8 @@ mod tests {
     #[test]
     fn fixing_a_stat_does_what_max_stats_does_to_it() {
         for (i, stat) in edit::BASE_STATS.iter().enumerate() {
-            for ch in [0, 5, SEYMOUR] {
+            // HP and MP of the party have a rule of their own.
+            for ch in [0, 5, SEYMOUR].into_iter().filter(|&ch| i > 1 || ch == SEYMOUR) {
                 let mut s = later();
                 let raw_max = if stat.size == 1 { 255 } else { 120_000 };
                 s.set_uint(char_offset(stat.offset, ch), stat.size, raw_max).unwrap();
@@ -373,6 +382,29 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn fixing_hp_or_mp_only_lowers_the_base() {
+        for (i, label) in ["Base HP", "Base MP"].into_iter().enumerate() {
+            let stat = &edit::BASE_STATS[i];
+            assert_eq!(stat.label, label);
+            for ch in 0..sphere::PARTY {
+                let mut s = later();
+                edit::write_stat(&mut s, stat, ch, stat.max).unwrap();
+                let highest = stat_caps::over_now(&s, ch, stat).unwrap().highest.unwrap();
+                let mut want = s.clone();
+                edit::write_stat(&mut want, stat, ch, highest).unwrap();
+                stat_caps::fill(&mut want, ch).unwrap();
+                fix_stat(&mut s, ch, stat).unwrap();
+                assert!(s.buf == want.buf && stat_caps::over_now(&s, ch, stat).is_none());
+            }
+        }
+        // After Max Stats the nodes alone are over it: nothing to lower until the armor is on.
+        let mut s = later();
+        max_stats(&mut s, 0).unwrap();
+        let before = s.buf.clone();
+        assert!(fix_stat(&mut s, 0, &edit::BASE_STATS[0]).is_err() && s.buf == before);
     }
 
     /// A grid with too many Strength nodes: only the base goes down, or nothing does.

@@ -547,7 +547,13 @@ impl App {
             warnings::Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
             warnings::Fix::Stat { ch, stat } => {
                 let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
-                (done, self.sphere.pending.fix_stat(save, ch, stat))
+                let result = self.sphere.pending.fix_stat(save, ch, stat);
+                match stat.label {
+                    "Base HP" | "Base MP" if ch < ffx_core::sphere::PARTY => {
+                        (format!("{}'s {} is now {}", edit::CHARACTERS[ch], stat.label.replace("Base", "base"), edit::read_stat(save, stat, ch).unwrap_or(0)), result)
+                    }
+                    _ => (done, result),
+                }
             }
             warnings::Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), ffx_core::blitzball::fix_slots(save)),
             warnings::Fix::AeonBonus => {
