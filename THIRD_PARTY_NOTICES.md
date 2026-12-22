@@ -77,13 +77,7 @@ data is Square Enix's game data.
 
 ## 3. Bundled assets with their own copyright
 
-These files are not covered by the Apache-2.0 license.
-
-| File(s) | What it is | Owner / source |
-|---|---|---|
-| `ffx-core/tests/fixtures/ffx_000.work`, `ffx_012` | Real Steam save files used as test fixtures | One from the project owner's playthrough, one from a Nexus Mods upload (its uploader) |
-
-The save files are used only by the automated tests and are not included in the app. All rights in the Nexus Mods save remain with its uploader.
+The save files bundled in `ffx-core/tests/fixtures/` are not covered by the Apache-2.0 license.
 
 ### Community sphere grid maps (reference only)
 
