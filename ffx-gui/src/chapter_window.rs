@@ -245,7 +245,7 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp, build: &Build) -> Option<An
     ui.label("Your party is under-leveled for this chapter. How do you want to catch up?");
     ui.add_space(8.0);
     let mut answer = None;
-    egui::ScrollArea::vertical().max_height((ui.available_height() - 210.0).max(80.0)).show(ui, |ui| {
+    egui::ScrollArea::vertical().max_height((ui.available_height() - 120.0).max(80.0)).show(ui, |ui| {
         ui.horizontal_top(|ui| {
             egui::Grid::new("levels").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
                 ui.strong("Sphere levels");
@@ -297,24 +297,21 @@ fn ask(ui: &mut Ui, c: &Chapter, catch_up: &CatchUp, build: &Build) -> Option<An
     };
     let choices = [
         ("Do it yourself", Answer::Skip, "Skips and adds nothing.".to_string()),
-        ("Add levels and spheres", Answer::Add, "Skips and gives you the above, to spend on the sphere grid in the game.".into()),
+        ("Add levels and spheres", Answer::Add, "Skips and gives you the sphere levels and spheres listed, to spend on the sphere grid in the game.".into()),
         ("Auto-build", Answer::Build, format!("Skips and spends these levels, and any saved up, along each character's usual path.{locks} Takes none of your spheres.")),
     ];
-    egui::Grid::new("choices").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+    ui.horizontal_wrapped(|ui| {
         for (label, a, what) in choices {
             let on = !matches!(a, Answer::Build) || !build.is_empty();
-            let button = egui::Button::new(label).min_size(egui::vec2(170.0, 0.0));
-            if ui.add_enabled(on, button).on_disabled_hover_text("No node on the grid is within reach.").clicked() {
+            let r = ui.add_enabled(on, egui::Button::new(label)).on_hover_text(what);
+            if r.on_disabled_hover_text("No node on the grid is within reach.").clicked() {
                 answer = Some(a);
             }
-            ui.label(RichText::new(what).small().color(MUTED));
-            ui.end_row();
+        }
+        if ui.button("Cancel").clicked() {
+            answer = Some(Answer::Cancel);
         }
     });
-    ui.add_space(6.0);
-    if ui.button("Cancel").clicked() {
-        answer = Some(Answer::Cancel);
-    }
     answer
 }
 
