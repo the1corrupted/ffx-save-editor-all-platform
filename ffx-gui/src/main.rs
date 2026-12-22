@@ -22,6 +22,7 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
+use ffx_core::changes::Changes;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
@@ -435,17 +436,11 @@ impl App {
     fn bar_tools(&mut self, ui: &mut egui::Ui) {
         let Some(s) = self.session.as_ref() else { return };
         let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
-        let (mut label, mut tip) = if grid.is_international() {
+        let (label, tip) = if grid.is_international() {
             (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid".to_string())
         } else {
             ("Sphere Grid (Original)".to_string(), "First PS2 release grid".to_string())
         };
-        // The grid's staged changes outlive its window, so say so here while they wait.
-        let pending = self.sphere.pending.len();
-        if pending > 0 {
-            label.push_str(&format!(" · {pending} pending"));
-            tip.push_str("\nPending changes are kept when the grid window is closed.");
-        }
         const BLITZBALL: &str = "Blitzball";
         const CHAPTER: &str = "Chapter Skip";
         let need = button_width(ui, &label) + button_width(ui, BLITZBALL) + button_width(ui, CHAPTER) + 2.0 * ui.spacing().item_spacing.x;
@@ -480,6 +475,14 @@ impl App {
         let computed = s.opened.save.computed_crc();
         let (txt, color) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
         Some((txt, color, Some(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."))))
+    }
+
+    /// Everything a save would change, for the row at the bottom.
+    fn changes(&self) -> Changes {
+        let Some(s) = self.session.as_ref().filter(|_| self.unsaved()) else { return Changes::default() };
+        let mut after = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        characters::commit_name(&self.chars, &mut after);
+        s.changes(&after).unwrap_or_default()
     }
 
     /// The open file, with the warnings pinned to the right edge of the window. Their room stays free when
@@ -700,6 +703,26 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
     r.response.on_hover_text(tip);
 }
 
+/// How many changes of one kind the row of unsaved changes names on hover.
+const NAMED_CHANGES: usize = 12;
+
+/// What a save would change, on one line. If it doesn't fit, the characters are added up.
+fn changes_row(ui: &mut egui::Ui, changes: &Changes) {
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Unsaved:").strong().color(WARN));
+        let full = changes.text();
+        // `button_width` has a margin on top of the text.
+        let text = if button_width(ui, &full) <= ui.available_width() { full } else { changes.short_text() };
+        let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
+        ui.label(text).on_hover_ui(|ui| {
+            ui.set_max_width(560.0);
+            for line in changes.details(NAMED_CHANGES) {
+                ui.label(line);
+            }
+        });
+    });
+}
+
 /// The status message on one line. One that doesn't fit loses its middle, which is where a long path
 /// sits, and shows in full on hover.
 fn status_line(ui: &mut egui::Ui, status: &str) {
@@ -800,6 +823,12 @@ impl App {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| status_line(ui, &self.status));
             });
         });
+
+        // Above the status bar, so nothing on the tab moves when it appears.
+        let changes = self.changes();
+        if !changes.is_empty() {
+            egui::TopBottomPanel::bottom("changes").show(ctx, |ui| changes_row(ui, &changes));
+        }
 
         egui::CentralPanel::default().show(ctx, |ui| {
             let Some(s) = self.session.as_mut() else {
@@ -1424,10 +1453,12 @@ mod tests {
         draw(&mut app);
         assert_eq!(app.sphere.pending.len(), 1, "reopening the window picks up where it was left");
         assert!(app.unsaved(), "quitting would ask first");
+        assert_eq!(app.changes().text(), "1 sphere grid");
 
         app.sphere.open = false;
         app.save();
         assert!(!app.unsaved(), "{}", app.status);
+        assert!(app.changes().is_empty());
         let disk = Session::open(&path, None).unwrap();
         assert_eq!(ffx_core::sphere::activated(&disk.opened.save, node, yuna).unwrap(), !was);
         std::fs::remove_dir_all(&dir).unwrap();

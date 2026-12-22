@@ -2,6 +2,7 @@
 //! open, edit, save in place (with a one-time backup), save as, and export.
 
 use crate::abilities;
+use crate::changes::{self, Changes};
 use crate::detect::{self, Opened};
 use crate::edit::CHARACTERS;
 use crate::format::Export;
@@ -40,7 +41,7 @@ pub struct Session {
     /// Empty inventory slots (0-based) whose stray quantity the last `render` set back to 0.
     pub cleared: Vec<usize>,
     /// Abilities and sphere grid nodes that didn't agree in the file and were matched when it was
-    /// opened (see `abilities::sync`).
+    /// opened (see `abilities::sync`). Empty once that is saved.
     pub synced: Vec<(usize, &'static str)>,
     /// The language to write (see `language::default_choice`). `None` leaves it as it is.
     pub language: Option<Language>,
@@ -60,6 +61,16 @@ impl Session {
     /// matters to an export.
     pub fn language_changed(&self) -> bool {
         self.opened.platform != Platform::Ps2 && self.language.is_some_and(|l| l.byte() != language::stored(&self.opened.save))
+    }
+
+    /// What a save would change in the file. `after` is the open save with everything in it that still waits for
+    /// a save, such as pending sphere grid changes.
+    pub fn changes(&self, after: &Save) -> Result<Changes, String> {
+        let mut c = changes::between(&self.saved, after, &self.synced)?;
+        if self.language_changed() {
+            c.add_language();
+        }
+        Ok(c)
     }
 
     /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC, see
@@ -95,6 +106,7 @@ impl Session {
         self.path = path.to_path_buf();
         self.saved = self.opened.save.clone();
         self.dirty = false;
+        self.synced.clear();
         msgs.push("Saved".to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)

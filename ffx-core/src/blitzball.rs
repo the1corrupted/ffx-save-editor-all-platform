@@ -50,7 +50,7 @@ const LEAGUE_TEAMS: usize = 5778;
 pub const TOURNAMENT_STATUS: usize = 5855;
 const BRACKET: usize = 5784;
 /// Lines drawn on the bracket for matches already won.
-const MARKERS: usize = 5958;
+pub(crate) const MARKERS: usize = 5958;
 /// Story progress once the Luca tournament is over.
 const AFTER_STORY_TOURNAMENT: u32 = 610;
 

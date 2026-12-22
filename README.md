@@ -88,6 +88,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    same `.bak` copy. **Revert**, beside the file name, reloads the file and
    drops your edits.
 
+While there are edits to save, a row at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
+2 items`. Hover it for the names. An ability with a node on the sphere grid is counted under sphere grid.
+
 **Help** in the top bar explains how the editor behaves, tab by tab.
 
 ![The Help window, open on Files and saving](docs/screenshots/help.png)
