@@ -1,9 +1,9 @@
 # FFX Save Editor
 
 A save editor for *Final Fantasy X* (from *Final Fantasy X/X-2 HD Remaster*). It edits characters,
-equipment, items, story and sidequest flags and the sphere grid, and it converts saves between
-platforms. It is a Rust port of the FFXED Java editor and keeps that editor's rules for what it
-writes.
+equipment, items, story and sidequest flags, the sphere grid and blitzball. It can also move a save to
+another point of the story, start a New Game+, and convert saves between platforms. It is a Rust port
+of the FFXED Java editor and keeps that editor's rules for what it writes.
 
 ![The Characters tab, showing Tidus's stats, party order and abilities](docs/screenshots/characters.png)
 
