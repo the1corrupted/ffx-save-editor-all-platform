@@ -15,7 +15,7 @@ use ffx_core::{abilities, actions, misc, tables};
 const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
-Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it. If Yuna was raised too, use it on them again after loading and saving in the game: her stats raise theirs. A bonus stays as it is where the save doesn't show how much is missing.\n\
+Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
@@ -25,8 +25,11 @@ const REMOVE_TIP: &str = "For party members, also locks the ability nodes on the
 const ONLY_TIDUS_TIP: &str = "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.";
 
-const BONUS_TIP: &str = "What Aeon's Soul has added to this aeon. The game adds it to the stats it works out from Yuna's stats and the number of battles.";
-const TOTAL_TIP: &str = "The aeon's own value plus the bonus, up to the game's limit. The aeon's own value grows with Yuna and with battles.";
+const BONUS_TIP: &str = "The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.";
+const BASE_TIP: &str = "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.";
+const TOTAL_TIP: &str = "The base plus the bonus, up to the game's limit.";
+/// Room for the longest base, "99999 +".
+const AEON_BASE_WIDTH: f32 = 52.0;
 
 #[derive(Default)]
 pub struct State {
@@ -37,17 +40,11 @@ pub struct State {
     name_for: Option<usize>,
     combo_filter: String,
     party_override: bool,
-    /// The aeons' stats without the Aeon's Soul bonus, as the save had them when it was opened.
-    own: Option<OwnStats>,
     /// The counters of overdrive modes marked as learned here.
     mode_counts: Counts,
 }
 
 impl State {
-    pub fn new(save: &Save) -> State {
-        State { own: Some(OwnStats::read(save)), ..Default::default() }
-    }
-
     /// Read the name again on the next draw, after something else wrote names into the save.
     pub fn reload_name(&mut self) {
         self.name_for = None;
@@ -283,7 +280,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = with_grid(save, grid);
-                let own = st.own.get_or_insert_with(|| OwnStats::read(save));
+                let own = &OwnStats::read(&shown);
                 card(ui, "Stats", |ui| {
                     let mut dividers = vec![];
                     let table = egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).min_row_height(0.0).show(ui, |ui| {
@@ -293,7 +290,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 ui.end_row();
                             }
                             if i == 1 && ch >= edit::FIRST_AEON {
-                                ui.label(RichText::new("AEON'S SOUL BONUS").small().color(MUTED)).on_hover_text(BONUS_TIP);
+                                ui.label(RichText::new("BASE + AEON'S SOUL BONUS").small().color(MUTED)).on_hover_text(BONUS_TIP);
                                 ui.end_row();
                             }
                             for s in *group {
@@ -353,6 +350,12 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let bonus = ch >= edit::FIRST_AEON && edit::BASE_STATS.contains(s);
     ui.label(if bonus { s.label.trim_start_matches("Base ") } else { s.label });
     ui.horizontal(|ui| {
+        if let Some(base) = own.base(ch, s).filter(|_| bonus) {
+            ui.allocate_ui_with_layout(egui::vec2(AEON_BASE_WIDTH, ui.spacing().interact_size.y), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.set_min_width(AEON_BASE_WIDTH);
+                ui.label(RichText::new(format!("{base} +")).color(MUTED)).on_hover_text(BASE_TIP);
+            });
+        }
         let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
             Some(n) if bonus => {
                 dirty |= aeon::write_bonus(save, own, ch, s, n).is_ok();
@@ -365,9 +368,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             None => v,
         };
         if bonus {
-            aeon_total(ui, "total ", own.total(ch, s, now));
+            aeon_total(ui, "= ", own.total(ch, s, now));
             if now > own.limit(ch, s) {
-                widgets::review(ui, &format!("The aeon's own value plus this bonus is over the game's limit of {}. The game stops there, so the extra does nothing. The ⚠ list has a Fix.", s.max));
+                widgets::review(ui, &format!("Over the game's limit of {}. The game stops there, so the extra does nothing. The highest bonus that counts is {}. The ⚠ list has a Fix.", s.max, own.limit(ch, s)));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];
@@ -398,10 +401,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
 
 /// An aeon's stat with the bonus, or its most HP or MP. Not editable, because the game works it out.
 fn aeon_total(ui: &mut Ui, before: &str, total: Option<u32>) {
-    match total {
-        Some(n) => ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP),
-        None => ui.label(RichText::new(format!("{before}?")).color(MUTED)).on_hover_text("The save doesn't say. Load it in the game and save there, and it will be known again."),
-    };
+    if let Some(n) = total {
+        ui.label(RichText::new(format!("{before}{n}")).color(MUTED)).on_hover_text(TOTAL_TIP);
+    }
 }
 
 /// The "/ 100" after the overdrive gauge. It can't be edited, because the game never changes it.
@@ -627,9 +629,10 @@ mod tests {
                     assert_eq!(edit::read_stat(&save, stat, ch), edit::read_stat(&start, stat, ch), "{} of {ch}", stat.label);
                 }
             }
-            // The aeons never counted on nodes, so theirs stay as maxed.
+            // The aeons count on Yuna's nodes. If she has none pending, theirs stay as maxed.
+            let after = |ch| if chars.contains(&1) && ch >= edit::FIRST_AEON { &start } else { &want };
             for &ch in chars.iter().filter(|&&ch| ch >= sphere::PARTY) {
-                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(&want, &edit::BASE_STATS[0], ch));
+                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(after(ch), &edit::BASE_STATS[0], ch));
             }
         }
     }

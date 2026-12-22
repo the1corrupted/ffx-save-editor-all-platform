@@ -7,6 +7,7 @@
 //!
 //! Added in the port; the Java editor had no such check.
 
+use crate::aeon::OwnStats;
 use crate::edit::{self, Stat};
 use crate::equipment::{self as eq, Record};
 use crate::save::Save;
@@ -169,8 +170,12 @@ fn armor_percent(armor: &[[u8; 2]], percents: [(u8, u32); 4]) -> u32 {
 }
 
 /// The most HP and MP a character can have: the base stat and the activated nodes, raised by the HP +%
-/// and MP +% on their armor and rounded down, up to the cap. This is what the game stores.
+/// and MP +% on their armor and rounded down, up to the cap. This is what the game stores. An aeon's is worked out
+/// from Yuna's stats and the bonus instead, without nodes and armor (`aeon::OwnStats`).
 pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
+    if ch >= edit::FIRST_AEON {
+        return OwnStats::read(save).hp_and_mp(save, ch);
+    }
     let armor = armor_abilities(save, ch);
     let total = |label: &str, percents: [(u8, u32); 4], cap: u32| -> Result<u32, String> {
         let stat = edit::BASE_STATS.iter().find(|s| s.label == label).ok_or("no such stat")?;
@@ -184,12 +189,9 @@ pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
     ))
 }
 
-/// Set a character's current HP and MP to their `maximum`, and store that maximum too. An aeon's is the stored one.
+/// Set a character's current HP and MP to their `maximum`, and store that maximum too.
 pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
-    let (hp, mp) = match ch >= edit::FIRST_AEON {
-        true => (edit::read_stat(save, &MAX_HP, ch)?, edit::read_stat(save, &MAX_MP, ch)?),
-        false => maximum(save, ch)?,
-    };
+    let (hp, mp) = maximum(save, ch)?;
     for stat in edit::CHARACTER_STATS.iter().chain([&MAX_HP, &MAX_MP]) {
         let full = match stat.label {
             "Current HP" | "Max HP" => hp,
@@ -211,21 +213,21 @@ pub struct Mismatch {
     pub over: bool,
 }
 
-/// Tidus to Rikku, once they have joined, if their current HP or MP isn't at the maximum. Seymour is
-/// left out because he only visits, and the aeons because the game works theirs out from Yuna's stats
-/// and keeps no base stat for them.
+/// Tidus to Rikku and the aeons, once they have joined, if their current HP or MP isn't at the maximum. Seymour is
+/// left out because he only visits.
 pub fn mismatched(save: &Save) -> Vec<Mismatch> {
+    let own = OwnStats::read(save);
     let off = |ch: usize| {
         if edit::activation(save, ch).ok()? == 0 {
             return None;
         }
-        let (hp, mp) = maximum(save, ch).ok()?;
+        let (hp, mp) = if ch >= edit::FIRST_AEON { own.hp_and_mp(save, ch) } else { maximum(save, ch) }.ok()?;
         let now = |o| save.uint(edit::char_offset(o, ch), 4).ok();
         let (now_hp, now_mp) = (now(22056)?, now(22060)?);
         let m = Mismatch { ch, hp: now_hp != hp, mp: now_mp != mp, over: now_hp > hp || now_mp > mp };
         (m.hp || m.mp).then_some(m)
     };
-    (0..sphere::PARTY).filter_map(off).collect()
+    (0..sphere::PARTY).chain(edit::FIRST_AEON..edit::CHARACTER_COUNT).filter_map(off).collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

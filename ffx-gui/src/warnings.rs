@@ -233,7 +233,7 @@ pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
     (text, tip)
 }
 
-/// Aeon's Soul bonuses over the limit, and those that may be by now.
+/// Aeon's Soul bonuses over the limit.
 fn aeons(save: &Save, out: &mut Vec<Warning>) {
     let list = aeon::too_high(save);
     let mut who: Vec<usize> = list.iter().map(|t| t.ch).collect();
@@ -242,8 +242,7 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
     if !who.is_empty() {
         let line = |ch: usize| {
             let stats = list.iter().filter(|t| t.ch == ch).map(|t| {
-                let to = t.full.map_or("not known, see Fix".to_string(), |f| f.to_string());
-                format!("{} {} (highest: {to})", t.stat.label.trim_start_matches("Base "), t.bonus)
+                format!("{} {} (highest: {})", t.stat.label.trim_start_matches("Base "), t.bonus, t.full)
             });
             format!("{}: {}", CHARACTERS[ch], stats.collect::<Vec<_>>().join(", "))
         };
@@ -253,16 +252,6 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
             soft: true,
             place: Place::Character(who[0]),
             fix: Some(Fix::AeonBonus),
-        });
-    }
-    let who = aeon::may_have_outgrown(save);
-    if !who.is_empty() {
-        out.push(Warning {
-            text: format!("{}: maxed Aeon's Soul bonuses can become too high later", names(&who)),
-            tip: "An aeon's own stats grow with Yuna and with battles, and the save doesn't show by how much while the total is at the maximum, or after you raised Yuna here.\nTo adjust a bonus, set it to 0, load and save in the game, then use Max Stats.".into(),
-            soft: true,
-            place: Place::Character(who[0]),
-            fix: None,
         });
     }
 }
@@ -319,13 +308,7 @@ impl Fix {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
-            Fix::AeonBonus => {
-                let known = "Lowers each bonus to what just reaches the maximum.";
-                match aeon::too_high(save).iter().any(|t| t.full.is_none()) {
-                    false => known.into(),
-                    true => format!("{known}\nWhere the total is already stored at the maximum, the save doesn't show the aeon's own stat, so that bonus goes to 0. Load and save in the game, then use Max Stats."),
-                }
-            }
+            Fix::AeonBonus => "Lowers each bonus to the highest that still counts.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {

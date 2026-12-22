@@ -22,7 +22,6 @@ mod widgets;
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
-use ffx_core::aeon;
 use ffx_core::changes::{Changes, Sign};
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
@@ -181,7 +180,7 @@ impl App {
         self.status = s.synced_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.low_hp = Bubble::new(&s.opened.save);
-        self.chars = characters::State::new(&s.opened.save);
+        self.chars = characters::State::default();
         self.session = Some(s);
         self.equip = Default::default();
         self.items = Default::default();
@@ -557,9 +556,7 @@ impl App {
             }
             warnings::Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), ffx_core::blitzball::fix_slots(save)),
             warnings::Fix::AeonBonus => {
-                let lost = aeon::too_high(save).iter().any(|t| t.full.is_none());
-                let done = if lost { "Lowered the bonuses, some to 0: load and save in the game, then use Max Stats" } else { "The aeons' bonuses now just reach the maximum" };
-                (done.to_string(), aeon::fix(save).map(|_| ()))
+                ("The aeons' bonuses now just reach the maximum".to_string(), self.sphere.pending.fix_aeons(save))
             }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
