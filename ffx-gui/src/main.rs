@@ -398,9 +398,25 @@ impl App {
         }
     }
 
+    /// The pill for the state of the save: text, color, tooltip. Any edit leaves the stored CRC out of
+    /// date until Save recomputes it, which is no fault, so the CRC only shows for a file as it is on
+    /// disk.
+    fn save_state(&self) -> Option<(&'static str, Color32, String)> {
+        let s = self.session.as_ref()?;
+        if self.unsaved() {
+            return Some(("Unsaved", WARN, "Nothing is written until you save.".to_string()));
+        }
+        if !s.opened.container.format.has_crc() {
+            return None;
+        }
+        let (stored, _) = s.opened.save.stored_crc();
+        let computed = s.opened.save.computed_crc();
+        let (txt, color) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
+        Some((txt, color, format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it.")))
+    }
+
     /// File name and status pills. `rtl`: drawn into a right-to-left layout, so in reverse order.
     fn bar_status(&mut self, ui: &mut egui::Ui, rtl: bool) {
-        let unsaved = self.unsaved();
         let Some(s) = self.session.as_ref() else { return };
         let mut items: Vec<Box<dyn FnOnce(&mut egui::Ui) -> bool>> = Vec::new();
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
@@ -409,12 +425,6 @@ impl App {
             ui.label(RichText::new(name).color(MUTED)).on_hover_text(full);
             false
         }));
-        if unsaved {
-            items.push(Box::new(|ui| {
-                pill(ui, "Unsaved changes", WARN).on_hover_text("Nothing is written until you save.");
-                false
-            }));
-        }
         let p = s.opened.platform;
         items.push(Box::new(move |ui| {
             pill(ui, p.name(), if p.verified() { OK } else { WARN }).on_hover_text(if p.verified() {
@@ -424,14 +434,9 @@ impl App {
             });
             false
         }));
-        // Any edit leaves the stored CRC out of date until Save recomputes it, which is no fault.
-        // So the CRC only shows for a file as it is on disk.
-        if !unsaved && s.opened.container.format.has_crc() {
-            let (stored, _) = s.opened.save.stored_crc();
-            let computed = s.opened.save.computed_crc();
+        if let Some((txt, color, tip)) = self.save_state() {
             items.push(Box::new(move |ui| {
-                let (txt, c) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
-                pill(ui, txt, c).on_hover_text(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."));
+                pill(ui, txt, color).on_hover_text(tip);
                 false
             }));
         }
@@ -944,6 +949,44 @@ mod tests {
         assert_eq!(strength::party(&new)[0].spent, 20);
         assert!(strength::party(&new)[0].level() > before);
         assert!(left.is_empty() && pending.len() == 20, "applied to the copy only");
+    }
+
+    /// "CRC mismatch" is for a file that was already bad when opened, never for an edit.
+    #[test]
+    fn edits_show_as_unsaved_not_as_a_crc_mismatch() {
+        let dir = std::env::temp_dir().join(format!("ffx-save-state-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ffx_012");
+        std::fs::write(&path, include_bytes!("../../ffx-core/tests/fixtures/ffx_012")).unwrap();
+        let state = |a: &App| a.save_state().unwrap().0;
+        let mut app = App::empty();
+        assert!(app.save_state().is_none());
+        app.open(&path);
+        assert_eq!(state(&app), "CRC ok");
+        // A pending sphere grid change.
+        app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+        assert_eq!(state(&app), "Unsaved");
+        app.save();
+        assert_eq!(state(&app), "CRC ok");
+        // An edit in the save itself.
+        let s = app.session.as_mut().unwrap();
+        ffx_core::edit::set_affection(&mut s.opened.save, 1, 77).unwrap();
+        s.dirty = true;
+        assert_eq!(state(&app), "Unsaved");
+        app.save();
+        assert_eq!(state(&app), "CRC ok");
+        // A language picked for the next save.
+        app.session.as_mut().unwrap().language = Some(Language::German);
+        assert_eq!(state(&app), "Unsaved");
+        // A file that is damaged on disk says so, until it is edited.
+        let mut raw = std::fs::read(&path).unwrap();
+        raw[9000] ^= 1;
+        std::fs::write(&path, raw).unwrap();
+        app.show_session(Session::open(&path, Some(Platform::Steam)).unwrap());
+        assert_eq!(state(&app), "CRC mismatch");
+        app.session.as_mut().unwrap().dirty = true;
+        assert_eq!(state(&app), "Unsaved");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Staged grid changes outlive the grid window: closing it keeps them, the main window's Save
