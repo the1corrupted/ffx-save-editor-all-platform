@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-/// The buttons that write a file, and the one that opens the system's file dialog.
-const NOT_CLICKED: [&str; 5] = ["Save", "Save As…", "Save all", "Export", "Open…"];
+/// The buttons that write a file, and those that only open the system's file dialog.
+const NOT_CLICKED: [&str; 6] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…"];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
-const VIEWS: [&str; 9] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Chapter Skip", "About", "Help", "Details"];
+const VIEWS: [&str; 10] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details"];
 const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
 const CLICKS_PER_VIEW: usize = 200;
 
@@ -181,6 +181,11 @@ fn clicking_in_misc_writes_nothing() {
 #[test]
 fn clicking_in_the_sphere_grid_writes_nothing() {
     click_everything(SPHERE_GRID);
+}
+
+#[test]
+fn clicking_in_blitzball_writes_nothing() {
+    click_everything("Blitzball");
 }
 
 #[test]
