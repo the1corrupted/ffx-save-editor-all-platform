@@ -340,6 +340,73 @@ fn search_combo(
     picked
 }
 
+/// The words of an `add_list`.
+pub struct ListText<'a> {
+    /// What the closed picker shows, such as "Add technique…".
+    pub add: &'a str,
+    /// What the open picker shows when the search finds nothing.
+    pub none: &'a str,
+    /// The button that adds everything, and its hover text.
+    pub all: &'a str,
+    pub all_tip: &'a str,
+}
+
+/// One line of an `add_list`.
+pub struct Listed<'a> {
+    pub name: &'a str,
+    pub tip: String,
+    pub color: Option<Color32>,
+}
+
+/// What was clicked in an `add_list`.
+pub enum ListEdit {
+    Add(&'static Entry),
+    All,
+    /// The line with this index.
+    Remove(usize),
+}
+
+/// A list of what someone has, each with an × to remove it. Above it are a picker with the entries of
+/// `table` that can be added (those `free` accepts) and a button that adds everything.
+#[allow(clippy::too_many_arguments)]
+pub fn add_list(
+    ui: &mut Ui,
+    id: &str,
+    table: &'static [Entry],
+    text: &ListText,
+    filter: &mut String,
+    list: &[Listed],
+    remove_tip: &str,
+    free: impl Fn(&Entry) -> bool,
+) -> Option<ListEdit> {
+    let mut edit = None;
+    ui.horizontal_wrapped(|ui| {
+        let any = table.iter().any(&free);
+        let pick = ui.add_enabled_ui(any, |ui| table_picker(ui, (id, "add"), table, text.add, 170.0, filter, String::new(), text.none, &free));
+        if let Some(e) = pick.inner {
+            edit = Some(ListEdit::Add(e));
+        }
+        if ui.add_enabled(any, egui::Button::new(text.all)).on_hover_text(text.all_tip).clicked() {
+            edit = Some(ListEdit::All);
+        }
+    });
+    ui.add_space(4.0);
+    if list.is_empty() {
+        ui.label(RichText::new("None").color(MUTED));
+    }
+    let rows: Vec<_> = list.iter().enumerate().collect();
+    columns_grid_fill(ui, id, &rows, 150.0, |ui, (i, l)| {
+        ui.horizontal(|ui| {
+            if ui.add(egui::Button::new("×").small()).on_hover_text(remove_tip).clicked() {
+                edit = Some(ListEdit::Remove(*i));
+            }
+            let name = RichText::new(l.name);
+            ui.label(if let Some(c) = l.color { name.color(c) } else { name }).on_hover_text(&l.tip);
+        });
+    });
+    edit
+}
+
 /// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
 pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
     ui.menu_button(format!("{label} ⏷"), contents);

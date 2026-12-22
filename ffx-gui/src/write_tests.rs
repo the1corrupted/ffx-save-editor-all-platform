@@ -307,6 +307,8 @@ fn the_technique_tabs_edit_their_own_list() {
     let mut app = App::empty();
     app.open(&folder.dir.join("ffx_012"));
     app.blitz.open = true;
+    // The Abilities card on the Characters tab, behind the window, has the same buttons.
+    app.tab = Tab::Items;
     frame(&ctx, &mut app, vec![]);
     let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect;
     let bytes = |app: &App| app.session.as_ref().unwrap().opened.save.buf.clone();
@@ -341,6 +343,66 @@ fn the_technique_tabs_edit_their_own_list() {
     let mut end = bytes(&app);
     end[blitz::equipped_offset(blitz::TIDUS, 0)] = 1;
     assert!(end == start, "back where it began, but for the slot");
+    assert!(folder.untouched());
+}
+
+/// The Abilities card adds and removes what its tab says. For a party member that waits on the grid; an aeon's goes into the save.
+#[test]
+fn the_ability_tabs_edit_their_own_kind() {
+    use ffx_core::{abilities::{self, Kind}, edit};
+    let folder = Folder::new("abilities", &[("ffx_012", fixtures::LATER)]);
+    let (tidus, valefor) = (0, edit::FIRST_AEON);
+    let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect;
+    for ch in [tidus, valefor] {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = App::empty();
+        app.open(&folder.dir.join("ffx_012"));
+        app.chars.ch = ch;
+        let bytes = |app: &App| app.session.as_ref().unwrap().opened.save.buf.clone();
+        let known = |app: &App| {
+            let save = app.sphere.pending.applied(&app.session.as_ref().unwrap().opened.save).unwrap();
+            abilities::all().iter().filter(|a| edit::character_flag(&save, a.flag, ch).unwrap()).map(|a| a.flag.label).collect::<Vec<_>>()
+        };
+        let of = |kind| abilities::all().iter().filter(move |a| a.kind == kind).map(|a| a.flag.label);
+        let (start, before) = (bytes(&app), known(&app));
+        frame(&ctx, &mut app, vec![]);
+        let mut shown = frame(&ctx, &mut app, vec![]);
+        click(&ctx, &mut app, at(&shown, "Black Magic (").center());
+        shown = frame(&ctx, &mut app, vec![]);
+
+        // The picker is left of the button. Take its last entry that is on screen.
+        let picker = at(&shown, "Learn all").left_center() - vec2(40.0, 0.0);
+        tap(&ctx, &mut app, picker);
+        let open = frame(&ctx, &mut app, vec![]);
+        let new = of(Kind::BlackMagic).find(|n| !before.contains(n)).unwrap();
+        assert!(open.iter().all(|t| t.label != "Holy"), "only black magic is offered");
+        tap(&ctx, &mut app, open.iter().rfind(|t| t.label == new).expect("an entry in the picker").rect.center());
+        let now = known(&app);
+        assert!(now.contains(&new) && now.len() == before.len() + 1);
+        assert_eq!(bytes(&app) == start, ch == tidus, "only the grid's wait");
+        assert_eq!(app.sphere.pending.is_empty(), ch != tidus);
+
+        shown = frame(&ctx, &mut app, vec![]);
+        click(&ctx, &mut app, at(&shown, "Learn all").center());
+        let now = known(&app);
+        assert!(of(Kind::BlackMagic).all(|n| now.contains(&n)));
+        assert!(now.iter().all(|n| before.contains(n) || of(Kind::BlackMagic).any(|b| b == *n)), "the other tabs stay");
+
+        // Take off everything that was added.
+        while known(&app).len() > before.len() {
+            shown = frame(&ctx, &mut app, vec![]);
+            let list: Vec<_> = known(&app).into_iter().filter(|n| of(Kind::BlackMagic).any(|b| b == *n)).collect();
+            let i = list.iter().position(|n| !before.contains(n)).unwrap();
+            let mut removers: Vec<_> = shown.iter().filter(|t| t.label == "×").map(|t| t.rect.center()).collect();
+            removers.sort_by(|a, b| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x)));
+            assert_eq!(removers.len(), list.len(), "a × per line");
+            click(&ctx, &mut app, removers[i]);
+            assert!(!known(&app).contains(&list[i]));
+        }
+        assert_eq!(known(&app), before);
+        assert!(bytes(&app) == start && app.sphere.pending.is_empty(), "back where it began");
+    }
     assert!(folder.untouched());
 }
 

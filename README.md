@@ -124,6 +124,9 @@ is a save.
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
   the aeons. Anyone unusual already in your party order is kept and marked with a gray ⚠.
+  Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
+  Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
+  tab. Changes shown in teal wait with the sphere grid until you save.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is

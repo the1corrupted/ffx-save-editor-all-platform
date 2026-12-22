@@ -645,7 +645,7 @@ seven party members, so the editor keeps them the same:
   The game does this too, at least from node to ability: in `keysphere_before` Tidus's Cheer node and
   Lulu's Focus node were activated without the ability, and `keysphere_after`, written by the game,
   has both abilities. The other direction hasn't been tested in the game.
-* In the app, abilities ticked on the Characters tab are staged as pending grid changes, so the grid window
+* In the app, abilities added or removed on the Characters tab are staged as pending grid changes, so the grid window
   shows them before a save. `sphere_window::Pending::stage` does that for any edit to the grid: it runs
   the edit on a copy and stages the node types, activations and positions that differ. A node with a
   staged type has a dashed yellow ring.

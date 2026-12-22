@@ -611,7 +611,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let n = st.pending.len();
             let has = !st.pending.is_empty();
             st.save_all.button(ui);
-            let discard_tip = "Forget the pending grid changes, including Auto-build, abilities ticked and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
+            let discard_tip = "Forget the pending grid changes, including Auto-build, and abilities changed and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
             if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
                 dirty |= st.pending.discard(save);
                 st.msg.clear();
