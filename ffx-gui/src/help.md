@@ -11,7 +11,6 @@
   - **Yellow** can cause trouble in the game: a stat over its limit, a look that can freeze a battle, or an item on several lines.
   - **Gray** is not broken, just worth a look.
 - An amber number is above the editor's limit. It stays as it is until you change it, unless a ⚠ beside it says that saving corrects it.
-- Hover a field to see where it is stored in the save.
 
 # Characters
 
