@@ -631,12 +631,12 @@ impl eframe::App for App {
                         }
                     });
                     ui.label(items::ONE_LINE);
-                    ui.label(RichText::new("Combining adds the quantities together on the first line. Anything over 99 is lost. Nothing is written to the file until you save.").color(MUTED));
+                    ui.label(RichText::new(items::COMBINE_TIP).color(MUTED));
                     ui.horizontal(|ui| {
-                        if ui.button("Combine duplicates").on_hover_text(items::COMBINE_TIP).clicked() {
+                        if ui.button("Combine duplicates").clicked() {
                             combine = Some(true);
                         }
-                        if ui.button("Leave as they are").on_hover_text("The Items tab keeps a note of them, with the same button.").clicked() {
+                        if ui.button("Leave as they are").clicked() {
                             combine = Some(false);
                         }
                     });
@@ -645,7 +645,7 @@ impl eframe::App for App {
                     self.warn_duplicates = false;
                     if yes && ffx_core::edit::combine_duplicates(&mut s.opened.save).is_ok() {
                         s.dirty = true;
-                        self.status = "Combined the duplicate inventory lines. Nothing is written until you save.".into();
+                        self.status = "Combined the duplicate inventory lines".into();
                     }
                 }
             }

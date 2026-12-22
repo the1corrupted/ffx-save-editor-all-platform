@@ -10,7 +10,7 @@ use ffx_core::{actions, tables};
 
 /// Why an item belongs on one line, seen in the game with two lines of Power Spheres.
 pub const ONE_LINE: &str = "The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line.";
-pub const COMBINE_TIP: &str = "Adds the quantities together on the item's first line and empties the other lines. Anything over 99 is lost, because the game holds 99 of an item at most.";
+pub const COMBINE_TIP: &str = "Combining adds up the quantities. Anything over 99 is lost.";
 
 /// The items on more than one line, such as "Power Sphere: 5 in slot 8, 99 in slot 11".
 pub fn duplicate_list(save: &Save) -> Vec<String> {
