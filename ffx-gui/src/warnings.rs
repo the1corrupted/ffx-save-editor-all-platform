@@ -197,28 +197,11 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
     }
     // HP and MP of the party, by what they have now.
     for stat in &edit::BASE_STATS[..2] {
-        let what = short(stat);
-        let mut alone = vec![];
         for ch in 0..sphere::PARTY {
             let Some(o) = stat_caps::over_now(save, ch, stat) else { continue };
-            if o.highest.is_none() {
-                alone.push((ch, o));
-                continue;
-            }
             let (text, tip) = over_now(save, stat, &o);
-            out.push(Warning { text: format!("{}: {text}", CHARACTERS[ch]), tip, soft: true, place: Place::Character(ch), fix: Some(Fix::Stat { ch, stat }) });
+            out.push(Warning { text: format!("{}: {text}", CHARACTERS[ch]), tip, soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
         }
-        // One line for those who can only be helped by armor, as after Max Stats.
-        let Some(&(first, o)) = alone.first() else { continue };
-        let names: Vec<_> = alone.iter().map(|&(ch, _)| CHARACTERS[ch]).collect();
-        let (text, tip) = over_now(save, stat, &o);
-        out.push(Warning {
-            text: format!("{}: {text}", name_list(&names)),
-            tip: if names.len() == 1 { tip } else { format!("{}\n\nThe {what} nodes they have active pass the limit on their own.\n{}", names.join(", "), long_run(save, stat)) },
-            soft: true,
-            place: Place::Character(first),
-            fix: None,
-        });
     }
 }
 
@@ -231,7 +214,7 @@ fn long_run(save: &Save, stat: &Stat) -> String {
     let what = short(stat);
     let nodes = stat_caps::grid_total(save, stat.label);
     match stat_caps::recommended_base(save, stat, stat.max) {
-        Some(max) => format!("In the long run, with every {what} node active and Break {what} Limit armor: {} - {nodes} = {max}. Max Stats sets that.", stat.max),
+        Some(max) => format!("In the long run, with every {what} node active and Break {what} Limit armor: {} - {nodes} = {max} is the highest base that still counts. Max Stats sets that.", stat.max),
         None => format!("The {what} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {what} Limit armor."),
     }
 }
@@ -239,12 +222,11 @@ fn long_run(save: &Save, stat: &Stat) -> String {
 /// What to say about base HP or MP that comes out over the limit now, and the numbers behind it.
 pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
     let (what, limit) = (short(stat), o.limit);
-    let armor = format!("Break {what} Limit armor");
-    let text = match (o.highest, o.break_armor) {
-        (Some(b), false) => format!("base {what} {} goes over {limit}. Equip {armor}, or lower it to {b}. See Help.", o.base),
-        (Some(b), true) => format!("base {what} {} goes over {limit}. The highest that counts now is {b}. See Help.", o.base),
-        (None, false) => format!("the active nodes alone go over {limit} {what}. Equip {armor} to go higher. See Help."),
-        (None, true) => format!("the active nodes alone go over {limit} {what}."),
+    let out = if o.break_armor { format!("Fix resets it to {}.", o.start) } else { format!("Equip Break {what} Limit armor, or reset it to {}.", o.start) };
+    let text = match o.highest {
+        Some(b) => format!("base {what} {} goes over {limit}, up to {b} fits now. {out} See Help.", o.base),
+        None if o.needs_armor() => format!("base {what} {} needs Break {what} Limit armor to count in full. Without it, {what} stops at {limit}. See Help.", o.base),
+        None => format!("base {what} {} is not needed, the active nodes reach {limit}. {out} See Help.", o.base),
     };
     let percent = if o.percent > 0 { format!(", and {}% more from armor", o.percent) } else { String::new() };
     let tip = format!("Now: base {} + {} from active nodes{percent} = {}. The game stops at {limit}.\n{}", o.base, o.nodes, o.total(), long_run(save, stat));
@@ -351,9 +333,8 @@ impl Fix {
                 let (who, limit) = (CHARACTERS[ch], stat.max);
                 let base = edit::read_stat(save, stat, ch).unwrap_or(0);
                 if let Some(o) = stat_caps::over_now(save, ch, stat) {
-                    let Some(highest) = o.highest else { return String::new() };
-                    let other = if o.break_armor { "" } else { "\nIf you want the high value, as after Max Stats, equip the armor instead and leave this." };
-                    return format!("Lowers {who}'s base {name} from {base} to {highest}, the highest that counts with the nodes and armor they have now. The nodes stay.{other}");
+                    let armor = if o.break_armor { "" } else { "\nTo use the high value instead, equip the armor and leave this." };
+                    return format!("Resets {who}'s base {name} from {base} to {}, the game's starting value. The nodes stay.{armor}", o.start);
                 }
                 // The same choice as `actions::fix_stat`: every node, or if those are too many, the activated ones.
                 let (all, active) = (stat_caps::grid_total(save, stat.label), stat_caps::sphere_bonus(save, ch, stat.label));

@@ -105,7 +105,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
   HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 
-**Fix** for base HP or MP lowers it to the highest that counts now. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
+**Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
 lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
 correct wrong overdrive gauges by themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
 

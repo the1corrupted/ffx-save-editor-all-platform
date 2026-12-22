@@ -16,7 +16,7 @@ const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats 
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
 Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it. If Yuna was raised too, use it on them again after loading and saving in the game: her stats raise theirs. A bonus stays as it is where the save doesn't show how much is missing.\n\
-Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a ⚠ says so. Current HP and MP are filled to what the character can have.\n\
+Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).";
 const ABILITIES_TIP: &str = "For party members, also unlocks the ability nodes on the sphere grid";
 const DISCARD_TIP: &str = "Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept.";
@@ -381,7 +381,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         if let Some(o) = stat_caps::over_now(shown, ch, s) {
             let (text, tip) = crate::warnings::over_now(shown, s, &o);
             widgets::review(ui, &format!("{}: {text}\n{tip}", edit::CHARACTERS[ch]));
-        } else if let Some(o) = stat_caps::overflow(shown, ch, s) {
+        } else if let Some(o) = stat_caps::overflow(shown, ch, s).filter(|_| stat_caps::start_base(ch, s).is_none()) {
             // Under the limit the Break armor allows, only the armor is missing.
             let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
             mark(ui, &format!(
@@ -421,7 +421,7 @@ fn with_grid(save: &Save, grid: &Pending) -> Save {
 
 /// `actions::max_stats` with the stat nodes as pending grid changes. The stats themselves go into the
 /// save, and `grid` remembers the old ones so that Discard takes both back.
-fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
+pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
     let mut maxed = None;
     let staged = grid.stage(save, |s| {
         chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))?;

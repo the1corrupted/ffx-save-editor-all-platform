@@ -20,7 +20,7 @@
 - **All Characters**, in the party order strip, changes every character at once. **More** changes only the selected one.
 - **Only Tidus In Party** also inactivates the other main characters. To bring one back, set their **Activation** to Enabled and add them to the party order.
 - **Get All Overdrive Modes** skips the aeons, which can't use those modes.
-- **Stats** has the current values at the top, the base stats in the middle and the rest below. The base stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
+- **Stats** has the current values at the top, then base HP and MP, then the other base stats, and the rest below. The base stats are the values before the sphere grid adds to them. A yellow ⚠ means the stat goes over the game's limit once the character's activated nodes are added. A small gray one means the base is above its recommended maximum. Hover them for the numbers.
 - **Aeons** have no base stats in the save. The game works their stats out from Yuna's stats and the number of battles, and adds what you gave them with Aeon's Soul. You can edit that bonus; the total beside it is what the aeon has. A **?** means the save doesn't say.
   - **Highest bonus:** the limit (255, 99999 HP or 9999 MP) minus the aeon's own value, so that both never add up to more. The fields and **Max Stats** stop there. Example: Valefor has 18 Strength without a bonus, so 237 is the most.
   - An aeon's own value grows with Yuna and with battles, so a maxed bonus can become too high later. The save doesn't show it while the total is at the limit, so the ⚠ list has a gray line to remind you.
@@ -30,9 +30,9 @@
   - Example: the Strength nodes on a Standard grid add up to 172. 255 - 172 = 83, so 83 is the recommended maximum for base Strength.
   - It depends on the grid. An edited grid, or another one such as Expert, gives a different number.
 - **HP and MP** go by what Tidus to Rikku have now: base plus activated nodes, plus HP +% or MP +% armor. The limit is 9999 HP and 999 MP, or 99999 and 9999 while they wear Break HP Limit or Break MP Limit armor.
-  - A gray ⚠ means that comes out over the limit. It gives the highest base that still counts. **Fix** lowers the base to that and leaves the nodes alone. Break Limit armor raises the limit, so the base can often stay.
+  - A gray ⚠ means that comes out over the limit. It gives the highest base that still counts. **Fix** resets the base to what the character starts the game with (Tidus: 520 HP, 12 MP) and leaves the nodes alone. Break Limit armor raises the limit, so the base can often stay.
   - Example: with 120 MP from activated nodes and no such armor, the highest base MP is 999 - 120 = 879.
-  - If the activated nodes pass the limit on their own, as after **Max Stats**, only the armor helps.
+  - The nodes can pass the limit on their own. With the starting base there is no ⚠ for that. With a higher one, as after **Max Stats**, the ⚠ only says that Break HP Limit or Break MP Limit armor is needed to use it all, and there is no **Fix**. With the armor on, the ⚠ goes away.
   - The hover text also gives the maximum in the long run, with every node active and the armor on. On a Standard grid with 1340 MP on its nodes that is 9999 - 1340 = 8659.
 - **Fix** for Strength to Accuracy, in the ⚠ list, does what **Max Stats** does for that stat alone: it unlocks all its nodes on the whole grid and sets the base so both add up to the limit. **Discard** in the sphere grid window takes both back.
 - The number next to an overdrive mode is how many more times it is needed, so 0 means learned. Only modes the character can learn are listed, plus any other that is switched on in the save. Aeons have a single fixed mode, so theirs is not shown.
@@ -41,10 +41,9 @@
 - Seymour and the aeons aren't on the grid, so their abilities stand alone. So does an ability with no node on the save's grid, such as Full Break on the Original grid.
 - Attack, Item, Switch, Escape, Weapon, Armor, Shield, Boost, Dismiss and Defend aren't listed. The game sets them for each character, and the editor keeps them as they are.
 - The list on the left keeps the original names. A new name is shown beside the original.
-- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour has no grid, so his base stats get the maximum itself. Aeons get the highest bonus, or keep the one they have if the save doesn't show how much that is. Current HP and MP are filled to the most the character can have.
-- The ⚠ list also shows when someone's current HP or MP is over or under the maximum, armor bonuses included. **Fix** sets both to the maximum for everyone. Saving does the same. Seymour and the aeons are left out: the game works out the aeons' HP and MP itself.
+- **Max Stats** unlocks every stat node on the character's sphere grid, then sets each base stat so that base plus nodes reaches the maximum: 99999 HP, 9999 MP and 255 for the rest. On a Standard grid that is base HP 99999 - 19400 = 80599 and base MP 9999 - 1340 = 8659. The nodes show as pending in the sphere grid window until you save. If you change the grid afterwards, press it again. Seymour has no grid, so his base stats get the maximum itself. Aeons get the highest bonus, or keep the one they have if the save doesn't show how much that is. Current HP and MP are filled to the most the character can have with the armor they wear.
+- The ⚠ list also shows when someone's current HP or MP is over or under the maximum, armor bonuses included. Putting on Break HP Limit armor raises that maximum and taking it off lowers it, so the line can appear after you change armor. **Fix** sets both to the maximum for everyone. Saving does the same. Seymour and the aeons are left out: the game works out the aeons' HP and MP itself.
 - **Overdrive Gauge** fills up to the number after it: 100, or 20 for the aeons. The game never changes that number, so it can't be edited. **Max Stats** fills the gauge. If a save has a gauge over its maximum or another maximum, the ⚠ list says what it will be corrected to. **Fix** does it for everyone, and so does saving.
-- After **Max Stats**, HP and MP keep a gray ⚠ until the character wears Break HP Limit and Break MP Limit armor. Without it the game stops at 9999 HP and 999 MP.
 
 # Equipment
 

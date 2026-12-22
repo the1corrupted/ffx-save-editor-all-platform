@@ -427,8 +427,10 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
   limit on their own. Base HP and MP of Tidus to Rikku go by `stat_caps::over_now` instead:
   base plus activated nodes, times the armor's HP +% / MP +%, against the limit for the armor they wear. It is the
-  calculation of `stat_caps::maximum` without the cut-off. `highest` is the largest base that stays within the limit, and Fix sets that
-  without touching the nodes. If the nodes pass the limit alone there is no Fix, and everyone like that shares one gray line.
+  calculation of `stat_caps::maximum` without the cut-off. `highest` is the largest base that stays within the limit. Fix
+  resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
+  starting value is never flagged. A higher one, as after Max Stats, gets a line without Fix (`OverNow::needs_armor`): only
+  Break armor is missing. With that armor on, a base up to what Max Stats sets is not flagged, whatever HP +% is worn too.
   An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
   took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
   shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
@@ -522,7 +524,7 @@ Rules the GUI follows so it only ever writes what you changed:
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
   where Java wrote 99999 and 9999. Java wrote those limits as the base stats. Aeons get the highest bonus instead (`aeon::max_bonuses`). A base stat is
-  at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
+  at least 1 (HP and MP: `stat_caps::start_base`), for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
   grid changes while the stats go into the open save, and `Pending` keeps the old base and current
   HP/MP and base stats, so Discard puts those back with the nodes.
   Get All Abilities and Remove All Abilities set and clear the 85 abilities of the sphere grid, and node
