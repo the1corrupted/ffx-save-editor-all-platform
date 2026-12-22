@@ -637,7 +637,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 st.msg.clear();
             }
             ui.separator();
-            if ui.button("Clean empty nodes").on_hover_text("Clear every character's bit on empty nodes, as the game leaves them. Waits for Save all. Links are left alone.").clicked() {
+            if ui.button("Clean empty nodes").on_hover_text("Clear character bits on empty nodes as the game leaves them").clicked() {
                 let n = st.pending.clean_empty(save);
                 st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared when you save.") };
             }
@@ -792,7 +792,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.horizontal(|ui| {
                 let staged = st.pending.unlocking(i);
                 let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
-                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. Waits for Save all. The activation bits stay as saved.").clicked() {
+                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node. The activation bits stay as saved.").clicked() {
                     st.pending.toggle_lock(save, i);
                 }
                 if staged {
@@ -918,11 +918,11 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // Light switch for the selected character: works on every node, placed on the
                     // map or not, with no check of position or reachability.
                     let mut v = on;
-                    let tip = format!("Unlock / lock for {} (waits for Save all)", NAMES[st.ch]);
+                    let tip = format!("Unlock / lock for {}", NAMES[st.ch]);
                     if sphere::is_lock(t) {
                         // For a lock the box is the Key Sphere: ticked = the lock will be removed.
                         let mut key = st.pending.unlocking(i);
-                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere (waits for Save all). It becomes an empty node.").changed() {
+                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere. It becomes an empty node.").changed() {
                             st.pending.toggle_lock(save, i);
                         }
                     } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
