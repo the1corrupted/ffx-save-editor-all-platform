@@ -106,14 +106,9 @@ pub fn stored_name(save: &Save) -> String {
 }
 
 /// The language to write unless the user picks another: the save's own, or `None` (leave it as it
-/// is) if that is unknown. PS2 saves get English: the PS2-size saves seen so far hold 0 (Japanese)
-/// next to English names.
-pub fn default_choice(save: &Save, source: Platform) -> Option<Language> {
-    if source == Platform::Ps2 {
-        Some(Language::English)
-    } else {
-        Language::from_byte(stored(save))
-    }
+/// is) if that is unknown.
+pub fn default_choice(save: &Save) -> Option<Language> {
+    Language::from_byte(stored(save))
 }
 
 /// Set the language of a save that is about to be written for `target`. Returns the characters

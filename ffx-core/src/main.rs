@@ -26,7 +26,7 @@ commands:
 options:
   --from <platform>        override detection (needed when a 26,880-byte file can't be verified)
   --to <platform>          export target
-  --language <language>    language to export as (default: the save's own, English for PS2 saves):
+  --language <language>    language to export as (default: the save's own):
                            english, french, german, italian, spanish, japanese, chinese, korean
   -o <path>                output file (edits write in place with a .bak unless given)
   --force                  let export overwrite an existing file, and let edits and exports
@@ -216,7 +216,7 @@ fn run() -> Result<(), String> {
         }
         "export" | "convert" => {
             let to = o.to.ok_or("export needs --to <platform>")?;
-            let lang = o.language.or(language::default_choice(&op.save, op.platform));
+            let lang = o.language.or(language::default_choice(&op.save));
             let relabelled = language::apply(&mut op.save, op.platform, to, lang).is_some();
             let mut ex = op.container.export(&op.save, to, o.switch_header)?;
             ex.notes.extend(lang.filter(|_| relabelled).map(language::note));

@@ -230,7 +230,7 @@ The top bar shows the **detected language** of the open save, next to the save b
 pick the language to write. Set it to the language your game runs in: if the two differ, the game says
 the characters' names will be reset because the save is from a different language. Names you changed
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
-that. PS2 saves are exported as English unless you pick another language.
+that. Saving and exporting keep the detected language unless you pick another one.
 
 English and Japanese have been checked against real saves. The other languages are marked
 "(unverified)" until a real save in that language confirms them.

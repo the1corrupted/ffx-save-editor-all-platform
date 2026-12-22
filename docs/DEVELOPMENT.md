@@ -162,8 +162,9 @@ language writes byte 12 and both name bytes, and clears two copies of an "Englis
 and byte 15,694 bit 0), which the Steam version sets to 0 when it saves.
 
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
-names with the known defaults instead. The 110 developer saves in the HD Remaster hold 0 in byte 12
-next to English names, which is why PS2 exports default to English. Writing a PS2 save never changes
+names with the known defaults instead. Every save and export keeps the detected language unless
+another one is picked. The 110 developer saves in the HD Remaster hold 0 (Japanese) in byte 12 next to
+English names, so pick English to use one in an English game. Writing a PS2 save never changes
 these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
 
 ### Chapter skip
