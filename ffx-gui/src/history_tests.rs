@@ -9,15 +9,20 @@ use ffx_core::misc;
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
-struct Test {
-    folder: Folder,
-    ctx: egui::Context,
-    app: App,
+pub struct Test {
+    pub folder: Folder,
+    pub ctx: egui::Context,
+    pub app: App,
 }
 
 impl Test {
-    fn new(name: &str) -> Test {
-        let folder = Folder::new(name, &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY)]);
+    pub fn new(name: &str) -> Test {
+        Test::with(name, fixtures::LATER)
+    }
+
+    /// Open `file` as `ffx_012`, beside another save.
+    pub fn with(name: &str, file: &[u8]) -> Test {
+        let folder = Folder::new(name, &[("ffx_012", file), ("ffx_000", fixtures::EARLY)]);
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut app = App::empty();
@@ -27,7 +32,7 @@ impl Test {
         t
     }
 
-    fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
+    pub fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
         frame(&self.ctx, &mut self.app, events)
     }
 
@@ -35,7 +40,7 @@ impl Test {
         self.frame(vec![]).iter().find(|t| t.label == label).map(|t| t.rect)
     }
 
-    fn click(&mut self, label: &str) {
+    pub fn click(&mut self, label: &str) {
         let at = self.at(label).unwrap_or_else(|| panic!("no {label}"));
         tap(&self.ctx, &mut self.app, at.center());
         self.frame(vec![]);
@@ -50,11 +55,11 @@ impl Test {
         self.frame(vec![]);
     }
 
-    fn undo(&mut self) {
+    pub fn undo(&mut self) {
         self.press(Modifiers::COMMAND, Key::Z);
     }
 
-    fn redo(&mut self) {
+    pub fn redo(&mut self) {
         self.press(Modifiers::COMMAND, Key::Y);
     }
 
@@ -232,6 +237,43 @@ fn a_name_still_being_typed_can_be_undone() {
     assert!(t.title(Move::Undo).is_none());
     t.redo();
     assert!(name(&t).contains('X'), "{}", name(&t));
+}
+
+/// An overdrive mode's remembered count can change without the save. That is no step, but undoing the next one keeps it.
+#[test]
+fn a_remembered_count_is_no_step_and_stays() {
+    let mut t = Test::new("undo-counts");
+    let s = &t.app.session.as_ref().unwrap().opened.save;
+    t.app.chars.mode_counts.remember_all(s, 0..7).unwrap();
+    let counts = t.app.chars.mode_counts.clone();
+    assert!(counts != Default::default());
+    t.app.record(Default::default());
+    assert!(t.app.history.next(Move::Undo).is_none());
+    misc::set_character_name(&mut t.app.session.as_mut().unwrap().opened.save, 0, "Jecht").unwrap();
+    t.app.record(Default::default());
+    t.app.go(Move::Undo);
+    assert!(t.app.chars.mode_counts == counts);
+}
+
+/// The Name box still holds the old name when something else writes one. That isn't typing, so Revert and Save leave it.
+#[test]
+fn a_name_changed_elsewhere_stays() {
+    let mut t = Test::new("undo-name-elsewhere");
+    let name = |t: &Test| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, 0).unwrap();
+    let old = name(&t);
+    let s = t.app.session.as_mut().unwrap();
+    misc::set_character_name(&mut s.opened.save, 0, "Shuyin").unwrap();
+    s.dirty = true;
+    t.app.revert();
+    assert_eq!(name(&t), old);
+    t.app.go(Move::Undo);
+    assert_eq!(name(&t), "Shuyin");
+    t.frame(vec![]);
+    let s = t.app.session.as_mut().unwrap();
+    misc::set_character_name(&mut s.opened.save, 0, "Jecht").unwrap();
+    s.dirty = true;
+    t.app.save();
+    assert_eq!(name(&t), "Jecht");
 }
 
 #[test]
