@@ -9,7 +9,8 @@
 //! `docs/DEVELOPMENT.md` under "Blitzball".
 
 use crate::save::Save;
-use crate::tables::{BLITZ_PLAYERS, BLITZ_TECHNIQUES};
+use crate::chapter;
+use crate::tables::{BLITZ_PLAYERS, BLITZ_TEAMS, BLITZ_TECHNIQUES};
 use std::ops::Range;
 
 type R = Result<(), String>;
@@ -21,7 +22,18 @@ pub const TIDUS: usize = 0;
 pub const WAKKA: usize = 1;
 
 /// Teams by the number the save uses for them.
-pub const TEAMS: [&str; 6] = ["Luca Goers", "Kilika Beasts", "Al Bhed Psyches", "Ronso Fangs", "Guado Glories", "Besaid Aurochs"];
+pub const TEAMS: [&str; 6] = {
+    let mut names = [""; 6];
+    let mut i = 0;
+    while i < BLITZ_TEAMS.len() {
+        let team = &BLITZ_TEAMS[i];
+        if team.code[0] != UNDECIDED {
+            names[team.code[0] as usize] = team.name;
+        }
+        i += 1;
+    }
+    names
+};
 pub const AUROCHS: usize = 5;
 pub const ROSTER: usize = 8;
 /// Six players are on the field; places 7 and 8 are the bench.
@@ -35,8 +47,11 @@ pub const TECH_SLOTS: usize = 5;
 pub const SLOT_LEVELS: [u32; TECH_SLOTS] = [3, 7, 12, 20, 30];
 
 pub const TEAM_SIZE: usize = 3252;
-const KNOWN: [usize; 2] = [4652, 4892];
-const FOUND: [usize; 2] = [6732, 6972];
+/// Techniques 1 to 30 and 31 to 60, 4 bytes for each player.
+pub(crate) const KNOWN: [usize; 2] = [4652, 4892];
+pub(crate) const FOUND: [usize; 2] = [6732, 6972];
+/// The size of `KNOWN` and of `FOUND`.
+pub(crate) const TECH_BYTES: usize = 2 * 4 * PLAYERS;
 const EQUIPPED: usize = 5266;
 pub const SLOTS: usize = 5566;
 const ROSTERS: usize = 5702;
@@ -46,13 +61,13 @@ pub const GAMES_WON: usize = 6034;
 pub const RANK: usize = 5973;
 pub const LEAGUE_ROUND: usize = 5810;
 /// The league's six teams in order. All 0 in a save where no league has started.
-const LEAGUE_TEAMS: usize = 5778;
+pub(crate) const LEAGUE_TEAMS: usize = 5778;
 pub const TOURNAMENT_STATUS: usize = 5855;
 const BRACKET: usize = 5784;
+/// Six places, then the winners.
+pub(crate) const BRACKET_LEN: usize = 14;
 /// Lines drawn on the bracket for matches already won.
 pub(crate) const MARKERS: usize = 5958;
-/// Story progress once the Luca tournament is over.
-const AFTER_STORY_TOURNAMENT: u32 = 610;
 
 /// A number kept for each player or each team.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,7 +148,7 @@ pub fn tech_name(tech: usize) -> &'static str {
 
 /// The story still plays the Luca tournament with the teams as they are in the save.
 pub fn before_story_tournament(s: &Save) -> bool {
-    crate::chapter::story(s) < AFTER_STORY_TOURNAMENT
+    chapter::story(s) < chapter::AFTER_TOURNAMENT
 }
 
 // ------------------------------------------------------------------ techniques

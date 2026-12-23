@@ -17,6 +17,11 @@
 use crate::platform::Platform;
 use crate::save::{Save, SAVE_LEN};
 
+/// File sizes: Steam and Switch, decrypted PS3 / PS4 / Vita, and a PSU export.
+pub const HD_LEN: usize = 26880;
+pub const PS_LEN: usize = 26872;
+pub const PSU_LEN: usize = 64512;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Format {
     Ps2Raw,
@@ -34,9 +39,9 @@ impl Format {
     fn file_len(self) -> usize {
         match self {
             Format::Ps2Raw => SAVE_LEN,
-            Format::Pc | Format::Switch => 26880,
-            Format::PsDecrypted => 26872,
-            Format::Psu => 64512,
+            Format::Pc | Format::Switch => HD_LEN,
+            Format::PsDecrypted => PS_LEN,
+            Format::Psu => PSU_LEN,
         }
     }
 }

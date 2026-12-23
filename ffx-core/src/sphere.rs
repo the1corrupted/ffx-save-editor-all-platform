@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 pub const NODES: usize = 8748;
 pub const NODE_SLOTS: usize = 860;
 pub const LINKS: usize = 11308;
-pub const LINK_COUNT: usize = 12188 - 11308 + 1;
+pub const LINK_COUNT: usize = 881;
 pub const POSITIONS: usize = 12588;
 pub const GRID_FLAGS: usize = 15693;
 pub const PARTY: usize = 7;
@@ -49,7 +49,7 @@ impl Grid {
     /// Node count the Java editor lists for this grid.
     pub fn node_count(self) -> usize {
         match self {
-            Grid::Standard => 860,
+            Grid::Standard => NODE_SLOTS,
             Grid::Expert => 814,
             Grid::Original => 828,
         }
@@ -170,33 +170,114 @@ fn in_range(t: u8, lo: u8, hi: u8) -> bool {
 }
 /// Stat nodes (`> 1 && < 39`): Strength..Accuracy, HP, MP.
 pub fn is_stat(t: u8) -> bool {
-    in_range(t, 2, 38)
+    stat_nodes(t).is_some()
 }
 /// Ability nodes (`> 41 && < 127`).
 pub fn is_ability(t: u8) -> bool {
-    in_range(t, 42, 126)
+    in_range(t, ABILITIES.0, ABILITIES.1)
 }
-/// Lock nodes (39, 40, 0, 41, and the extra level-3 codes 127 and 0x81).
+/// Lock nodes.
 pub fn is_lock(t: u8) -> bool {
-    matches!(t, 39 | 40 | 0 | 41 | 127 | 0x81)
+    lock_level(t).is_some()
+}
+/// The level of the Key Sphere that opens a lock, 1 to 4. Level 3 has the extra codes 127 and 0x81.
+pub fn lock_level(t: u8) -> Option<usize> {
+    match t {
+        39 => Some(1),
+        40 => Some(2),
+        0 | 127 | 0x81 => Some(3),
+        41 => Some(4),
+        _ => None,
+    }
+}
+
+/// The node types that raise one stat.
+pub struct StatNodes {
+    /// Its label in `edit::BASE_STATS`.
+    pub stat: &'static str,
+    first: u8,
+    /// What each type adds, from `first` on.
+    bonus: &'static [u32],
+}
+
+impl StatNodes {
+    const fn last(&self) -> u8 {
+        self.first + self.bonus.len() as u8 - 1
+    }
+
+    /// The first and last type.
+    pub const fn types(&self) -> (u8, u8) {
+        (self.first, self.last())
+    }
+
+    /// How much a node of this type raises the stat, `None` if it isn't one of these.
+    pub fn bonus(&self, t: u8) -> Option<u32> {
+        self.bonus.get(t.checked_sub(self.first)? as usize).copied()
+    }
+
+    /// MP counts down, the others count up.
+    fn counts_up(&self) -> bool {
+        self.bonus.is_sorted()
+    }
+
+    fn strongest(&self) -> u8 {
+        if self.counts_up() { self.last() } else { self.first }
+    }
+
+    fn weakest(&self) -> u8 {
+        if self.counts_up() { self.first } else { self.last() }
+    }
+}
+
+const fn four(stat: &'static str, first: u8) -> StatNodes {
+    StatNodes { stat, first, bonus: &[1, 2, 3, 4] }
+}
+
+const STRENGTH: StatNodes = four("Strength", 2);
+const DEFENSE: StatNodes = four("Defense", 6);
+const MAGIC: StatNodes = four("Magic", 10);
+const MAGIC_DEFENSE: StatNodes = four("Magic Defense", 14);
+const AGILITY: StatNodes = four("Agility", 18);
+const LUCK: StatNodes = four("Luck", 22);
+const EVASION: StatNodes = four("Evasion", 26);
+const ACCURACY: StatNodes = four("Accuracy", 30);
+const HP: StatNodes = StatNodes { stat: "Base HP", first: 34, bonus: &[200, 300] };
+const MP: StatNodes = StatNodes { stat: "Base MP", first: 36, bonus: &[40, 20, 10] };
+/// In order of their types, with none in between.
+static STAT_NODES: [StatNodes; 10] = [STRENGTH, DEFENSE, MAGIC, MAGIC_DEFENSE, AGILITY, LUCK, EVASION, ACCURACY, HP, MP];
+/// First and last type of the ability nodes.
+const ABILITIES: (u8, u8) = (42, 126);
+
+/// The stat a node type raises, with its nodes.
+pub fn stat_nodes(t: u8) -> Option<&'static StatNodes> {
+    STAT_NODES.iter().find(|n| n.bonus(t).is_some())
+}
+
+/// The nodes that raise a stat, by its label.
+pub fn nodes_for(stat: &str) -> Option<&'static StatNodes> {
+    STAT_NODES.iter().find(|n| n.stat == stat)
 }
 
 /// Java's filter categories (`FFXSaveEditor.aw`), in the order of the "Activate / Deactivate" list
 /// after "All Nodes". Each is an inclusive range of node types.
 pub const CATEGORIES: [(&str, u8, u8); 12] = [
-    ("Stat Nodes", 2, 38),
-    ("Ability Nodes", 42, 126),
-    ("HP Nodes", 34, 35),
-    ("MP Nodes", 36, 38),
-    ("Strength Nodes", 2, 5),
-    ("Defense Nodes", 6, 9),
-    ("Magic Nodes", 10, 13),
-    ("M. Defense Nodes", 14, 17),
-    ("Agility Nodes", 18, 21),
-    ("Luck Nodes", 22, 25),
-    ("Evasion Nodes", 26, 29),
-    ("Accuracy Nodes", 30, 33),
+    ("Stat Nodes", STRENGTH.first, MP.last()),
+    ("Ability Nodes", ABILITIES.0, ABILITIES.1),
+    category("HP Nodes", HP),
+    category("MP Nodes", MP),
+    category("Strength Nodes", STRENGTH),
+    category("Defense Nodes", DEFENSE),
+    category("Magic Nodes", MAGIC),
+    category("M. Defense Nodes", MAGIC_DEFENSE),
+    category("Agility Nodes", AGILITY),
+    category("Luck Nodes", LUCK),
+    category("Evasion Nodes", EVASION),
+    category("Accuracy Nodes", ACCURACY),
 ];
+
+const fn category(name: &'static str, nodes: StatNodes) -> (&'static str, u8, u8) {
+    (name, nodes.first, nodes.last())
+}
 
 // ------------------------------------------------------------------ edition evidence
 
@@ -261,7 +342,7 @@ fn delete_nodes(s: &mut Save, matching: impl Fn(u8) -> bool) -> Result<(), Strin
 
 /// Everything but ability nodes and unused slots: types 0..=41, 127 and 0x81.
 fn is_non_ability(t: u8) -> bool {
-    t < 42 || is_lock(t)
+    t < ABILITIES.0 || is_lock(t)
 }
 
 /// Java 11 "Delete All Nodes": every node that isn't 0xFF.
@@ -285,33 +366,14 @@ pub fn delete_ability_nodes(s: &mut Save) -> Result<(), String> {
     delete_nodes(s, is_ability)
 }
 
-/// Stat node types in groups, one per stat: first and last type, then the weakest and strongest.
-/// MP counts down (36 is +40, 38 is +10), the others count up.
-const STAT_GROUPS: [(u8, u8, u8, u8); 10] = [
-    (2, 5, 2, 5),
-    (6, 9, 6, 9),
-    (10, 13, 10, 13),
-    (14, 17, 14, 17),
-    (18, 21, 18, 21),
-    (22, 25, 22, 25),
-    (26, 29, 26, 29),
-    (30, 33, 30, 33),
-    (34, 35, 34, 35),
-    (36, 38, 38, 36),
-];
-
-fn stat_group(t: u8) -> Option<&'static (u8, u8, u8, u8)> {
-    STAT_GROUPS.iter().find(|g| (g.0..=g.1).contains(&t))
-}
-
 /// Java 17 "Maximize All Stat Nodes": each stat node becomes the +4 (or HP +300 / MP +40) version.
 pub fn maximize_stat_nodes(s: &mut Save) -> Result<(), String> {
-    retype(s, |t| stat_group(t).map(|g| g.3))
+    retype(s, |t| stat_nodes(t).map(StatNodes::strongest))
 }
 
 /// Java 33 "Minimize All Stat Nodes": each stat node becomes the +1 (or HP +200 / MP +10) version.
 pub fn minimize_stat_nodes(s: &mut Save) -> Result<(), String> {
-    retype(s, |t| stat_group(t).map(|g| g.2))
+    retype(s, |t| stat_nodes(t).map(StatNodes::weakest))
 }
 
 /// Java 19 "Max Sphere Grid" (`FFXSaveEditor.a(int, int, int)`): walking from the first node,
@@ -325,14 +387,14 @@ pub fn max_sphere_grid(s: &mut Save) -> Result<(), String> {
         Grid::Expert => (43, 54, 13),
         Grid::Original => (62, 29, 30),
     };
-    let plan: [(usize, u8); 9] = [(333, 35), (25, 36), (63, 5), (63, 9), (63, 13), (63, 17), (agi, 21), (luck, 25), (eva, 29)];
+    let plan = [(333, HP), (25, MP), (63, STRENGTH), (63, DEFENSE), (63, MAGIC), (63, MAGIC_DEFENSE), (agi, AGILITY), (luck, LUCK), (eva, EVASION)];
     let mut n = NODES;
-    for (count, ty) in plan {
+    for (count, nodes) in plan {
         let mut end = n + 2 * count;
         while n < end {
             let t = s.u8(n)?;
             if is_non_ability(t) {
-                s.set(n, &[ty])?;
+                s.set(n, &[nodes.strongest()])?;
             } else {
                 end += 2;
             }

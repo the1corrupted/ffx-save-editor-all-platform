@@ -5,6 +5,7 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
+use crate::actions::{HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
 use crate::edit::{self, CHARACTERS, CHARACTER_COUNT, CHARACTER_STATS};
@@ -437,7 +438,7 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
 fn ignore_derived(d: &mut Diff) {
     let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
     // `actions::sync_party_header`, `sync_misc_header` and `sync_primer_count`.
-    let headers = [(5, 7), (16, 4), (3212, 1)];
+    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (PRIMER_COUNT, 1)];
     let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
     // Links go along with the nodes they lead to.
     let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
@@ -642,7 +643,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
         }
     }
     let bracket = blitz::bracket_offset(0);
-    if d.bytes(bracket, 14) {
+    if d.bytes(bracket, blitz::BRACKET_LEN) {
         let line = Line::new(Sign::Other, "Tournament teams or winners");
         changes.push(Change::new("Tournament bracket", line));
     }

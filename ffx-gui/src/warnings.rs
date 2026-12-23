@@ -309,7 +309,7 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
 }
 
 fn party(save: &Save, out: &mut Vec<Warning>) {
-    for slot in 0..18 {
+    for slot in 0..CHARACTERS.len() {
         let Some((id, why)) = edit::party_member(save, slot).ok().and_then(|id| Some((id, characters::party_caution(save, id)?))) else { continue };
         let who = CHARACTERS.get(id as usize).copied().unwrap_or("Someone unknown");
         out.push(Warning {

@@ -31,6 +31,7 @@
 //! alternate in the aeon block, and every auto-ability pair is either 0xFF00 or 0x80xx.
 
 use crate::save::Save;
+use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 
 pub const BASE: usize = 17628;
@@ -110,7 +111,7 @@ impl Record {
     }
     /// Whether it belongs to one of the seven party members.
     pub fn is_party(&self) -> bool {
-        self.owner() < 7
+        (self.owner() as usize) < PARTY
     }
     pub fn is_armor(&self) -> bool {
         self.raw[KIND] != 0
@@ -327,7 +328,7 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
 const FIRST_ARMOR_NAME: u8 = 75;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
-const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); 7] = [
+const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); PARTY] = [
     (1..=8, 66..=70),   // Tidus: longswords (and Buster Sword), shields
     (11..=16, 71..=75), // Yuna: staffs, rings
     (21..=25, 76..=79), // Auron: katanas, bracers
@@ -424,7 +425,7 @@ pub fn name_entry_is_armor(e: &Entry) -> Option<bool> {
 fn fix_look_and_name(save: &mut Save, record: usize) -> Result<bool, String> {
     let r = Record::read(save, record)?;
     let (owner, armor) = (r.owner(), r.is_armor());
-    if owner >= 7 {
+    if owner as usize >= PARTY {
         return Ok(false);
     }
     let mut changed = false;

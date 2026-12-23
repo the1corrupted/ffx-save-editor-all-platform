@@ -71,8 +71,8 @@ pub fn party_caution(save: &Save, id: u8) -> Option<&'static str> {
 
 fn activation_color(v: u8) -> egui::Color32 {
     match v {
-        17 => OK,
-        16 => WARN,
+        edit::ENABLED => OK,
+        edit::DISABLED => WARN,
         _ => MUTED,
     }
 }
@@ -94,9 +94,9 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
             ui.close_menu();
         }
         ui.menu_button("Set Activation", |ui| {
-            for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
-                if ui.button(name).clicked() {
-                    dirty |= actions::set_activation_everyone(save, v).is_ok();
+            for e in tables::ACTIVATION {
+                if ui.button(e.name).clicked() {
+                    dirty |= actions::set_activation_everyone(save, e.id()).is_ok();
                     ui.close_menu();
                 }
             }
@@ -135,7 +135,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         let usable = move |id: u8| id == 0xFF || active.get(id as usize).copied().unwrap_or(false);
         // Seven slots by default (the main party), plus any later slot that holds someone.
         let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != 0xFF)).max();
-        let shown = if st.party_override { 18 } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
+        let shown = if st.party_override { CHARACTER_COUNT } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for slot in 0..shown {

@@ -109,26 +109,25 @@ enum Kind {
 impl Kind {
     /// Kind and glyph for a node type from the save.
     fn of_type(t: u8) -> (Kind, String) {
-        let g = |s: &str| s.to_string();
-        match t {
-            1 => (Kind::Empty, g("")),
-            2..=5 => (Kind::Red, g("St")),
-            10..=13 => (Kind::Red, g("Ma")),
-            6..=9 => (Kind::Blue, g("Df")),
-            14..=17 => (Kind::Blue, g("MD")),
-            18..=21 => (Kind::Yellow, g("Ag")),
-            22..=25 => (Kind::Yellow, g("Lk")),
-            26..=29 => (Kind::Yellow, g("Ev")),
-            30..=33 => (Kind::Yellow, g("Ac")),
-            34 | 35 => (Kind::Green, g("H")),
-            36..=38 => (Kind::Green, g("M")),
-            39 => (Kind::Lock, g("1")),
-            40 => (Kind::Lock, g("2")),
-            0 | 127 | 0x81 => (Kind::Lock, g("3")),
-            41 => (Kind::Lock, g("4")),
-            _ if sphere::is_ability(t) => (Kind::Ability, g("◆")),
-            _ => (Kind::Unknown, g("?")),
+        if let Some(level) = sphere::lock_level(t) {
+            return (Kind::Lock, level.to_string());
         }
+        let (kind, glyph) = match sphere::stat_nodes(t).map(|n| n.stat) {
+            Some("Strength") => (Kind::Red, "St"),
+            Some("Magic") => (Kind::Red, "Ma"),
+            Some("Defense") => (Kind::Blue, "Df"),
+            Some("Magic Defense") => (Kind::Blue, "MD"),
+            Some("Agility") => (Kind::Yellow, "Ag"),
+            Some("Luck") => (Kind::Yellow, "Lk"),
+            Some("Evasion") => (Kind::Yellow, "Ev"),
+            Some("Accuracy") => (Kind::Yellow, "Ac"),
+            Some("Base HP") => (Kind::Green, "H"),
+            Some("Base MP") => (Kind::Green, "M"),
+            _ if t == sphere::EMPTY_NODE => (Kind::Empty, ""),
+            _ if sphere::is_ability(t) => (Kind::Ability, "◆"),
+            _ => (Kind::Unknown, "?"),
+        };
+        (kind, glyph.to_string())
     }
 
     fn fill(self) -> Color32 {

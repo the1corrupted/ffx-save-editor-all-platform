@@ -14,11 +14,11 @@ use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
 use crate::tables;
 
-const SPHERE_LEVEL: usize = 22087;
-const MAX_LEVELS: u32 = 99;
-const SPENT: usize = 22088;
+const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
+const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
+const SPENT: usize = edit::SPHERE_LEVELS_USED.offset;
 /// The game stops counting spent levels here.
-const SPENT_CAP: u32 = 101;
+pub const SPENT_CAP: u32 = 101;
 /// Spent levels and activated nodes at the start of the game, per party member. The same in the
 /// developer saves (Expert grid) and the fixtures (Standard grid).
 const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
@@ -30,13 +30,12 @@ const KEY_SPHERES: [&str; 4] = ["Lv. 1 Key Sphere", "Lv. 2 Key Sphere", "Lv. 3 K
 
 /// Index into `NODE_SPHERES` of the sphere a node needs, or `None` for empty nodes and locks.
 fn sphere_for(node_type: u8) -> Option<usize> {
-    match node_type {
-        2..=9 | 34 | 35 => Some(0),    // Strength, Defense, HP
-        10..=17 | 36..=38 => Some(1),  // Magic, Magic Defense, MP
-        18..=21 | 26..=33 => Some(2),  // Agility, Evasion, Accuracy
-        22..=25 => Some(4),            // Luck
-        t if sphere::is_ability(t) => Some(3),
-        _ => None,
+    match sphere::stat_nodes(node_type).map(|n| n.stat) {
+        Some("Strength" | "Defense" | "Base HP") => Some(0),
+        Some("Magic" | "Magic Defense" | "Base MP") => Some(1),
+        Some("Agility" | "Evasion" | "Accuracy") => Some(2),
+        Some(_) => Some(4), // Luck
+        None => sphere::is_ability(node_type).then_some(3),
     }
 }
 

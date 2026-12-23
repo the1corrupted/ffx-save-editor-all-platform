@@ -186,18 +186,12 @@ fn worth_it(p: &Path) -> bool {
 
 /// Which Key Sphere opens a lock: 0 for level 1.
 fn key_for(node_type: u8) -> Option<usize> {
-    match node_type {
-        39 => Some(0),
-        40 => Some(1),
-        41 => Some(3),
-        t if sphere::is_lock(t) => Some(2),
-        _ => None,
-    }
+    sphere::lock_level(node_type).map(|level| level - 1)
 }
 
 /// Nodes worth having. Luck is left out: Fortune Spheres are too rare to spend for the player.
 fn wanted(t: u8) -> bool {
-    sphere::is_ability(t) || sphere::is_stat(t) && !(22..=25).contains(&t)
+    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != "Luck")
 }
 
 /// A way to some node: the levels it costs, the new nodes on it, and each step's node and link.

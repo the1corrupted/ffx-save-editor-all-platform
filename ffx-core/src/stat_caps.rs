@@ -14,9 +14,9 @@ use crate::save::Save;
 use crate::sphere;
 
 pub const HP_CAP: u32 = 9999;
-const HP_CAP_BREAK: u32 = 99999;
+pub const HP_CAP_BREAK: u32 = 99999;
 pub const MP_CAP: u32 = 999;
-const MP_CAP_BREAK: u32 = 9999;
+pub const MP_CAP_BREAK: u32 = 9999;
 /// Break HP Limit / Break MP Limit, stored low byte first.
 const BREAK_HP: [u8; 2] = [23, 0x80];
 const BREAK_MP: [u8; 2] = [24, 0x80];
@@ -28,20 +28,6 @@ pub const MAX_MP: Stat = Stat { label: "Max MP", offset: 22068, size: 4, max: MP
 /// HP +5%, +10%, +20% and +30% by the first byte of their code; the second is 0x80.
 const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
 const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];
-
-/// Which stat a sphere node type raises, and by how much. Stat names match `edit::CHARACTER_STATS`.
-pub fn node_bonus(t: u8) -> Option<(&'static str, u32)> {
-    const EIGHT: [&str; 8] = ["Strength", "Defense", "Magic", "Magic Defense", "Agility", "Luck", "Evasion", "Accuracy"];
-    match t {
-        2..=33 => Some((EIGHT[(t as usize - 2) / 4], (t as u32 - 2) % 4 + 1)),
-        34 => Some(("Base HP", 200)),
-        35 => Some(("Base HP", 300)),
-        36 => Some(("Base MP", 40)),
-        37 => Some(("Base MP", 20)),
-        38 => Some(("Base MP", 10)),
-        _ => None,
-    }
-}
 
 /// Total of the nodes character `ch` (0..7) has activated for this stat.
 pub fn sphere_bonus(save: &Save, ch: usize, label: &str) -> u32 {
@@ -57,11 +43,9 @@ pub fn grid_total(save: &Save, label: &str) -> u32 {
 }
 
 /// The nodes of a stat, and what each adds.
-fn nodes_of<'a>(save: &'a Save, label: &'a str) -> impl Iterator<Item = (usize, u32)> + 'a {
-    (0..sphere::NODE_SLOTS).filter_map(move |i| {
-        let (stat, v) = node_bonus(sphere::node_type(save, i).ok()?)?;
-        (stat == label).then_some((i, v))
-    })
+fn nodes_of<'a>(save: &'a Save, label: &str) -> impl Iterator<Item = (usize, u32)> + 'a {
+    let nodes = sphere::nodes_for(label);
+    (0..sphere::NODE_SLOTS).filter_map(move |i| Some((i, nodes?.bonus(sphere::node_type(save, i).ok()?)?)))
 }
 
 /// The highest base stat that stays within `limit` with every node of the stat on the save's grid active. `None` if
@@ -280,8 +264,8 @@ mod tests {
     #[test]
     fn node_types_map_to_the_java_names() {
         for e in crate::tables::SPHERE_GRID_NODES {
-            if let Some((s, v)) = node_bonus(e.id()) {
-                let want = format!("{} +{v}", s.trim_start_matches("Base "));
+            if let Some(n) = sphere::stat_nodes(e.id()) {
+                let want = format!("{} +{}", n.stat.trim_start_matches("Base "), n.bonus(e.id()).unwrap());
                 assert_eq!(e.name, want);
             }
         }

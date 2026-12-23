@@ -2,7 +2,7 @@
 //! more times the character has to do the mode's action, 0 once it is learned. In every real save seen, a mode
 //! is learned exactly when its counter is 0, so changing one here changes the other.
 
-use crate::edit::{char_offset, character_flag, set_character_flag, FIRST_AEON};
+use crate::edit::{char_offset, character_flag, set_character_flag, FIRST_AEON, PARTY_MODES};
 use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
 use std::collections::HashMap;
@@ -11,7 +11,7 @@ use std::collections::HashMap;
 ///
 /// From published guides (StrategyWiki, Jegged, Game8). They disagree in a few places; there the real
 /// saves decided, as a counter only goes down.
-const START: [[u32; 17]; 7] = [
+const START: [[u32; PARTY_MODES]; 7] = [
     [0, 150, 300, 80, 75, 100, 250, 100, 100, 50, 120, 120, 600, 600, 120, 170, 60],
     [0, 200, 240, 60, 100, 80, 200, 80, 110, 50, 110, 150, 900, 500, 100, 90, 180],
     [0, 100, 220, 200, 110, 120, 200, 120, 80, 40, 120, 200, 1000, 450, 160, 260, 35],
@@ -92,7 +92,7 @@ mod tests {
     fn real_saves_never_have_more_left_than_a_new_game() {
         for s in [early(), later(), save(KEYSPHERE_BEFORE), save(KEYSPHERE_AFTER)] {
             for ch in 0..FIRST_AEON {
-                for (i, f) in OVERDRIVE_MODE_FLAGS.iter().enumerate().take(17) {
+                for (i, f) in OVERDRIVE_MODE_FLAGS.iter().enumerate().take(PARTY_MODES) {
                     assert!(count(&s, ch, i) <= start(ch, i), "character {ch}, {}: {}", f.label, count(&s, ch, i));
                 }
             }

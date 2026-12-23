@@ -3,6 +3,7 @@
 use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
+use ffx_core::edit::CHARACTERS;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -72,7 +73,7 @@ const OCCUPIED_LOCKED: &str = "Locked while the item is equipped, or when the sa
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
 /// Java `objectArray`: the 18 characters, without "Nobody".
 fn owners() -> &'static [Entry] {
-    &tables::PARTY_MEMBERS[..18]
+    &tables::PARTY_MEMBERS[..CHARACTERS.len()]
 }
 
 fn member(id: u8) -> &'static str {

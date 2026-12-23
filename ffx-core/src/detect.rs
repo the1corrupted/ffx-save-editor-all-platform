@@ -9,7 +9,7 @@
 //!
 //! Every test that ran is recorded in `Detection::checks` so the result can be explained.
 
-use crate::format::{Container, Format};
+use crate::format::{Container, Format, HD_LEN, PSU_LEN, PS_LEN};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
 use std::path::Path;
@@ -134,14 +134,14 @@ pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
             d.format = Some(Format::Ps2Raw);
             d.platforms = vec![Platform::Ps2];
         }
-        64512 if ext == "psu" => {
+        PSU_LEN if ext == "psu" => {
             d.format = Some(Format::Psu);
             d.platforms = vec![Platform::Ps2];
         }
         0x840000 => return Err("PS2 memory card images aren't supported yet".into()),
-        26880 => detect_pc_or_switch(raw, &mut d),
-        26872 => detect_ps_decrypted(raw, file_name, &ext, &mut d),
-        n if n > 26880 => return Err(format!("{n} bytes is too large to be a Final Fantasy X save")),
+        HD_LEN => detect_pc_or_switch(raw, &mut d),
+        PS_LEN => detect_ps_decrypted(raw, file_name, &ext, &mut d),
+        n if n > HD_LEN => return Err(format!("{n} bytes is too large to be a Final Fantasy X save")),
         n => return Err(format!("unrecognised save size ({n} bytes)")),
     }
     Ok(d)

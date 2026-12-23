@@ -6,6 +6,8 @@
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
+use crate::sphere::PARTY;
+use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
 use crate::tables::{self, Entry};
 
 /// A little-endian integer field. For per-character fields `offset` is Tidus's.
@@ -30,10 +32,15 @@ const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat
 }
 
 /// The characters' English names, in save order.
-pub const CHARACTERS: [&str; 18] = [
-    "Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Valefor", "Ifrit",
-    "Ixion", "Shiva", "Bahamut", "Anima", "Yojimbo", "Cindy", "Sandy", "Mindy",
-];
+pub const CHARACTERS: [&str; 18] = {
+    let mut names = [""; 18];
+    let mut ch = 0;
+    while ch < names.len() {
+        names[ch] = tables::PARTY_MEMBERS[ch].name;
+        ch += 1;
+    }
+    names
+};
 pub const CHARACTER_COUNT: usize = CHARACTERS.len();
 /// Places in `CHARACTERS`.
 pub const TIDUS: usize = 0;
@@ -43,6 +50,7 @@ pub const KIMAHRI: usize = 3;
 pub const WAKKA: usize = 4;
 pub const LULU: usize = 5;
 pub const SEYMOUR: usize = 7;
+const YOJIMBO: usize = 14;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
@@ -54,14 +62,22 @@ pub fn overdrive_gauge_max(ch: usize) -> u32 {
     if ch < FIRST_AEON { 100 } else { 20 }
 }
 
+/// Where the characters' numbers start. Each has `CHARACTER_STRIDE` bytes.
+pub const CHARACTERS_OFFSET: usize = 22032;
+pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
+/// Java shows this as the "/ n" after Sphere Level.
+pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
+pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
+pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
+
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
 pub static CHARACTER_STATS: &[Stat] = &[
-    stat("Current HP", 22056, 4, 99999),
-    stat("Current MP", 22060, 4, 9999),
+    stat("Current HP", 22056, 4, HP_CAP_BREAK),
+    stat("Current MP", 22060, 4, MP_CAP_BREAK),
     OVERDRIVE_GAUGE,
-    stat("Base HP", 22032, 4, 99999),
-    stat("Base MP", 22036, 4, 9999),
+    stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK),
+    stat("Base MP", 22036, 4, MP_CAP_BREAK),
     stat("Strength", 22040, 1, 255),
     stat("Defense", 22041, 1, 255),
     stat("Magic", 22042, 1, 255),
@@ -70,11 +86,10 @@ pub static CHARACTER_STATS: &[Stat] = &[
     stat("Luck", 22045, 1, 255),
     stat("Evasion", 22046, 1, 255),
     stat("Accuracy", 22047, 1, 255),
-    stat("Sphere Level", 22087, 1, 99),
-    // Java shows this as the "/ n" after Sphere Level.
-    stat("Sphere Levels Used", 22088, 1, 255),
-    stat("Ability Points", 22052, 4, 999_999),
-    stat("Enemies Defeated", 22112, 4, 999_999),
+    SPHERE_LEVEL,
+    SPHERE_LEVELS_USED,
+    ABILITY_POINTS,
+    ENEMIES_DEFEATED,
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
@@ -88,7 +103,7 @@ pub static STAT_GROUPS: [&[Stat]; 4] = [CHARACTER_STATS.split_at(3).0, BASE_STAT
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
 pub const AFFECTION_OFFSET: usize = 108;
-pub const AFFECTION_CHARACTERS: usize = 7;
+pub const AFFECTION_CHARACTERS: usize = PARTY;
 
 fn affection_offset(ch: usize) -> Result<usize, String> {
     if ch >= AFFECTION_CHARACTERS {
@@ -106,9 +121,13 @@ pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
 }
 
 pub const ACTIVATION_OFFSET: usize = 22072;
+/// Values of the activation byte (`tables::ACTIVATION`).
+pub const ENABLED: u8 = 17;
+pub const DISABLED: u8 = 16;
+pub const INACTIVATED: u8 = 0;
 pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
 /// First byte of the overdrive modes learned, one bit per mode id.
-const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
+pub(crate) const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
 
 pub fn char_offset(base: usize, ch: usize) -> usize {
     base + CHARACTER_STRIDE * ch
@@ -203,16 +222,19 @@ pub const FIRST_AEON: usize = 8;
 
 /// Whether the game's Aeons menu won't teach them anything: Yojimbo and the Magus Sisters are grayed out there.
 pub fn has_fixed_abilities(ch: usize) -> bool {
-    (14..CHARACTER_COUNT).contains(&ch)
+    (YOJIMBO..CHARACTER_COUNT).contains(&ch)
 }
 
 /// The only overdrive mode an aeon has ("Aeons Only"). Every aeon has it and nobody else can.
 pub const AEON_OVERDRIVE_MODE: u8 = 19;
 
+/// The modes the party and Seymour can learn, Stoic to Loner: the first ones, by id and in `OVERDRIVE_MODE_FLAGS`.
+pub const PARTY_MODES: usize = 17;
+
 /// Whether the character can have this overdrive mode (the id stored at `OVERDRIVE_MODE_OFFSET`):
 /// Stoic to Loner for the party and Seymour, "Aeons Only" for the aeons.
 pub fn can_use_overdrive_mode(ch: usize, id: u8) -> bool {
-    if ch < FIRST_AEON { id <= 16 } else { id == AEON_OVERDRIVE_MODE }
+    if ch < FIRST_AEON { (id as usize) < PARTY_MODES } else { id == AEON_OVERDRIVE_MODE }
 }
 
 /// The entries of `OVERDRIVE_MODE_FLAGS` worth listing for a character: the modes they can learn,
