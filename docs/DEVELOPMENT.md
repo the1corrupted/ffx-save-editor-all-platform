@@ -515,7 +515,7 @@ so those stay and the user is told.
 
 Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
 Luca to Lake Macalania, see Auto-build; Baaj Temple (chapter 1) to inside Sin (chapter 110) with Auto-build, where the names, HP,
-MP, gil and items are right, but the grid, the aeons and a battle were not checked; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
+MP, gil, items and aeons' stats look right and Yojimbo can be summoned in a battle, but the grid was not checked; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -583,7 +583,7 @@ Potions drop to 0 at save 91. The battle count (15700) only rises, from 3 to 692
 
 The aeons follow the battle count: `aeon::AT_LEAST` has a step at 60 battles and then every 30 up to 600. In the
 developer saves two more values rise with every battle: each character's own battles (22108) and enemies defeated
-(22112). Both are left alone, as nothing is known to depend on them. Not tested in the game yet: a save with a raised battle count.
+(22112). Both are left alone, as nothing is known to depend on them. A save with the count raised to 692 loads in the Steam version, and the aeons' stats look right.
 
 #### New Game+
 
