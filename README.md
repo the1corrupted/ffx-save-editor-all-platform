@@ -81,7 +81,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    opens the same dialog there. With several, it takes the one with the latest save.
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
    grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
-   replaces a file. Without a detected folder it asks where to put it. **Not tested in the game yet.**
+   replaces a file. Without a detected folder it asks where to put it.
+   The game doesn't list saves with too high a number, so the editor stops at `ffx_199`.
 
    ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
 
@@ -92,7 +93,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
    File details windows. **Save As** writes to the file you pick and suggests
-   the next number up, such as `ffx_004` for `ffx_003`. If that file already exists, it gets the
+   the next number up, such as `ffx_004` for `ffx_003`, or a free one after `ffx_199`. If that file already exists, it gets the
    same `.bak` copy. **Revert** reloads the file and
    drops your edits.
 5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).

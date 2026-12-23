@@ -4,6 +4,7 @@ use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
 use crate::{characters, items, widgets, App};
 use ffx_core::edit;
+use ffx_core::new_save;
 use ffx_core::overdrives;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
@@ -122,8 +123,10 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let mut d = widgets::file_dialog(tr("Save as"), s.path.parent());
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
-            // The next number up. If that file exists, the system's dialog asks before replacing it.
-            d = d.set_file_name(session::next_slot(name).unwrap_or_else(|| name.to_string()));
+            // The next number up. If that file exists, the system's dialog asks before replacing it. After the last
+            // number the game lists, one that is free.
+            let free = || s.path.parent().and_then(new_save::free_name);
+            d = d.set_file_name(session::next_slot(name).or_else(free).unwrap_or_else(|| name.to_string()));
         }
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.

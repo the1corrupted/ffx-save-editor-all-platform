@@ -885,7 +885,8 @@ msgid "written as {language} save data; set the game to the same language, or it
 msgstr ""
 
 #: ffx-core/src/new_save.rs
-msgid "every number up to 999 is taken"
+#, python-brace-format
+msgid "the game only lists saves up to number {last}, and all of them are taken. Move one you don't need to another folder first"
 msgstr ""
 
 #: ffx-core/src/platform.rs
@@ -925,11 +926,11 @@ msgid "UNVERIFIED: layout and CRC rules are carried over from the original Java 
 msgstr ""
 
 #: ffx-core/src/platform.rs
-msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, load it in-game, then save at a save point to clean it up."
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), restore it with Checkpoint, load it in-game, then save at a save point to clean it up."
 msgstr ""
 
 #: ffx-core/src/platform.rs
-msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save folder (see PCGamingWiki), load it, then save at a save point."
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), copy it into the game's save folder (see PCGamingWiki), load it, then save at a save point."
 msgstr ""
 
 #: ffx-core/src/platform.rs

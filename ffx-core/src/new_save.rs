@@ -335,14 +335,14 @@ pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
     Ok(file)
 }
 
-/// The lowest number no save in `dir` has, as a file name. Starts at 1, because the game may keep `ffx_000` for itself.
+/// The lowest number no save in `dir` has, as a file name. Starts at 1, because `ffx_000` is the game's autosave.
 pub fn free_name(dir: &Path) -> Option<String> {
     (1..=LAST_SLOT).map(slot_name).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
 }
 
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
 pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
-    let name = free_name(dir).ok_or(tr("every number up to 999 is taken"))?;
+    let name = free_name(dir).ok_or_else(|| tr!("the game only lists saves up to number {last}, and all of them are taken. Move one you don't need to another folder first", last = LAST_SLOT))?;
     let path = dir.join(name);
     create(&path, grid)?;
     Ok(path)
@@ -447,5 +447,17 @@ mod tests {
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
         assert!(create_in(&dir.join("missing"), Grid::Standard).is_err());
+    }
+
+    /// The game doesn't list a save with a higher number, so making one would look like nothing happened.
+    #[test]
+    fn it_stops_at_the_last_number_the_game_lists() {
+        let dir = Folder::new("new-save-full");
+        for n in 0..LAST_SLOT {
+            std::fs::write(dir.join(slot_name(n)), "").unwrap();
+        }
+        assert_eq!(create_in(&dir, Grid::Expert).unwrap(), dir.join(slot_name(LAST_SLOT)));
+        assert!(create_in(&dir, Grid::Expert).unwrap_err().contains("up to number 199"));
+        assert!(!dir.join(slot_name(LAST_SLOT + 1)).exists());
     }
 }
