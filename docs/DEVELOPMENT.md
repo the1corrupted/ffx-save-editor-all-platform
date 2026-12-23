@@ -365,6 +365,27 @@ primer count at 3212 is recounted. Tidus is the only one who has joined. As with
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 
+#### A new save
+
+`ffx_core::new_save` ("Generate me a save" on the first screen) starts from 25,848 zeros and applies chapter 1. The rest
+comes from:
+
+| Part | Basis |
+|------|-------|
+| base HP and MP, overdrive mode counters | `stat_caps` and `overdrive_modes`, which had them already |
+| aeons' stats | worked out from Yuna's with `aeon::OwnStats` |
+| sphere grid nodes | the layout data in `ffx-gui/assets/source/game_layout`; the activated ones follow from the abilities |
+| other stats, abilities, equipment, settings, positions on the Standard grid | what `tests/fixtures/ffx_000.work`, a Steam save from early in the story, still has from the start. A test compares them |
+| positions on the Expert grid, byte 3 of the equipment records (who has joined), 11 Potions, 3 Phoenix Downs, 300 gil | developer save 1 |
+
+`FIXED` has about 60 bytes, mostly from 15692 to 15848, whose meaning isn't known. They are the same in all early saves.
+Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1; the Steam version always has 1 in byte
+4, and what byte 0 counts isn't known. Rikku and Shiva are "????". Names are English and marked as default, so
+the game writes its own. Not yet tested in the game.
+
+`free_name` starts at `ffx_001` in case the game uses `ffx_000` for itself. The file is made with `create_new`, so one
+that appears in the meantime isn't replaced either.
+
 #### Auto-build
 
 `ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It

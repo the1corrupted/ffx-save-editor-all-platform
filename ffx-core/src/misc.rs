@@ -94,6 +94,7 @@ pub struct Group {
 }
 
 pub const GAME_TIME: usize = 252;
+pub(crate) const GIL: usize = 15752;
 pub const BATTLES_FOUGHT: usize = 15700;
 
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
@@ -103,7 +104,7 @@ pub static GROUPS: &[Group] = &[
     Group {
         title: "General",
         fields: &[
-            num_max("Gil", 15752, 4, 999_999_999),
+            num_max("Gil", GIL, 4, 999_999_999),
             num("Game Time (seconds)", GAME_TIME, 4),
             num_max("Battles Fought", BATTLES_FOUGHT, 4, 999_999_999),
             Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
