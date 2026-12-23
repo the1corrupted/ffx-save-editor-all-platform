@@ -207,15 +207,18 @@ downloaded from the "Artifacts" section of the workflow run.
   `tools/gen_licenses.py` with [cargo-about](https://github.com/EmbarkStudios/cargo-about). The build
   fails if a new library has a licence that isn't in `tools/about.toml`.
 
-To publish a release, bump `version` in both crates' `Cargo.toml`, then push a version tag:
+To prepare a release, bump `version` in both crates' `Cargo.toml` and run `cargo build`, which updates
+`Cargo.lock` to match (the workflow builds with `--locked` and fails if it doesn't). The About window
+shows this version. Once that is on `main`, push a version tag:
 
 ```
-git tag v0.1.4
-git push origin v0.1.4
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 Creating the release (with a new tag) on GitHub's website works too. The workflow builds the
-files and attaches them to the release, creating the release if it doesn't exist yet. This takes
+files and attaches them to the release. If the release doesn't exist yet, it creates one with
+auto-generated notes, so to publish written notes, create the release on the website with them. This takes
 about six minutes, so a release made on the website shows only the source archives until the build
 finishes.
 
@@ -732,7 +735,7 @@ Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves)
 has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
 apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
 open save: name, platform, state, Details, play time and language. The third is the tabs, with the editors
-that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
+that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
@@ -1131,5 +1134,5 @@ and how the league's match-ups follow from the round. The editor leaves the matc
 ## README screenshots
 
 `docs/screenshots/` holds the README pictures: the four tabs and the sphere grid window at
-1280 x 800, taken from a release build with the `ffx-core/tests/fixtures/ffx_012` test save open.
+1280 x 800, and the Blitzball, Chapter Skip and Help windows, taken from a release build with the `ffx-core/tests/fixtures/ffx_012` test save open.
 Retake them the same way when the UI changes.

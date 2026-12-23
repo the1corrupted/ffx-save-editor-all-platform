@@ -1,9 +1,9 @@
 # FFX Save Editor
 
 A save editor for *Final Fantasy X* (from *Final Fantasy X/X-2 HD Remaster*). It edits characters,
-equipment, items, story and sidequest flags and the sphere grid, and it converts saves between
-platforms. It is a Rust port of the FFXED Java editor and keeps that editor's rules for what it
-writes.
+equipment, items, story and sidequest flags, the sphere grid and blitzball. It can also move a save to
+another point of the story, start a New Game+, and convert saves between platforms. It is a Rust port
+of the FFXED Java editor and keeps that editor's rules for what it writes.
 
 ![The Characters tab, showing Tidus's stats, party order and abilities](docs/screenshots/characters.png)
 
@@ -122,7 +122,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 * **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
@@ -192,7 +192,9 @@ before opening it.
   left on an empty slot (the status bar names those slots).
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
-  flags, and the global overdrive and special-ability unlocks.
+  flags, and the global overdrive and special-ability unlocks. Also Monster Arena captures by area, celestial
+  weapons, optional aeons, Jecht's Spheres, airship destinations, the game's settings, and Rikku's steals and
+  gil spent on bribes, which count towards achievements.
   **Advanced** at the bottom leads to **Unmapped values**: raw values with their address that have no field
   of their own. We only kind of know what they do, so try changes on a copy.
 
@@ -255,6 +257,8 @@ from your save.
   shuffles stat or ability nodes among themselves.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
+
+## Details and comparing saves
 
 **Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
 what a save would change. **Compare** lists what differs between the open file and another save, from the one with

@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "ffx-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "miniz_oxide 0.8.9",
  "proc-macro2",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "ffx-gui"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "eframe",
  "egui_commonmark",
