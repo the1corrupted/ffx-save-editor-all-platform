@@ -209,6 +209,7 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 **New Game+** starts the story over from the opening, like a [chapter skip](#chapter-skip) to before the
 first point. Story, side quests, chests, party, blitzball and key items go back to the start. Your Al Bhed
 primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items and gil.
+Rikku and Shiva are called "????" again until the story names them, unless you renamed them.
 
 ## Sphere grid
 
@@ -299,7 +300,10 @@ for saves from every platform.
 * **Changes:** where you are, story progress, story and side quest flags, opened chests, the party and
   who has joined. Al Bhed primers and key items from that point are added to yours. Blitzball data is
   replaced too, unless your save and the chosen point are both after the Luca tournament.
-* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Auto-build, below, adds to some of these.
+* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
+  called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
+  name stays. For Korean and Chinese saves their default names aren't known, so the skip leaves them as they are.
+  Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
 character levels, so the editor counts the sphere levels each character has earned, spent or not. Some
