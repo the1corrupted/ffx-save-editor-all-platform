@@ -2,7 +2,7 @@
 //! Most of it is also marked beside its field. Nothing here changes the save until a button is clicked.
 
 use crate::widgets::{REVIEW, WARN};
-use crate::{characters, equipment, items, name_list};
+use crate::{characters, equipment, items, App, Tab};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use ffx_core::abilities;
 use ffx_core::aeon;
@@ -12,6 +12,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow};
+use ffx_core::tables;
 
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
@@ -30,6 +31,8 @@ pub enum Fix {
     BlitzSlots,
     AeonBonus,
     AeonAbilities,
+    /// The same ability twice on one item, by equipment record.
+    RepeatedAbilities(usize),
 }
 
 /// Where a line's text leads when clicked.
@@ -59,13 +62,23 @@ pub enum Action {
     Go(Place),
 }
 
+/// "Tidus", "Tidus and Lulu", "Tidus, Yuna and Lulu", "Tidus, Yuna and 3 others".
+fn name_list(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [a, b] => format!("{a} and {b}"),
+        [a, b, c] => format!("{a}, {b} and {c}"),
+        [a, b, rest @ ..] => format!("{a}, {b} and {} others", rest.len()),
+    }
+}
+
 /// "Tidus and Lulu are low on HP", for those whose current HP or MP isn't at the maximum.
 pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
-    let one = match names.len() {
-        0 => return None,
-        n => n == 1,
-    };
+    if names.is_empty() {
+        return None;
+    }
     let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
         (true, true) => "HP and MP",
         (true, false) => "HP",
@@ -73,9 +86,9 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     };
     let problem = if off.iter().any(|m| m.over) {
         let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
-        format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
+        format!("{} {what} that {dont} match the maximum", has(names.len()))
     } else {
-        format!("{} low on {what}", if one { "is" } else { "are" })
+        format!("{} low on {what}", if names.len() == 1 { "is" } else { "are" })
     };
     Some(format!("{} {problem}", name_list(&names)))
 }
@@ -83,12 +96,7 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
 /// "Tidus and Lulu have an overdrive gauge the game never uses".
 pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| CHARACTERS[w.ch]).collect();
-    let have = match names.len() {
-        0 => return None,
-        1 => "has",
-        _ => "have",
-    };
-    Some(format!("{} {have} an overdrive gauge the game never uses", name_list(&names)))
+    (!names.is_empty()).then(|| format!("{} {} an overdrive gauge the game never uses", name_list(&names), has(names.len())))
 }
 
 /// "255 / 100 will be corrected to 100 / 100"
@@ -157,12 +165,11 @@ fn gauges(save: &Save, out: &mut Vec<Warning>) {
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
-    for ch in 0..edit::FIRST_AEON {
-        let who = CHARACTERS[ch];
+    for (ch, who) in CHARACTERS.iter().enumerate().take(edit::FIRST_AEON) {
         let mut nodes_alone = vec![];
         // HP and MP of the party come below.
         for stat in edit::BASE_STATS.iter().filter(|s| ch >= sphere::PARTY || edit::BASE_STATS[2..].contains(s)) {
-            let name = stat.label.trim_start_matches("Base ");
+            let name = stat.short();
             let place = Place::Character(ch);
             let fix = Some(Fix::Stat { ch, stat });
             match stat_caps::overflow(save, ch, stat).filter(|o| o.total() > stat.max) {
@@ -200,21 +207,17 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
     }
     // HP and MP of the party, by what they have now.
     for stat in &edit::BASE_STATS[..2] {
-        for ch in 0..sphere::PARTY {
+        for (ch, who) in CHARACTERS.iter().enumerate().take(sphere::PARTY) {
             let Some(o) = stat_caps::over_now(save, ch, stat) else { continue };
             let (text, tip) = over_now(save, stat, &o);
-            out.push(Warning { text: format!("{}: {text}", CHARACTERS[ch]), tip, soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
+            out.push(Warning { text: format!("{who}: {text}"), tip, soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
         }
     }
 }
 
-fn short(stat: &Stat) -> &'static str {
-    stat.label.trim_start_matches("Base ")
-}
-
 /// The base HP or MP to aim for in the end.
 fn long_run(save: &Save, stat: &Stat) -> String {
-    let what = short(stat);
+    let what = stat.short();
     let nodes = stat_caps::grid_total(save, stat.label);
     match stat_caps::recommended_base(save, stat, stat.max) {
         Some(max) => format!("In the long run, with every {what} node active and Break {what} Limit armor: {} - {nodes} = {max} is the highest base that still counts. Max Stats sets that.", stat.max),
@@ -224,16 +227,21 @@ fn long_run(save: &Save, stat: &Stat) -> String {
 
 /// What to say about base HP or MP that comes out over the limit now, and the numbers behind it.
 pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
-    let (what, limit) = (short(stat), o.limit);
+    let (what, limit) = (stat.short(), o.total.limit);
     let out = if o.break_armor { format!("Fix resets it to {}.", o.start) } else { format!("Equip Break {what} Limit armor, or reset it to {}.", o.start) };
     let text = match o.highest {
-        Some(b) => format!("base {what} {} goes over {limit}, up to {b} fits now. {out} See Help.", o.base),
-        None if o.needs_armor() => format!("base {what} {} needs Break {what} Limit armor to count in full. Without it, {what} stops at {limit}. See Help.", o.base),
-        None => format!("base {what} {} is not needed, the active nodes reach {limit}. {out} See Help.", o.base),
+        Some(b) => format!("base {what} {} goes over {limit}, up to {b} fits now. {out} See Help.", o.total.base),
+        None if o.needs_armor() => format!("base {what} {} needs Break {what} Limit armor to count in full. Without it, {what} stops at {limit}. See Help.", o.total.base),
+        None => format!("base {what} {} is not needed, the active nodes reach {limit}. {out} See Help.", o.total.base),
     };
-    let percent = if o.percent > 0 { format!(", and {}% more from armor", o.percent) } else { String::new() };
-    let tip = format!("Now: base {} + {} from active nodes{percent} = {}. The game stops at {limit}.\n{}", o.base, o.nodes, o.total(), long_run(save, stat));
+    let t = &o.total;
+    let percent = if t.percent > 0 { format!(", and {}% more from armor", t.percent) } else { String::new() };
+    let tip = format!("Now: base {} + {} from active nodes{percent} = {}. The game stops at {limit}.\n{}", t.base, t.nodes, t.uncut(), long_run(save, stat));
     (text, tip)
+}
+
+fn has(people: usize) -> &'static str {
+    if people == 1 { "has" } else { "have" }
 }
 
 /// Aeon's Soul bonuses over the limit.
@@ -245,12 +253,12 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
     if !who.is_empty() {
         let line = |ch: usize| {
             let stats = list.iter().filter(|t| t.ch == ch).map(|t| {
-                format!("{} {} (highest: {})", t.stat.label.trim_start_matches("Base "), t.bonus, t.full)
+                format!("{} {} (highest: {})", t.stat.short(), t.bonus, t.full)
             });
             format!("{}: {}", CHARACTERS[ch], stats.collect::<Vec<_>>().join(", "))
         };
         out.push(Warning {
-            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum. The extra does nothing", names(&who), if who.len() == 1 { "has" } else { "have" }),
+            text: format!("{} {} an Aeon's Soul bonus that goes over the maximum. The extra does nothing", names(&who), has(who.len())),
             tip: format!("The game stops at the maximum, so nothing breaks.\n{}", who.iter().map(|&ch| line(ch)).collect::<Vec<_>>().join("\n")),
             soft: true,
             place: Place::Character(who[0]),
@@ -272,7 +280,7 @@ fn aeon_abilities(save: &Save, out: &mut Vec<Warning>) {
         format!("{}: {}{more}", CHARACTERS[*ch], shown.join(", "))
     };
     out.push(Warning {
-        text: format!("{} {} abilities the game normally doesn't give", name_list(&names), if names.len() == 1 { "has" } else { "have" }),
+        text: format!("{} {} abilities the game normally doesn't give", name_list(&names), has(names.len())),
         tip: list.iter().map(line).collect::<Vec<_>>().join("\n"),
         soft: true,
         place: Place::Character(first),
@@ -296,20 +304,27 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
             continue;
         }
         let item = if e.fixed { e.label } else { format!("{} in equipment {}", equipment::label(&r), e.label.to_lowercase()) };
-        let mut add = |text: String, tip: String, soft: bool| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix: None });
-        if r.owner() < 7 && eq::risky_look(r.appearance_code()) {
-            add(format!("{item}: this look can freeze a battle"), equipment::NOT_PARTY_LOOK.into(), false);
+        let mut add = |text: String, tip: String, soft: bool, fix: Option<Fix>| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix });
+        if r.is_party() && eq::risky_look(r.appearance_code()) {
+            add(format!("{item}: this look can freeze a battle"), equipment::NOT_PARTY_LOOK.into(), false, None);
         }
         let mut why: Vec<_> = (0..eq::AUTO_ABILITY_SLOTS).filter_map(|i| Some(format!("Ability {}: {}", i + 1, equipment::ability_caution(&r, i)?))).collect();
         why.extend(equipment::capacity_caution(&r).map(String::from));
         if !why.is_empty() {
-            add(format!("{item}: abilities that don't fit"), why.join("\n"), true);
+            add(format!("{item}: abilities that don't fit"), why.join("\n"), true, None);
+        }
+        let repeated: Vec<_> = (0..eq::AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)).collect();
+        if !repeated.is_empty() {
+            let mut names: Vec<_> = repeated.iter().filter_map(|&i| Some(tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i))?.name)).collect();
+            names.dedup();
+            let slots: Vec<_> = repeated.iter().map(|i| format!("Ability {}: {}", i + 1, equipment::REPEATED)).collect();
+            add(format!("{item}: {} more than once", name_list(&names)), slots.join("\n"), true, Some(Fix::RepeatedAbilities(e.record)));
         }
     }
 }
 
 fn party(save: &Save, out: &mut Vec<Warning>) {
-    for slot in 0..18 {
+    for slot in 0..CHARACTERS.len() {
         let Some((id, why)) = edit::party_member(save, slot).ok().and_then(|id| Some((id, characters::party_caution(save, id)?))) else { continue };
         let who = CHARACTERS.get(id as usize).copied().unwrap_or("Someone unknown");
         out.push(Warning {
@@ -334,10 +349,11 @@ impl Fix {
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
             Fix::AeonBonus => "Lowers each bonus to the highest that still counts.".into(),
             Fix::AeonAbilities => "Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.".into(),
+            Fix::RepeatedAbilities(_) => "Keeps the first one and empties the other slots. The slots stay free for another ability.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {
-                let name = stat.label.trim_start_matches("Base ");
+                let name = stat.short();
                 let (who, limit) = (CHARACTERS[ch], stat.max);
                 let base = edit::read_stat(save, stat, ch).unwrap_or(0);
                 if let Some(o) = stat_caps::over_now(save, ch, stat) {
@@ -410,4 +426,83 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(eg
     });
     let response = if open || !tip { r.response } else { r.response.on_hover_text(button_tip(list)) };
     Some((response, action))
+}
+
+impl App {
+    pub fn warnings(&mut self, ui: &mut egui::Ui) {
+        let Some(s) = self.session.as_ref() else { return };
+        let shown = self.sphere.pending.shown(&s.opened.save);
+        let list = list(&shown);
+        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges))) {
+            self.low_hp = None;
+        }
+        // The bubble and the hover text would cover each other.
+        let Some((button, action)) = menu(ui, &shown, &list, self.low_hp.is_none()) else { return };
+        if button.clicked() || self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), button.rect)) {
+            self.low_hp = None;
+        }
+        match action {
+            Some(Action::Fix(f)) => self.fix(f),
+            Some(Action::Go(p)) => self.go_to(p),
+            None => {}
+        }
+    }
+
+    /// Run the button of one warning.
+    pub fn fix(&mut self, fix: Fix) {
+        let Some(s) = self.session.as_mut() else { return };
+        let save = &mut s.opened.save;
+        let (done, result) = match fix {
+            Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
+            Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
+            Fix::Stat { ch, stat } => {
+                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.short(), stat.max);
+                let result = self.sphere.pending.fix_stat(save, ch, stat);
+                match stat.label {
+                    "Base HP" | "Base MP" if ch < sphere::PARTY => {
+                        (format!("{}'s {} is now {}", edit::CHARACTERS[ch], stat.label.replace("Base", "base"), edit::read_stat(save, stat, ch).unwrap_or(0)), result)
+                    }
+                    _ => (done, result),
+                }
+            }
+            Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), blitzball::fix_slots(save)),
+            Fix::AeonBonus => {
+                ("The aeons' bonuses now just reach the maximum".to_string(), self.sphere.pending.fix_aeons(save))
+            }
+            Fix::AeonAbilities => {
+                ("Removed the abilities the game normally doesn't give".to_string(), abilities::remove_unexpected(save))
+            }
+            Fix::RepeatedAbilities(record) => {
+                ("Emptied the slots with a repeated ability".to_string(), eq::empty_repeated_abilities(save, record))
+            }
+            Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
+        };
+        self.status = match result {
+            Ok(()) => {
+                s.dirty = true;
+                done
+            }
+            Err(e) => format!("Could not fix this: {e}"),
+        };
+    }
+
+    /// Show what a warning is about.
+    pub fn go_to(&mut self, place: Place) {
+        match place {
+            Place::Character(ch) => {
+                self.tab = Tab::Characters;
+                self.chars.ch = ch;
+            }
+            Place::Equipment(record) => {
+                self.tab = Tab::Equipment;
+                self.equip.select(record);
+            }
+            Place::Item(name) => {
+                self.tab = Tab::Items;
+                self.items.find(name);
+            }
+            Place::SphereGrid => self.sphere.open = true,
+            Place::Blitzball => self.blitz.open = true,
+        }
+    }
 }

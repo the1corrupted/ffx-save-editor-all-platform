@@ -77,6 +77,14 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 1. Close the game, and copy your save file somewhere safe.
 2. Open the app and drag the save onto the window, or use **Open…**.
+   If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
+   opens the same dialog there. With several, it takes the one with the latest save.
+   No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
+   grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
+   replaces a file. Without a detected folder it asks where to put it. **Not tested in the game yet.**
+
+   ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
+
 3. Make your changes. Hover over any field to see where it lives in the save.
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept
@@ -91,7 +99,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
    number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
    they undo your typing first. Undo never changes a file, so save again if you undo something that is already
-   saved. The last 200 steps are kept until you open another save.
+   saved. The last 1,000 steps are kept until you open another save,
+   or fewer (never under 200) if a lot of sphere grid changes are pending.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
 2 items`. Hover it for the names, or click it for the full list in **Details**, where
@@ -117,9 +126,9 @@ correct wrong overdrive gauges by themselves, and a small note says who when you
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
-If a file is the right size but doesn't look like a Final Fantasy X save (it is blank, or its
-checksum doesn't match), the app asks before opening it. Choose **Cancel** unless you know the file
-is a save.
+A file that isn't a Final Fantasy X save is refused, also if it has the right size: most of its items and
+equipment have to be ones the game has. If a save's checksum doesn't match, it may be damaged, and the app asks
+before opening it.
 
 ## What you can edit
 
@@ -200,6 +209,7 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 **New Game+** starts the story over from the opening, like a [chapter skip](#chapter-skip) to before the
 first point. Story, side quests, chests, party, blitzball and key items go back to the start. Your Al Bhed
 primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items and gil.
+Rikku and Shiva are called "????" again until the story names them, unless you renamed them.
 
 ## Sphere grid
 
@@ -244,7 +254,10 @@ from your save.
 what a save would change. **Compare** lists what differs between the open file and another save, from the one with
 less game time to the one with more. It has every value, also those the editor has no field for, with their
 addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
-two. Neither file is changed.
+two. Point at a line to **Clone** the other save's value into the open one. That is an unsaved change like any other,
+with undo and the same limits as typing it in, and what the game can't have is refused. Stats, abilities, overdrive
+modes, names, items, key items, equipment, Gil and the other totals can be cloned. The story, blitzball and unmapped
+values can't. Neither file is changed, and closing Details unloads the other save.
 
 **File** also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
@@ -292,7 +305,10 @@ for saves from every platform.
 * **Changes:** where you are, story progress, story and side quest flags, opened chests, the party and
   who has joined. Al Bhed primers and key items from that point are added to yours. Blitzball data is
   replaced too, unless your save and the chosen point are both after the Luca tournament.
-* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
+* **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
+  called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
+  name stays. For Korean and Chinese saves their default names aren't known, so the skip leaves them as they are.
+  Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
 character levels, so the editor counts the sphere levels each character has earned, spent or not. Some
@@ -300,7 +316,9 @@ characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. T
 average of Tidus and Wakka at that point of the playthrough the table was made from, and it is the same for everyone who has joined, so
 the party ends up evenly levelled.
 
-If you skip ahead and anyone is behind, the editor asks how to catch up:
+Below that are the gil, number of battles and healing items to have there, with what you are short of in yellow.
+
+If you skip ahead and are behind in any of this, the editor asks how to catch up:
 
 1. **Do it yourself** skips and adds nothing.
 2. **Add levels and spheres** adds sphere levels for those characters, and spheres in the party inventory, for
@@ -310,6 +328,10 @@ If you skip ahead and anyone is behind, the editor asks how to catch up:
    where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
    you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
    you save. Current HP and MP are filled up to match.
+
+   It also tops up your gil, battles and healing items to what the developers' own save held at that point, and
+   lists what it will add before you choose. If you have more of something, it stays as it is. The aeons grow with the number of
+   battles, so they get stronger too. Elixirs, Megalixirs and Turbo Ethers aren't included, because they are rare.
 
 You can also go back to an earlier point. The story, flags, chests and party go back to how they were
 there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have
@@ -359,10 +381,10 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor chapter ffx_001 32 --auto-build -o ffx_102
     ffx-save-editor export  ps2save --to steam --language french
 
-* If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.
+* If the tool can't tell which platform a file is from, add `--from steam` or `--from switch`.
 * `verify` confirms the save's checksum is consistent. The game's checksum is weak, so a pass
   doesn't prove the file is undamaged.
-* It refuses to write a file that doesn't look like a Final Fantasy X save unless you add `--force`.
+* It refuses to write a save whose checksum doesn't match unless you add `--force`.
 
 ## Not available yet
 

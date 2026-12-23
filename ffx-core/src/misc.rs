@@ -1,9 +1,12 @@
 //! Whole-save fields for the "Misc / Flags" view, ported from the Java Misc, Minigame and
 //! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
 
-use crate::bits::MultiFlag;
+use crate::bits::{Bit, MultiFlag};
+use crate::blitzball::GAMES_WON;
+use crate::chapter;
 use crate::misc_flags;
 use crate::save::Save;
+use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +33,7 @@ pub struct Field {
 const fn num(label: &'static str, offset: usize, size: usize) -> Field {
     Field { label, offset, kind: Kind::Number { size }, limit: 0 }
 }
-const fn num_max(label: &'static str, offset: usize, size: usize, limit: u32) -> Field {
+pub(crate) const fn num_max(label: &'static str, offset: usize, size: usize, limit: u32) -> Field {
     Field { label, offset, kind: Kind::Number { size }, limit }
 }
 const fn choice(label: &'static str, offset: usize, t: &'static [Entry]) -> Field {
@@ -62,11 +65,20 @@ impl Field {
         }
     }
 
+    /// How many bytes it takes up.
+    pub fn size(&self) -> usize {
+        match self.kind {
+            Kind::Number { size } => size,
+            Kind::Choice(_) => 1,
+            Kind::Float32 => 4,
+        }
+    }
+
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
         let v = v.min(self.max());
         match self.kind {
             // The blitzball rank goes with it.
-            Kind::Number { .. } if self.offset == crate::blitzball::GAMES_WON => crate::blitzball::set_games_won(save, v)?,
+            Kind::Number { .. } if self.offset == GAMES_WON => crate::blitzball::set_games_won(save, v)?,
             Kind::Number { size } => save.set_uint(self.offset, size, v)?,
             Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
             Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,
@@ -81,18 +93,102 @@ pub struct Group {
     pub flags: &'static [MultiFlag],
 }
 
+pub const GAME_TIME: usize = 252;
+pub const BATTLES_FOUGHT: usize = 15700;
+pub(crate) const GIL: usize = 15752;
+
+/// The game time in seconds.
+pub fn game_time(save: &Save) -> u32 {
+    save.uint(GAME_TIME, 4).unwrap_or(0)
+}
+
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
-static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(7).0;
+static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
+
+// The lists below aren't from the Java editor. They hold only what several saves and another source agree on. The bits
+// next to them that are less certain are in `unmapped`.
+
+static LIGHTNING_PRIZES: &[MultiFlag] = &[
+    MultiFlag::new("Prize earned: 5 dodges", &[Bit::new(1076, 0, true)], None),
+    MultiFlag::new("Prize earned: 10 dodges", &[Bit::new(1076, 1, true)], None),
+    MultiFlag::new("Prize earned: 20 dodges", &[Bit::new(1076, 2, true)], None),
+    MultiFlag::new("Prize earned: 50 dodges", &[Bit::new(1076, 3, true)], None),
+    MultiFlag::new("Prize earned: 100 dodges", &[Bit::new(1076, 4, true)], None),
+    MultiFlag::new("Prize earned: 150 dodges", &[Bit::new(1076, 5, true)], None),
+    MultiFlag::new("Prize earned: struck 30 times", &[Bit::new(1076, 6, true)], None),
+    MultiFlag::new("Prize earned: struck 80 times", &[Bit::new(1076, 7, true)], None),
+    MultiFlag::new("Prize taken: 5 dodges", &[Bit::new(1090, 0, true)], None),
+    MultiFlag::new("Prize taken: 10 dodges", &[Bit::new(1090, 1, true)], None),
+    MultiFlag::new("Prize taken: 20 dodges", &[Bit::new(1090, 2, true)], None),
+    MultiFlag::new("Prize taken: 50 dodges", &[Bit::new(1090, 3, true)], None),
+    MultiFlag::new("Prize taken: 100 dodges", &[Bit::new(1090, 4, true)], None),
+    MultiFlag::new("Prize taken: 150 dodges", &[Bit::new(1090, 5, true)], None),
+    MultiFlag::new("Prize taken: struck 30 times", &[Bit::new(1090, 6, true)], None),
+    MultiFlag::new("Prize taken: struck 80 times", &[Bit::new(1090, 7, true)], None),
+];
+
+static CELESTIAL_WEAPONS: &[MultiFlag] = &[
+    MultiFlag::new("Tidus: weapon found", &[Bit::new(3193, 0, true)], None),
+    MultiFlag::new("Tidus: crest used", &[Bit::new(3244, 0, true)], None),
+    MultiFlag::new("Tidus: crest and sigil used", &[Bit::new(3245, 0, true)], None),
+    MultiFlag::new("Yuna: weapon found", &[Bit::new(3193, 1, true)], None),
+    MultiFlag::new("Yuna: crest used", &[Bit::new(3244, 1, true)], None),
+    MultiFlag::new("Yuna: crest and sigil used", &[Bit::new(3245, 1, true)], None),
+    MultiFlag::new("Kimahri: weapon found", &[Bit::new(3193, 4, true)], None),
+    MultiFlag::new("Kimahri: crest used", &[Bit::new(3244, 3, true)], None),
+];
+
+static OPTIONAL_AEONS: &[MultiFlag] = &[
+    MultiFlag::new("Anima obtained", &[Bit::new(3259, 0, true)], None),
+    MultiFlag::new("Yojimbo obtained", &[Bit::new(3259, 1, true)], None),
+    MultiFlag::new("Magus Sisters obtained", &[Bit::new(3259, 2, true)], None),
+];
+
+static JECHT_SPHERES: &[MultiFlag] = &[
+    MultiFlag::new("Thunder Plains", &[Bit::new(3260, 1, true)], None),
+    MultiFlag::new("Luca", &[Bit::new(3260, 4, true)], None),
+    MultiFlag::new("Mt. Gagazet", &[Bit::new(3260, 6, true)], None),
+    MultiFlag::new("Macalania Woods", &[Bit::new(3260, 7, true)], None),
+];
+
+static AIRSHIP_DESTINATIONS: &[MultiFlag] = &[
+    MultiFlag::new("Baaj Temple", &[Bit::new(3265, 0, true)], None),
+    MultiFlag::new("Sin", &[Bit::new(3265, 1, true)], None),
+    MultiFlag::new("Omega Ruins", &[Bit::new(3265, 2, true)], None),
+    MultiFlag::new("Highbridge", &[Bit::new(3265, 3, true)], None),
+];
+
+/// From the Config menu.
+static SETTINGS: &[MultiFlag] = &[
+    MultiFlag::new("Stereo sound", &[Bit::new(15692, 0, true)], None),
+    MultiFlag::new("Cursor memory", &[Bit::new(15692, 1, true)], None),
+    MultiFlag::new("Vibration", &[Bit::new(15692, 4, true)], None),
+    MultiFlag::new("Speaker names", &[Bit::new(15692, 5, true)], None),
+    MultiFlag::new("Map", &[Bit::new(15692, 6, true)], None),
+    MultiFlag::new("Subtitles", &[Bit::new(15693, 1, true)], None),
+    MultiFlag::new("Help", &[Bit::new(15693, 2, true)], None),
+];
+
+static SAVE_SPHERE_TIPS: &[MultiFlag] = &[
+    MultiFlag::new("Level 1", &[Bit::new(3190, 0, true)], None),
+    MultiFlag::new("Level 2", &[Bit::new(3190, 1, true)], None),
+    MultiFlag::new("Level 3", &[Bit::new(3190, 2, true)], None),
+];
+
+/// The field for the party's gil.
+pub static GIL_FIELD: &Field = &GROUPS[0].fields[0];
 
 pub static GROUPS: &[Group] = &[
     Group {
         title: "General",
         fields: &[
-            num_max("Gil", 15752, 4, 999_999_999),
-            num("Game Time (seconds)", 252, 4),
-            num_max("Battles Fought", 15700, 4, 999_999_999),
+            num_max("Gil", GIL, 4, 999_999_999),
+            num("Game Time (seconds)", GAME_TIME, 4),
+            num_max("Battles Fought", BATTLES_FOUGHT, 4, 999_999_999),
             Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
             num("Tidus Overdrive Count", 15852, 4),
+            num("Rikku's Successful Steals", 15856, 4),
+            num("Gil Spent on Bribes", 15860, 4),
             num("Yojimbo Compatibility", 15844, 1),
             choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES),
             choice("Overworld Character (Luca)", 887, PARTY_SEVEN),
@@ -101,7 +197,7 @@ pub static GROUPS: &[Group] = &[
     },
     Group {
         title: "Game Coordinates",
-        fields: &[num("Room Number", 250, 2), num("Spawn Point", 248, 1), num("Storyline Progress", 3116, 2)],
+        fields: &[num("Room Number", chapter::ROOMS[0], 2), num("Spawn Point", chapter::ENTRANCE, 1), num("Storyline Progress", chapter::STORY, 2)],
         flags: &[],
     },
     Group { title: "Story Flags", fields: &[], flags: misc_flags::STORY },
@@ -109,7 +205,7 @@ pub static GROUPS: &[Group] = &[
     Group {
         title: "Lightning Bolt Dodging",
         fields: &[num("Total Struck Towards", 1084, 2), num("Total Dodges", 1086, 2), num("Consecutive Dodges", 1088, 2)],
-        flags: &[],
+        flags: LIGHTNING_PRIZES,
     },
     Group {
         title: "Chocobo Training",
@@ -127,7 +223,13 @@ pub static GROUPS: &[Group] = &[
         flags: &[],
     },
     Group { title: "Anima Sidequest", fields: &[], flags: misc_flags::CLOISTERS },
-    Group { title: "Blitzball", fields: &[num("Games Won", 6034, 2)], flags: misc_flags::BLITZBALL },
+    Group { title: "Blitzball", fields: &[num("Games Won", GAMES_WON, 2)], flags: misc_flags::BLITZBALL },
+    Group { title: "Celestial Weapons", fields: &[], flags: CELESTIAL_WEAPONS },
+    Group { title: "Optional Aeons", fields: &[], flags: OPTIONAL_AEONS },
+    Group { title: "Jecht's Spheres", fields: &[num("Number Found", 3263, 1)], flags: JECHT_SPHERES },
+    Group { title: "Airship Destinations", fields: &[], flags: AIRSHIP_DESTINATIONS },
+    Group { title: "Game Settings", fields: &[], flags: SETTINGS },
+    Group { title: "Save Sphere Tips Seen", fields: &[], flags: SAVE_SPHERE_TIPS },
 ];
 
 // ------------------------------------------------------------------ character names
@@ -168,10 +270,8 @@ pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), 
         return Err(format!("names are limited to {NAME_MAX_CHARS} characters"));
     }
     save.set_text(name_offset(ch), name)?;
-    let slot = name_offset(ch);
-    // Anything else in these two bytes is a leftover (PS2-size saves don't use them).
-    if crate::language::Language::from_byte(save.u8(slot + NAME_LANGUAGE)?).is_some() && save.u8(slot + NAME_IS_DEFAULT)? == 1 {
-        save.set(slot + NAME_IS_DEFAULT, &[0])?;
+    if crate::language::name_marks(save, ch).is_some() {
+        save.set(name_offset(ch) + NAME_IS_DEFAULT, &[0])?;
     }
     Ok(())
 }

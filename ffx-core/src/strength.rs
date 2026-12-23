@@ -9,22 +9,20 @@
 //! So each chapter has one level for the whole party, set by Tidus and Wakka, and catching up means
 //! bringing everyone who has joined to it.
 
-use crate::edit::{self, char_offset};
+use crate::edit::{self, char_offset, TIDUS, WAKKA};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
-use crate::tables;
+use crate::supplies::{self, held, Supplies, MAX_HELD};
 
-const SPHERE_LEVEL: usize = 22087;
-const MAX_LEVELS: u32 = 99;
-const SPENT: usize = 22088;
+const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
+const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
+const SPENT: usize = edit::SPHERE_LEVELS_USED.offset;
 /// The game stops counting spent levels here.
-const SPENT_CAP: u32 = 101;
+pub const SPENT_CAP: u32 = 101;
 /// Spent levels and activated nodes at the start of the game, per party member. The same in the
 /// developer saves (Expert grid) and the fixtures (Standard grid).
 const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
 const START_NODES: [u32; PARTY] = [0, 2, 1, 1, 1, 4, 2];
-const TIDUS: usize = 0;
-const WAKKA: usize = 4;
 
 /// The spheres that activate nodes, and those that open locks.
 const NODE_SPHERES: [&str; 5] = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"];
@@ -32,13 +30,12 @@ const KEY_SPHERES: [&str; 4] = ["Lv. 1 Key Sphere", "Lv. 2 Key Sphere", "Lv. 3 K
 
 /// Index into `NODE_SPHERES` of the sphere a node needs, or `None` for empty nodes and locks.
 fn sphere_for(node_type: u8) -> Option<usize> {
-    match node_type {
-        2..=9 | 34 | 35 => Some(0),    // Strength, Defense, HP
-        10..=17 | 36..=38 => Some(1),  // Magic, Magic Defense, MP
-        18..=21 | 26..=33 => Some(2),  // Agility, Evasion, Accuracy
-        22..=25 => Some(4),            // Luck
-        t if sphere::is_ability(t) => Some(3),
-        _ => None,
+    match sphere::stat_nodes(node_type).map(|n| n.stat) {
+        Some("Strength" | "Defense" | "Base HP") => Some(0),
+        Some("Magic" | "Magic Defense" | "Base MP") => Some(1),
+        Some("Agility" | "Evasion" | "Accuracy") => Some(2),
+        Some(_) => Some(4), // Luck
+        None => sphere::is_ability(node_type).then_some(3),
     }
 }
 
@@ -67,7 +64,7 @@ impl Strength {
 pub fn party(save: &Save) -> [Strength; PARTY] {
     let mut out = [Strength::default(); PARTY];
     for (c, s) in out.iter_mut().enumerate() {
-        s.unspent = save.buf[char_offset(SPHERE_LEVEL, c)] as u32;
+        s.unspent = unspent(save, c);
     }
     for n in 0..NODE_SLOTS {
         let o = sphere::node_offset(n);
@@ -80,7 +77,7 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     for (c, s) in out.iter_mut().enumerate() {
         // Nodes activated in an editor don't raise the game's count, so count at least those.
         let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
-        s.spent = (save.buf[char_offset(SPENT, c)] as u32).max(from_nodes);
+        s.spent = spent(save, c).max(from_nodes);
     }
     out
 }
@@ -125,6 +122,8 @@ pub struct Goal {
     mix: [[u32; 5]; PARTY],
     /// Key spheres in the inventory, by level.
     pub(crate) keys: [u32; 4],
+    /// Gil, items and battles.
+    pub supplies: Supplies,
 }
 
 impl Goal {
@@ -155,13 +154,12 @@ impl Goal {
                 nodes_per_100: (100 * nodes).checked_div(spent).unwrap_or(100).min(100),
                 mix,
                 keys: KEY_SPHERES.map(|k| held(save, k)),
+                supplies: Supplies::read(save),
             });
         }
         out
     }
-}
 
-impl Goal {
     /// The levels each character is short of this goal. Characters who haven't joined by then aren't.
     pub fn gaps(&self, mine: &Save) -> [u32; PARTY] {
         let have = player(mine);
@@ -172,7 +170,7 @@ impl Goal {
     /// every chapter and has its own line.
     pub fn line(&self) -> String {
         let joined: String = self.joined.map(|j| if j { '1' } else { '0' }).iter().collect();
-        format!("level {} nodes {} joined {joined} keys {}", self.level, self.nodes_per_100, join(&self.keys))
+        format!("level {} nodes {} joined {joined} keys {} {}", self.level, self.nodes_per_100, join(&self.keys), self.supplies.line())
     }
 
     pub fn mix_line(&self) -> String {
@@ -183,7 +181,8 @@ impl Goal {
         let numbers = |s: &str| s.split_whitespace().map(|n| n.parse().ok()).collect::<Option<Vec<u32>>>();
         let (level, rest) = line.strip_prefix("level ")?.split_once(" nodes ")?;
         let (nodes, rest) = rest.split_once(" joined ")?;
-        let (joined, keys) = rest.split_once(" keys ")?;
+        let (joined, rest) = rest.split_once(" keys ")?;
+        let (keys, supplies) = rest.split_at(rest.find(" gil ")?);
         let joined: Vec<bool> = joined.chars().map(|c| c == '1').collect();
         let mix = numbers(mix)?;
         let mix: Vec<[u32; 5]> = mix.chunks(5).map(|c| c.try_into().ok()).collect::<Option<_>>()?;
@@ -193,6 +192,7 @@ impl Goal {
             nodes_per_100: nodes.parse().ok()?,
             mix: mix.try_into().ok()?,
             keys: numbers(keys)?.try_into().ok()?,
+            supplies: Supplies::parse(supplies.trim_start())?,
         })
     }
 }
@@ -242,24 +242,9 @@ impl CatchUp {
             return out;
         }
         let keys = KEY_SPHERES.into_iter().zip(goal.keys);
-        let mut free = free_slots(mine);
-        for (name, n) in NODE_SPHERES.into_iter().zip(needed).chain(keys) {
-            let held = held(mine, name);
-            // One line of 99 is the most: the game shows a wrong count for a second line of an item, and
-            // deletes it when it sorts.
-            let add = n.min(MAX_HELD).saturating_sub(held);
-            if add > 0 {
-                if held > 0 {
-                    out.spheres.push((name, add));
-                } else if free > 0 {
-                    free -= 1;
-                    out.spheres.push((name, add));
-                } else {
-                    out.no_room.push((name, add));
-                }
-            }
-            out.over_limit |= n > held.max(MAX_HELD);
-        }
+        let wanted: Vec<_> = NODE_SPHERES.into_iter().zip(needed).chain(keys).collect();
+        out.over_limit = wanted.iter().any(|&(name, n)| n > held(mine, name).max(MAX_HELD));
+        (out.spheres, out.no_room) = supplies::fit(mine, wanted);
         out
     }
 
@@ -269,35 +254,18 @@ impl CatchUp {
         for (c, &l) in self.levels.iter().enumerate() {
             change_levels(&mut s, c, 0, l as i32);
         }
-        for &(name, add) in &self.spheres {
-            let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
-            if held(&s, name) + add > MAX_HELD {
-                return Err(format!("the inventory has no room for {add} {name}"));
-            }
-            edit::add_item(&mut s, item, add as u8)?;
-        }
+        supplies::add_items(&mut s, &self.spheres)?;
         *save = s;
         Ok(())
     }
 }
 
-/// The most of one item the inventory holds.
-const MAX_HELD: u32 = edit::MAX_QUANTITY as u32;
-
-/// How many of an item the inventory holds, over all its lines.
-fn held(save: &Save, name: &str) -> u32 {
-    let slots = edit::inventory(save).unwrap_or_default();
-    slots.iter().filter(|s| s.entry().is_some_and(|e| e.name == name)).map(|s| s.quantity as u32).sum()
-}
-
-fn free_slots(save: &Save) -> usize {
-    edit::inventory(save).unwrap_or_default().iter().filter(|s| s.is_empty()).count()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, fill_inventory, later};
+    use crate::supplies::free_slots;
+    use crate::tables;
 
     fn goal(s: &Save) -> Goal {
         Goal::along(&[s]).remove(0)
@@ -376,21 +344,12 @@ mod tests {
 
     #[test]
     fn only_spheres_with_room_are_offered() {
-        let item = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        let item = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
         let all = CatchUp::new(&early(), &goal(&later()));
         assert!(all.no_room.is_empty());
         // Every slot holds something else, except a stack of Mana Spheres.
         let mut s = early();
-        let empty = tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap();
-        for i in 0..edit::INVENTORY_SLOTS {
-            edit::set_slot_item(&mut s, i, empty).unwrap();
-        }
-        let wanted = |e: &tables::Entry| NODE_SPHERES.contains(&e.name) || KEY_SPHERES.contains(&e.name);
-        let others = tables::ITEMS.iter().filter(|e| e.code.len() == 2 && e.memory_bytes()[..] != edit::EMPTY_SLOT && !wanted(e));
-        for (i, e) in others.take(edit::INVENTORY_SLOTS).enumerate() {
-            edit::set_slot_item(&mut s, i, e).unwrap();
-            edit::set_slot_quantity(&mut s, i, 1).unwrap();
-        }
+        fill_inventory(&mut s, &[&NODE_SPHERES[..], &KEY_SPHERES].concat());
         assert_eq!(free_slots(&s), 0);
         edit::set_slot_item(&mut s, 50, item("Mana Sphere")).unwrap();
         let c = CatchUp::new(&s, &goal(&later()));
@@ -402,7 +361,7 @@ mod tests {
         c.give(&mut s).unwrap();
         assert!(codes(&s) == before, "no item is replaced");
         // One free slot takes one more kind.
-        edit::set_slot_item(&mut s, 7, empty).unwrap();
+        edit::empty_slot(&mut s, 7).unwrap();
         s.buf[SPHERE_LEVEL] = 0;
         let c = CatchUp::new(&s, &goal(&later()));
         assert!(c.spheres.iter().any(|x| x.0 == "Power Sphere"));
@@ -469,7 +428,7 @@ mod tests {
 
     #[test]
     fn having_more_than_needed_of_one_kind_is_fine() {
-        let (mut s, item) = (early(), |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap());
+        let (mut s, item) = (early(), |n: &str| tables::find_name(tables::ITEMS, n).unwrap());
         edit::add_item(&mut s, item("Power Sphere"), 99).unwrap();
         let mut target = later();
         target.buf[SPHERE_LEVEL] = 0;

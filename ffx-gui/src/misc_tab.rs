@@ -6,19 +6,18 @@ use crate::widgets::{self, card_fill, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::actions::{self, MISC_ACTIONS};
 use ffx_core::flags::{Flag, OVERDRIVES, SPECIAL_ABILITIES};
-use ffx_core::misc::{Field, Group, Kind, GROUPS};
+use ffx_core::misc::{Field, Group, Kind, GAME_TIME, GROUPS};
+use ffx_core::monsters::ARENA;
 use ffx_core::save::Save;
 
 /// Space between cards.
 const GAP: f32 = 10.0;
 
-/// Game time in seconds (u32 at 252).
-pub const GAME_TIME_OFFSET: usize = 252;
-
 /// Seconds as h:mm:ss, the way the game's save screen shows play time.
 pub fn clock(secs: u32) -> String {
     format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
+
 /// Narrowest a card column may get before the layout drops a column.
 const MIN_COL: f32 = 330.0;
 
@@ -45,7 +44,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
                         if let Some(n) = number(ui, v, f.max(), f.offset, size) {
                             dirty |= f.write(save, n).is_ok();
                         }
-                        if f.offset == GAME_TIME_OFFSET {
+                        if f.offset == GAME_TIME {
                             ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text("Hours:minutes:seconds");
                         }
                     });
@@ -76,6 +75,20 @@ fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
         }
         for f in g.flags {
             dirty |= widgets::multi_flag(ui, save, f);
+        }
+    });
+    dirty
+}
+
+/// How many of each fiend were captured, one section for each area.
+fn arena(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    let mut dirty = false;
+    card_fill(ui, "Monster Arena Captures", |ui| {
+        for area in ARENA {
+            let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
+            egui::CollapsingHeader::new(format!("{} ({done} of {})", area.title, area.fields.len())).id_salt(area.title).show(ui, |ui| {
+                dirty |= fields(ui, st, save, area.title, area.fields);
+            });
         }
     });
     dirty
@@ -149,8 +162,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             _ => st.col_cap = None,
         }
         let cw = (w - GAP * (n - 1) as f32) / n as f32;
-        // Cards: every misc group, then the two long bit lists (they fill the short columns).
-        let count = GROUPS.len() + 2;
+        // Cards: every misc group, then the two long bit lists (they fill the short columns) and the arena.
+        let arena_card = GROUPS.len() + 2;
+        let count = arena_card + 1;
         let bit_cols = ((cw / 165.0).floor() as usize).max(1);
         st.heights.resize(count, 0.0);
         let mut cols: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -158,6 +172,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for i in 0..count {
             let rows = match GROUPS.get(i) {
                 Some(g) => g.fields.len() + g.flags.len(),
+                None if i == arena_card => ARENA.len(),
                 None if i == GROUPS.len() => OVERDRIVES.len().div_ceil(bit_cols),
                 None => SPECIAL_ABILITIES.len().div_ceil(bit_cols),
             };
@@ -175,6 +190,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         let top = ui.cursor().min.y;
                         dirty |= match GROUPS.get(i) {
                             Some(g) => group(ui, st, save, g),
+                            None if i == arena_card => arena(ui, st, save),
                             None if i == GROUPS.len() => card_fill(ui, "Overdrives (all characters)", |ui| {
                                 ui.label(RichText::new("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.").small().color(MUTED));
                                 single_bits(ui, save, "ods", OVERDRIVES, bit_cols)

@@ -5,8 +5,10 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
+use crate::actions::{HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
+use crate::copying::{self, Source};
 use crate::edit::{self, CHARACTERS, CHARACTER_COUNT, CHARACTER_STATS};
 use crate::equipment::{self, Record};
 use crate::flags::{Flag, CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS, SPECIAL_ABILITIES};
@@ -16,7 +18,8 @@ use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
-use crate::{abilities, aeon, language};
+use crate::{abilities, aeon, language, monsters};
+use std::fmt::Display;
 
 /// Which way a change goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,11 +47,13 @@ impl Sign {
 pub struct Line {
     pub sign: Sign,
     pub text: String,
+    /// For `copying::copy`, if the value can be copied from one save to another.
+    pub source: Option<Source>,
 }
 
 impl Line {
     fn new(sign: Sign, text: impl Into<String>) -> Line {
-        Line { sign, text: text.into() }
+        Line { sign, text: text.into(), source: None }
     }
 
     fn has(name: impl Into<String>, on: bool) -> Line {
@@ -97,6 +102,11 @@ impl Change {
 
     fn of(self, ch: usize) -> Change {
         Change { ch: Some(ch), ..self }
+    }
+
+    fn from(mut self, source: Source) -> Change {
+        self.lines.iter_mut().for_each(|l| l.source = Some(source));
+        self
     }
 }
 
@@ -209,8 +219,7 @@ impl Changes {
 
 /// The name of a stored code.
 fn label(table: &'static [Entry], mem: &[u8]) -> String {
-    let found = if mem.len() == 1 { tables::find_id(table, mem[0]) } else { tables::find_memory(table, mem) };
-    found.map_or_else(|| format!("unknown {mem:?}"), |e| e.name.to_string())
+    tables::find_memory(table, mem).map_or_else(|| format!("unknown {mem:?}"), |e| e.name.to_string())
 }
 
 /// The areas of a character, in the order to show them.
@@ -244,6 +253,16 @@ impl Diff<'_> {
     /// The names of a stored code, before and after, if it differs.
     fn code(&mut self, table: &'static [Entry], off: usize, size: usize) -> Option<(String, String)> {
         self.bytes(off, size).then(|| (label(table, &self.before.buf[off..off + size]), label(table, &self.after.buf[off..off + size])))
+    }
+
+    /// `number` as a change, with the name written out only if there is one.
+    fn number_change(&mut self, name: impl Display, off: usize, size: usize) -> Option<Change> {
+        self.number(off, size).map(|(old, new)| Change::number(name.to_string(), old, new))
+    }
+
+    /// `code` as a change, with the name written out only if there is one.
+    fn code_change(&mut self, name: impl Display, table: &'static [Entry], off: usize, size: usize) -> Option<Change> {
+        self.code(table, off, size).map(|(old, new)| Change::other(name.to_string(), &old, &new))
     }
 
     fn flag(&mut self, f: &Flag, ch: usize) -> bool {
@@ -419,7 +438,7 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
     grid.extend(sphere_grid(d)?);
     out.add("sphere grid", "sphere grid", grid);
     out.add("item", "items", items(d)?);
-    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| d.multi(f)).collect());
+    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| Some(d.multi(f)?.from(Source::KeyItem(f)))).collect());
     out.add("blitzball", "blitzball", blitzball(d));
     out.add("equipment", "equipment", equipment(d)?);
     out.add("party change", "party changes", party(d));
@@ -431,7 +450,7 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
 fn ignore_derived(d: &mut Diff) {
     let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
     // `actions::sync_party_header`, `sync_misc_header` and `sync_primer_count`.
-    let headers = [(5, 7), (16, 4), (3212, 1)];
+    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (PRIMER_COUNT, 1)];
     let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
     // Links go along with the nodes they lead to.
     let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
@@ -460,14 +479,13 @@ fn grid_abilities(before: &Save, after: &Save) -> Result<Vec<&'static Flag>, Str
 fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     let mut stats = vec![];
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
-        if let Some((old, new)) = d.number(edit::char_offset(s.offset, ch), s.size) {
-            stats.push(Change::number(s.label, old, new));
-        }
+        let change = d.number_change(s.label, edit::char_offset(s.offset, ch), s.size);
+        // Every save sets these three itself.
+        let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, CHARACTER_STATS[0].offset, CHARACTER_STATS[1].offset].contains(&s.offset);
+        stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
     }
     if ch < edit::AFFECTION_CHARACTERS {
-        if let Some((old, new)) = d.number(edit::AFFECTION_OFFSET + 4 * ch, 4) {
-            stats.push(Change::number("Affection", old, new));
-        }
+        stats.extend(d.number_change("Affection", edit::AFFECTION_OFFSET + 4 * ch, 4).map(|c| c.from(Source::Affection(ch))));
     }
 
     let has = |s: &Save, f: &Flag| edit::character_flag(s, f, ch) == Ok(true);
@@ -475,7 +493,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     for f in CHARACTER_ABILITIES {
         let linked = ch < PARTY && on_grid.contains(&f);
         if d.flag(f, ch) && !linked {
-            known.push(Change::has(f.label, has(d.after, f)));
+            known.push(Change::has(f.label, has(d.after, f)).from(Source::Ability(ch, f)));
         }
     }
 
@@ -483,20 +501,19 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     for (i, f) in OVERDRIVE_MODE_FLAGS.iter().enumerate() {
         let left = OVERDRIVE_MODE_COUNTERS.get(i).and_then(|c| d.number(edit::char_offset(c.offset, ch), c.size));
         if d.flag(f, ch) {
-            modes.push(Change::has(f.label, has(d.after, f)));
+            modes.push(Change::has(f.label, has(d.after, f)).from(Source::LearnedMode(ch, i)));
         } else if let Some((old, new)) = left {
             // Fewer times left is neither a gain nor a loss.
-            modes.push(Change::other(format!("{} times left", f.label), &old.to_string(), &new.to_string()));
+            modes.push(Change::other(format!("{} times left", f.label), &old.to_string(), &new.to_string()).from(Source::LearnedMode(ch, i)));
         }
     }
-    if let Some((old, new)) = d.code(tables::OVERDRIVE_MODES, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1) {
-        modes.push(Change::other("Overdrive mode", &old, &new));
-    }
+    let mode = d.code_change("Overdrive mode", tables::OVERDRIVE_MODES, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1);
+    modes.extend(mode.map(|c| c.from(Source::OverdriveMode(ch))));
 
     d.bytes(misc::name_offset(ch), misc::NAME_SLOT);
     let name = |s: &Save| misc::character_name(s, ch).unwrap_or_default();
     let (old, new) = (name(d.before), name(d.after));
-    let names = if old == new { vec![] } else { vec![Change::other("Name", &old, &new)] };
+    let names = if old == new { vec![] } else { vec![Change::other("Name", &old, &new).from(Source::Name(ch))] };
 
     let areas = CHARACTER_AREAS.into_iter().zip([stats, known, modes, names]);
     areas.filter(|(_, changes)| !changes.is_empty()).map(|((one, many), changes)| Area { one, many, counted: one != "name", changes }).collect()
@@ -511,9 +528,7 @@ fn on_node(ch: usize, node: &str, on: bool) -> Change {
 fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
     let mut changes = vec![];
     for i in 0..sphere::NODE_SLOTS {
-        if let Some((old, new)) = d.code(tables::SPHERE_GRID_NODES, sphere::node_offset(i), 1) {
-            changes.push(Change::other(format!("Node {i}"), &old, &new));
-        }
+        changes.extend(d.code_change(format_args!("Node {i}"), tables::SPHERE_GRID_NODES, sphere::node_offset(i), 1));
         for ch in 0..PARTY {
             if d.bit(sphere::node_offset(i) + 1, ch) {
                 let on = sphere::activated(d.after, i, ch)?;
@@ -522,14 +537,18 @@ fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
                 if !sphere::is_ability(t) {
                     node.push_str(" node");
                 }
-                changes.push(on_node(ch, &node, on));
+                let change = on_node(ch, &node, on);
+                // Several nodes can teach the same ability, so both may know it all the same.
+                let differs = |a: &&abilities::GridAbility| edit::character_flag(d.before, a.flag, ch) != edit::character_flag(d.after, a.flag, ch);
+                let ability = abilities::all().iter().find(|a| a.node == t).filter(differs);
+                changes.push(if let Some(a) = ability { change.from(Source::Ability(ch, a.flag)) } else { change });
             }
         }
     }
-    for ch in 0..PARTY {
+    for (ch, who) in CHARACTERS.iter().enumerate().take(PARTY) {
         if let Some((old, new)) = d.number(sphere::POSITIONS + 2 * ch, 2) {
             let line = Line::other("Grid position", &format!("node {old}"), &format!("node {new}"));
-            changes.push(Change::new(format!("{} position", CHARACTERS[ch]), line).of(ch));
+            changes.push(Change::new(format!("{who} position"), line).of(ch));
         }
     }
     Ok(changes)
@@ -552,13 +571,16 @@ fn items(d: &mut Diff) -> Result<Vec<Change>, String> {
             _ if (old.index, old.kind) == (new.index, new.kind) => Line::number(&new.name(), old.quantity.into(), new.quantity.into()),
             _ => Line::other(&format!("Slot {}", i + 1), &text(&old), &text(&new)),
         };
-        changes.push(Change::new(if new.is_empty() { old.name() } else { new.name() }, line));
+        let source = Source::Items { slot: i, held: [&old, &new].map(|s| s.entry().filter(|_| !s.is_empty())) };
+        changes.push(Change::new(if new.is_empty() { old.name() } else { new.name() }, line).from(source));
     }
     Ok(changes)
 }
 
 fn equipment(d: &mut Diff) -> Result<Vec<Change>, String> {
     let mut changes = vec![];
+    // Seymour's and the aeons' weapons and armor always stay in their own slots.
+    let fixed: Vec<usize> = equipment::list().iter().filter(|e| e.fixed).map(|e| e.record).collect();
     for i in 0..equipment::RECORDS {
         if !d.bytes(equipment::record_offset(i), equipment::RECORD_LEN) {
             continue;
@@ -570,7 +592,9 @@ fn equipment(d: &mut Diff) -> Result<Vec<Change>, String> {
             (false, true) => vec![Line::has(format!("{name} ({})", owner(&new)), true)],
             _ => equipment_lines(&name, &old, &new),
         };
-        changes.push(Change { name, lines, ch: None });
+        let change = Change { name, lines, ch: None };
+        let whole = !fixed.contains(&i) && !copying::same_piece(&old, &new);
+        changes.push(if whole { change.from(Source::Equipment(i)) } else { change });
     }
     Ok(changes)
 }
@@ -587,7 +611,8 @@ fn equipment_lines(name: &str, old: &Record, new: &Record) -> Vec<Line> {
         }
     }
     let kind = |r: &Record| if r.is_armor() { "armor" } else { "weapon" }.to_string();
-    let others: [(&str, fn(&Record) -> String); 4] = [
+    type Text = fn(&Record) -> String;
+    let others: [(&str, Text); 4] = [
         ("character", owner),
         ("equipped on", |r| label(tables::PARTY_MEMBERS, &[r.equipped_on()])),
         ("damage", |r| label(tables::DAMAGE_FORMULAS, &[r.raw[equipment::DAMAGE_FORMULA]])),
@@ -600,13 +625,17 @@ fn equipment_lines(name: &str, old: &Record, new: &Record) -> Vec<Line> {
         }
     }
     let held = |r: &Record| (0..equipment::AUTO_ABILITY_SLOTS).map(|i| label(tables::AUTO_ABILITIES, &r.auto_ability_code(i))).filter(|a| a != "Empty").collect::<Vec<_>>();
-    let (a, b) = (held(old), held(new));
-    lines.extend(b.iter().filter(|x| !a.contains(x)).map(|x| Line::has(format!("{name}: {x}"), true)));
-    lines.extend(a.iter().filter(|x| !b.contains(x)).map(|x| Line::has(format!("{name}: {x}"), false)));
+    lines.extend(gained_and_lost(&held(old), &held(new), |x| format!("{name}: {x}")));
     if lines.is_empty() {
         lines.push(Line::new(Sign::Other, format!("{name}: order of abilities, or a value the editor has no name for")));
     }
     lines
+}
+
+/// A line for everything only in `new`, then for everything only in `old`.
+fn gained_and_lost<T: PartialEq>(old: &[T], new: &[T], text: impl Fn(&T) -> String) -> Vec<Line> {
+    let only = |a: &[T], b: &[T], on| a.iter().filter(|x| !b.contains(x)).map(|x| Line::has(text(x), on)).collect::<Vec<_>>();
+    [only(new, old, true), only(old, new, false)].concat()
 }
 
 fn blitzball(d: &mut Diff) -> Vec<Change> {
@@ -614,9 +643,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
     for p in 0..blitz::PLAYERS {
         let who = blitz::player_name(p);
         for s in [blitz::LEVEL, blitz::EXPERIENCE, blitz::CONTRACT, blitz::SALARY, blitz::LEAGUE_GOALS, blitz::TOURNAMENT_GOALS] {
-            if let Some((old, new)) = d.number(s.offset(p), s.size) {
-                changes.push(Change::number(format!("{who} {}", s.label), old, new));
-            }
+            changes.extend(d.number_change(format_args!("{who} {}", s.label), s.offset(p), s.size));
         }
         for (t, found) in (1..=blitz::TECHS).flat_map(|t| [(t, false), (t, true)]) {
             let (off, bit) = blitz::tech_flag(p, t, found);
@@ -637,21 +664,17 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
             changes.push(roster(d, t, team));
         }
         for s in [blitz::WINS, blitz::LOSSES] {
-            if let Some((old, new)) = d.number(s.offset(t), s.size) {
-                changes.push(Change::number(format!("{team} {}", s.label), old, new));
-            }
+            changes.extend(d.number_change(format_args!("{team} {}", s.label), s.offset(t), s.size));
         }
     }
     let bracket = blitz::bracket_offset(0);
-    if d.bytes(bracket, 14) {
+    if d.bytes(bracket, blitz::BRACKET_LEN) {
         let line = Line::new(Sign::Other, "Tournament teams or winners");
         changes.push(Change::new("Tournament bracket", line));
     }
     let codes = [("League round", tables::BLITZ_LEAGUE_STATUS, blitz::LEAGUE_ROUND, 1), ("Tournament status", tables::BLITZ_TOURNAMENT_STATUS, blitz::TOURNAMENT_STATUS, 1)];
     for (what, table, off, size) in codes.into_iter().chain(blitz::PRIZES.map(|(what, off)| (what, tables::BLITZ_PRIZES, off, 2))) {
-        if let Some((old, new)) = d.code(table, off, size) {
-            changes.push(Change::other(what, &old, &new));
-        }
+        changes.extend(d.code_change(what, table, off, size));
     }
     for g in misc::GROUPS.iter().filter(|g| g.title == BLITZBALL) {
         changes.extend(group(d, g));
@@ -663,9 +686,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
 fn roster(d: &Diff, t: usize, team: &str) -> Change {
     let players = |s: &Save| (0..blitz::ROSTER).map(|i| blitz::member(s, t, i)).filter(|&p| p != blitz::EMPTY).collect::<Vec<_>>();
     let (old, new) = (players(d.before), players(d.after));
-    let line = |p: &u8, on| Line::has(format!("{team}: {}", blitz::player_name(*p as usize)), on);
-    let mut lines: Vec<Line> = new.iter().filter(|p| !old.contains(p)).map(|p| line(p, true)).collect();
-    lines.extend(old.iter().filter(|p| !new.contains(p)).map(|p| line(p, false)));
+    let mut lines = gained_and_lost(&old, &new, |&p| format!("{team}: {}", blitz::player_name(p as usize)));
     if lines.is_empty() {
         lines.push(Line::new(Sign::Other, format!("{team}: positions")));
     }
@@ -674,21 +695,19 @@ fn roster(d: &Diff, t: usize, team: &str) -> Change {
 
 /// The title of the blitzball group on the Misc tab.
 const BLITZBALL: &str = "Blitzball";
+const GENERAL: &str = "General";
 
 fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
     let mut changes = vec![];
     for f in g.fields {
-        let size = match f.kind {
-            Kind::Number { size } => size,
-            Kind::Choice(_) => 1,
-            Kind::Float32 => 4,
-        };
-        if !d.bytes(f.offset, size) {
+        if !d.bytes(f.offset, f.size()) {
             continue;
         }
         let (old, new) = (f.read(d.before).unwrap_or(0), f.read(d.after).unwrap_or(0));
         changes.push(match f.kind {
             Kind::Choice(table) => Change::other(f.label, &label(table, &[old as u8]), &label(table, &[new as u8])),
+            // Plain totals, such as Gil.
+            _ if g.title == GENERAL => Change::number(f.label, old, new).from(Source::Field(f)),
             _ => Change::number(f.label, old, new),
         });
     }
@@ -699,21 +718,17 @@ fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
 fn party(d: &mut Diff) -> Vec<Change> {
     let mut changes = vec![];
     for slot in 0..CHARACTER_COUNT {
-        if let Some((old, new)) = d.code(tables::PARTY_MEMBERS, edit::PARTY_ORDER_OFFSET + slot, 1) {
-            changes.push(Change::other(format!("Place {}", slot + 1), &old, &new));
-        }
+        changes.extend(d.code_change(format_args!("Place {}", slot + 1), tables::PARTY_MEMBERS, edit::PARTY_ORDER_OFFSET + slot, 1));
     }
     for (ch, who) in CHARACTERS.iter().enumerate() {
-        if let Some((old, new)) = d.code(tables::ACTIVATION, edit::char_offset(edit::ACTIVATION_OFFSET, ch), 1) {
-            changes.push(Change::other(format!("{who} activation"), &old, &new));
-        }
+        changes.extend(d.code_change(format_args!("{who} activation"), tables::ACTIVATION, edit::char_offset(edit::ACTIVATION_OFFSET, ch), 1));
     }
     changes
 }
 
 /// The rest of the Misc / Flags tab.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
-    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).flat_map(|g| group(d, g)).collect();
+    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
     for f in OVERDRIVES.iter().chain(SPECIAL_ABILITIES) {
         if d.bit(f.offset, f.bit) {
             changes.push(Change::has(f.label, d.after.bit(f.offset, f.bit) == Ok(true)));
@@ -777,7 +792,7 @@ mod tests {
             edit::set_slot_quantity(s, 1, 7)?;
             blitz::set_level(s, 3, 44)?;
             equipment::set_capacity(s, 0, 4)?;
-            misc::GROUPS[0].fields[0].write(s, 123)?;
+            misc::GIL_FIELD.write(s, 123)?;
             Ok(())
         });
         assert_eq!(t, "Tidus: 3 stats · Valefor: 1 ability · 1 sphere grid, 2 items, 1 blitzball, 1 equipment, 1 misc");
@@ -853,7 +868,7 @@ mod tests {
 
     #[test]
     fn a_change_without_an_area_is_not_left_out() {
-        assert_eq!(text(actions::capture_all_monsters), "other changes");
+        assert_eq!(text(actions::capture_all_monsters), "102 misc, 2 unmapped values");
         assert!(text(|s| { chapter::all()[3].apply(s); Ok(()) }).ends_with("other changes"));
     }
 

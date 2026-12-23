@@ -21,7 +21,6 @@ enum Page {
 
 const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
 
-/// Shown next to fields whose place is only known from the Java editor.
 const LEARNED: &str = "Techniques the player has and can equip.";
 const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
 const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
@@ -128,7 +127,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
 fn import(path: &std::path::Path, save: &mut Save) -> Result<(), String> {
     let from = ffx_core::session::Session::open(path, None)?;
     if from.opened.detection.suspect.is_some() {
-        return Err("Nothing imported: that file doesn't look like a Final Fantasy X save.".into());
+        return Err("Nothing imported: that save's checksum doesn't match, so it may be damaged.".into());
     }
     blitz::import_players(save, &from.opened.save)
 }
@@ -151,7 +150,7 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
     ui.separator();
     if ui.button("Import players from another save…").on_hover_text("Replaces every player and roster. Standings, bracket, prizes and total wins stay.").clicked() {
-        st.import = rfd::FileDialog::new().set_title("Import blitzball players from").pick_file();
+        st.import = widgets::file_dialog("Import blitzball players from", None).pick_file();
         ui.close_menu();
     }
     dirty
@@ -394,14 +393,15 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, p: usi
     st.did(r, "")
 }
 
+/// The Aurochs first.
+const TEAM_ORDER: [usize; 6] = [blitz::AUROCHS, 0, 1, 2, 3, 4];
+
 fn teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.label(RichText::new("Picking a player from another team swaps the two. A free agent gets a 10-game contract, and whoever they replace becomes a free agent.").small().color(MUTED));
     let cols = if ui.available_width() > 900.0 { 3 } else { 2 };
     let w = (ui.available_width() - 10.0 * (cols as f32 - 1.0)) / cols as f32;
-    // The Aurochs first.
-    let order = [blitz::AUROCHS, 0, 1, 2, 3, 4];
-    for row in order.chunks(cols) {
+    for row in TEAM_ORDER.chunks(cols) {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             for &t in row {
@@ -493,7 +493,7 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.label(RichText::new(f.label).small().color(MUTED));
         }
         ui.end_row();
-        for t in [blitz::AUROCHS, 0, 1, 2, 3, 4] {
+        for t in TEAM_ORDER {
             ui.label(blitz::TEAMS[t]);
             for f in [blitz::WINS, blitz::LOSSES] {
                 if let Some(v) = stat(ui, save, &f, t) {

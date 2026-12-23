@@ -38,6 +38,11 @@ pub fn find_memory(table: &'static [Entry], mem: &[u8]) -> Option<&'static Entry
     table.iter().find(|e| e.matches_memory(mem))
 }
 
+/// Find the first entry with this name.
+pub fn find_name(table: &'static [Entry], name: &str) -> Option<&'static Entry> {
+    table.iter().find(|e| e.name == name)
+}
+
 /// Find a single-byte code.
 pub fn find_id(table: &'static [Entry], id: u8) -> Option<&'static Entry> {
     table.iter().find(|e| e.code.len() == 1 && e.code[0] == id)
@@ -256,12 +261,6 @@ pub static ITEMS: &[Entry] = &[
     Entry::new("Possess Yojimbo", &[96, 236]), Entry::new("Possess Magus Sisters", &[96, 238]), Entry::new("Nothing", &[0, 255]),
 ];
 
-/// Blitzball team size. (Java line 1545, 8 entries)
-pub static BLITZ_TEAM_SIZES: &[Entry] = &[
-    Entry::new("1", &[1]), Entry::new("2", &[2]), Entry::new("3", &[3]), Entry::new("4", &[4]), Entry::new("5", &[5]),
-    Entry::new("6", &[6]), Entry::new("7", &[7]), Entry::new("8", &[8]),
-];
-
 /// Blitzball players. (Java line 1546, 62 entries)
 pub static BLITZ_PLAYERS: &[Entry] = &[
     Entry::new("Tidus", &[0]), Entry::new("Wakka", &[1]), Entry::new("Datto", &[2]), Entry::new("Letty", &[3]),
@@ -373,12 +372,6 @@ pub static BLITZ_PRIZES: &[Entry] = &[
     Entry::new("82", &[0, 182]), Entry::new("83", &[0, 183]), Entry::new("84", &[0, 184]), Entry::new("85", &[0, 185]),
     Entry::new("(blank)", &[0, 65]), Entry::new("(blank)", &[0, 69]), Entry::new("(blank)", &[0, 85]),
     Entry::new("(blank)", &[0, 96]), Entry::new("(blank)", &[0, 199]),
-];
-
-/// Blitzball technique slot count. (Java line 2159, 6 entries)
-pub static BLITZ_TECHNIQUE_CAPACITY: &[Entry] = &[
-    Entry::new("0", &[0]), Entry::new("1", &[1]), Entry::new("2", &[2]), Entry::new("3", &[3]), Entry::new("4", &[4]),
-    Entry::new("5", &[5]),
 ];
 
 /// Blitzball league progress. (Java line 2240, 11 entries)

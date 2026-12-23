@@ -1,3 +1,8 @@
+//! Everything the editor knows about Final Fantasy X saves, without any user interface.
+//!
+//! `docs/DEVELOPMENT.md` says which module holds what. A good place to start is `session`, which opens, edits and
+//! writes one save file.
+
 pub mod abilities;
 pub mod ability_types;
 pub mod actions;
@@ -7,23 +12,28 @@ pub mod bits;
 pub mod blitzball;
 pub mod changes;
 pub mod chapter;
+pub mod copying;
 pub mod crc;
 pub mod detect;
 pub mod edit;
 pub mod equipment;
-pub mod session;
-pub mod sphere;
-pub mod stat_caps;
 pub mod flags;
 pub mod format;
 pub mod language;
 pub mod misc;
 pub mod misc_flags;
+pub mod monsters;
+pub mod new_save;
 pub mod overdrive_modes;
 pub mod platform;
 pub mod save;
-pub mod tables;
+pub mod saves_folder;
+pub mod session;
+pub mod sphere;
+pub mod stat_caps;
 pub mod strength;
+pub mod supplies;
+pub mod tables;
 pub mod text;
 pub mod unmapped;
 

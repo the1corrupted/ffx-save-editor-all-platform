@@ -31,6 +31,7 @@
 //! alternate in the aeon block, and every auto-ability pair is either 0xFF00 or 0x80xx.
 
 use crate::save::Save;
+use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 
 pub const BASE: usize = 17628;
@@ -108,6 +109,10 @@ impl Record {
     pub fn owner(&self) -> u8 {
         self.raw[OWNER]
     }
+    /// Whether it belongs to one of the seven party members.
+    pub fn is_party(&self) -> bool {
+        (self.owner() as usize) < PARTY
+    }
     pub fn is_armor(&self) -> bool {
         self.raw[KIND] != 0
     }
@@ -134,7 +139,7 @@ impl Record {
     /// How many of the four ability slots hold something other than "Empty".
     pub fn filled_abilities(&self) -> usize {
         (0..AUTO_ABILITY_SLOTS)
-            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).map_or(true, |e| e.name != "Empty"))
+            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).is_none_or(|e| e.name != "Empty"))
             .count()
     }
 
@@ -142,7 +147,33 @@ impl Record {
     /// armor or the reverse). Gear of Seymour, the aeons and the Magus Sisters (owner 7 and up)
     /// is never flagged, since it doesn't follow the party's rules.
     pub fn ability_mismatch(&self, i: usize) -> bool {
-        self.owner() < 7 && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
+        self.is_party() && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
+    }
+
+    /// Whether a slot other than `slot` holds this ability. "Empty" and "Nothing" are not abilities.
+    pub fn ability_elsewhere(&self, slot: usize, code: [u8; 2]) -> bool {
+        is_ability(code) && (0..AUTO_ABILITY_SLOTS).any(|i| i != slot && self.auto_ability_code(i) == code)
+    }
+
+    /// Slot `i` holds an ability that an earlier slot has too.
+    pub fn ability_repeated(&self, i: usize) -> bool {
+        let code = self.auto_ability_code(i);
+        is_ability(code) && (0..i).any(|j| self.auto_ability_code(j) == code)
+    }
+
+    /// Bonuses this item has in more than one strength, such as Strength +3% and +5%: the name and
+    /// each percentage. The game makes items like that itself (the real saves have several).
+    pub fn mixed_bonuses(&self) -> Vec<(&'static str, Vec<u32>)> {
+        let mut found: Vec<(&'static str, Vec<u32>)> = vec![];
+        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| !self.ability_repeated(i)) {
+            let Some((name, percent)) = tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).and_then(percent_bonus) else { continue };
+            match found.iter_mut().find(|(n, _)| *n == name) {
+                Some((_, all)) => all.push(percent),
+                None => found.push((name, vec![percent])),
+            }
+        }
+        found.retain(|(_, all)| all.len() > 1);
+        found
     }
 
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
@@ -165,6 +196,17 @@ impl Record {
         let who = tables::find_id(tables::PARTY_MEMBERS, owner).map(|e| e.name).unwrap_or("?");
         format!("{who} {}", if self.is_armor() { "Armor" } else { "Weapon" })
     }
+}
+
+/// Every ability's code has 0x80 as its high byte; "Empty" and "Nothing" don't.
+fn is_ability(code: [u8; 2]) -> bool {
+    code[1] == 0x80
+}
+
+/// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
+fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
+    let (name, percent) = e.name.strip_suffix('%')?.split_once(" +")?;
+    Some((name, percent.parse().ok()?))
 }
 
 fn set_byte(save: &mut Save, record: usize, field: usize, v: u8) -> Result<(), String> {
@@ -309,6 +351,16 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
     Ok(())
 }
 
+/// Empty every slot that repeats an ability of an earlier slot. Capacity stays, so the slots are free.
+pub fn empty_repeated_abilities(save: &mut Save, record: usize) -> Result<(), String> {
+    let r = Record::read(save, record)?;
+    let empty = tables::find_name(tables::AUTO_ABILITIES, "Empty").ok_or("no Empty entry")?;
+    for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)) {
+        set_auto_ability(save, record, i, empty)?;
+    }
+    Ok(())
+}
+
 // --- Keeping character, type, look and name in step (added in the port) ---------------------
 //
 // Every party weapon and armor piece belongs to one character, and the save's records agree on
@@ -320,10 +372,10 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
 // keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
 
 /// First name index of the armor half of each character's equipment table.
-pub const FIRST_ARMOR_NAME: u8 = 75;
+const FIRST_ARMOR_NAME: u8 = 75;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
-const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); 7] = [
+const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); PARTY] = [
     (1..=8, 66..=70),   // Tidus: longswords (and Buster Sword), shields
     (11..=16, 71..=75), // Yuna: staffs, rings
     (21..=25, 76..=79), // Auron: katanas, bracers
@@ -334,7 +386,7 @@ const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>)
 ];
 
 /// The party member and type (true for armor) a look belongs to, if it is a party look.
-pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
+fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
     let [lo, hi] = code;
     if hi != 0x40 {
         return None;
@@ -352,7 +404,7 @@ pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
 
 /// Look code (low, high) of the Buster Sword model. It sits in Tidus's weapon range, but the game
 /// never gives it out and save-editing guides report crashes with it.
-pub const BUSTER_SWORD: [u8; 2] = [8, 0x40];
+const BUSTER_SWORD: [u8; 2] = [8, 0x40];
 
 /// Whether a look on party gear is a special model rather than one of the party's own weapon or
 /// armor looks, so the game may hang in battle. In-game test on Steam: Tidus's sword with the
@@ -387,12 +439,12 @@ pub fn look_fit(owner: u8, armor: bool, e: &Entry) -> LookFit {
 }
 
 /// The first look in the appearance list for a party member's weapons or armor.
-pub fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
-pub fn name_is_armor(r: &Record) -> Option<bool> {
+fn name_is_armor(r: &Record) -> Option<bool> {
     let t = r.name_table()?;
     if r.raw[NAME + 1] == 0 || r.raw[NAME] as usize >= t.len() {
         return None;
@@ -401,7 +453,7 @@ pub fn name_is_armor(r: &Record) -> Option<bool> {
 }
 
 /// The party member and type a look-table entry belongs to (see `look_owner`).
-pub fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
+fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
     let m = e.memory_bytes();
     (m.len() == 2).then(|| look_owner([m[0], m[1]])).flatten()
 }
@@ -420,7 +472,7 @@ pub fn name_entry_is_armor(e: &Entry) -> Option<bool> {
 fn fix_look_and_name(save: &mut Save, record: usize) -> Result<bool, String> {
     let r = Record::read(save, record)?;
     let (owner, armor) = (r.owner(), r.is_armor());
-    if owner >= 7 {
+    if owner as usize >= PARTY {
         return Ok(false);
     }
     let mut changed = false;
@@ -453,11 +505,11 @@ pub fn set_armor_linked(save: &mut Save, record: usize, armor: bool) -> Result<b
 /// Set the look. A party look on party gear also sets the character and type it belongs to
 /// (and the name moves to the right half of the table if it has to).
 pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     let r = Record::read(save, record)?;
-    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.owner() < 7 && l != (r.owner(), r.is_armor())) else {
+    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.is_party() && l != (r.owner(), r.is_armor())) else {
         set_appearance(save, record, e)?;
         return Ok(false);
     };
@@ -490,12 +542,12 @@ fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
 /// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
 /// follows; a celestial or starting weapon gets its own look (see `look_for_name`).
 pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     set_name(save, record, e)?;
     let r = Record::read(save, record)?;
-    if r.owner() >= 7 {
+    if !r.is_party() {
         return Ok(false);
     }
     let mut moved = false;
@@ -678,11 +730,12 @@ mod tests {
 
     #[test]
     fn changing_the_owner_takes_worn_armor_off_but_keeps_a_worn_weapon() {
-        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::EQUIPMENT_APPEARANCE, n).unwrap();
         let start = later();
         let armor = start.u8(worn_offset(0, true)).unwrap() as usize;
         let weapon = start.u8(worn_offset(0, false)).unwrap() as usize;
-        let edits: [fn(&mut Save, usize, &Entry) -> Result<(), String>; 3] = [
+        type Edit = fn(&mut Save, usize, &Entry) -> Result<(), String>;
+        let edits: [Edit; 3] = [
             |s, rec, _| set_owner(s, rec, 4),
             |s, rec, _| set_owner_linked(s, rec, 4).map(|_| ()),
             |s, rec, look| set_appearance_linked(s, rec, look).map(|_| ()),
@@ -746,7 +799,7 @@ mod tests {
         for s in [later(), early()] {
             for rec in 0..RECORDS {
                 let r = Record::read(&s, rec).unwrap();
-                if !r.occupied() || r.owner() >= 7 {
+                if !r.occupied() || !r.is_party() {
                     continue;
                 }
                 assert_eq!(look_owner(r.appearance_code()), Some((r.owner(), r.is_armor())), "record {rec}: {:?}", r.raw);
@@ -796,7 +849,7 @@ mod tests {
         assert_eq!(r.raw[NAME], FIRST_ARMOR_NAME);
 
         // Look: a Lulu doll makes it Lulu's weapon, with a weapon name.
-        let doll = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Moomba").unwrap();
+        let doll = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Moomba").unwrap();
         assert!(set_appearance_linked(&mut s, rec, doll).unwrap());
         let r = Record::read(&s, rec).unwrap();
         assert_eq!((r.owner(), r.is_armor(), r.appearance_code()), (5, false, [53, 0x40]));
@@ -816,19 +869,19 @@ mod tests {
         assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[30]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [51, 0x40]);
         // Another ordinary name keeps the look, as Customize does in the game.
-        set_appearance(&mut s, rec, tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Cactuar").unwrap()).unwrap();
+        set_appearance(&mut s, rec, tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Cactuar").unwrap()).unwrap();
         assert!(!set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[31]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [54, 0x40]);
         set_armor_linked(&mut s, rec, true).unwrap();
 
         // A special look is left alone and changes nobody.
-        let rifle = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Rifle").unwrap();
+        let rifle = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Rifle").unwrap();
         assert!(!set_appearance_linked(&mut s, rec, rifle).unwrap());
         assert!(!set_owner_linked(&mut s, rec, 6).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [101, 0x40]);
 
         // Aeon gear is never moved to a party member.
-        let sword = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Brotherhood").unwrap();
+        let sword = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Brotherhood").unwrap();
         assert!(!set_appearance_linked(&mut s, 12, sword).unwrap());
         assert_eq!(Record::read(&s, 12).unwrap().owner(), 8);
     }
@@ -850,7 +903,7 @@ mod tests {
     #[test]
     fn capacity_covers_the_filled_abilities() {
         let mut s = later();
-        let ribbon = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Ribbon").unwrap();
+        let ribbon = tables::find_name(tables::AUTO_ABILITIES, "Ribbon").unwrap();
         let empty = &tables::AUTO_ABILITIES[0];
         let rec = (0..RECORDS).find(|&r| Record::read(&s, r).unwrap().filled_abilities() == 0).unwrap();
         for i in 0..AUTO_ABILITY_SLOTS {
@@ -870,6 +923,62 @@ mod tests {
         // Clearing an ability leaves the slot empty; capacity stays.
         set_auto_ability(&mut s, rec, 1, empty).unwrap();
         assert_eq!(Record::read(&s, rec).unwrap().capacity(), 4);
+    }
+
+    fn ability(name: &str) -> &'static Entry {
+        tables::find_name(tables::AUTO_ABILITIES, name).unwrap()
+    }
+
+    fn with_abilities(s: &mut Save, record: usize, names: [&str; AUTO_ABILITY_SLOTS]) -> Record {
+        for (i, name) in names.into_iter().enumerate() {
+            set_auto_ability(s, record, i, ability(name)).unwrap();
+        }
+        Record::read(s, record).unwrap()
+    }
+
+    #[test]
+    fn repeated_abilities_are_found_and_emptied() {
+        let mut s = later();
+        let r = with_abilities(&mut s, 5, ["Sensor", "Piercing", "Sensor", "Sensor"]);
+        assert_eq!([0, 1, 2, 3].map(|i| r.ability_repeated(i)), [false, false, true, true]);
+        let code = |name| <[u8; 2]>::try_from(&ability(name).memory_bytes()[..]).unwrap();
+        assert!(r.ability_elsewhere(1, code("Sensor")) && !r.ability_elsewhere(1, code("Piercing")) && r.ability_elsewhere(0, code("Piercing")));
+        let before = s.buf.clone();
+        empty_repeated_abilities(&mut s, 5).unwrap();
+        let r = Record::read(&s, 5).unwrap();
+        assert_eq!([0, 1, 2, 3].map(|i| r.auto_ability_code(i)), ["Sensor", "Piercing", "Empty", "Empty"].map(code));
+        assert_eq!(r.capacity(), 4);
+        let slots = record_offset(5) + AUTO_ABILITY + 4..record_offset(5) + RECORD_LEN;
+        assert!((0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).all(|i| slots.contains(&i)));
+
+        // "Empty" and "Nothing" can repeat.
+        for name in ["Empty", "Nothing"] {
+            let r = with_abilities(&mut s, 5, [name; 4]);
+            assert!((0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i) && !r.ability_elsewhere(i, code(name))), "{name}");
+        }
+    }
+
+    #[test]
+    fn two_strengths_of_a_bonus_are_not_a_repeat() {
+        let mut s = later();
+        let r = with_abilities(&mut s, 5, ["Magic Def +5%", "Magic +3%", "Magic Def +10%", "Magic Def +5%"]);
+        assert_eq!(r.mixed_bonuses(), [("Magic Def", vec![5, 10])]);
+        let r = with_abilities(&mut s, 5, ["Strength +3%", "Magic +3%", "Double AP", "Triple AP"]);
+        assert_eq!(r.mixed_bonuses(), []);
+        assert!((0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)));
+    }
+
+    /// The game puts two strengths of a bonus on one item, but never the same ability twice.
+    #[test]
+    fn real_saves_repeat_no_ability() {
+        for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
+            let s = save(f);
+            for rec in 0..RECORDS {
+                let r = Record::read(&s, rec).unwrap();
+                assert!(!r.occupied() || (0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)), "record {rec}");
+            }
+        }
+        assert_eq!(Record::read(&early(), 35).unwrap().mixed_bonuses(), [("Magic", vec![5, 3])]);
     }
 
     #[test]
@@ -931,7 +1040,7 @@ mod tests {
     fn edits_touch_only_their_bytes() {
         let mut s = later();
         let before = s.buf.clone();
-        let ribbon = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Ribbon").unwrap();
+        let ribbon = tables::find_name(tables::AUTO_ABILITIES, "Ribbon").unwrap();
         set_auto_ability(&mut s, 5, 3, ribbon).unwrap();
         set_attack_power(&mut s, 5, 99).unwrap();
         let o = record_offset(5);
@@ -967,7 +1076,7 @@ mod tests {
 
     #[test]
     fn look_fit_groups() {
-        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::EQUIPMENT_APPEARANCE, n).unwrap();
         assert_eq!(look_fit(0, false, find("Longsword Blue")), LookFit::Own);
         assert_eq!(look_fit(0, false, find("Caladbolg")), LookFit::Own);
         assert_eq!(look_fit(0, false, find("Buster Sword")), LookFit::Risky);
@@ -981,7 +1090,7 @@ mod tests {
         let s = later();
         for rec in 0..RECORDS {
             let r = Record::read(&s, rec).unwrap();
-            assert!(!r.occupied() || r.owner() >= 7 || !risky_look(r.appearance_code()), "record {rec}");
+            assert!(!r.occupied() || !r.is_party() || !risky_look(r.appearance_code()), "record {rec}");
         }
     }
 

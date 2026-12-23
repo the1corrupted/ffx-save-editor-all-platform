@@ -121,11 +121,14 @@ fn groups(ui: &mut Ui, st: &mut State) {
     }
 }
 
-/// Whether a value fits the search: part of its name, or an address inside it, in decimal or as 0x….
+/// Whether a value fits the search: part of its name or note, or an address inside it, in decimal or as 0x….
 fn matches(v: &Value, search: &str) -> bool {
     let q = search.trim().to_lowercase();
     let address = q.strip_prefix("0x").map_or_else(|| q.parse().ok(), |h| usize::from_str_radix(h, 16).ok());
-    v.name.to_lowercase().contains(&q) || address.is_some_and(|a| (v.offset..v.offset + v.size).contains(&a))
+    match address {
+        Some(a) => (v.offset..v.offset + v.size).contains(&a),
+        None => [&v.name, &v.note].iter().any(|t| t.to_lowercase().contains(&q)),
+    }
 }
 
 pub const ADDRESS: f32 = 104.0;
@@ -246,6 +249,8 @@ mod tests {
         for q in ["3195", "3200", "0xC80", "0x", "moonflow"] {
             assert!(!matches(v, q), "{q}");
         }
+        assert!(matches(unmapped::at(17485).unwrap(), "dingo"), "its note");
+        assert!(!matches(unmapped::at(14668 + 696).unwrap(), "697"), "a number in the name is not an address");
     }
 
     /// Drawing a group changes nothing.

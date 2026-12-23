@@ -5,6 +5,7 @@
 //! ("Nemesis Disabled", "Penance Disabled"). The editor writes every bit of a flag together, exactly
 //! like `BitFieldAccessor.a(boolean)`, after the panel's special handler (if any).
 
+use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,6 +104,11 @@ impl MultiFlag {
     }
 }
 
+/// Two story flags about the Rusty Sword, before and after it is found.
+pub(crate) const RUSTY_SWORD_FLAGS: [Bit; 2] = [Bit::new(694, 3, true), Bit::new(698, 3, true)];
+/// Set while the Cloudy or the Celestial Mirror is held.
+const EITHER_MIRROR: Bit = Bit::new(3271, 1, true);
+
 /// The side effects of `ConditionalCheckboxPanel.b()`, run before the flag's own bits are written.
 /// `first` is the flag's first bit (Java `this.a[0]`).
 fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(), String> {
@@ -110,32 +116,28 @@ fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(
         1 if !on => save.set(first.offset, &[0])?,
         2 if on => save.set(first.offset, &[0])?,
         3 => {
+            let [before, after] = RUSTY_SWORD_FLAGS;
             if on {
-                save.set_bit(698, 3, true)?;
-                save.set_bit(694, 3, false)?;
+                after.write(save, true)?;
+                before.write(save, false)?;
             } else {
                 let v = save.bit(3193, 3)?;
-                save.set_bit(694, 3, v)?;
-                save.set_bit(698, 3, v)?;
+                before.write(save, v)?;
+                after.write(save, v)?;
             }
         }
         4 => save.set_bit(961, 0, on)?,
         5 => save.set_bit(741, 0, on)?,
-        6 => {
-            if on {
-                save.set_bit(3271, 1, true)?;
-            } else if !save.bit(17612, 3)? {
-                save.set_bit(3271, 1, false)?;
+        6 | 7 => {
+            let [cloudy, celestial] = [0, 1].map(|i| KEY_ITEMS[i].bits[0]);
+            let other = if handler == 6 { celestial } else { cloudy };
+            if on || !other.is_on(save)? {
+                EITHER_MIRROR.write(save, on)?;
             }
-        }
-        7 => {
-            if on {
-                save.set_bit(3271, 1, true)?;
+            if on && handler == 7 {
                 for b in 2..=4 {
                     save.set_bit(710, b, true)?;
                 }
-            } else if !save.bit(17612, 2)? {
-                save.set_bit(3271, 1, false)?;
             }
         }
         _ => {}
@@ -147,7 +149,7 @@ fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(
 mod tests {
     use super::*;
     use crate::fixtures::later;
-    use crate::misc_flags::{KEY_ITEMS, OPTIONAL_BOSSES};
+    use crate::misc_flags::OPTIONAL_BOSSES;
 
     #[test]
     fn multi_bit_flags_write_every_bit_and_nothing_else() {

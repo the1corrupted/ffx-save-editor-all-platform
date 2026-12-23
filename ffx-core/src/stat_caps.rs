@@ -13,8 +13,6 @@ use crate::equipment::{self as eq, Record};
 use crate::save::Save;
 use crate::sphere;
 
-/// Strength..Accuracy cap.
-pub const STAT_CAP: u32 = 255;
 pub const HP_CAP: u32 = 9999;
 pub const HP_CAP_BREAK: u32 = 99999;
 pub const MP_CAP: u32 = 999;
@@ -31,36 +29,23 @@ pub const MAX_MP: Stat = Stat { label: "Max MP", offset: 22068, size: 4, max: MP
 const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
 const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];
 
-/// Which stat a sphere node type raises, and by how much. Stat names match `edit::CHARACTER_STATS`.
-pub fn node_bonus(t: u8) -> Option<(&'static str, u32)> {
-    const EIGHT: [&str; 8] = ["Strength", "Defense", "Magic", "Magic Defense", "Agility", "Luck", "Evasion", "Accuracy"];
-    match t {
-        2..=33 => Some((EIGHT[(t as usize - 2) / 4], (t as u32 - 2) % 4 + 1)),
-        34 => Some(("Base HP", 200)),
-        35 => Some(("Base HP", 300)),
-        36 => Some(("Base MP", 40)),
-        37 => Some(("Base MP", 20)),
-        38 => Some(("Base MP", 10)),
-        _ => None,
-    }
-}
-
 /// Total of the nodes character `ch` (0..7) has activated for this stat.
 pub fn sphere_bonus(save: &Save, ch: usize, label: &str) -> u32 {
     if ch >= sphere::PARTY {
         return 0;
     }
-    (0..sphere::NODE_SLOTS)
-        .filter_map(|i| {
-            let (stat, v) = node_bonus(sphere::node_type(save, i).ok()?)?;
-            (stat == label && sphere::activated(save, i, ch).ok()?).then_some(v)
-        })
-        .sum()
+    nodes_of(save, label).filter(|&(i, _)| sphere::activated(save, i, ch) == Ok(true)).map(|(_, v)| v).sum()
 }
 
 /// Total of every node of this stat on the grid, activated or not.
 pub fn grid_total(save: &Save, label: &str) -> u32 {
-    (0..sphere::NODE_SLOTS).filter_map(|i| node_bonus(sphere::node_type(save, i).ok()?)).filter(|(stat, _)| *stat == label).map(|(_, v)| v).sum()
+    nodes_of(save, label).map(|(_, v)| v).sum()
+}
+
+/// The nodes of a stat, and what each adds.
+fn nodes_of<'a>(save: &'a Save, label: &str) -> impl Iterator<Item = (usize, u32)> + 'a {
+    let nodes = sphere::nodes_for(label);
+    (0..sphere::NODE_SLOTS).filter_map(move |i| Some((i, nodes?.bonus(sphere::node_type(save, i).ok()?)?)))
 }
 
 /// The highest base stat that stays within `limit` with every node of the stat on the save's grid active. `None` if
@@ -87,12 +72,7 @@ pub fn start_base(ch: usize, stat: &Stat) -> Option<u32> {
 /// nodes and the armor they wear.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverNow {
-    pub base: u32,
-    /// From the activated nodes.
-    pub nodes: u32,
-    /// From HP +% or MP +% armor.
-    pub percent: u32,
-    pub limit: u32,
+    pub total: Total,
     /// Whether they wear the armor that raises the limit.
     pub break_armor: bool,
     /// The highest base that stays within the limit, or `None` if it is over with the starting value too.
@@ -106,15 +86,6 @@ impl OverNow {
     pub fn needs_armor(&self) -> bool {
         !self.break_armor && self.highest.is_none()
     }
-
-    /// What the maximum would be if there was no limit.
-    pub fn total(&self) -> u32 {
-        percent_more(self.base + self.nodes, self.percent)
-    }
-}
-
-fn percent_more(sum: u32, percent: u32) -> u32 {
-    (sum as u64 * (100 + percent) as u64 / 100) as u32
 }
 
 /// How the game gets from one of the `BASE_STATS` to the stat it uses, for Tidus to Seymour.
@@ -132,7 +103,7 @@ pub struct Total {
 impl Total {
     /// What it would be if there was no limit.
     pub fn uncut(&self) -> u32 {
-        percent_more(self.base + self.nodes, self.percent)
+        ((self.base + self.nodes) as u64 * (100 + self.percent) as u64 / 100) as u32
     }
 
     pub fn value(&self) -> u32 {
@@ -165,14 +136,14 @@ fn armor_effect(save: &Save, ch: usize, percents: [(u8, u32); 4], code: [u8; 2],
 /// armor: it can only be over because of HP +% or MP +% armor, which they may take off again.
 pub fn over_now(save: &Save, ch: usize, stat: &Stat) -> Option<OverNow> {
     let start = start_base(ch, stat)?;
-    let Total { base, nodes, percent, limit } = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    let total = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    let Total { base, nodes, percent, limit } = total;
     let break_armor = limit == stat.max;
     // The highest sum that is still within the limit once the armor's share is added and rounded down.
     let sum = ((limit + 1) * 100 - 1) / (100 + percent);
     let highest = sum.checked_sub(nodes).filter(|&b| b >= start);
-    let over = OverNow { base, nodes, percent, limit, break_armor, highest, start };
     let as_maxed = break_armor && recommended_base(save, stat, limit).is_some_and(|max| base <= max);
-    (over.total() > limit && base > start && !as_maxed).then_some(over)
+    (total.uncut() > limit && base > start && !as_maxed).then_some(OverNow { total, break_armor, highest, start })
 }
 
 /// The highest base stat that makes sense for a character on the sphere grid: the limit less every node of
@@ -193,11 +164,6 @@ fn armor_abilities(save: &Save, ch: usize) -> Vec<[u8; 2]> {
         .filter(|r| r.occupied() && r.is_armor() && r.equipped_on() as usize == ch)
         .flat_map(|r| (0..eq::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).collect::<Vec<_>>())
         .collect()
-}
-
-/// Whether armor equipped on `ch` carries this ability.
-fn armor_has(save: &Save, ch: usize, code: [u8; 2]) -> bool {
-    armor_abilities(save, ch).contains(&code)
 }
 
 /// How much the armor's HP +% or MP +% abilities add up to.
@@ -249,8 +215,8 @@ pub fn mismatched(save: &Save) -> Vec<Mismatch> {
             return None;
         }
         let (hp, mp) = if ch >= edit::FIRST_AEON { own.hp_and_mp(save, ch) } else { maximum(save, ch) }.ok()?;
-        let now = |o| save.uint(edit::char_offset(o, ch), 4).ok();
-        let (now_hp, now_mp) = (now(22056)?, now(22060)?);
+        let now = |i: usize| edit::read_stat(save, &edit::CHARACTER_STATS[i], ch).ok();
+        let (now_hp, now_mp) = (now(0)?, now(1)?);
         let m = Mismatch { ch, hp: now_hp != hp, mp: now_mp != mp, over: now_hp > hp || now_mp > mp };
         (m.hp || m.mp).then_some(m)
     };
@@ -274,22 +240,15 @@ impl Overflow {
 
 /// `Some` when base plus activated nodes is above the cap for this stat. Aeons have no base stats, see `aeon::too_high`.
 pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
-    if ch >= edit::FIRST_AEON {
-        return None;
-    }
-    let (cap, why) = match stat.label {
-        "Base HP" if armor_has(save, ch, BREAK_HP) => (HP_CAP_BREAK, "Break HP Limit is equipped"),
-        "Base HP" => (HP_CAP, "no Break HP Limit armor is equipped"),
-        "Base MP" if armor_has(save, ch, BREAK_MP) => (MP_CAP_BREAK, "Break MP Limit is equipped"),
-        "Base MP" => (MP_CAP, "no Break MP Limit armor is equipped"),
-        "Strength" | "Defense" | "Magic" | "Magic Defense" | "Agility" | "Luck" | "Evasion" | "Accuracy" => {
-            (STAT_CAP, "the game's limit for this stat")
-        }
-        _ => return None,
+    let Total { base, nodes, limit, .. } = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    let why = match (stat.label, limit == stat.max) {
+        ("Base HP", true) => "Break HP Limit is equipped",
+        ("Base HP", false) => "no Break HP Limit armor is equipped",
+        ("Base MP", true) => "Break MP Limit is equipped",
+        ("Base MP", false) => "no Break MP Limit armor is equipped",
+        _ => "the game's limit for this stat",
     };
-    let base = edit::read_stat(save, stat, ch).ok()?;
-    let bonus = sphere_bonus(save, ch, stat.label);
-    (base + bonus > cap).then_some(Overflow { base, bonus, cap, why })
+    (base + nodes > limit).then_some(Overflow { base, bonus: nodes, cap: limit, why })
 }
 
 #[cfg(test)]
@@ -305,8 +264,8 @@ mod tests {
     #[test]
     fn node_types_map_to_the_java_names() {
         for e in crate::tables::SPHERE_GRID_NODES {
-            if let Some((s, v)) = node_bonus(e.id()) {
-                let want = format!("{} +{v}", s.trim_start_matches("Base "));
+            if let Some(n) = sphere::stat_nodes(e.id()) {
+                let want = format!("{} +{}", n.stat.trim_start_matches("Base "), n.bonus(e.id()).unwrap());
                 assert_eq!(e.name, want);
             }
         }
@@ -397,7 +356,7 @@ mod tests {
             let mut s = start.clone();
             edit::write_stat(&mut s, st, ch, 9999).unwrap();
             let o = over_now(&s, ch, st).unwrap();
-            assert_eq!((o.limit, o.percent, o.break_armor, o.nodes), (limit, percent, false, sphere_bonus(&s, ch, st.label)));
+            assert_eq!((o.total.limit, o.total.percent, o.break_armor, o.total.nodes), (limit, percent, false, sphere_bonus(&s, ch, st.label)));
             let highest = o.highest.unwrap();
             edit::write_stat(&mut s, st, ch, highest).unwrap();
             assert_eq!(over_now(&s, ch, st), None);
@@ -415,14 +374,14 @@ mod tests {
         assert_eq!([hp, mp].map(|st| recommended_base(&s, st, st.max)), [Some(80599), Some(8659)]);
         // With it there is room again.
         let worn = (0..eq::RECORDS).find(|&r| Record::read(&s, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
-        let break_hp = crate::tables::AUTO_ABILITIES.iter().find(|e| e.name == "Break HP Limit").unwrap();
+        let break_hp = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "Break HP Limit").unwrap();
         eq::set_auto_ability(&mut s, worn, 0, break_hp).unwrap();
         assert_eq!(over_now(&s, 0, hp), None);
         edit::write_stat(&mut s, hp, 0, 99999).unwrap();
         let o = over_now(&s, 0, hp).unwrap();
-        assert_eq!((o.limit, o.break_armor, o.highest), (HP_CAP_BREAK, true, Some(80599)));
+        assert_eq!((o.total.limit, o.break_armor, o.highest), (HP_CAP_BREAK, true, Some(80599)));
         // HP +30% on top: what Max Stats sets is still fine.
-        let plus = crate::tables::AUTO_ABILITIES.iter().find(|e| e.name == "HP +30%").unwrap();
+        let plus = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "HP +30%").unwrap();
         eq::set_auto_ability(&mut s, worn, 1, plus).unwrap();
         for (base, over) in [(80599, false), (80600, true)] {
             edit::write_stat(&mut s, hp, 0, base).unwrap();

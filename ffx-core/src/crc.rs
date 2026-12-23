@@ -32,8 +32,8 @@ const fn make_table() -> [u16; 256] {
 
 static TABLE: [u16; 256] = make_table();
 
-pub const CRC_START: usize = 64;
-pub const CRC_END_INCLUSIVE: usize = 25847;
+const CRC_START: usize = 64;
+const CRC_END_INCLUSIVE: usize = 25847;
 
 /// Compute the save checksum over `buf[64..=25847]`.
 pub fn ffx_crc16(buf: &[u8]) -> u16 {
