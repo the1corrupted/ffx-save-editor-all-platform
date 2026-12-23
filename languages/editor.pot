@@ -885,7 +885,8 @@ msgid "written as {language} save data; set the game to the same language, or it
 msgstr ""
 
 #: ffx-core/src/new_save.rs
-msgid "every number up to 999 is taken"
+#, python-brace-format
+msgid "Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first."
 msgstr ""
 
 #: ffx-core/src/platform.rs
@@ -925,11 +926,11 @@ msgid "UNVERIFIED: layout and CRC rules are carried over from the original Java 
 msgstr ""
 
 #: ffx-core/src/platform.rs
-msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, load it in-game, then save at a save point to clean it up."
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), restore it with Checkpoint, load it in-game, then save at a save point to clean it up."
 msgstr ""
 
 #: ffx-core/src/platform.rs
-msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save folder (see PCGamingWiki), load it, then save at a save point."
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), copy it into the game's save folder (see PCGamingWiki), load it, then save at a save point."
 msgstr ""
 
 #: ffx-core/src/platform.rs
@@ -1560,6 +1561,11 @@ msgid "Keeps: stats, sphere grid, equipment, items, gil, play time and names. Ri
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "A bonus area, not part of the story. The story is set to {story}, when the airship can go there but the battle with Sin hasn't started."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
 msgid "Pick a chapter"
 msgstr ""
 
@@ -1574,6 +1580,10 @@ msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 msgid "You are here"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Bonus area"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -1593,11 +1603,15 @@ msgid "Your party"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Auto-build tops up to"
+msgid "What the developers' last save, inside Sin, held, raised in step with the number of battles. The level is too. Whatever you have more of stays."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 msgid "What the developers' own save held at this point. Whatever you have more of stays."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Auto-build tops up to"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -2789,6 +2803,22 @@ msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Export written"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "The saves directory is full"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You can still replace a save or pick another folder."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Continue to Save As"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "OK"
 msgstr ""
 
 #: ffx-gui/src/questions.rs

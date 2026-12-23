@@ -85,7 +85,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    opens the same dialog there. With several, it takes the one with the latest save.
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
    grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
-   replaces a file. Without a detected folder it asks where to put it. **Not tested in the game yet.**
+   replaces a file. Without a detected folder it asks where to put it.
+   The game doesn't list saves above `ffx_199`, so the editor stops there. If every number is
+   taken, it warns that the saves directory is full.
 
    ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
 
@@ -96,7 +98,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
    File details windows. **Save As** writes to the file you pick and suggests
-   the next number up, such as `ffx_004` for `ffx_003`. If that file already exists, it gets the
+   the next number up, such as `ffx_004` for `ffx_003`, or a free one after `ffx_199`. If that file already exists, it gets the
    same `.bak` copy. **Revert** reloads the file and
    drops your edits.
 5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).
@@ -299,6 +301,10 @@ far had one. If you have a save with one, sharing it would help confirm it.
 
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
+
+Number 111 is a bonus area, the **Omega Ruins**. It isn't part of the story: a skip sets the story to 2970, when the
+airship can fly there and the battle with Sin hasn't started. It has the highest goals of all: 850 battles instead of
+the 692 at 110, with the level, gil and items raised in step.
 
 The list opens at the point your save has most likely reached, marked **You are here** in green. This is a
 guess from its story progress, room and flags.

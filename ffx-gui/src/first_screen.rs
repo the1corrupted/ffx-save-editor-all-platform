@@ -1,7 +1,7 @@
 //! What the window shows while no save is open.
 
 use crate::widgets::{self, MUTED};
-use crate::App;
+use crate::{App, FullFolder};
 use eframe::egui::{self, RichText};
 use ffx_core::new_save;
 use ffx_core::sphere::Grid;
@@ -49,6 +49,10 @@ impl App {
     /// Write a new save into the saves folder, or where the user says if there is none, and open it.
     fn generate(&mut self, grid: Grid) {
         let made = match self.saves_folder.as_deref() {
+            Some(folder) if new_save::free_name(folder).is_none() => {
+                self.full_folder = Some(FullFolder { path: folder.to_path_buf(), save_as: false });
+                return;
+            }
             Some(folder) => new_save::create_in(folder, grid),
             None => {
                 let Some(p) = widgets::file_dialog(tr(GENERATE), None).set_file_name("ffx_001").save_file() else { return };

@@ -2,8 +2,9 @@
 
 use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
-use crate::{characters, items, widgets, App};
+use crate::{characters, items, widgets, App, FullFolder};
 use ffx_core::edit;
+use ffx_core::new_save;
 use ffx_core::overdrives;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
@@ -118,12 +119,25 @@ impl App {
         self.after_save();
     }
 
+    /// Save As. In a full saves folder a warning comes before the file dialog.
     pub fn save_as(&mut self) {
+        let folder = self.session.as_ref().and_then(|s| s.path.parent());
+        match folder.filter(|f| new_save::free_name(f).is_none()) {
+            Some(folder) => self.full_folder = Some(FullFolder { path: folder.to_path_buf(), save_as: true }),
+            None => self.pick_save_as(),
+        }
+    }
+
+    /// Ask where to save, and write the save there.
+    pub fn pick_save_as(&mut self) {
         let Some(s) = self.session.as_ref() else { return };
         let mut d = widgets::file_dialog(tr("Save as"), s.path.parent());
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
-            // The next number up. If that file exists, the system's dialog asks before replacing it.
-            d = d.set_file_name(session::next_slot(name).unwrap_or_else(|| name.to_string()));
+            // The next number up. If that file exists, the system's dialog asks before replacing it. After the last
+            // number the game lists, one that is free. In a full folder the save's own name, not another save's.
+            let free = s.path.parent().and_then(new_save::free_name);
+            let suggested = free.map(|free| session::next_slot(name).unwrap_or(free));
+            d = d.set_file_name(suggested.unwrap_or_else(|| name.to_string()));
         }
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.

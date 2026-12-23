@@ -81,11 +81,11 @@ impl Platform {
     pub fn instructions(self) -> &'static str {
         match self {
             Platform::Switch => {
-                tr("Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, \
+                tr("Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), restore it with Checkpoint, \
                  load it in-game, then save at a save point to clean it up.")
             }
             Platform::Steam => {
-                tr("Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save \
+                tr("Rename 'ffx_XXX' to an unused slot (ffx_001 to ffx_199), copy it into the game's save \
                  folder (see PCGamingWiki), load it, then save at a save point.")
             }
             Platform::Ps3 => {

@@ -234,6 +234,8 @@ Use the mouse wheel to zoom. Hold the right or middle button and drag to move th
 
 Moves your save to another point in the story, forward or back. **You are here** is the editor's best guess of where the save is now.
 
+**111, Omega Ruins** at the end of the list is an optional area. It puts the story just before the battle with Sin, so coming from a later point it takes you back a little. **Auto-build** makes the strongest party there.
+
 ## What a skip does
 
 - **Changes:** where you are, the story, side quests, opened chests, and who is in the party.

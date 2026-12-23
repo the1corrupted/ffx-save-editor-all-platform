@@ -25,8 +25,8 @@ pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     Ok(Some(bak))
 }
 
-/// The highest number a save's file name can have.
-pub(crate) const LAST_SLOT: u16 = 999;
+/// The highest number the editor gives a save. The game's load screen lists `ffx_199` but not `ffx_200`.
+pub(crate) const LAST_SLOT: u16 = 199;
 
 /// What the game calls the file of a save slot: `ffx_003`.
 pub(crate) fn slot_name(number: u16) -> String {
@@ -34,7 +34,8 @@ pub(crate) fn slot_name(number: u16) -> String {
 }
 
 /// The file name with the next number up, for Save As to suggest: `ffx_003` gives `ffx_004`, whether
-/// or not that file exists. `None` if the name isn't `ffx_` and three digits, or is `ffx_999`.
+/// or not that file exists. `None` if the name isn't `ffx_` and three digits, or if the game
+/// wouldn't list the next one (`LAST_SLOT`).
 pub fn next_slot(name: &str) -> Option<String> {
     let number = name.strip_prefix("ffx_").filter(|n| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()))?;
     let next = number.parse::<u16>().ok()? + 1;
@@ -284,10 +285,10 @@ mod tests {
 
     #[test]
     fn next_slot_counts_up_by_one() {
-        for (name, next) in [("ffx_003", "ffx_004"), ("ffx_009", "ffx_010"), ("ffx_099", "ffx_100"), ("ffx_998", "ffx_999")] {
+        for (name, next) in [("ffx_003", "ffx_004"), ("ffx_009", "ffx_010"), ("ffx_099", "ffx_100"), ("ffx_198", "ffx_199")] {
             assert_eq!(next_slot(name).as_deref(), Some(next));
         }
-        for name in ["ffx_999", "ffx_XXX", "ffx_000.work", "ffx_12", "ffx_+12", "ffx2_003", "SAVES", "data0003.bin", ""] {
+        for name in ["ffx_199", "ffx_212", "ffx_999", "ffx_XXX", "ffx_000.work", "ffx_12", "ffx_+12", "ffx2_003", "SAVES", "data0003.bin", ""] {
             assert_eq!(next_slot(name), None, "{name}");
         }
     }
