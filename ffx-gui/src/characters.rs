@@ -489,7 +489,7 @@ pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
 /// Teach or take away abilities (Java actions 1, 8 and 10 for all of them). Those with a node on the grid become pending grid changes, which set
 /// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
 /// straight into the save. Returns whether the save itself changed.
-fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
+pub fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
     let each = || chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
     if grid.stage(save, |s| each().try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).is_err() {
         return false;

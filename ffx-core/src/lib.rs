@@ -7,6 +7,7 @@ pub mod bits;
 pub mod blitzball;
 pub mod changes;
 pub mod chapter;
+pub mod copying;
 pub mod crc;
 pub mod detect;
 pub mod edit;

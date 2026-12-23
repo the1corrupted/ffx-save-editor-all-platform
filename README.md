@@ -117,9 +117,9 @@ correct wrong overdrive gauges by themselves, and a small note says who when you
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
 
-If a file is the right size but doesn't look like a Final Fantasy X save (it is blank, or its
-checksum doesn't match), the app asks before opening it. Choose **Cancel** unless you know the file
-is a save.
+A file that isn't a Final Fantasy X save is refused, also if it has the right size: most of its items and
+equipment have to be ones the game has. If a save's checksum doesn't match, it may be damaged, and the app asks
+before opening it.
 
 ## What you can edit
 
@@ -242,7 +242,10 @@ from your save.
 what a save would change. **Compare** lists what differs between the open file and another save, from the one with
 less game time to the one with more. It has every value, also those the editor has no field for, with their
 addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
-two. Neither file is changed, and closing Details unloads the other save.
+two. Point at a line to **Clone** the other save's value into the open one. That is an unsaved change like any other,
+with undo and the same limits as typing it in, and what the game can't have is refused. Stats, abilities, overdrive
+modes, names, items, key items, equipment, Gil and the other totals can be cloned. The story, blitzball and unmapped
+values can't. Neither file is changed, and closing Details unloads the other save.
 
 **File** also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
@@ -357,10 +360,10 @@ The Linux download also includes `ffx-save-editor`, a command-line version:
     ffx-save-editor chapter ffx_001 32 --auto-build -o ffx_102
     ffx-save-editor export  ps2save --to steam --language french
 
-* If a 26,880-byte file can't be identified, add `--from steam` or `--from switch`.
+* If the tool can't tell which platform a file is from, add `--from steam` or `--from switch`.
 * `verify` confirms the save's checksum is consistent. The game's checksum is weak, so a pass
   doesn't prove the file is undamaged.
-* It refuses to write a file that doesn't look like a Final Fantasy X save unless you add `--force`.
+* It refuses to write a save whose checksum doesn't match unless you add `--force`.
 
 ## Not available yet
 
