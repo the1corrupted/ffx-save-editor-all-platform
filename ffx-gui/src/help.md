@@ -139,6 +139,8 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
+- **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
+- **Two strengths of a bonus**, such as Strength +5% and Strength +10%, are fine together. The game makes items like that too. They probably add up, but nobody has tested it.
 - **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items
