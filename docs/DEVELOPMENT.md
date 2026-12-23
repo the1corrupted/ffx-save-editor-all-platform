@@ -339,6 +339,29 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### Supplies
+
+`ffx_core::supplies` holds the gil, battles and healing items of each chapter, at the end of its `level` line in the table.
+Auto-build raises what is lower and never takes anything away. Gil and items are what the developer save holds at
+that point; both together, because the gil falls when the developers spend it:
+
+| Saves | Gil | Why |
+|---|---|---|
+| 14 to 15 | 2,449 to 2,320 | not known |
+| 25 to 26 | 6,075 to 4,275 | potions, Phoenix Downs and cures for Luca, and 100 to O'aka |
+| 32 to 33 | 5,245 to 2,309 | more of the same |
+| 52 to 53 | 56,177 to 47,481 | probably equipment: few items change |
+| 82 to 83 | 276,130 to 249,289 | probably equipment: few items change |
+| 88 to 89 | 349,682 to 89,682 | Yojimbo: exactly 260,000, and he has joined |
+| 90 to 91 | 89,682 to 74,303 | Phoenix Downs, Holy Water and others |
+
+Item counts jump around save 86, when the developers collected monsters (98 battles, Mega-Potions from 22 to 82), and
+Potions drop to 0 at save 91. The battle count (15700) only rises, from 3 to 692.
+
+The aeons follow the battle count: `aeon::AT_LEAST` has a step at 60 battles and then every 30 up to 600. In the
+developer saves two more values rise with every battle: each character's own battles (22108) and enemies defeated
+(22112). Both are left alone, as nothing is known to depend on them. Not tested in the game yet: a save with a raised battle count.
+
 #### New Game+
 
 `chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the

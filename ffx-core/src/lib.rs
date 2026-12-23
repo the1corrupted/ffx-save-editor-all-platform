@@ -24,6 +24,7 @@ pub mod platform;
 pub mod save;
 pub mod tables;
 pub mod strength;
+pub mod supplies;
 pub mod text;
 pub mod unmapped;
 

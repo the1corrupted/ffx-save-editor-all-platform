@@ -425,7 +425,11 @@ impl App {
         if let (Some((moved, build, mut status)), Some(s)) = (skip, self.session.as_mut()) {
             self.sphere.pending = pending;
             let mut moved = moved;
-            if let Some(Err(e)) = build.map(|b| self.sphere.pending.build(&mut moved, &b)) {
+            if let Some(Err(e)) = build.map(|b| {
+                self.sphere.pending.build(&mut moved, &b)?;
+                // The aeons grow with Yuna's new nodes.
+                self.sphere.pending.fix_hp_mp(&mut moved)
+            }) {
                 status.push_str(&format!(", but Auto-build failed: {e}"));
             }
             s.opened.save = moved;
