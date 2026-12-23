@@ -2,6 +2,11 @@
 
 Your file is only changed when you save. Until then you can try anything and take it back.
 
+## Starting out
+
+- **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
+- **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It never replaces a save you have. It hasn't been tested in the game yet.
+
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
