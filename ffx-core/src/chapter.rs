@@ -10,7 +10,7 @@
 
 use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
-use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
+use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
@@ -50,7 +50,7 @@ pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
 pub(crate) const AFTER_TOURNAMENT: u32 = 610;
 /// Who is called "????" at first, and the story value of the first chapter that has their name. The
 /// chapter before is at 74 for Rikku and 1504 for Shiva. Everyone else has their name from the start.
-const NAMED_FROM: [(usize, u32); 2] = [(6, 100), (11, 1545)];
+const NAMED_FROM: [(usize, u32); 2] = [(RIKKU, 100), (SHIVA, 1545)];
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
 const COMBINED: [Range<usize>; 2] = [15696..15700, KEY_ITEM_BYTES];
 const KEY_ITEM_BYTES: Range<usize> = 17612..17628;

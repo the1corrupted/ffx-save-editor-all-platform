@@ -1538,7 +1538,7 @@ mod tests {
         let mut p = Pending::default();
         assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
         let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
-        let ability = |name: &str| ffx_core::tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+        let ability = |name: &str| ffx_core::tables::find_name(ffx_core::tables::AUTO_ABILITIES, name).unwrap();
         let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
         let stops = |s: &Save, p: &Pending| {
             let new = p.applied(s).unwrap();

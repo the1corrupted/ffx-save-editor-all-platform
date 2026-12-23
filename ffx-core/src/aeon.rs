@@ -192,9 +192,9 @@ pub fn fix(save: &mut Save) -> Result<Vec<TooHigh>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::VALEFOR;
     use crate::fixtures::{early, later, save};
 
-    const VALEFOR: usize = FIRST_AEON;
     const BAHAMUT: usize = FIRST_AEON + 4;
 
     fn real_saves() -> Vec<Save> {

@@ -124,7 +124,7 @@ pub(crate) fn fit(save: &Save, wanted: impl IntoIterator<Item = (&'static str, u
 /// Put items in the inventory. Stops with an error if one doesn't fit.
 pub(crate) fn add_items(save: &mut Save, items: &[(&'static str, u32)]) -> Result<(), String> {
     for &(name, add) in items {
-        let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
+        let item = tables::find_name(tables::ITEMS, name).ok_or_else(|| format!("unknown item {name}"))?;
         if held(save, name) + add > MAX_HELD {
             return Err(format!("the inventory has no room for {add} {name}"));
         }
@@ -149,10 +149,10 @@ mod tests {
     use crate::aeon::OwnStats;
     use crate::chapter;
     use crate::edit::BASE_STATS;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, fill_inventory, later};
 
     fn item(name: &str) -> &'static tables::Entry {
-        tables::ITEMS.iter().find(|e| e.name == name).unwrap()
+        tables::find_name(tables::ITEMS, name).unwrap()
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn more_battles_make_the_aeons_stronger() {
-        const VALEFOR: usize = FIRST_AEON;
+        use crate::edit::VALEFOR;
         let mut s = early();
         edit::set_activation(&mut s, VALEFOR, edit::ENABLED).unwrap();
         let before = OwnStats::read(&s);
@@ -222,11 +222,7 @@ mod tests {
     #[test]
     fn items_without_a_slot_are_reported() {
         let mut s = early();
-        let others = tables::ITEMS.iter().filter(|e| e.code.len() == 2 && e.memory_bytes()[..] != edit::EMPTY_SLOT && !ITEMS.contains(&e.name));
-        for (i, e) in others.chain([item("Potion")]).cycle().take(edit::INVENTORY_SLOTS).enumerate() {
-            edit::set_slot_item(&mut s, i, e).unwrap();
-            edit::set_slot_quantity(&mut s, i, 1).unwrap();
-        }
+        fill_inventory(&mut s, &ITEMS);
         assert_eq!(free_slots(&s), 0);
         edit::set_slot_item(&mut s, 3, item("Remedy")).unwrap();
         edit::set_slot_quantity(&mut s, 3, 2).unwrap();

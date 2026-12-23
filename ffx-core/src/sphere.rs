@@ -46,6 +46,11 @@ impl Grid {
         })
     }
 
+    /// The grid to show for a save.
+    pub fn of(s: &Save) -> Grid {
+        Grid::read(s).unwrap_or(Grid::Original)
+    }
+
     /// Node count the Java editor lists for this grid.
     pub fn node_count(self) -> usize {
         match self {

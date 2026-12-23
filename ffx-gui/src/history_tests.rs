@@ -64,12 +64,12 @@ impl Test {
     }
 
     fn gil(&self) -> u32 {
-        misc::GROUPS[0].fields[0].read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
+        misc::GIL_FIELD.read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
     }
 
     fn set_gil(&mut self, v: u32) {
         let s = self.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[0].write(&mut s.opened.save, v).unwrap();
+        misc::GIL_FIELD.write(&mut s.opened.save, v).unwrap();
         s.dirty = true;
         self.frame(vec![]);
     }

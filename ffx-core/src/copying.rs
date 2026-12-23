@@ -13,10 +13,10 @@ use crate::aeon::{self, OwnStats};
 use crate::bits::MultiFlag;
 use crate::edit::{self, Stat, BASE_STATS, CHARACTERS, FIRST_AEON};
 use crate::equipment::{self, Record};
-use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
-use crate::language::{self, Language};
+use crate::flags::{Flag, OVERDRIVE_MODE_FLAGS};
+use crate::language;
 use crate::misc::{self, Field};
-use crate::overdrive_modes::Counts;
+use crate::overdrive_modes::{self, Counts};
 use crate::save::Save;
 use crate::tables::{self, Entry};
 use crate::text;
@@ -59,10 +59,11 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
         Source::Affection(ch) => edit::set_affection(to, ch, edit::affection(from, ch)?),
         Source::Ability(ch, flag) => {
             let on = edit::character_flag(from, flag, ch)?;
-            if on && edit::has_fixed_abilities(ch) && abilities::all().iter().any(|a| a.flag == flag) {
+            let on_grid = abilities::with_flag(flag);
+            if on && edit::has_fixed_abilities(ch) && on_grid.is_some() {
                 return Err(format!("{} can't learn abilities in the game.", CHARACTERS[ch]));
             }
-            match abilities::all().iter().find(|a| a.flag == flag) {
+            match on_grid {
                 _ if edit::character_flag(to, flag, ch)? == on => Ok(()),
                 Some(a) => abilities::set(to, ch, a, on),
                 None => edit::set_character_flag(to, flag, ch, on),
@@ -72,8 +73,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             if ch >= FIRST_AEON || i >= edit::PARTY_MODES {
                 return Err(CANT_USE.into());
             }
-            let c = &OVERDRIVE_MODE_COUNTERS[i];
-            let left = |s: &Save| s.uint(edit::char_offset(c.offset, ch), c.size);
+            let left = |s: &Save| overdrive_modes::left(s, ch, i);
             let known = |s: &Save| edit::character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch);
             if left(to)? == left(from)? && known(to)? == known(from)? { Ok(()) } else { counts.set_count(to, ch, i, left(from)?) }
         }
@@ -123,13 +123,10 @@ fn name(from: &Save, to: &mut Save, ch: usize) -> Result<(), String> {
         // Some characters have two codes. Keep the ones the game wrote.
         to.set(at, &text)?;
     }
-    let marks = |s: &Save| (s.buf[at + misc::NAME_LANGUAGE], s.buf[at + misc::NAME_IS_DEFAULT]);
-    let marked = |s: &Save| Language::from_byte(marks(s).0).is_some() && marks(s).1 <= 1;
-    if marked(from) && marked(to) {
-        let (language, default) = marks(from);
+    if let (Some((language, default)), Some(_)) = (language::name_marks(from, ch), language::name_marks(to, ch)) {
         // The game writes a default name anew, so the mark must not come along with any other name.
-        let default = default == 1 && language::is_default_name(ch, slot);
-        to.set(at + misc::NAME_LANGUAGE, &[language, default.into()])?;
+        let default = default && language::is_default_name(from, ch);
+        to.set(at + misc::NAME_LANGUAGE, &[language.byte(), default.into()])?;
     }
     Ok(())
 }
@@ -149,12 +146,11 @@ fn amount(from: &Save, to: &mut Save, item: &Entry) -> Result<(), String> {
     if held.is_empty() {
         return edit::add_item(to, item, n).map(|_| ());
     }
-    let nothing = tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).ok_or("no empty item")?;
     let keep = usize::from(!wanted.is_empty());
     if let Some(&(first, _)) = held.first().filter(|_| keep == 1) {
         edit::set_slot_quantity(to, first, n)?;
     }
-    held[keep..].iter().try_for_each(|&(i, _)| edit::set_slot_item(to, i, nothing))
+    held[keep..].iter().try_for_each(|&(i, _)| edit::empty_slot(to, i))
 }
 
 /// Two pieces with nothing to tell them apart but who wears them.
@@ -217,6 +213,7 @@ mod tests {
     use super::*;
     use crate::changes::{between, compare, Changes};
     use crate::fixtures::{early, later};
+    use crate::language::Language;
     use crate::sphere::SplitMix;
 
     fn sources(c: &Changes) -> Vec<(String, Source)> {
@@ -328,7 +325,7 @@ mod tests {
 
         let weapon = (0..34).find(|&i| Record::read(&good, i).is_ok_and(|r| wrong(&r).is_none() && !r.is_armor())).unwrap();
         let off = equipment::record_offset(weapon);
-        let ability = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Piercing").unwrap().memory_bytes();
+        let ability = tables::find_name(tables::AUTO_ABILITIES, "Piercing").unwrap().memory_bytes();
         for (field, bytes, why) in [
             (equipment::NAME, vec![250], "name"),
             (equipment::OWNER, vec![9], "owner"),
@@ -416,11 +413,11 @@ mod tests {
     /// A slot with another item takes the amounts of both, wherever they are.
     #[test]
     fn items_keep_one_line_each() {
-        let entry = |name: &str| tables::ITEMS.iter().find(|e| e.name == name).unwrap();
+        let entry = |name: &str| tables::find_name(tables::ITEMS, name).unwrap();
         let empty = || {
             let mut s = later();
             for i in 0..edit::INVENTORY_SLOTS {
-                edit::set_slot_item(&mut s, i, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap()).unwrap();
+                edit::empty_slot(&mut s, i).unwrap();
             }
             s
         };

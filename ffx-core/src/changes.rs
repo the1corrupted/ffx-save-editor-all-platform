@@ -793,7 +793,7 @@ mod tests {
             edit::set_slot_quantity(s, 1, 7)?;
             blitz::set_level(s, 3, 44)?;
             equipment::set_capacity(s, 0, 4)?;
-            misc::GROUPS[0].fields[0].write(s, 123)?;
+            misc::GIL_FIELD.write(s, 123)?;
             Ok(())
         });
         assert_eq!(t, "Tidus: 3 stats · Valefor: 1 ability · 1 sphere grid, 2 items, 1 blitzball, 1 equipment, 1 misc");

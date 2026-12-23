@@ -71,23 +71,8 @@ fn last_saved(dir: &Path) -> Option<SystemTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fixtures::Folder;
     use std::time::Duration;
-
-    struct Temp(PathBuf);
-
-    impl Temp {
-        fn new(name: &str) -> Temp {
-            let dir = std::env::temp_dir().join(format!("ffx-saves-folder-{}-{name}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            Temp(dir)
-        }
-    }
-
-    impl Drop for Temp {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
 
     /// Make a saves folder, with a file in it that was written `age` after 1970.
     fn make(dir: &Path, file: Option<(&str, u64)>) -> PathBuf {
@@ -117,17 +102,17 @@ mod tests {
 
     #[test]
     fn nothing_is_found_without_the_game() {
-        let home = Temp::new("none");
-        std::fs::create_dir_all(home.0.join("Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster")).unwrap();
-        assert_eq!(latest(linux(&home.0)), None);
-        assert_eq!(latest(windows(Some(&home.0), None)), None);
+        let home = Folder::new("saves-none");
+        std::fs::create_dir_all(home.join("Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster")).unwrap();
+        assert_eq!(latest(linux(&home)), None);
+        assert_eq!(latest(windows(Some(&home), None)), None);
         assert!(windows(None, None).is_empty());
     }
 
     #[test]
     fn the_folder_with_the_latest_save_wins() {
-        let home = Temp::new("latest");
-        let places = linux(&home.0);
+        let home = Folder::new("saves-latest");
+        let places = linux(&home);
         let [normal, flatpak] = &places[..] else { panic!("{places:?}") };
         make(flatpak, None);
         assert_eq!(latest(places.clone()).as_ref(), Some(flatpak), "an empty one will do");
@@ -141,19 +126,19 @@ mod tests {
 
     #[test]
     fn finds_documents_that_onedrive_has_moved() {
-        let (home, drive) = (Temp::new("profile"), Temp::new("onedrive"));
-        let there = make(&in_documents(&drive.0.join("Documents")), None);
-        assert_eq!(latest(windows(Some(&home.0), None)), None);
-        assert_eq!(latest(windows(Some(&home.0), Some(&drive.0))), Some(there));
+        let (home, drive) = (Folder::new("saves-profile"), Folder::new("saves-onedrive"));
+        let there = make(&in_documents(&drive.join("Documents")), None);
+        assert_eq!(latest(windows(Some(&home), None)), None);
+        assert_eq!(latest(windows(Some(&home), Some(&drive))), Some(there));
     }
 
     #[test]
     fn finds_another_steam_library() {
-        let (home, card) = (Temp::new("library"), Temp::new("sd-card"));
-        let there = make(&in_documents(&card.0.join(PROTON_DOCUMENTS)), None);
-        let steam = make(&home.0.join(STEAM[0]).join("steamapps"), None);
-        let list = format!("\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t}}\n}}\n", card.0.display());
+        let (home, card) = (Folder::new("saves-library"), Folder::new("saves-sd-card"));
+        let there = make(&in_documents(&card.join(PROTON_DOCUMENTS)), None);
+        let steam = make(&home.join(STEAM[0]).join("steamapps"), None);
+        let list = format!("\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t}}\n}}\n", card.display());
         std::fs::write(steam.join("libraryfolders.vdf"), list).unwrap();
-        assert_eq!(latest(linux(&home.0)), Some(there));
+        assert_eq!(latest(linux(&home)), Some(there));
     }
 }

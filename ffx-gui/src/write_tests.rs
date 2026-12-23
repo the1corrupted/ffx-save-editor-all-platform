@@ -747,7 +747,7 @@ fn an_item_is_not_offered_an_ability_it_has() {
     use ffx_core::{equipment as eq, tables::AUTO_ABILITIES};
     let mut save = fixtures::save(fixtures::LATER);
     // The first item in the list is armor.
-    let entry = |name: &str| AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+    let entry = |name: &str| ffx_core::tables::find_name(AUTO_ABILITIES, name).unwrap();
     for (slot, name) in ["Auto-Haste", "Empty", "Auto-Med", "Auto-Phoenix"].into_iter().enumerate() {
         eq::set_auto_ability(&mut save, 0, slot, entry(name)).unwrap();
     }
@@ -933,7 +933,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
     eq::set_appearance(&mut odd, worn, knight).unwrap();
     // On weapons and armor alike.
-    let twice = tables::AUTO_ABILITIES.iter().find(|e| e.name == "No Encounters").unwrap();
+    let twice = tables::find_name(tables::AUTO_ABILITIES, "No Encounters").unwrap();
     for slot in [1, 3] {
         eq::set_auto_ability(&mut odd, worn, slot, twice).unwrap();
     }

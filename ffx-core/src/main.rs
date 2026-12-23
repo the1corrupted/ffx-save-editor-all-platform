@@ -1,11 +1,11 @@
 use ffx_core::chapter;
-use ffx_core::strength;
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::edit::{self, CHARACTERS};
-use ffx_core::language::{self, Language};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
+use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::session::back_up;
+use ffx_core::strength;
 use ffx_core::tables;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -142,6 +142,12 @@ fn print_detection(d: &Detection) {
     }
 }
 
+fn print_no_room(items: &[(&str, u32)]) {
+    for (name, n) in items {
+        println!("not added, the inventory is full: {n} {name}");
+    }
+}
+
 /// Write the edited save.
 fn commit(op: &mut Opened, path: &Path, o: &Opts) -> Result<(), String> {
     let bytes = op.render();
@@ -268,9 +274,7 @@ fn run() -> Result<(), String> {
                 for (what, n) in [("gil", short.gil), ("battles", short.battles)].into_iter().chain(short.items).filter(|(_, n)| *n > 0) {
                     println!("+{n} {what}");
                 }
-                for (name, n) in &short.no_room {
-                    println!("not added, the inventory is full: {n} {name}");
-                }
+                print_no_room(&short.no_room);
             }
             if o.catch_up {
                 catch_up.give(&mut op.save)?;
@@ -280,9 +284,7 @@ fn run() -> Result<(), String> {
                 for (name, n) in &catch_up.spheres {
                     println!("+{n} {name}");
                 }
-                for (name, n) in &catch_up.no_room {
-                    println!("not added, the inventory is full: {n} {name}");
-                }
+                print_no_room(&catch_up.no_room);
                 if catch_up.over_limit {
                     println!("{}", strength::LIMIT_WARNING);
                 }

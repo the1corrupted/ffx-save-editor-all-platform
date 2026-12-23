@@ -354,7 +354,7 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
 /// Empty every slot that repeats an ability of an earlier slot. Capacity stays, so the slots are free.
 pub fn empty_repeated_abilities(save: &mut Save, record: usize) -> Result<(), String> {
     let r = Record::read(save, record)?;
-    let empty = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Empty").ok_or("no Empty entry")?;
+    let empty = tables::find_name(tables::AUTO_ABILITIES, "Empty").ok_or("no Empty entry")?;
     for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)) {
         set_auto_ability(save, record, i, empty)?;
     }
@@ -730,7 +730,7 @@ mod tests {
 
     #[test]
     fn changing_the_owner_takes_worn_armor_off_but_keeps_a_worn_weapon() {
-        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::EQUIPMENT_APPEARANCE, n).unwrap();
         let start = later();
         let armor = start.u8(worn_offset(0, true)).unwrap() as usize;
         let weapon = start.u8(worn_offset(0, false)).unwrap() as usize;
@@ -849,7 +849,7 @@ mod tests {
         assert_eq!(r.raw[NAME], FIRST_ARMOR_NAME);
 
         // Look: a Lulu doll makes it Lulu's weapon, with a weapon name.
-        let doll = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Moomba").unwrap();
+        let doll = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Moomba").unwrap();
         assert!(set_appearance_linked(&mut s, rec, doll).unwrap());
         let r = Record::read(&s, rec).unwrap();
         assert_eq!((r.owner(), r.is_armor(), r.appearance_code()), (5, false, [53, 0x40]));
@@ -869,19 +869,19 @@ mod tests {
         assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[30]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [51, 0x40]);
         // Another ordinary name keeps the look, as Customize does in the game.
-        set_appearance(&mut s, rec, tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Doll Cactuar").unwrap()).unwrap();
+        set_appearance(&mut s, rec, tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Cactuar").unwrap()).unwrap();
         assert!(!set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[31]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [54, 0x40]);
         set_armor_linked(&mut s, rec, true).unwrap();
 
         // A special look is left alone and changes nobody.
-        let rifle = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Rifle").unwrap();
+        let rifle = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Rifle").unwrap();
         assert!(!set_appearance_linked(&mut s, rec, rifle).unwrap());
         assert!(!set_owner_linked(&mut s, rec, 6).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [101, 0x40]);
 
         // Aeon gear is never moved to a party member.
-        let sword = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == "Brotherhood").unwrap();
+        let sword = tables::find_name(tables::EQUIPMENT_APPEARANCE, "Brotherhood").unwrap();
         assert!(!set_appearance_linked(&mut s, 12, sword).unwrap());
         assert_eq!(Record::read(&s, 12).unwrap().owner(), 8);
     }
@@ -903,7 +903,7 @@ mod tests {
     #[test]
     fn capacity_covers_the_filled_abilities() {
         let mut s = later();
-        let ribbon = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Ribbon").unwrap();
+        let ribbon = tables::find_name(tables::AUTO_ABILITIES, "Ribbon").unwrap();
         let empty = &tables::AUTO_ABILITIES[0];
         let rec = (0..RECORDS).find(|&r| Record::read(&s, r).unwrap().filled_abilities() == 0).unwrap();
         for i in 0..AUTO_ABILITY_SLOTS {
@@ -926,7 +926,7 @@ mod tests {
     }
 
     fn ability(name: &str) -> &'static Entry {
-        tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap()
+        tables::find_name(tables::AUTO_ABILITIES, name).unwrap()
     }
 
     fn with_abilities(s: &mut Save, record: usize, names: [&str; AUTO_ABILITY_SLOTS]) -> Record {
@@ -1040,7 +1040,7 @@ mod tests {
     fn edits_touch_only_their_bytes() {
         let mut s = later();
         let before = s.buf.clone();
-        let ribbon = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Ribbon").unwrap();
+        let ribbon = tables::find_name(tables::AUTO_ABILITIES, "Ribbon").unwrap();
         set_auto_ability(&mut s, 5, 3, ribbon).unwrap();
         set_attack_power(&mut s, 5, 99).unwrap();
         let o = record_offset(5);
@@ -1076,7 +1076,7 @@ mod tests {
 
     #[test]
     fn look_fit_groups() {
-        let find = |n: &str| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::EQUIPMENT_APPEARANCE, n).unwrap();
         assert_eq!(look_fit(0, false, find("Longsword Blue")), LookFit::Own);
         assert_eq!(look_fit(0, false, find("Caladbolg")), LookFit::Own);
         assert_eq!(look_fit(0, false, find("Buster Sword")), LookFit::Risky);

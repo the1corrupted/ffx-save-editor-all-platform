@@ -8,6 +8,7 @@ use crate::history_tests::Test;
 use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
 use ffx_core::copying::{self, Source};
+use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
@@ -15,12 +16,6 @@ use ffx_core::supplies::{Shortfall, Supplies};
 use ffx_core::tables::{self, Entry};
 use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, sphere, unmapped};
 use std::collections::BTreeSet;
-
-const TIDUS: usize = 0;
-const YUNA: usize = 1;
-const AURON: usize = 2;
-const VALEFOR: usize = edit::FIRST_AEON;
-const YOJIMBO: usize = 14;
 
 pub struct Edit {
     pub name: String,
@@ -214,7 +209,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Misc / Flags.
-        edit("Gil", &["misc::write"], |a| change(a, |s| misc::GROUPS[0].fields[0].write(s, 123_456))),
+        edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &["actions::sync_misc_header"], |a| {
             change(a, |s| {
                 misc::GROUPS[0].fields[1].write(s, 654_321)?;
@@ -485,12 +480,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| edit::set_party_member(s, ch, v as u8).unwrap());
     }
     for (i, f) in misc::GROUPS.iter().flat_map(|g| g.fields).enumerate() {
-        let size = match f.kind {
-            misc::Kind::Number { size } => size,
-            misc::Kind::Choice(_) => 1,
-            misc::Kind::Float32 => 4,
-        };
-        number(s, f.offset, size, f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
+        number(s, f.offset, f.size(), f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
     }
     for i in 0..edit::INVENTORY_SLOTS {
         number(s, edit::ITEM_QUANTITIES_OFFSET + i, 1, 99, &|s, v| s.set(edit::ITEM_QUANTITIES_OFFSET + i, &[v as u8]).unwrap());
@@ -709,20 +699,20 @@ fn the_history_has_a_minimum_and_a_maximum() {
     let fill = |now: &mut Snapshot, steps: u32| {
         let mut h = History::new(now.clone());
         for i in 1..=steps {
-            misc::GROUPS[0].fields[0].write(&mut now.save, i).unwrap();
+            misc::GIL_FIELD.write(&mut now.save, i).unwrap();
             h.record(now.clone(), None, None, None);
         }
         // The latest are the ones kept, in order.
         let kept = h.len(Move::Undo);
         for i in 1..=kept as u32 {
-            assert_eq!(misc::GROUPS[0].fields[0].read(&h.go(Move::Undo).unwrap().0.save), Ok(steps - i));
+            assert_eq!(misc::GIL_FIELD.read(&h.go(Move::Undo).unwrap().0.save), Ok(steps - i));
         }
         assert!(h.go(Move::Undo).is_none() && h.len(Move::Redo) == kept, "going back drops nothing");
         kept
     };
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     assert_eq!(fill(&mut now, MAX_STEPS as u32), MAX_STEPS);
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     assert_eq!(fill(&mut now, MAX_STEPS as u32 + 7), MAX_STEPS);
 
     // Everything on the sphere grid pending, for everyone: the most a step can take.
@@ -733,7 +723,7 @@ fn the_history_has_a_minimum_and_a_maximum() {
         sphere::activate_all(s, None)?;
         sphere::set_all_links(s, None, true)
     }).unwrap();
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     let kept = fill(&mut now, MIN_STEPS as u32 + 100);
     assert!((MIN_STEPS..MIN_STEPS + 100).contains(&kept), "{kept}");
     assert!(MIN_STEPS * now.memory() <= MEMORY, "the minimum fits as well: {}", now.memory());

@@ -8,7 +8,7 @@ use crate::abilities;
 use crate::actions::sync_misc_header;
 use crate::aeon::{self, OwnStats};
 use crate::chapter;
-use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON};
+use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
 use crate::equipment::{self as eq, NOBODY};
 use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
@@ -16,6 +16,7 @@ use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
 use crate::overdrive_modes;
 use crate::save::{Save, SAVE_LEN};
+use crate::session::{slot_name, LAST_SLOT};
 use crate::sphere::{self, Grid};
 use crate::stat_caps;
 use crate::tables;
@@ -199,12 +200,11 @@ pub fn build(grid: Grid) -> Result<Save, String> {
     Ok(s)
 }
 
+/// Everyone's default name. The first chapter turns Rikku's and Shiva's into "????".
 fn write_names(s: &mut Save) -> Result<(), String> {
     let lang = Language::English.byte();
     s.set(LANGUAGE_OFFSET, &[lang])?;
     for (ch, name) in CHARACTERS.iter().enumerate() {
-        // Those two only say their names later on.
-        let name = if ["Rikku", "Shiva"].contains(name) { "????" } else { name };
         let slot = name_offset(ch);
         s.set_text(slot, name)?;
         s.set(slot + NAME_LANGUAGE, &[lang])?;
@@ -255,7 +255,7 @@ fn write_items(s: &mut Save) -> Result<(), String> {
         s.set(off, &edit::EMPTY_SLOT)?;
     }
     for (name, quantity) in ITEMS {
-        let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or(format!("no item called {name}"))?;
+        let item = tables::find_name(tables::ITEMS, name).ok_or(format!("no item called {name}"))?;
         edit::add_item(s, item, quantity)?;
         // One bit for each item that was ever in the inventory.
         s.set_bit(ITEMS_HELD, item.memory_bytes()[0] as usize, true)?;
@@ -291,7 +291,7 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
         s.set(at(KNOWN), &start.known)?;
         s.set(at(EFFECTS), &start.effects)?;
         s.set(at(edit::SPHERE_LEVELS_USED.offset), &[start.levels])?;
-        s.set(at(POISON), &[25])?;
+        edit::write_stat(s, &edit::POISON_DAMAGE, ch, 25)?;
         s.set(at(edit::OVERDRIVE_GAUGE_MAX.offset), &[edit::overdrive_gauge_max(ch) as u8])?;
         edit::set_overdrive_mode(s, ch, if aeon { edit::AEON_OVERDRIVE_MODE } else { STOIC })?;
         write_overdrive_modes(s, ch)?;
@@ -312,9 +312,7 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
-const SEYMOUR: usize = FIRST_AEON - 1;
 const SEYMOUR_HP_MP: (u32, u32) = (1200, 999);
-const POISON: usize = 22083;
 const STOIC: u8 = 2;
 
 /// Everyone knows the mode they start with. Seymour knows them all.
@@ -338,10 +336,8 @@ pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
 
 /// The lowest number no save in `dir` has, as a file name. Starts at 1, because the game may keep `ffx_000` for itself.
 pub fn free_name(dir: &Path) -> Option<String> {
-    (1..=LAST_SLOT).map(|n| format!("ffx_{n:03}")).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
+    (1..=LAST_SLOT).map(slot_name).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
 }
-
-const LAST_SLOT: u16 = 999;
 
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
 pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
@@ -367,7 +363,7 @@ pub fn create(path: &Path, grid: Grid) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::detect;
-    use crate::fixtures::early;
+    use crate::fixtures::{early, Folder};
     use crate::platform::Platform;
 
     #[test]
@@ -438,8 +434,7 @@ mod tests {
 
     #[test]
     fn it_takes_the_first_free_number_and_replaces_nothing() {
-        let dir = std::env::temp_dir().join(format!("ffx-new-save-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = Folder::new("new-save");
         for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
             std::fs::write(dir.join(name), name).unwrap();
         }
@@ -451,6 +446,5 @@ mod tests {
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
         assert!(create_in(&dir.join("missing"), Grid::Standard).is_err());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
