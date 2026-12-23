@@ -30,9 +30,11 @@ use eframe::egui::{self, Color32, RichText};
 use ffx_core::changes::Changes;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
+use ffx_core::new_save;
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
 use ffx_core::session::{self, Session};
+use ffx_core::sphere::Grid;
 use ffx_core::stat_caps::{self, Mismatch};
 use history::{History, Move, Snapshot};
 use std::path::{Path, PathBuf};
@@ -40,8 +42,9 @@ use widgets::{ACCENT, MUTED, OK, REVIEW, WARN};
 
 const EXPORT_TARGETS: [Platform; 5] = [Platform::Steam, Platform::Switch, Platform::Ps3, Platform::Vita, Platform::Ps2];
 
-/// The shortcut on the first screen, and its label.
+/// The shortcuts on the first screen.
 const OPEN_SAVES_FOLDER: &str = "Open detected saves folder";
+const GENERATE: &str = "Generate me a save";
 
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
@@ -535,16 +538,53 @@ impl App {
         const TEXT: f32 = 18.0;
         const GAP: f32 = 16.0;
         let button = egui::vec2(260.0, 32.0);
-        let high = TEXT + if self.saves_folder.is_some() { GAP + button.y } else { 0.0 };
+        let buttons = if self.saves_folder.is_some() { 2.0 } else { 1.0 };
+        let high = TEXT + buttons * (GAP + button.y);
         ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Drop a Final Fantasy X save here, or use Open…").size(TEXT).color(MUTED));
-            let Some(folder) = self.saves_folder.clone() else { return };
-            ui.add_space(GAP);
-            if ui.add(egui::Button::new(OPEN_SAVES_FOLDER).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
-                self.pick_file(Some(&folder));
+            if let Some(folder) = self.saves_folder.clone() {
+                ui.add_space(GAP);
+                if ui.add(egui::Button::new(OPEN_SAVES_FOLDER).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
+                    self.pick_file(Some(&folder));
+                }
             }
+            ui.add_space(GAP);
+            let popup = ui.make_persistent_id(GENERATE);
+            let tip = "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced.";
+            let r = ui.add(egui::Button::new(format!("{GENERATE} ⏷")).min_size(button)).on_hover_text(tip);
+            if r.clicked() {
+                ui.memory_mut(|m| m.toggle_popup(popup));
+            }
+            egui::popup_below_widget(ui, popup, &r, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+                ui.label(RichText::new("The game can't change this later:").small().color(MUTED));
+                for grid in new_save::GRIDS {
+                    if ui.selectable_label(false, format!("{} Sphere Grid", grid.name())).clicked() {
+                        self.generate(grid);
+                    }
+                }
+            });
         });
+    }
+
+    /// Write a new save into the saves folder, or where the user says if there is none, and open it.
+    fn generate(&mut self, grid: Grid) {
+        let made = match self.saves_folder.as_deref() {
+            Some(folder) => new_save::create_in(folder, grid),
+            None => {
+                let Some(p) = rfd::FileDialog::new().set_title(GENERATE).set_file_name("ffx_001").save_file() else { return };
+                new_save::create(&p, grid).map(|_| p)
+            }
+        };
+        match made {
+            Ok(p) => {
+                self.open(&p);
+                if self.session.is_some() {
+                    self.status = format!("Created {}", p.display());
+                }
+            }
+            Err(e) => self.status = format!("Could not create a save: {e}"),
+        }
     }
 
     /// The right end of the top row, from right to left: the app itself, then Revert, then redo and undo. Files stay

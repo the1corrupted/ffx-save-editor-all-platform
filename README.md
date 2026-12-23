@@ -79,6 +79,12 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 2. Open the app and drag the save onto the window, or use **Open…**.
    If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
    opens the same dialog there. With several, it takes the one with the latest save.
+   No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
+   grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
+   replaces a file. Without a detected folder it asks where to put it. **Not tested in the game yet.**
+
+   ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
+
 3. Make your changes. Hover over any field to see where it lives in the save.
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept

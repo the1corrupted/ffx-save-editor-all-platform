@@ -237,14 +237,18 @@ pub fn can_use_overdrive_mode(ch: usize, id: u8) -> bool {
     if ch < FIRST_AEON { (id as usize) < PARTY_MODES } else { id == AEON_OVERDRIVE_MODE }
 }
 
+/// The mode's id, as stored at `OVERDRIVE_MODE_OFFSET`. The learned bits are in its order.
+pub(crate) fn overdrive_mode_id(f: &Flag) -> u8 {
+    (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8
+}
+
 /// The entries of `OVERDRIVE_MODE_FLAGS` worth listing for a character: the modes they can learn,
 /// and any other mode the save has switched on for them. An aeon's own mode is never listed.
 pub fn listed_overdrive_modes(save: &Save, ch: usize) -> Vec<usize> {
     (0..OVERDRIVE_MODE_FLAGS.len())
         .filter(|&i| {
             let f = &OVERDRIVE_MODE_FLAGS[i];
-            // The learned bits are in mode id order.
-            let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+            let id = overdrive_mode_id(f);
             match can_use_overdrive_mode(ch, id) {
                 true => ch < FIRST_AEON,
                 false => character_flag(save, f, ch).unwrap_or(false),
@@ -436,7 +440,7 @@ mod tests {
             for (ch, who) in CHARACTERS.iter().enumerate() {
                 // The game stores 65535 for exactly the modes the character can't learn.
                 for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS) {
-                    let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+                    let id = overdrive_mode_id(f);
                     let count = s.uint(char_offset(c.offset, ch), c.size).unwrap();
                     assert_eq!(can_use_overdrive_mode(ch, id), count != 65535, "{who} {}", f.label);
                 }

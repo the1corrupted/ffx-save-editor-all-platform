@@ -36,7 +36,7 @@ impl Format {
         matches!(self, Format::Pc | Format::Switch | Format::PsDecrypted)
     }
 
-    fn file_len(self) -> usize {
+    pub(crate) fn file_len(self) -> usize {
         match self {
             Format::Ps2Raw => SAVE_LEN,
             Format::Pc | Format::Switch => HD_LEN,
