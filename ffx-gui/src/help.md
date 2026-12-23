@@ -6,6 +6,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
 - **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It never replaces a save you have. It hasn't been tested in the game yet.
+- **"This save may be damaged"** means the file's contents don't match its built-in check. You can still open it, but keep a copy of the original.
 
 ## Saving
 
@@ -34,7 +35,13 @@ An ability learned from the sphere grid is counted under the sphere grid.
 
 ## Comparing two saves
 
-**Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Neither file is changed, and changes you haven't saved aren't counted.
+**Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Changes you haven't saved aren't counted.
+
+- **Clone** copies one difference from the other save into the open one. Point at a line to see the button. It counts as an unsaved change, so you can undo it.
+- **✔** marks what the open save already has.
+- Cloned equipment goes into a free slot.
+- The story, blitzball and unmapped values can't be cloned. For the story, use **Chapter Skip**.
+- The other save is never changed. Closing Details also closes it.
 
 This is also a way to find out what an unknown value does. Save in the game, do one thing, save in another slot, and compare the two. **Unmapped values** in the list are parts of the save the editor has no field for.
 
