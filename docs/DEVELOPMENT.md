@@ -731,6 +731,7 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
+  Picking someone who is in another slot swaps the two (`actions::pick_for_party_slot`), which changes no activation.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
