@@ -1,14 +1,21 @@
 # Files and saving
 
-Your file is only changed when you save. Until then you can try anything, then press **Revert** to go back to the last save.
+Your file is only changed when you save. Until then you can try anything and take it back.
 
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
-- There is no undo for a single change, only **Revert** for all of them. A few places, such as the abilities list and the sphere grid, also have a **Discard** button for just their own changes.
 - Saving also corrects two things by itself. Everyone who has joined, except Seymour, gets full HP and MP, and an overdrive gauge with an impossible value is fixed.
+
+## Taking changes back
+
+- **Undo** and **Redo** are the two arrows at the top right, or Ctrl+Z and Ctrl+Y. Point at an arrow to see what it will change. While you type in a text box, the keys undo your typing first.
+- One action is one step, even if it changes a lot, such as **Max Stats**. The last 200 steps are kept until you open another save.
+- **Revert** drops everything you haven't saved. You can undo that too.
+- **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
+- Undoing something you have already saved doesn't change the file. Save again to make it final.
 
 ## What you have changed
 
@@ -19,6 +26,12 @@ Your file is only changed when you save. Until then you can try anything, then p
 - **~** is simply different, such as a new name.
 
 An ability learned from the sphere grid is counted under the sphere grid.
+
+## Comparing two saves
+
+**Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Neither file is changed, and changes you haven't saved aren't counted.
+
+This is also a way to find out what an unknown value does. Save in the game, do one thing, save in another slot, and compare the two. **Unmapped values** in the list are parts of the save the editor has no field for.
 
 ## Loading the save in the game
 
@@ -139,14 +152,14 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
-- **Actions** take effect as soon as you click them. Only **New Game+** asks first. **Revert** undoes them if you haven't saved.
+- **Actions** take effect as soon as you click them. Only **New Game+** asks first. Use **Undo** to take one back.
 - **New Game+** starts the story over from the opening.
   - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
   - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
 
 ## Unmapped values
 
-For experiments, not for everyday editing. Open **Advanced** at the bottom, then **Unmapped values**. These are the parts of the save that nobody has fully worked out.
+For experiments, not for everyday editing. Open **Advanced** at the bottom, then **Unmapped values**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
 
 - **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
 - **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
@@ -171,7 +184,7 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 - **Dashed red ring:** will be locked.
 - **Discard** drops all marked nodes. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
-The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't undo it. Only **Revert** in the main window does.
+The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
 
 **Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
 
