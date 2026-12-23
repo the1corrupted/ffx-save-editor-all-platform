@@ -192,6 +192,16 @@ pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
     sync_party_header(s)
 }
 
+/// What picking someone, or nobody, in the list of a party-order slot does: those who are in another slot change places
+/// with whoever is in this one, and anyone else takes the slot.
+pub fn pick_for_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
+    let other = (0..CHARACTER_COUNT).find(|&i| i != slot && id != edit::NOBODY && edit::party_member(s, i) == Ok(id));
+    match other {
+        Some(other) if edit::party_member(s, slot)? != id => swap_party_members(s, slot, other),
+        _ => change_party_slot(s, slot, id),
+    }
+}
+
 /// Put someone else, or nobody, in a party-order slot. Whoever goes in is enabled, and whoever is then in no slot is
 /// turned off, unless it is an aeon.
 /// After an emptied slot, everyone moves up.
@@ -681,6 +691,27 @@ mod tests {
         let before = s.buf.clone();
         assert!(change_party_slot(&mut s, 0, NO).is_err());
         assert_eq!(s.buf, before);
+    }
+
+    #[test]
+    fn picking_a_party_member_swaps_any_two_slots() {
+        let mut s = later();
+        only_tidus_in_party(&mut s).unwrap();
+        [1, 2, 3, 4].into_iter().for_each(|ch| set_activation(&mut s, ch, 17).unwrap());
+        let activations = |s: &Save| -> Vec<u8> { (0..CHARACTER_COUNT).map(|ch| edit::activation(s, ch).unwrap()).collect() };
+        let before = activations(&s);
+        // Slot 5 to slot 1.
+        pick_for_party_slot(&mut s, 0, 4).unwrap();
+        assert_eq!(order(&s)[..5], [4, 1, 2, 3, 0]);
+        assert_eq!(s.get(HEADER_PARTY.start, 7).unwrap(), &order(&s)[..7]);
+        // Themselves again.
+        pick_for_party_slot(&mut s, 0, 4).unwrap();
+        assert_eq!((order(&s)[..5].to_vec(), activations(&s)), (vec![4, 1, 2, 3, 0], before));
+        // Someone new still takes the slot.
+        pick_for_party_slot(&mut s, 5, 6).unwrap();
+        assert_eq!((order(&s)[5], edit::activation(&s, 6)), (6, Ok(17)));
+        pick_for_party_slot(&mut s, 5, edit::NOBODY).unwrap();
+        assert_eq!((order(&s)[5], edit::activation(&s, 6)), (edit::NOBODY, Ok(0)));
     }
 
     #[test]

@@ -461,8 +461,13 @@ exporting one of them.
 |------|----------|--------|
 | 0  | Japanese | real save written by the Steam version in Japanese |
 | 1  | English  | real Steam saves (tests/fixtures) |
-| 2, 3, 4, 5 | French, Spanish, German, Italian | unverified: Fahrenheit and ffx-rust |
-| 9, 10 | Korean, Traditional Chinese | unverified: Fahrenheit and ffx-rust |
+| 2, 3, 4, 5 | French, Spanish, German, Italian | one save each, written by the Steam version in that language |
+| 9, 10 | Korean, Traditional Chinese | the same |
+
+These saves also have the value in all 18 name slots (see below), with every name marked as default. Two copies
+of an English save that the editor wrote as Korean and as Traditional Chinese load in the Steam version in that language.
+Both still had the English names, marked as default, and the game showed its own (시바 and 濕婆 for Shiva), so it does
+replace them on load. Saves that the editor wrote in French, Spanish, German or Italian haven't been tried yet.
 
 6 to 8 are unused. Fahrenheit also lists 11 (debug, reused for Simplified Chinese in newer
 releases), which the Steam launcher doesn't offer. Unknown values are shown as a number and left
@@ -473,6 +478,21 @@ default one (+19). According to ffx-rust, the game rewrites names marked as defa
 resets all names if byte 12 isn't the language it runs in. So a rename clears +19, and changing the
 language writes byte 12 and both name bytes, and clears two copies of an "English" option (byte 31
 and byte 15,694 bit 0), which the Steam version sets to 0 when it saves.
+
+The default names in those saves are in `language.rs`. Italian has the English ones. These differ:
+
+| Language | Default names that aren't the English ones | No name yet |
+|----------|--------------------------------------------|-------------|
+| French | Valefore, Maria, Samanta, Anabella | `???` |
+| German | Seymor, Valfaris, Yojinbo, Mug, Dug, Rug | `?????` |
+| Spanish | Ánima | `????` |
+| Japanese, Korean, Traditional Chinese | all, each in its own character set, which the editor can't show | `????` |
+
+Shiva wasn't named yet in the French, German, Italian, Spanish, Korean and Chinese saves. The European versions are assumed
+to call her Shiva. Her Korean name, 시바 (`a2 fb`), is from a screenshot of the game, with the bytes of the same characters
+in Seymour (시모어), Ixion (익시온) and Bahamut (바하무트). Her Chinese name is 濕婆, but its
+bytes aren't known. The editor writes "Shiva" there, marked as default, and the game shows its own. Changing the language also puts the new language's default
+names in place of the old ones where they are known, so the save is right even before the game rewrites them.
 
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
 names with the known defaults instead. Every save and export keeps the detected language unless
@@ -517,9 +537,9 @@ items, such as the upgrades to Tidus's Brotherhood, are not added.
 Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
 name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
 names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
-default name or back, and leaves any other name alone. The default is the English name for the English and European
-versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
-so those stay and the user is told.
+default name or back, and leaves any other name alone. Both are the ones of the save's language (see Save language), except
+that a save marked Japanese with English names keeps English ones.
+If byte 12 is an unknown language, names stay as they are and the user is told.
 
 Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
 Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
@@ -734,6 +754,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
+  Picking someone who is in another slot swaps the two (`actions::pick_for_party_slot`), which changes no activation.
+  An aeon in the party is at the user's own risk. In a test with Bahamut enabled in slot 1, he appeared and attacked in a random battle, but
+  seemed to get no turn after his first. A scripted story battle set its own party instead: saves before and after it (story 311 and 315) have him in slot 1, and
+  then nowhere in the order, though still enabled. The Magus Sisters have not been tested.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
