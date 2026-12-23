@@ -390,7 +390,11 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     app.open(&path);
     app.tab = Tab::Misc;
     frame(&ctx, &mut app, vec![]);
-    let mut shown = frame(&ctx, &mut app, vec![]);
+    // It is at the bottom of the tab.
+    let down = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Page, delta: vec2(0.0, -20.0), modifiers: egui::Modifiers::NONE };
+    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(400.0, 400.0)), down]);
+    let mut shown = vec![];
+    (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
     for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
         let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
         click(&ctx, &mut app, at);

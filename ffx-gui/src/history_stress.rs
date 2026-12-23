@@ -11,7 +11,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, sphere, unmapped};
+use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, sphere, unmapped};
 use std::collections::BTreeSet;
 
 const TIDUS: usize = 0;
@@ -465,7 +465,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         number(s, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1, 19, &|s, v| edit::set_overdrive_mode(s, ch, v as u8).unwrap());
         number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| edit::set_party_member(s, ch, v as u8).unwrap());
     }
-    for (i, f) in misc::GROUPS.iter().flat_map(|g| g.fields).enumerate() {
+    for (i, f) in misc::GROUPS.iter().chain(monsters::ARENA).flat_map(|g| g.fields).enumerate() {
         let size = match f.kind {
             misc::Kind::Number { size } => size,
             misc::Kind::Choice(_) => 1,

@@ -89,7 +89,11 @@ pub static CHARACTER_STATS: &[Stat] = &[
     SPHERE_LEVEL,
     SPHERE_LEVELS_USED,
     ABILITY_POINTS,
+    stat("Total AP Earned", 22048, 4, 999_999_999),
+    stat("Battles Fought", 22108, 4, 999_999),
     ENEMIES_DEFEATED,
+    stat("Times Knocked Out", 22116, 4, 999_999),
+    stat("Overdrives Charged", 22120, 4, 999_999),
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
