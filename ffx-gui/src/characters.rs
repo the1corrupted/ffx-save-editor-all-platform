@@ -1,4 +1,4 @@
-//! Characters tab: per-character stats, name, activation, abilities, overdrive modes, plus party order.
+//! Characters tab: per-character stats, name, activation, abilities, overdrives and their modes, plus party order.
 
 use crate::sphere_window::{Pending, Unlock};
 use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
@@ -10,7 +10,7 @@ use ffx_core::overdrive_modes::Counts;
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
-use ffx_core::{abilities, actions, misc, tables};
+use ffx_core::{abilities, actions, misc, overdrives, tables};
 
 const MAX_STATS_TIP: &str = "Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
@@ -295,7 +295,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
             // ---------------------------------------------------------------- stats + party
             // Stats take about 260 px; the other cards fit beside them when at least two
-            // ability columns do. Overdrive modes come first: abilities can be a long list.
+            // ability columns do. Overdrives and their modes come first: abilities can be a long list.
             let beside_w = ui.available_width() - 260.0;
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
@@ -338,6 +338,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
                 if beside {
                     ui.vertical(|ui| {
+                        dirty |= overdrives_card(ui, save, ch);
                         dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                         dirty |= abilities_card(ui, st, save, saved, grid, ch);
                     });
@@ -346,6 +347,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(10.0);
 
             if !beside {
+                dirty |= overdrives_card(ui, save, ch);
                 dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                 dirty |= abilities_card(ui, st, save, saved, grid, ch);
                 ui.add_space(10.0);
@@ -523,6 +525,20 @@ pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch
             dirty |= on.and_then(|on| edit::set_character_flag(save, a.flag, ch, on)).is_ok();
         }
     }
+    dirty
+}
+
+/// The character's overdrives, with the space below the card. Nothing for Yojimbo, who has none in the list.
+fn overdrives_card(ui: &mut Ui, save: &mut Save, ch: usize) -> bool {
+    let list: Vec<usize> = overdrives::of(ch).collect();
+    if list.is_empty() {
+        return false;
+    }
+    let mut dirty = false;
+    card_fill(ui, "Overdrives", |ui| {
+        widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
+    });
+    ui.add_space(2.0);
     dirty
 }
 

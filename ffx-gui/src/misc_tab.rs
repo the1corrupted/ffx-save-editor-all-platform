@@ -107,6 +107,14 @@ fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usiz
     dirty
 }
 
+fn overdrive_list(ui: &mut Ui, save: &mut Save, cols: usize) -> bool {
+    let mut dirty = false;
+    let min_col = ui.spacing().interact_size.x;
+    let all: Vec<usize> = (0..OVERDRIVES.len()).collect();
+    widgets::columns_grid(ui, "ods", &all, cols, min_col, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
+    dirty
+}
+
 fn run_action(save: &mut Save, i: usize) -> bool {
     (MISC_ACTIONS[i].run)(save).is_ok()
 }
@@ -192,11 +200,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             Some(g) => group(ui, st, save, g),
                             None if i == arena_card => arena(ui, st, save),
                             None if i == GROUPS.len() => card_fill(ui, "Overdrives (all characters)", |ui| {
-                                ui.label(RichText::new("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.").small().color(MUTED));
-                                single_bits(ui, save, "ods", OVERDRIVES, bit_cols)
+                                ui.label(RichText::new("The same switches as on the Characters tab, plus the battle commands.").small().color(MUTED));
+                                overdrive_list(ui, save, bit_cols)
                             }),
                             None => card_fill(ui, "Special Abilities (all characters)", |ui| {
-                                ui.label(RichText::new("Aeon and Yojimbo commands; unverified like the overdrives above.").small().color(MUTED));
+                                ui.label(RichText::new("Aeon and Yojimbo commands; their early-game meaning is unverified.").small().color(MUTED));
                                 single_bits(ui, save, "specials", SPECIAL_ABILITIES, bit_cols)
                             }),
                         };

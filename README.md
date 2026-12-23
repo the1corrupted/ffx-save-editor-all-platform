@@ -116,12 +116,12 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 * **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
 lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
-correct wrong overdrive gauges by themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
+correct wrong overdrive gauges by themselves, turn on an overdrive that is never off in the game, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
 
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -137,7 +137,7 @@ before opening it.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrive modes and how many more times each needs to be learned
+  overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the seven main
   characters who aren't inactivated; tick **Override** for all 18 slots and anyone, including
@@ -146,6 +146,8 @@ before opening it.
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
   For Yojimbo, Cindy, Sandy and Mindy a gray ⚠ says that the game normally doesn't let their abilities be changed.
+  Each character's own overdrives have a check box. The last one can't be unticked, because in the game nobody is ever
+  without one. Yojimbo has no list, as what he does depends on his pay.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
