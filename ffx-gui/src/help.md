@@ -164,6 +164,7 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - **New Game+** starts the story over from the opening.
   - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
   - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
+  - Rikku and Shiva are "????" again until the story gives their names, unless you renamed them.
 
 ## Unmapped values
 
@@ -235,6 +236,7 @@ Moves your save to another point in the story, forward or back. **You are here**
 - **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
+- **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays. In Korean and Chinese saves, neither name is changed.
 - **Chests** you would have opened by then are empty, and you don't get what was in them.
 
 Use **Save As** afterwards with an unused slot, so your original save stays as it is.
