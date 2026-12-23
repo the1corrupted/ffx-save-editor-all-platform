@@ -244,6 +244,16 @@ pub fn can_swap_party_slots(save: &Save, a: usize, b: usize) -> bool {
     matches!((party_member(save, a), party_member(save, b)), (Ok(a), Ok(b)) if a != b && a != NOBODY && b != NOBODY)
 }
 
+/// Who a party-order slot offers to change places with: the rest of the party. With two members or fewer the button
+/// between their slots is enough.
+pub fn party_swaps(save: &Save, slot: usize) -> Vec<u8> {
+    let filled = (0..CHARACTER_COUNT).filter(|&i| party_member(save, i) != Ok(NOBODY)).count();
+    if filled <= 2 {
+        return vec![];
+    }
+    (0..CHARACTER_COUNT).filter(|&i| can_swap_party_slots(save, slot, i)).filter_map(|i| party_member(save, i).ok()).collect()
+}
+
 /// The first of slots 1 to 3 that is empty while a later slot isn't. The real saves fill these three from the front,
 /// but slots after them can be empty anywhere.
 pub fn party_gap(save: &Save) -> Option<usize> {
@@ -706,6 +716,18 @@ mod tests {
                 set_party_member(&mut s, slot, *order.get(slot).unwrap_or(&NO)).unwrap();
             }
             assert_eq!(party_slots_shown(&s), slots, "{order:?}");
+        }
+    }
+
+    #[test]
+    fn a_party_slot_swaps_with_the_rest_of_a_party_of_three_or_more() {
+        const NO: u8 = NOBODY;
+        let mut s = early();
+        for (order, slot, want) in [(&[0, 1][..], 0, &[][..]), (&[0, 1, 2], 1, &[0, 2]), (&[0, 1, 2, NO, 7, 8], 4, &[0, 1, 2, 8]), (&[0, 1, 2, NO, 4], 3, &[]), (&[0, 1, 2], 3, &[])] {
+            for i in 0..CHARACTER_COUNT {
+                set_party_member(&mut s, i, *order.get(i).unwrap_or(&NO)).unwrap();
+            }
+            assert_eq!(party_swaps(&s, slot), want, "{order:?}, slot {slot}");
         }
     }
 
