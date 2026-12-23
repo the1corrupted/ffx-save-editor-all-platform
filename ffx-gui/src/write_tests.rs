@@ -509,6 +509,49 @@ fn the_ability_tabs_edit_their_own_kind() {
     assert!(folder.untouched());
 }
 
+/// An ability picker on the Equipment tab offers its own ability but not those of the item's other slots.
+#[test]
+fn an_item_is_not_offered_an_ability_it_has() {
+    use ffx_core::{equipment as eq, tables::AUTO_ABILITIES};
+    let mut save = fixtures::save(fixtures::LATER);
+    // The first item in the list is armor.
+    let entry = |name: &str| AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+    for (slot, name) in ["Auto-Haste", "Empty", "Auto-Med", "Auto-Phoenix"].into_iter().enumerate() {
+        eq::set_auto_ability(&mut save, 0, slot, entry(name)).unwrap();
+    }
+    save.finalize(true);
+    let folder = Folder::new("equipment-picker", &[("ffx_012", &save.buf)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.tab = Tab::Equipment;
+    let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label == label).unwrap_or_else(|| panic!("no {label}")).rect;
+    frame(&ctx, &mut app, vec![]);
+    let shown = frame(&ctx, &mut app, vec![]);
+    for all in [false, true] {
+        let check = at(&shown, "Show all abilities");
+        if all {
+            tap(&ctx, &mut app, check.center());
+        }
+        // The picker of the fourth slot is right above the checkbox.
+        let picker = check.right_top() - vec2(10.0, 18.0);
+        tap(&ctx, &mut app, picker);
+        let open = frame(&ctx, &mut app, vec![]);
+        let offered = |name: &str| open.iter().any(|t| t.label == name);
+        for (name, want) in [("Empty", true), ("Auto-Phoenix", true), ("Auto-Potion", true), ("Auto-Haste", false), ("Auto-Med", false), ("Alchemy", all)] {
+            assert_eq!(offered(name), want, "{name}, all: {all}");
+        }
+        tap(&ctx, &mut app, at(&open, "Auto-Potion").center());
+        let r = eq::Record::read(&app.session.as_ref().unwrap().opened.save, 0).unwrap();
+        assert_eq!(r.auto_ability_code(3), entry("Auto-Potion").memory_bytes()[..]);
+        // Back, for the next round.
+        eq::set_auto_ability(&mut app.session.as_mut().unwrap().opened.save, 0, 3, entry("Auto-Phoenix")).unwrap();
+        frame(&ctx, &mut app, vec![]);
+    }
+    assert!(folder.untouched());
+}
+
 /// Tidus starts with Sphere Shot in a slot that isn't open yet. It has to be there when the slot opens,
 /// also after typing a level like 12 over another, which passes through level 1.
 #[test]
@@ -657,6 +700,11 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let worn = eq::list().into_iter().find(|e| eq::Record::read(&odd, e.record).is_ok_and(|r| r.occupied() && r.owner() < 7)).unwrap().record;
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
     eq::set_appearance(&mut odd, worn, knight).unwrap();
+    // On weapons and armor alike.
+    let twice = tables::AUTO_ABILITIES.iter().find(|e| e.name == "No Encounters").unwrap();
+    for slot in [1, 3] {
+        eq::set_auto_ability(&mut odd, worn, slot, twice).unwrap();
+    }
     let slots = edit::inventory(&odd).unwrap();
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     odd.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
@@ -685,7 +733,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
