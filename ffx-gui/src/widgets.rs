@@ -521,7 +521,7 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, i: usize) -> bool {
     let f = &OVERDRIVES[i];
     let Ok(on) = save.bit(f.offset, f.bit) else { return false };
     if overdrives::must_stay(save, i) {
-        let tip = format!("{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit as usize));
+        let tip = format!("{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit));
         ui.add_enabled(false, egui::Checkbox::new(&mut true, tr(f.label))).on_disabled_hover_text(tip);
         return false;
     }

@@ -8,16 +8,11 @@ use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 /// The topic shown when no save is open, by its title in the English help.
 pub const FILES: &str = "Files and saving";
 
+#[derive(Default)]
 pub struct State {
     pub open: bool,
     topic: usize,
     cache: CommonMarkCache,
-}
-
-impl Default for State {
-    fn default() -> Self {
-        State { open: false, topic: 0, cache: Default::default() }
-    }
 }
 
 impl State {

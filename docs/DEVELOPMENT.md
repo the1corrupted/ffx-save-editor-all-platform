@@ -35,6 +35,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
 | `saves_folder` | where the game keeps its saves |
+| `translate`, `templates` | the text in other languages, and the lists a translator fills in |
 
 | `ffx-gui/src/` | What it holds |
 |---|---|
@@ -44,6 +45,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
 | `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `history` | undo and redo |
+| `languages` | which language the editor is in |
 | `widgets` | small parts used everywhere, such as number fields and lists |
 
 ## Tests worth knowing about
@@ -55,6 +57,47 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
   or window goes in its `VIEWS`.
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
+
+## Languages
+
+The editor is in English, and ready to be in other languages. All its text is looked up by the English text
+(`ffx-core/src/translate.rs`), and `ffx-gui/src/languages.rs` picks the language pack for the system's language when the app starts. There is
+no pack yet, so everyone gets English. There is no setting for it either.
+
+The packs are meant for the languages of the game: French, German, Italian, Spanish, Japanese, Traditional Chinese and
+Korean. The language of the *save* (`language`) is something else, and doesn't change the editor's.
+
+### Writing text
+
+* `tr("Save")` for a fixed text, `tr!("Added a copy in {slot}", slot = name)` with a value in it, and
+  `trn!(n, "{n} byte", "{n} bytes", n)` if it depends on a number. A number format goes in the value, not in the braces.
+* Make whole sentences. Don't join words or add an "s", because other languages have another order and other endings.
+  `translate::list` puts commas between names.
+* A text in a constant gets `msg!("Save")`, and `tr` where it is shown. Names in tables stay English there and get `tr` where
+  they are shown, so the code can still compare them.
+* `tr_in("where it is", "Ma")` for a short word that a translator can't place without a hint.
+* Don't compare text that went through `tr`, and don't make an egui id from it where a constant will do.
+* Something made of text and kept, like a `static`, goes in a `PerLanguage`.
+
+These stay English: the command line, crash messages, errors only a bug in the editor could cause, names of files, and the licence.
+
+After changing any text, run `UPDATE_TEMPLATES=1 cargo test -p ffx-core templates`, which makes `languages/editor.pot`
+(the editor's own text) and `languages/game.pot` (names from the game) again. A test fails if they are out of date. Another
+one, `no_text_stays_english`, clicks through the app in a made-up language and lists the text that was forgotten.
+
+### Adding a language
+
+1. Copy the two templates to `languages/es/editor.po` and `languages/es/game.po` (Spanish here), and fill them in by hand or with a tool
+   such as Poedit. They need the language's `Plural-Forms` in the header. What is left empty shows in English. The names in `game.po` should be the ones the game itself uses in that language.
+2. Translate `ffx-gui/src/help.md` to `languages/es/help.md`, with the same topics in the same order. This can come later.
+3. Add a `Translation` to `TRANSLATIONS` in `languages.rs`, with `include_str!` for the files. They become part of the app.
+4. `cargo test` checks the plurals and the values in braces. Then look at the app with `LANGUAGE=es` (Linux). The labels under
+   Stats on the Characters tab have the least room: "Magic Defense" and "Overdrive Gauge" have to stay short.
+
+When the English text changes, its translation no longer fits and that text shows in English. `msgmerge` or Poedit's "Update from POT" finds the old one.
+
+Japanese, Chinese and Korean also need a font, because the ones in the app don't have their characters. Such a font takes several MB, while a pack
+takes a few hundred KB. `App::new` is the place to add it.
 
 ## Unsaved changes
 
@@ -138,7 +181,7 @@ which helps when a mouse doesn't zoom.
 ## CI and releases
 
 GitHub Actions (`.github/workflows/rust.yml`) runs the tests and builds release binaries for pushes
-to `main` and pull requests that change code: `ffx-core/`, `ffx-gui/`, `Cargo.toml`, `Cargo.lock`,
+to `main` and pull requests that change code: `ffx-core/`, `ffx-gui/`, `languages/`, `Cargo.toml`, `Cargo.lock`,
 `tools/` or the workflow itself. README, licence and other doc-only changes skip it. Version tags always build,
 and *Run workflow* on the Actions tab builds on demand. Builds from pushes and pull requests can be
 downloaded from the "Artifacts" section of the workflow run.
