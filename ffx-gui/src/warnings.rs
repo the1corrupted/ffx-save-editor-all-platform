@@ -9,6 +9,7 @@ use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
+use ffx_core::overdrives::{self, Missing};
 use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow};
@@ -26,6 +27,7 @@ const LIST_H: f32 = 360.0;
 pub enum Fix {
     HpMp,
     Gauges,
+    Overdrives,
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
@@ -99,6 +101,13 @@ pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     (!names.is_empty()).then(|| format!("{} {} an overdrive gauge the game never uses", name_list(&names), has(names.len())))
 }
 
+/// "Tidus and Ifrit are missing an overdrive that is always on in the game".
+pub fn overdrive_text(missing: &[Missing]) -> Option<String> {
+    let names: Vec<_> = missing.iter().map(|m| CHARACTERS[m.ch]).collect();
+    let are = if names.len() == 1 { "is" } else { "are" };
+    (!names.is_empty()).then(|| format!("{} {are} missing an overdrive that is always on in the game", name_list(&names)))
+}
+
 /// "255 / 100 will be corrected to 100 / 100"
 pub fn gauge_fix(w: &WrongGauge) -> String {
     format!("{} / {} will be corrected to {} / {}", w.stored.0, w.stored.1, w.fixed.0, w.fixed.1)
@@ -109,6 +118,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     let mut out = vec![];
     hp_mp(save, &mut out);
     gauges(save, &mut out);
+    missing_overdrives(save, &mut out);
     stats(save, &mut out);
     aeons(save, &mut out);
     aeon_abilities(save, &mut out);
@@ -162,6 +172,14 @@ fn gauges(save: &Save, out: &mut Vec<Warning>) {
     let Some(text) = gauge_text(&wrong) else { return };
     let tip: Vec<_> = wrong.iter().map(|w| format!("{}: {}", CHARACTERS[w.ch], gauge_fix(w))).collect();
     out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
+}
+
+fn missing_overdrives(save: &Save, out: &mut Vec<Warning>) {
+    let missing = overdrives::missing(save);
+    let Some(text) = overdrive_text(&missing) else { return };
+    let line = |m: &Missing| format!("{}: {} will be turned on", CHARACTERS[m.ch], m.flags.iter().map(|f| f.label).collect::<Vec<_>>().join(", "));
+    let tip: Vec<_> = missing.iter().map(line).collect();
+    out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(missing[0].ch), fix: Some(Fix::Overdrives) });
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
@@ -347,6 +365,7 @@ impl Fix {
         match self {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
+            Fix::Overdrives => "Turns them back on. Saving does this too.".into(),
             Fix::AeonBonus => "Lowers each bonus to the highest that still counts.".into(),
             Fix::AeonAbilities => "Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.".into(),
             Fix::RepeatedAbilities(_) => "Keeps the first one and empties the other slots. The slots stay free for another ability.".into(),
@@ -433,7 +452,7 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let shown = self.sphere.pending.shown(&s.opened.save);
         let list = list(&shown);
-        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges))) {
+        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges | Fix::Overdrives))) {
             self.low_hp = None;
         }
         // The bubble and the hover text would cover each other.
@@ -455,6 +474,7 @@ impl App {
         let (done, result) = match fix {
             Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
             Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
+            Fix::Overdrives => ("The missing overdrives are on again".to_string(), overdrives::fix(save).map(|_| ())),
             Fix::Stat { ch, stat } => {
                 let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.short(), stat.max);
                 let result = self.sphere.pending.fix_stat(save, ch, stat);

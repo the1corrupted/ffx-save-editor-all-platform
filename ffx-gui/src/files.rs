@@ -4,6 +4,7 @@ use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
 use crate::{characters, items, widgets, App};
 use ffx_core::edit;
+use ffx_core::overdrives;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
 use std::path::{Path, PathBuf};
@@ -80,7 +81,8 @@ impl App {
     }
 
     /// Put every staged edit into the save, so Save, Save As and Export write all of it, and set current
-    /// HP and MP to the maximum and wrong overdrive gauges right.
+    /// HP and MP to the maximum and wrong overdrive gauges right, and turn on
+    /// an overdrive that is never off in the game.
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         self.apply_name();
@@ -93,6 +95,7 @@ impl App {
         }
         s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
         s.dirty |= !edit::fix_gauges(&mut s.opened.save)?.is_empty();
+        s.dirty |= !overdrives::fix(&mut s.opened.save)?.is_empty();
         Ok(())
     }
 
@@ -224,6 +227,32 @@ mod tests {
         (0..want.buf.len()).filter(|&i| allowed(i)).for_each(|i| want.buf[i] = new.buf[i]);
         want.finalize(true);
         assert!(want.buf == new.buf);
+    }
+
+    /// An overdrive that is always on in the game is announced when it is off, and turned on by saving.
+    #[test]
+    fn saving_turns_missing_overdrives_on() {
+        let mut want = fixtures::save(fixtures::LATER);
+        (0..7).for_each(|ch| stat_caps::fill(&mut want, ch).unwrap());
+        let mut odd = want.clone();
+        // Swordplay, Hellfire and Delta Attack.
+        for (off, bit) in [(15811, 1), (15802, 1), (15805, 2)] {
+            odd.set_bit(off, bit, false).unwrap();
+        }
+        odd.finalize(true);
+        want.finalize(true);
+        let folder = Folder::new("overdrives", &[("ffx_012", &odd.buf)]);
+        let path = folder.dir.join("ffx_012");
+        let mut app = App::empty();
+        app.open(&path);
+        assert!(app.session.is_some() && !app.unsaved(), "opening changes nothing");
+        let note = "Tidus, Ifrit and 3 others are missing an overdrive that is always on in the game. Saving or exporting this will turn it back on.";
+        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some(note));
+        app.save();
+        assert!(!app.unsaved(), "{}", app.status);
+        app.open(&path);
+        assert!(app.low_hp.is_none());
+        assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
     }
 
     /// A gauge of 255, as Max Stats used to write, and an edited maximum are announced and go away on save.

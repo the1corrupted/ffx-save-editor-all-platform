@@ -102,6 +102,10 @@ pub fn game_time(save: &Save) -> u32 {
     save.uint(GAME_TIME, 4).unwrap_or(0)
 }
 
+/// Also on Yojimbo's screen in the Characters tab. The first starts at 128. The second is 2, shown as "3", in every save
+/// checked, also before he is hired, so which answer to him is which number isn't confirmed.
+pub const YOJIMBO: [Field; 2] = [num("Yojimbo Compatibility", 15844, 1), choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES)];
+
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
 static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
 
@@ -189,8 +193,8 @@ pub static GROUPS: &[Group] = &[
             num("Tidus Overdrive Count", 15852, 4),
             num("Rikku's Successful Steals", 15856, 4),
             num("Gil Spent on Bribes", 15860, 4),
-            num("Yojimbo Compatibility", 15844, 1),
-            choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES),
+            YOJIMBO[0],
+            YOJIMBO[1],
             choice("Overworld Character (Luca)", 887, PARTY_SEVEN),
         ],
         flags: &[],
