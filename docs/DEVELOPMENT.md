@@ -70,6 +70,9 @@ It does every value of every field, random sequences checked against a record of
 is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
 sphere grid pending for everyone, and about 250 of those fill the 100 MB.
 
+`memory_tests.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
+Anything new that is kept for the open save belongs in `App::show_session`, which resets it.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per

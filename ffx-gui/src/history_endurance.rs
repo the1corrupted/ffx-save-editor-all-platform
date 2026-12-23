@@ -39,7 +39,7 @@ fn same_file(a: &Snapshot, b: &Snapshot) -> bool {
 }
 
 /// Show something else each time: all tabs, characters and items of equipment, with the extra windows open or not.
-fn look_around(app: &mut App, n: usize) {
+pub fn look_around(app: &mut App, n: usize) {
     app.tab = Tab::ALL[n % 4];
     app.chars.ch = n / 4 % edit::CHARACTER_COUNT;
     app.equip.select(n % ffx_core::equipment::RECORDS);
@@ -54,7 +54,7 @@ thread_local! {
 
 /// Run an edit that may not be possible right now. That fails an `unwrap` in `history_stress`; a panic anywhere else
 /// is a crash of the app.
-fn attempt(app: &mut App, e: &Edit) {
+pub fn attempt(app: &mut App, e: &Edit) {
     static HOOK: std::sync::Once = std::sync::Once::new();
     HOOK.call_once(|| {
         let before = std::panic::take_hook();
@@ -336,11 +336,11 @@ fn check(t: &mut Test, kept: &mut VecDeque<Vec<u8>>, start: &Snapshot) {
 }
 
 /// The largest edits there are.
-const LARGEST: [&str; 10] =
+pub const LARGEST: [&str; 10] =
     ["Max All Stats", "99 of Every Item", "Whole grid", "Auto-build", "Chapter Skip", "All abilities", "All overdrive modes", "Gil", "Grid off", "Whole grid again"];
 
 /// Do one of them, as a step.
-fn large_edit(app: &mut App, which: usize, round: usize) {
+pub fn large_edit(app: &mut App, which: usize, round: usize) {
     fn grid(app: &mut App, edit: impl FnOnce(&mut Pending, &mut Save)) {
         edit(&mut app.sphere.pending, &mut app.session.as_mut().unwrap().opened.save);
     }

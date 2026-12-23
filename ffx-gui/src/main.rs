@@ -18,6 +18,8 @@ mod history;
 #[cfg(test)]
 mod history_endurance;
 #[cfg(test)]
+mod memory_tests;
+#[cfg(test)]
 mod history_stress;
 #[cfg(test)]
 mod history_tests;
