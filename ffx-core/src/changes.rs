@@ -19,7 +19,7 @@ use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
 use crate::{abilities, aeon, language, monsters};
-use crate::translate::{self, msg, tr, trn};
+use crate::translate::{self, msg, thousands, tr, trn};
 
 /// Which way a change goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,7 +61,7 @@ impl Line {
     }
 
     fn number(name: &str, old: u32, new: u32) -> Line {
-        Line::new(if new > old { Sign::Up } else { Sign::Down }, tr!("{name} {old} → {new}", name, old, new))
+        Line::new(if new > old { Sign::Up } else { Sign::Down }, tr!("{name} {old} → {new}", name, old = thousands(old), new = thousands(new)))
     }
 
     fn other(name: &str, old: &str, new: &str) -> Line {
@@ -559,7 +559,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
             modes.push(Change::has(tr(f.label), has(d.after, f)).from(Source::LearnedMode(ch, i)));
         } else if let Some((old, new)) = left {
             // Fewer times left is neither a gain nor a loss.
-            modes.push(Change::other(tr!("{mode} times left", mode = tr(f.label)), &old.to_string(), &new.to_string()).from(Source::LearnedMode(ch, i)));
+            modes.push(Change::other(tr!("{mode} times left", mode = tr(f.label)), &thousands(old), &thousands(new)).from(Source::LearnedMode(ch, i)));
         }
     }
     let mode = d.code_change(|| tr("Overdrive mode").into(), tables::OVERDRIVE_MODES, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1);
@@ -763,6 +763,8 @@ fn roster(d: &Diff, t: usize, team: &str) -> Change {
 /// The title of the blitzball group on the Misc tab.
 const BLITZBALL: &str = "Blitzball";
 const GENERAL: &str = "General";
+/// Room, entrance and story progress: numbers of something, not amounts.
+const COORDINATES: &str = "Game Coordinates";
 
 fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
     let mut changes = vec![];
@@ -773,6 +775,7 @@ fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
         let (old, new) = (f.read(d.before).unwrap_or(0), f.read(d.after).unwrap_or(0));
         changes.push(match f.kind {
             Kind::Choice(table) => Change::other(tr(f.label), &label(table, &[old as u8]), &label(table, &[new as u8])),
+            _ if g.title == COORDINATES => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
             // Plain totals, such as Gil.
             _ if g.title == GENERAL => Change::number(tr(f.label), old, new).from(Source::Field(f)),
             _ => Change::number(tr(f.label), old, new),

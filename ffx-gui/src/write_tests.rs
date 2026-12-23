@@ -1128,12 +1128,12 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20000 goes over 9999", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
+    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20,000 goes over 9,999", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

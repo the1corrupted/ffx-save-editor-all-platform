@@ -99,27 +99,22 @@ msgid "Nobody"
 msgstr ""
 
 #. Stat
-#. Ability of a weapon or armor, without its percentage
 msgid "HP"
 msgstr ""
 
 #. Stat
-#. Ability of a weapon or armor, without its percentage
 msgid "MP"
 msgstr ""
 
 #. Stat
-#. Ability of a weapon or armor, without its percentage
 msgid "Strength"
 msgstr ""
 
 #. Stat
-#. Ability of a weapon or armor, without its percentage
 msgid "Defense"
 msgstr ""
 
 #. Stat
-#. Ability of a weapon or armor, without its percentage
 msgid "Magic"
 msgstr ""
 
@@ -2726,10 +2721,6 @@ msgstr ""
 
 #. Ability of a weapon or armor
 msgid "Zombietouch"
-msgstr ""
-
-#. Ability of a weapon or armor, without its percentage
-msgid "Magic Def"
 msgstr ""
 
 #. Weapon or armor

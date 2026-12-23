@@ -1041,6 +1041,11 @@ msgctxt "between the items of a list"
 msgid ", "
 msgstr ""
 
+#: ffx-core/src/translate.rs
+msgctxt "between the thousands of a number"
+msgid ","
+msgstr ""
+
 #: ffx-core/src/unmapped.rs
 msgid "Partly understood"
 msgstr ""
@@ -1749,7 +1754,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
+"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
 "Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
 "Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
 "Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
@@ -1772,19 +1777,19 @@ msgid "The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled."
+msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Tidus to Rikku: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
+msgid "Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "The party order follows. Disabled and Inactivated leave the first main character in the party as they are, because the party can't be empty."
+msgid "The party order follows. Disabled and Inactivated leave the first mainline character in the party as they are, because the party can't be empty."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists the main characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled."
+msgid "Lists the mainline characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1792,11 +1797,11 @@ msgid "Picking someone from the rest of the party swaps the two."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists the main characters and Seymour, if they aren't in the party. Picking one adds and enables them."
+msgid "Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "A main character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up."
+msgid "A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1838,7 +1843,7 @@ msgid "Aeon in the party: use at own risk."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Only the seven main characters normally fill the party."
+msgid "Only the seven mainline characters normally fill the party."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1858,7 +1863,7 @@ msgid "Get All Overdrive Modes"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone."
+msgid "Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1874,7 +1879,7 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot changes places when you pick them."
+msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the mainline characters and Seymour. Whoever is in another slot changes places when you pick them."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2413,16 +2418,6 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "This ability is already on the item. The game normally doesn't put one on twice."
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
-msgctxt "between the strengths of a bonus"
-msgid " and "
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
-#, python-brace-format
-msgid "{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -3716,47 +3711,22 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "In the long run, with every {stat} node active and Break {stat} Limit armor: {max} - {nodes} = {base} is the highest base that still counts. Max Stats sets that."
+msgid "{stat} stops at {limit} without Break {stat} Limit armor ({max} with it)."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "The {stat} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {stat} Limit armor."
+msgid "base {stat} {base} goes over {limit}. Lower it to {fits}."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "Fix resets it to {base}."
+msgid "base {stat} {base} goes over {limit}. Equip Break {stat} Limit armor, or lower it to {fits}."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "Equip Break {stat} Limit armor, or reset it to {base}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} goes over {limit}, up to {fits} fits now. {advice} See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} needs Break {stat} Limit armor to count in full. Without it, {stat} stops at {limit}. See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} is not needed, the active nodes reach {limit}. {advice} See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Now: base {base} + {nodes} from active nodes = {total}. The game stops at {limit}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Now: base {base} + {nodes} from active nodes, and {percent}% more from armor = {total}. The game stops at {limit}."
+msgid "the active nodes already reach {limit} {stat}. A higher base adds nothing."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

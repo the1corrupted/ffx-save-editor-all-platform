@@ -7,7 +7,7 @@ use ffx_core::edit::CHARACTERS;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
-use ffx_core::translate::{msg, tr, tr_in};
+use ffx_core::translate::{msg, tr};
 
 pub struct State {
     list: Vec<eq::ListEntry>,
@@ -436,13 +436,6 @@ pub fn ability_caution(r: &Record, i: usize) -> Option<&'static str> {
 /// Why an ability that an earlier slot has too gets a ⚠.
 pub const REPEATED: &str = msg!("This ability is already on the item. The game normally doesn't put one on twice.");
 
-/// What there is to say about two strengths of one bonus. Not a warning: the game makes such items itself.
-fn mixed_bonus_note((name, percents): &(&str, Vec<u32>)) -> String {
-    let each: Vec<_> = percents.iter().map(|p| format!("+{p}%")).collect();
-    let (name, both, sum) = (tr(name), each.join(tr_in("between the strengths of a bonus", " and ")), percents.iter().sum::<u32>());
-    tr!("{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet.", bonus = name, both, sum)
-}
-
 fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
     card(ui, tr("Auto-Abilities"), |ui| {
@@ -497,12 +490,6 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
         });
         ui.checkbox(&mut st.all_abilities, tr("Show all abilities"))
             .on_hover_text(tr("List weapon and armor abilities on every item, not just the ones for this item's type."));
-        for bonus in r.mixed_bonuses() {
-            ui.add_space(4.0);
-            // Its own width, so the card keeps the size its fields give it.
-            let w = ui.min_rect().width();
-            ui.allocate_ui(egui::vec2(w, 0.0), |ui| ui.add(egui::Label::new(RichText::new(mixed_bonus_note(&bonus)).color(MUTED)).wrap()));
-        }
     });
     dirty
 }

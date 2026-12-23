@@ -12,10 +12,10 @@ use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
 use ffx_core::{abilities, actions, language, misc, overdrives, tables};
-use ffx_core::translate::{msg, tr, trn};
+use ffx_core::translate::{msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
-Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
+Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
 Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
@@ -27,15 +27,15 @@ const REMOVE_TIP: &str = msg!("For party members, also locks the ability nodes o
 const FIXED_ABILITIES_TIP: &str = msg!("The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything. \
 You can still change their abilities here, but whether they work in the game is untested.");
 
-const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
+const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled.");
 
-const ACTIVATION_TIP: &str = msg!("Tidus to Rikku: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
-const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first main character in the party as they are, because the party can't be empty.");
-const PARTY_LIST_TIP: &str = msg!("Lists the main characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled.");
+const ACTIVATION_TIP: &str = msg!("Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
+const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first mainline character in the party as they are, because the party can't be empty.");
+const PARTY_LIST_TIP: &str = msg!("Lists the mainline characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled.");
 const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party swaps the two.");
-const PARTY_ADD_TIP: &str = msg!("Lists the main characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
-const PARTY_LEAVE_TIP: &str = msg!("A main character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
+const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
+const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
@@ -87,7 +87,7 @@ pub fn party_caution(save: &Save, slot: usize) -> Option<&'static str> {
         _ if (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize)) => {
             Some(tr("Aeon in the party: use at own risk."))
         }
-        _ => Some(tr("Only the seven main characters normally fill the party.")),
+        _ => Some(tr("Only the seven mainline characters normally fill the party.")),
     }
 }
 
@@ -112,7 +112,7 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
             dirty |= set_abilities(save, grid, &everyone, abilities::all(), true);
             ui.close_menu();
         }
-        if ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.")).clicked() {
+        if ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone.")).clicked() {
             dirty |= counts.remember_all(save, 0..CHARACTER_COUNT).and_then(|_| actions::get_all_overdrive_modes_everyone(save)).is_ok();
             ui.close_menu();
         }
@@ -147,12 +147,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(12.0);
             ui.checkbox(&mut st.party_override, RichText::new(tr("Override")).small()).on_hover_text(
                 tr("Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. \
-                 Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot changes places when you pick them."),
+                 Without it, an empty slot at the end takes the mainline characters and Seymour. Whoever is in another slot changes places when you pick them."),
             );
             ui.add_space(12.0);
             dirty |= all_characters_menu(ui, &mut st.mode_counts, save, grid);
         });
-        // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
+        // Party ids 0..=6 are the mainline characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
         let shown = if st.party_override { CHARACTER_COUNT } else { edit::party_slots_shown(save) };
         // A plain mouse wheel scrolls it too, without Shift.
@@ -430,7 +430,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     // What is added to the field: an aeon's own part, or the sphere grid.
     let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
     if let Some(added) = added {
-        let text = RichText::new(added.to_string()).color(MUTED);
+        let text = RichText::new(thousands(added)).color(MUTED);
         let tip = if bonus { tr(BASE_TIP) } else { tr(GRID_TIP) };
         in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     }
@@ -451,17 +451,17 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             let party = stat_caps::total(shown, ch, s, now);
             if let Some(total) = party.map(|t| t.value()).or_else(|| own.total(ch, s, now)) {
                 let tip = party.map_or(tr(TOTAL_TIP).to_string(), |t| total_tip(s, &t));
-                let text = RichText::new(total.to_string()).color(MUTED);
+                let text = RichText::new(thousands(total)).color(MUTED);
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
                 in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
             }
             if bonus && now > own.limit(ch, s) {
-                widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = s.max, limit = own.limit(ch, s)));
+                widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];
             if let Some(most) = edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)) {
-                ui.label(RichText::new(format!("/ {most}")).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
+                ui.label(RichText::new(format!("/ {}", thousands(most))).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
             }
         }
         if *s == edit::OVERDRIVE_GAUGE {
@@ -470,12 +470,11 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         // The game adds the activated sphere grid nodes (pending ones too, once saved) to the stored
         // stat; flag a total over the cap. The value is kept as it is.
         if let Some(o) = stat_caps::over_now(shown, ch, s) {
-            let (text, tip) = crate::warnings::over_now(shown, s, &o);
-            widgets::review(ui, &format!("{}\n{tip}", tr!("{who}: {text}", who = tr(edit::CHARACTERS[ch]), text)));
+            widgets::review(ui, &tr!("{who}: {text}", who = tr(edit::CHARACTERS[ch]), text = crate::warnings::over_now(s, &o)));
         } else if let Some(o) = stat_caps::overflow(shown, ch, s).filter(|_| stat_caps::start_base(ch, s).is_none()) {
             // Under the limit the Break armor allows, only the armor is missing.
             let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
-            mark(ui, &tr!("{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}.", stat = tr(s.label), base = o.base, nodes = o.bonus, total = o.total(), cap = o.cap, why = o.why));
+            mark(ui, &tr!("{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}.", stat = tr(s.label), base = thousands(o.base), nodes = thousands(o.bonus), total = thousands(o.total()), cap = thousands(o.cap), why = o.why));
         } else if let Some(max) = stat_caps::over_base_max(shown, ch, s) {
             ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.short(), max, s.max));
         }
@@ -491,15 +490,15 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
 
 /// How the total of a party member's stat comes about, for the hover text. HP and MP need it, since armor counts there too.
 fn total_tip(s: &edit::Stat, t: &stat_caps::Total) -> String {
-    let (stat, base, nodes, total) = (s.short(), t.base, t.nodes, t.uncut());
+    let (stat, base, nodes, total) = (s.short(), thousands(t.base), thousands(t.nodes), thousands(t.uncut()));
     let tip = match t.percent {
         0 => tr!("Base {base} + {nodes} from the sphere grid = {total}", base, nodes, total),
         percent => tr!("Base {base} + {nodes} from the sphere grid, and {percent}% more from {stat} +% armor = {total}", base, nodes, percent, stat, total),
     };
-    if total <= t.limit {
+    if t.uncut() <= t.limit {
         return tip;
     }
-    let stops = if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = t.limit, stat) } else { tr!("The game stops at {limit}.", limit = t.limit) };
+    let stops = if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = thousands(t.limit), stat) } else { tr!("The game stops at {limit}.", limit = thousands(t.limit)) };
     format!("{tip}\n{stops}")
 }
 

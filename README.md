@@ -145,7 +145,7 @@ before opening it.
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
   overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
-  one list for the whole save, in the strip across the top of the tab. It lists the main
+  one list for the whole save, in the strip across the top of the tab. It lists the mainline
   characters who are enabled and not in another slot. The empty slot after the last member takes any of the others or Seymour, and enables them. **↔** swaps two neighbors, unless one is Nobody. In a party of three or more, each slot also lists the rest of the party below a line, and picking one swaps the two. The first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including
   the aeons (use at own risk: they can miss turns, and a scripted battle can take them out of the party). Anyone unusual already in your party order is kept and marked with a gray ⚠.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
@@ -206,7 +206,7 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
   the sphere grid too) and Get All Overdrive Modes (not for aeons, which can't use
   them). Max Stats has its own button.
 * **Characters › Party Order › All Characters:** Max All Stats, Get All Abilities, Get All Overdrive
-  Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other main
+  Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other mainline
   characters become inactivated).
 * **Items:** Get All Key Items, Get 99 of Every Item (replaces the whole inventory, and asks first),
   and the gentler "Set owned items to 99".

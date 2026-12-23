@@ -4,7 +4,7 @@
 use crate::widgets::{self, list_row, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Ui};
 use ffx_core::save::Save;
-use ffx_core::translate::{msg, tr};
+use ffx_core::translate::{msg, thousands, tr};
 use ffx_core::unmapped::{self, Sure, Value, GROUPS};
 
 #[derive(Default, PartialEq)]
@@ -192,7 +192,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
                 if ui.add(DragValue::new(&mut f).speed(0.1)).on_hover_text(&tip).changed() {
                     new = f.to_bits();
                 }
-            } else if ui.add(DragValue::new(&mut new).range(0..=v.max())).on_hover_text(format!("{tip}\n{}", tr!("max {max}", max = v.max()))).changed() {
+            } else if ui.add(DragValue::new(&mut new).range(0..=v.max())).on_hover_text(format!("{tip}\n{}", tr!("max {max}", max = thousands(v.max())))).changed() {
                 new = new.min(v.max());
             }
         });

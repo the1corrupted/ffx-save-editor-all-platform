@@ -9,7 +9,7 @@ use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::strength::{self, CatchUp};
 use ffx_core::supplies::{Shortfall, Supplies, ITEMS};
-use ffx_core::translate::{self, msg, tr, trn};
+use ffx_core::translate::{self, msg, thousands, tr, trn};
 
 #[derive(Default)]
 pub struct State {
@@ -166,7 +166,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                     .inner_margin(egui::Margin::symmetric(0, 3))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            let texts = [c.number.to_string(), c.place().to_string(), c.story().to_string(), c.play_time(), thousands(c.goal.supplies.gil), c.goal.supplies.battles.to_string(), joined.clone()];
+                            let texts = [c.number.to_string(), c.place().to_string(), c.story().to_string(), c.play_time(), thousands(c.goal.supplies.gil), thousands(c.goal.supplies.battles), joined.clone()];
                             for ((title, width), text) in COLUMNS.into_iter().zip(texts) {
                                 let text = RichText::new(text);
                                 let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
@@ -267,19 +267,6 @@ fn compare_supplies(ui: &mut Ui, c: &Chapter, mine: &Supplies) {
             ui.add(label).on_hover_text(tr!("You have {n}", n = thousands(have)));
         }
     });
-}
-
-/// 1234567 as "1,234,567".
-fn thousands(n: u32) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, d) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(d);
-    }
-    out
 }
 
 /// What goes along with a skip.
@@ -453,11 +440,6 @@ mod tests {
             assert_eq!(s.level() + (CHARACTERS[c] == "Kimahri") as u32, skip.chapter.goal.level, "{}", CHARACTERS[c]);
         }
         assert_eq!(st.done.as_deref(), Some(DONE_BUILT));
-    }
-
-    #[test]
-    fn long_numbers_get_commas() {
-        assert_eq!([0, 999, 1000, 68_622, 1_234_567].map(thousands), ["0", "999", "1,000", "68,622", "1,234,567"]);
     }
 
     #[test]
