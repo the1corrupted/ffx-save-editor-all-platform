@@ -63,6 +63,14 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 
+## Text sizes and emphasis
+
+Text has three sizes, set in `startup.rs` from the constants in `widgets.rs`: small (8 pt), normal (10 pt) and big (13 pt).
+Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the sphere grid has other sizes, as its text follows the zoom.
+
+One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
+`.strong()` is only brighter. `text_tests.rs` checks the sizes and that no colored text is italic.
+
 ## Languages
 
 The editor is in English, and ready to be in other languages. All its text is looked up by the English text
