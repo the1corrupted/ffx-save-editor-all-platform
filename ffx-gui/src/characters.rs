@@ -82,13 +82,14 @@ fn activation_color(v: u8) -> egui::Color32 {
 /// The menu in the party order strip: actions on every character at once.
 fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: &mut Pending) -> bool {
     let mut dirty = false;
+    let everyone: [usize; CHARACTER_COUNT] = std::array::from_fn(|c| c);
     widgets::drop_menu(ui, "All Characters", |ui| {
         if ui.button("Max All Stats").on_hover_text(MAX_STATS_TIP).clicked() {
-            dirty |= max_stats(save, grid, &std::array::from_fn::<_, CHARACTER_COUNT, _>(|c| c));
+            dirty |= max_stats(save, grid, &everyone);
             ui.close_menu();
         }
         if ui.button("Get All Abilities").on_hover_text(ABILITIES_TIP).clicked() {
-            dirty |= set_abilities(save, grid, &std::array::from_fn::<_, CHARACTER_COUNT, _>(|c| c), abilities::all(), true);
+            dirty |= set_abilities(save, grid, &everyone, abilities::all(), true);
             ui.close_menu();
         }
         if ui.button("Get All Overdrive Modes").on_hover_text("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.").clicked() {
@@ -732,7 +733,7 @@ mod tests {
 
         // Attack, Item, Defend and the like are never touched.
         let fixed = |s: &Save| {
-            let listed = |f| abilities::all().iter().any(|a| a.flag == f);
+            let listed = |f| abilities::with_flag(f).is_some();
             let fixed = ffx_core::flags::CHARACTER_ABILITIES.iter().filter(|f| !listed(*f));
             fixed.flat_map(|f| (0..CHARACTER_COUNT).map(|c| edit::character_flag(s, f, c).unwrap())).collect::<Vec<_>>()
         };

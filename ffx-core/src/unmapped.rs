@@ -5,7 +5,7 @@
 //! name.
 //!
 //! Most names are from Karifean/FFXDataParser (MIT), which reads them from the game's scripts. Its offsets are 64
-//! lower. The others come from comparing saves; docs/DEVELOPMENT.md has the details.
+//! lower. The others come from comparing saves and other research; docs/DEVELOPMENT.md has the details.
 
 use crate::actions;
 use crate::bits::RUSTY_SWORD_FLAGS;
@@ -17,6 +17,7 @@ use crate::equipment;
 use crate::flags::CHARACTER_STRIDE;
 use crate::language;
 use crate::misc::{NAMES_OFFSET, NAME_SLOT};
+use crate::monsters;
 use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
 use crate::sphere;
 use std::ops::Range;
@@ -119,6 +120,11 @@ const TALK: usize = 3;
 const MATCH: usize = 4;
 const MONSTERS: usize = 5;
 const PARTY: usize = 6;
+const RECORDS: usize = 7;
+
+/// One bit for each monster, by the number of its file.
+const MET: usize = 17484;
+const DEFEATED: usize = 17548;
 
 const FIRST_CHARACTER: usize = edit::CHARACTERS_OFFSET;
 const CHARACTERS_END: usize = FIRST_CHARACTER + CHARACTER_STRIDE * CHARACTER_COUNT;
@@ -131,6 +137,7 @@ pub static GROUPS: &[Group] = &[
     named("Blitzball match"),
     named("Monsters"),
     named("Characters"),
+    named("Records and settings"),
     unnamed("Header and location", 0..556),
     unnamed("Story and side quests", 556..chapter::FLAGS.end),
     unnamed("Blitzball", chapter::BLITZBALL),
@@ -173,6 +180,7 @@ impl Named {
 
 const SWITCHES: &str = "Each bit is a switch. Which one does what isn't known.";
 const CHESTS: &str = "Each bit is probably one chest. Which one isn't known.";
+const MAP: &str = "Each bit is one square of the map, on when you have been there.";
 const EXTRA_BIT: &str = "One of its bits is changed along with a checkbox elsewhere in the editor.";
 
 static NAMED: &[Named] = &[
@@ -193,8 +201,8 @@ static NAMED: &[Named] = &[
     partly(PLACES, 1024, 1, "Home", SWITCHES),
     partly(PLACES, 1073, 1, "Thunder Plains", SWITCHES),
     partly(PLACES, 1169, 1, "Places visited by airship", SWITCHES),
-    partly(PLACES, actions::AIRSHIP_DESTINATIONS, 1, "Airship destinations, part 1", "Unlock Extra Airship Destinations sets every bit."),
-    partly(PLACES, actions::AIRSHIP_DESTINATIONS + 1, 1, "Airship destinations, part 2", "Unlock Extra Airship Destinations sets bits 0 to 2."),
+    partly(PLACES, actions::AIRSHIP_DESTINATIONS, 1, "Airship destinations, part 1", "Probably bit 4 is Besaid Ruins 1, 5 Mushroom Rock, 6 Besaid Ruins 2, 7 Besaid Falls."),
+    partly(PLACES, actions::AIRSHIP_DESTINATIONS + 1, 1, "Airship destinations, part 2", "Probably bit 0 is Mi'ihen Ruins, 1 Battle Site, 2 Sanubia Sands."),
     partly(PLACES, 3268, 1, "Between the talk with Djose's fayth and boarding the airship", "0 or 1."),
 
     partly(QUESTS, 684, 1, "Riding a chocobo", SWITCHES),
@@ -212,36 +220,34 @@ static NAMED: &[Named] = &[
     partly(QUESTS, actions::SANDRAGORAS + 1, 1, "Sandragoras on Bikanel, part 2", "Reset Bikanel Island Sandragoras sets it to 0."),
     partly(QUESTS, 816, 1, "Energy Blast", "Progress towards Valefor's second overdrive."),
     partly(QUESTS, 832, 1, "Remiem Temple", SWITCHES),
-    guess(QUESTS, actions::DARK_VALEFOR_GLITCH, 1, "Dark Valefor glitch, part #", "Fix Dark Valefor Glitch writes this.").times(actions::DARK_VALEFOR_FIX.len()),
+    guess(QUESTS, actions::DARK_VALEFOR_GLITCH, 1, "How far the talk with a Besaid villager is, part #", "Fix Dark Valefor Glitch writes this.").times(actions::DARK_VALEFOR_FIX.len()),
     partly(QUESTS, actions::THEATER_SPHERES[0], 1, "Music spheres owned", "Get All Luca Theater Spheres writes 71."),
     partly(QUESTS, actions::THEATER_SPHERES[1], 1, "Movie spheres owned", "Get All Luca Theater Spheres writes 50."),
     guess(QUESTS, actions::THEATER_SPHERES[2], 1, "Music spheres owned, second copy", "Get All Luca Theater Spheres writes 71."),
     guess(QUESTS, actions::THEATER_SPHERES[3], 1, "Movie spheres owned, second copy", "Get All Luca Theater Spheres writes 50."),
     partly(QUESTS, 959, 1, "Skip the Jecht intro scenes", "Left over from the developers. 0 or 1."),
     guess(QUESTS, 961, 1, "Second Geosgaeno switch", EXTRA_BIT),
-    partly(QUESTS, actions::LIGHTNING_PRIZES[0], 1, "Lightning dodging prizes, part 1", "Get All Lightning Dodging Prizes changes bits 1 to 3."),
-    partly(QUESTS, actions::LIGHTNING_PRIZES[1], 1, "Lightning dodging prizes to pick up", "Get All Lightning Dodging Prizes sets every bit."),
-    guess(QUESTS, actions::LIGHTNING_PRIZES[2], 1, "Lightning dodging", "Get All Lightning Dodging Prizes sets it to 0."),
+    partly(QUESTS, actions::LIGHTNING_PRIZES[0], 1, "Lightning dodging prizes", "Get All Lightning Dodging Prizes changes bits 1 to 3."),
     partly(QUESTS, 1144, 1, "Wakka's blitzball power", ""),
     partly(QUESTS, 1152, 1, "Blitzball movement", "0 is Auto, 1 is Manual A, 2 is Manual B."),
     partly(QUESTS, 3172, 1, "Prices chosen for O'aka in Macalania", ""),
     partly(QUESTS, 3177, 1, "How well Belgemine knows you", ""),
     partly(QUESTS, 3184, 1, "Aeons beaten at Remiem Temple", ""),
-    partly(QUESTS, 3190, 1, "Save sphere instructions seen", ""),
-    partly(QUESTS, 3193, 1, "Celestial weapons found", SWITCHES),
+    partly(QUESTS, 3190, 1, "Save sphere tips", "Only bits 0 to 2 are known."),
+    partly(QUESTS, 3193, 1, "Celestial weapons found", "Probably bits 2, 3, 5 and 6 are Auron, Wakka, Lulu and Rikku, in an unknown order."),
     float(QUESTS, 3196, "Calm Lands chocobo, X position"),
     float(QUESTS, 3200, "Calm Lands chocobo, Y position"),
     float(QUESTS, 3204, "Calm Lands chocobo, Z position"),
+    float(QUESTS, 3208, "Calm Lands chocobo, direction"),
     partly(QUESTS, 3228, 1, "Seals for Anima", SWITCHES),
-    partly(QUESTS, 3244, 1, "Celestial weapons with the crest", "The scripts call it half powered. Each bit is a weapon."),
-    partly(QUESTS, 3245, 1, "Celestial weapons with crest and sigil", "The scripts call it full powered. Each bit is a weapon."),
+    partly(QUESTS, 3244, 1, "Celestial weapons with the crest", "Probably bit 2 is Auron, 4 Wakka, 5 Lulu, 6 Rikku."),
+    partly(QUESTS, 3245, 1, "Celestial weapons with crest and sigil", "Probably bit 2 is Auron, 3 Kimahri, 4 Wakka, 5 Lulu, 6 Rikku."),
     partly(QUESTS, 3247, 1, "Fight started by a red butterfly", "0 or 1."),
-    partly(QUESTS, 3259, 1, "Optional aeons", SWITCHES),
-    partly(QUESTS, 3260, 1, "Jecht's Spheres found, part 1", SWITCHES),
-    guess(QUESTS, 3261, 1, "Jecht's Spheres found, part 2", SWITCHES),
-    guess(QUESTS, 3262, 1, "Jecht's Spheres found, part 3", SWITCHES),
-    partly(QUESTS, 3263, 1, "Number of Jecht's Spheres", ""),
-    partly(QUESTS, 3264, 1, "Key items that strengthen aeons", SWITCHES),
+    partly(QUESTS, 3259, 1, "Optional aeons", "What bit 3 does isn't known. It is set along with Yojimbo's."),
+    partly(QUESTS, 3260, 1, "Jecht's Spheres found, part 1", "Probably bit 0 is Besaid, 2 Moonflow, 3 Mi'ihen, 5 S.S. Liki."),
+    guess(QUESTS, 3261, 1, "Jecht's Spheres found, part 2", "Probably bit 0 is Mushroom Rock Road."),
+    guess(QUESTS, 3262, 1, "Jecht's Spheres found, part 3", "0 in every save checked."),
+    partly(QUESTS, 3264, 1, "Key items that strengthen aeons", "Bit 0 is Summoner's Soul, 1 Aeon's Soul. The key items have their own bits too."),
     partly(QUESTS, 3270, 1, "Al Bhed Primer instructions seen", "0 or 1."),
     partly(QUESTS, 3271, 1, "Remiem race treasure", "Bit 1 is changed along with the two mirrors."),
     partly(QUESTS, 3273, 1, "Dark Valefor", SWITCHES),
@@ -266,8 +272,9 @@ static NAMED: &[Named] = &[
     guess(LOCATION, chapter::MAP_ROOMS[0], 2, "Room's number on the area map", ""),
     guess(LOCATION, chapter::MAP_ROOMS_BEFORE[0], 2, "Room before this one on the area map", ""),
     guess(LOCATION, chapter::OPENING_PLAYED, 1, "Set by the opening", "0 in a new game, 7 once the story is at Baaj Temple."),
-    partly(LOCATION, 3220, 2, "Room to go back to after the blitzball menu", ""),
-    partly(LOCATION, 3224, 1, "Entrance to go back to after the blitzball menu", ""),
+    partly(LOCATION, 3220, 2, "Room of the last save sphere used", ""),
+    partly(LOCATION, 3224, 1, "Entrance of the last save sphere used", ""),
+    partly(LOCATION, 3232, 4, "Where the airship is", "Set from the last save sphere used."),
     partly(LOCATION, 3240, 4, "Notes about a battle", "Used for several fights, such as Evrae Altana's HP."),
     partly(LOCATION, 3248, 4, "Music to go back to after resting", ""),
 
@@ -297,19 +304,31 @@ static NAMED: &[Named] = &[
     partly(MATCH, 5972, 1, "Aurochs listed on the left", "0 or 1."),
     partly(MATCH, 6156, 2, "Goal #, when", "").times(100),
 
-    partly(MONSTERS, actions::MONSTERS_CAPTURED, 1, "Captured monsters, number #", "10 is the most. Which monster this is isn't worked out yet.").times(actions::MONSTERS),
-    partly(MONSTERS, 17484, 1, "Monsters met, part #", "One bit for each kind of monster.").times(64),
-    partly(MONSTERS, 17548, 1, "Monsters defeated, part #", "One bit for each kind of monster.").times(64),
+    guess(MONSTERS, monsters::CAPTURED + 43, 1, "Captured monster without a name", "The finished game has no fiend with this number."),
+    partly(MONSTERS, monsters::CAPTURED + 59, 1, "Captured Piranha", "The Monster Arena doesn't list it."),
+    partly(MONSTERS, MET, 1, "Monsters met, part #", "One bit for each kind of monster.").times(64),
+    partly(MONSTERS, DEFEATED, 1, "Monsters defeated, part #", "One bit for each kind of monster.").times(64),
+
+    guess(RECORDS, 1580, 1, "Soundtrack", "Probably 0 is arranged and 1 is original."),
+    guess(RECORDS, 136, 4, "Affection of Seymour", "0 in every save checked."),
+    partly(RECORDS, 140, 1, "Rooms where affection was gained, part #", "One bit for each room, counted from room 0.").times(80),
+    partly(RECORDS, 13644, 1, "Explored part of the map, Sea of Sorrow, part #", MAP).times(512),
+    guess(RECORDS, 14156, 1, "Explored part of the map, City of Dying Dreams, part #", MAP).times(512),
+    partly(RECORDS, 14668, 1, "Explored part of the map, Omega Ruins, part #", MAP).times(1024),
+    partly(RECORDS, 15692, 1, "Settings, part 1", "Bit 2 is the controller setting, 3 hiragana."),
+    guess(RECORDS, 15693, 1, "Settings, part 2", "Bit 0 is voices. Bit 3 is probably the aeon animations, full when set. Bit 5 is the PS2 hard disk."),
+    partly(RECORDS, 15756, 4, "Random seed", ""),
+    partly(RECORDS, 15884, 1, "Help messages shown, part #", "One bit for each message. Which one isn't known.").times(256),
+    guess(RECORDS, 16908, 1, "Items ever obtained, part #", "One bit for each item number. Some items you own can be missing.").times(32),
+    guess(RECORDS, 16940, 1, "Items ever used, part #", "One bit for each item number.").times(32),
+    partly(RECORDS, 24692, 4, "Moves used, part #", "11 parts for each character, in the order of the characters. One bit for each move.").times(198),
 ];
 
 /// Named values that every character has, with Tidus's offset.
 static PER_CHARACTER: &[Named] = &[
-    guess(PARTY, 22048, 4, "AP earned in total", ""),
     partly(PARTY, 22102, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
     partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
     partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."),
-    partly(PARTY, 22108, 4, "Battles taken part in", ""),
-    guess(PARTY, 22120, 4, "Times knocked out", ""),
 ];
 
 /// Bytes that aren't listed although a bit or more of them belongs to no field. The editor or the game keeps them
@@ -327,7 +346,6 @@ const MANAGED: &[Range<usize>] = &[
     blitzball::FOUND[0]..blitzball::FOUND[0] + blitzball::TECH_BYTES,
     sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS,
     sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT,
-    sphere::GRID_FLAGS..sphere::GRID_FLAGS + 1,
     equipment::BASE..equipment::BASE + equipment::RECORD_LEN * equipment::RECORDS,
     NAMES_OFFSET..NAMES_OFFSET + NAME_SLOT * CHARACTER_COUNT,
 ];
@@ -354,6 +372,8 @@ fn build() -> Vec<Value> {
     for r in MANAGED.iter().cloned().chain(of_characters) {
         mapped[r].fill(0xFF);
     }
+    // Which grid it is. The sphere grid window reads it, but nothing in the editor changes it.
+    mapped[sphere::GRID_FLAGS] |= 0b1100_0000;
     let mask = |offset: usize, size: usize| (0..size).fold(0u32, |m, i| m | (mapped[offset + i] as u32) << (8 * i));
 
     let mut all = vec![];
@@ -370,6 +390,16 @@ fn build() -> Vec<Value> {
     for (ch, who) in CHARACTERS.iter().enumerate() {
         for n in PER_CHARACTER {
             add(n, n.offset + CHARACTER_STRIDE * ch, format!("{who}: {}", n.name));
+        }
+    }
+
+    for v in &mut all {
+        let list = [MET, DEFEATED].into_iter().find(|start| (*start..start + 64).contains(&v.offset));
+        if let Some(start) = list {
+            v.note = match monsters::names_of_bits(v.offset - start) {
+                names if names.is_empty() => "No monster has these numbers.".into(),
+                names => format!("Bits: {names}."),
+            };
         }
     }
 
@@ -427,7 +457,9 @@ mod tests {
         assert_eq!(at(5197).unwrap().offset, 5196);
         // The scores that docs/DEVELOPMENT.md gives for this save.
         assert_eq!([5758, 5759].map(|o| at(o).unwrap().read(&later())), [2, 1]);
-        assert_eq!(at(22108).unwrap().read(&later()), 420, "Tidus's battles");
+        assert_eq!(at(22102).unwrap().name, "Tidus: Effects of worn abilities, part 1");
+        assert!(at(17485).unwrap().note.contains("Dingo"));
+        assert_eq!(at(15693).unwrap().mapped, 0b1100_0110, "subtitles, help and the two grid bits");
     }
 
     #[test]

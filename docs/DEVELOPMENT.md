@@ -19,7 +19,34 @@ cargo run --release -p ffx-core -- info ffx_001
 
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 
-Tests worth knowing about:
+## Finding your way
+
+To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
+`ffx-gui/src/main.rs`, which has the app's state and what it does in each frame. Every file begins with what it is for.
+
+| `ffx-core/src/` | What it holds |
+|---|---|
+| `session`, `save`, `text` | the open file, its 25,848 bytes, and the game's text encoding |
+| `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
+| `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
+| `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
+| `bits`, `actions` | switches of several bits, and the buttons that change many values |
+| `abilities`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
+| `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
+| `saves_folder` | where the game keeps its saves |
+
+| `ffx-gui/src/` | What it holds |
+|---|---|
+| `main`, `startup` | the app's state and each frame; opening the window |
+| `files`, `questions` | open, save, export and Revert; what the app asks before it goes on |
+| `top_bar`, `status_bar`, `first_screen`, `warnings`, `low_hp_note` | the parts of the main window around the tabs |
+| `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
+| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `history` | undo and redo |
+| `widgets` | small parts used everywhere, such as number fields and lists |
+
+## Tests worth knowing about
 
 * A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
   no byte changes.
@@ -41,6 +68,11 @@ Details › Compare uses `changes::compare`, which has the same fields but lists
 its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
 abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
 
+A line whose value can be cloned has a `copying::Source`, and `copying::copy` does it with the functions of the value's
+own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
+same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
+have none, as every save sets them to the maximum.
+
 ## Undo and redo
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
@@ -49,7 +81,7 @@ step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it dr
 `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
-writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `extra_windows.rs` does).
 `click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
 
 `history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
@@ -158,7 +190,9 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
 | 11308-12188 | sphere grid links, one byte each; a character's bit is set once they have walked along the link |
 | 12588-12601 | node each party member stands on, 2 bytes each |
-| 15693 | grid: bit 6 Standard, bit 7 Expert, neither Original |
+| 15692-15695 | the Config menu and the grid, one number: bit 0 stereo, 1 cursor memory, 4 vibration, 5 speaker names, 6 map, 9 subtitles, 10 help; 14 Standard grid, 15 Expert, neither Original |
+| 15856, 15860 | Rikku's successful steals, gil spent on bribes (4 bytes each) |
+| 16972-17075 | captured monsters by the arena's own number, at most 10 (`monsters::ARENA`); 43 has no fiend |
 | 15700-15703, 15752-15755 | battles fought, gil |
 | 15768-15785 | party order, 18 slots, 0xFF = nobody |
 | 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
@@ -184,7 +218,9 @@ Per character, + 148 each:
 | 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
-| 22112 | enemies defeated (4 bytes) |
+| 22048 | AP earned in total (4 bytes) |
+| 22108, 22112 | battles fought, enemies defeated (4 bytes each) |
+| 22116, 22120 | times knocked out, times the overdrive gauge filled up in battle (4 bytes each) |
 | 22124-22163 | overdrive mode counters, 2 bytes each: actions left, 0 exactly when learned. A new game's are in `overdrive_modes::START` |
 | 22164-22166 | overdrive modes learned, one bit each |
 
@@ -221,20 +257,36 @@ shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting 
   everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte. For bytes
   a chapter skip writes, the note says at which chapter they first change.
 * If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
-* From comparing saves: monsters met and defeated (17484, 17548, one bit for each monster number), and in the character
-  block AP earned in total (+16, guess), effects of worn abilities (+70 to +72), battles taken part in (+76) and
-  times knocked out (+88, guess). None of the values has been edited and then tested in the game.
+* A bit or value becomes a normal field only if several saves and another source agree on it. If there is one source, it stays
+  here and its note says "probably". So some lists are split: `misc::JECHT_SPHERES` has four places and the note on
+  3260 has the others.
+* None of the values has been edited and then tested in the game.
+
+How the values in `monsters.rs`, the last lists in `misc.rs` and the notes here were found:
+
+* Comparing 110 saves made by the developers in story order, and later Steam saves. When a value first changes, the room and
+  the other changes show what it belongs to. Those saves are not in the repository.
+* What the game's code does with a value: [Fahrenheit](https://github.com/fahrenheit-crew/fahrenheit) and
+  [ffx-rust](https://github.com/finalpantasy/ffx-rust) for the settings, counters, airship places and Jecht's
+  Spheres, [ffx-atel-sharp](https://github.com/yutamago/ffx-atel-sharp) for what scripts do with the prizes,
+  the save sphere tips and the last save sphere. Only facts were used, no code.
+* Captured monsters are not in the order of the monster files. The number is in the monster data at +0x78
+  (FFX-RNG-tracker). Met and defeated (17484, 17548) do go by file number.
+* 22120 used to be listed as "times knocked out". That is 22116. 22120 goes up when the overdrive gauge fills, not when the
+  overdrive is used: the first developer save has 1 there and 0 in Tidus's Overdrive Count (15852).
 
 ### Opening a file
 
-This port added a check for files that only look right by size; it is not taken from the Java
-source. If the save data is blank, or its checksum doesn't match (a PS2 save may also
-have no checksum, both fields zero), the app asks before opening it ("Open anyway" / "Cancel"), and the command-line tool
-refuses to write it unless you pass `--force`.
+This port added checks for files that only look right by size; they are not taken from the Java
+source. `detect::open` refuses a file, whatever its checksum, if less than half of its item codes and less than half of
+its auto-ability codes are in the tables. Real saves have 100% of both, random data under 1%. If the contents make
+sense but the checksum doesn't match (a PS2 save may also have no checksum, both fields zero), the app asks before
+opening it ("Open anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
 
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
-If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
+If neither checksum of a 26,880-byte file fits, what surrounds the save and where its items and equipment are decide
+between Steam and Switch. If they can't, pass `--from steam` or `--from switch`.
 
 ### CRC
 
@@ -329,10 +381,18 @@ Written by a skip:
 | 4652-7211 | blitzball; kept if both saves are at story 610 or later |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined |
+| 25604, 25704 | Rikku's and Shiva's names, see below |
 
 15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
+name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
+names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
+default name or back, and leaves any other name alone. The default is the English name for the English and European
+versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
+so those stay and the user is told.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -362,6 +422,29 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### Supplies
+
+`ffx_core::supplies` holds the gil, battles and healing items of each chapter, at the end of its `level` line in the table.
+Auto-build raises what is lower and never takes anything away. Gil and items are what the developer save holds at
+that point; both together, because the gil falls when the developers spend it:
+
+| Saves | Gil | Why |
+|---|---|---|
+| 14 to 15 | 2,449 to 2,320 | not known |
+| 25 to 26 | 6,075 to 4,275 | potions, Phoenix Downs and cures for Luca, and 100 to O'aka |
+| 32 to 33 | 5,245 to 2,309 | more of the same |
+| 52 to 53 | 56,177 to 47,481 | probably equipment: few items change |
+| 82 to 83 | 276,130 to 249,289 | probably equipment: few items change |
+| 88 to 89 | 349,682 to 89,682 | Yojimbo: exactly 260,000, and he has joined |
+| 90 to 91 | 89,682 to 74,303 | Phoenix Downs, Holy Water and others |
+
+Item counts jump around save 86, when the developers collected monsters (98 battles, Mega-Potions from 22 to 82), and
+Potions drop to 0 at save 91. The battle count (15700) only rises, from 3 to 692.
+
+The aeons follow the battle count: `aeon::AT_LEAST` has a step at 60 battles and then every 30 up to 600. In the
+developer saves two more values rise with every battle: each character's own battles (22108) and enemies defeated
+(22112). Both are left alone, as nothing is known to depend on them. Not tested in the game yet: a save with a raised battle count.
+
 #### New Game+
 
 `chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the
@@ -384,7 +467,7 @@ a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A ne
 saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
-primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
+primer count at 3212 is recounted. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 

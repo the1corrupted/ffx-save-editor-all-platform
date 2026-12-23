@@ -127,7 +127,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
 fn import(path: &std::path::Path, save: &mut Save) -> Result<(), String> {
     let from = ffx_core::session::Session::open(path, None)?;
     if from.opened.detection.suspect.is_some() {
-        return Err("Nothing imported: that file doesn't look like a Final Fantasy X save.".into());
+        return Err("Nothing imported: that save's checksum doesn't match, so it may be damaged.".into());
     }
     blitz::import_players(save, &from.opened.save)
 }
@@ -150,7 +150,7 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
     ui.separator();
     if ui.button("Import players from another save…").on_hover_text("Replaces every player and roster. Standings, bracket, prizes and total wins stay.").clicked() {
-        st.import = rfd::FileDialog::new().set_title("Import blitzball players from").pick_file();
+        st.import = widgets::file_dialog("Import blitzball players from", None).pick_file();
         ui.close_menu();
     }
     dirty

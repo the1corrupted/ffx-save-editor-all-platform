@@ -1,8 +1,10 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
+use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
 use crate::history::Move;
-use crate::{details_window, fixtures, App, CloseChoice, Tab, GENERATE, OPEN_SAVES_FOLDER};
+use crate::questions::CloseChoice;
+use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -282,6 +284,189 @@ fn comparing_two_saves_writes_nothing() {
     assert!(folder.untouched());
 }
 
+/// Closing Details drops the other save, whichever way it is closed. Its tabs keep it.
+#[test]
+fn closing_details_unloads_the_other_save() {
+    use details_window::tests::{compare_with, loaded};
+    let folder = Folder::new("unload", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let start = |app: &mut App| {
+        app.open(&folder.dir.join("ffx_002"));
+        compare_with(&mut app.details, &folder.dir.join("ffx_001"));
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![])
+    };
+    let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label == label).unwrap_or_else(|| panic!("no {label}")).rect.center();
+
+    let shown = start(&mut app);
+    let shown = tap(&ctx, &mut app, at(&shown, "File"));
+    assert!(loaded(&app.details), "another tab");
+    let shown = tap(&ctx, &mut app, at(&shown, "Compare"));
+    assert!(shown.iter().any(|t| t.label == "Swap"), "still there");
+
+    let close = |app: &mut App| {
+        let mut input = egui::RawInput { screen_rect: Some(SCREEN), ..Default::default() };
+        input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+        let _ = ctx.run(input, |ctx| app.frame(ctx));
+    };
+    type Close<'a> = &'a dyn Fn(&mut App);
+    let ways: [(&str, Close); 3] = [
+        ("the window's own button", &close),
+        ("the Details button", &|app| app.details.open = false),
+        ("no save open any more", &|app| app.session = None),
+    ];
+    for (way, close) in ways {
+        start(&mut app);
+        assert!(loaded(&app.details));
+        close(&mut app);
+        frame(&ctx, &mut app, vec![]);
+        assert!(!app.details.open && !loaded(&app.details), "{way}");
+    }
+    // Opened again, it starts empty.
+    app.open(&folder.dir.join("ffx_002"));
+    app.details.open = true;
+    frame(&ctx, &mut app, vec![]);
+    let shown = frame(&ctx, &mut app, vec![]);
+    assert!(shown.iter().any(|t| t.label == details_window::CHOOSE) && shown.iter().all(|t| t.label != "Swap"));
+    assert!(folder.untouched());
+}
+
+/// Clone puts one value of the other save into the open one: a step to undo, dropped by Revert, and in no file.
+#[test]
+fn cloning_a_value_is_an_unsaved_edit() {
+    use details_window::{tests::compare_with, CLONE};
+    let folder = Folder::new("clone", &[("ffx_000", fixtures::EARLY), ("ffx_012", fixtures::LATER)]);
+    let other = fixtures::save(fixtures::EARLY);
+    let ctx = egui::Context::default();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    compare_with(&mut app.details, &folder.dir.join("ffx_000"));
+    frame(&ctx, &mut app, vec![]);
+    let start = app.snapshot().unwrap().applied();
+    let unsaved = app.unsaved();
+
+    let sources: Vec<_> = details_window::tests::result(&app.details).unwrap().changes.groups().iter().flat_map(|(_, lines)| lines.iter().filter_map(|l| l.source)).collect();
+    let mut steps = 0;
+    // A few of each kind, abilities on the grid among them.
+    for what in sources.iter().copied().step_by(9) {
+        let before = app.snapshot().unwrap().applied();
+        let mut wanted = before.clone();
+        let can = ffx_core::copying::copy(what, &other, &mut wanted, &mut app.chars.mode_counts.clone());
+        app.details.wanted = Some(what);
+        frame(&ctx, &mut app, vec![]);
+        let after = app.snapshot().unwrap().applied();
+        if let Err(why) = can {
+            assert!(after.buf == before.buf && app.status.contains(&why), "{what:?}");
+            continue;
+        }
+        assert!(after.buf == wanted.buf, "{what:?}");
+        if after.buf == before.buf {
+            continue;
+        }
+        steps += 1;
+        assert!(app.unsaved() && app.history.next(Move::Undo).is_some());
+        app.go(Move::Undo);
+        assert!(app.snapshot().unwrap().applied().buf == before.buf, "{what:?}: one step");
+        app.go(Move::Redo);
+        assert!(app.snapshot().unwrap().applied().buf == wanted.buf, "{what:?}: again");
+    }
+    assert!(steps > 20, "{steps}");
+    app.revert();
+    assert!(app.snapshot().unwrap().applied().buf == start.buf && app.unsaved() == unsaved);
+    assert!(folder.untouched());
+
+    // The button itself, by mouse and by keyboard.
+    let folder = Folder::new("clone-button", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER)]);
+    for keyboard in [false, true] {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = App::empty();
+        app.open(&folder.dir.join("ffx_002"));
+        compare_with(&mut app.details, &folder.dir.join("ffx_001"));
+        frame(&ctx, &mut app, vec![]);
+        let shown = frame(&ctx, &mut app, vec![]);
+        let buttons: Vec<_> = shown.iter().filter(|t| t.label == CLONE).collect();
+        assert!(!buttons.is_empty());
+        let key = |key| [true, false].map(|pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Default::default() }).to_vec();
+        let mut left = shown.len();
+        if keyboard {
+            let has_focus = |id: accesskit::NodeId| ctx.memory(|m| m.focused()).is_some_and(|f| f.value() == id.0);
+            while !buttons.iter().any(|b| has_focus(b.id)) {
+                left = left.checked_sub(1).expect("Tab reaches the button");
+                frame(&ctx, &mut app, key(egui::Key::Tab));
+            }
+            frame(&ctx, &mut app, key(egui::Key::Enter));
+        } else {
+            tap(&ctx, &mut app, buttons[0].rect.center());
+        }
+        let shown = frame(&ctx, &mut app, vec![]);
+        assert_eq!(shown.iter().filter(|t| t.label == CLONE).count(), buttons.len() - 1, "a check mark in its place");
+        assert!(app.history.next(Move::Undo).is_some());
+        app.go(Move::Undo);
+        let shown = frame(&ctx, &mut app, vec![]);
+        assert_eq!(shown.iter().filter(|t| t.label == CLONE).count(), buttons.len());
+    }
+    assert!(folder.untouched());
+}
+
+/// Files of random data are refused by Open and by Compare, and what is open stays as it was, unsaved edits and all.
+#[test]
+fn random_data_is_refused() {
+    use details_window::tests::{choose, compare_with, error, result};
+    let mut random = ffx_core::sphere::SplitMix(2026);
+    let mut noise = |len: usize| (0..len).map(|_| random.below(256) as u8).collect::<Vec<u8>>();
+    // A save's sizes, and others.
+    let mut files: Vec<(String, Vec<u8>)> = [0, 1, 4096, 25_848, 25_848, 26_872, 26_872, 26_880, 26_880, 30_000].into_iter().enumerate().map(|(i, len)| (format!("random_{i}"), noise(len))).collect();
+    // Behind a real header, with a checksum that fits.
+    let mut s = fixtures::save(fixtures::LATER);
+    let len = s.buf.len();
+    s.buf[64..].copy_from_slice(&noise(len - 64));
+    s.finalize(true);
+    let mut raw = s.buf;
+    files.push(("header_ps2".into(), raw.clone()));
+    raw.resize(26_880, 0);
+    files.push(("header_steam".into(), raw));
+    // A real save where only the checksum is wrong.
+    let mut damaged = fixtures::EARLY.to_vec();
+    damaged[300] ^= 1;
+    let mut all: Vec<(&str, &[u8])> = files.iter().map(|(name, raw)| (name.as_str(), raw.as_slice())).collect();
+    all.extend([("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("damaged", &damaged)]);
+    let folder = Folder::new("random", &all);
+
+    let ctx = egui::Context::default();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    ffx_core::edit::set_affection(&mut app.session.as_mut().unwrap().opened.save, 1, 77).unwrap();
+    app.session.as_mut().unwrap().dirty = true;
+    compare_with(&mut app.details, &folder.dir.join("ffx_000"));
+    frame(&ctx, &mut app, vec![]);
+    let before = app.snapshot().unwrap();
+    let compared = result(&app.details).unwrap().clone();
+    for (name, _) in &files {
+        let path = folder.dir.join(name);
+        app.open(&path);
+        assert!(app.status.starts_with("Could not open") && app.suspect.is_none(), "{name}: {}", app.status);
+        assert!(!app.status.contains("--from"), "{name}: {}", app.status);
+        choose(&mut app.details, &path);
+        frame(&ctx, &mut app, vec![]);
+        assert!(error(&app.details).is_some_and(|e| e.starts_with("Could not read")), "{name}");
+        assert!(*result(&app.details).unwrap() == compared, "{name}: the comparison from before");
+        let now = app.snapshot().unwrap();
+        assert!(now.save.buf == before.save.buf && now.pending == before.pending && app.unsaved(), "{name}");
+        assert!(app.session.as_ref().unwrap().path.ends_with("ffx_012"));
+        assert!(app.history.next(Move::Undo).is_some(), "{name}: the edit can still be undone");
+    }
+    // Compared as a file to be careful with, and opened only after a question.
+    choose(&mut app.details, &folder.dir.join("damaged"));
+    frame(&ctx, &mut app, vec![]);
+    assert!(error(&app.details).is_none() && result(&app.details).is_some());
+    app.open(&folder.dir.join("damaged"));
+    assert!(app.suspect.is_some());
+    assert!(folder.untouched());
+}
+
 /// The first screen offers the saves folder only if there is one, and never once a save is open.
 #[test]
 fn the_saves_folder_is_offered_when_there_is_one() {
@@ -333,8 +518,9 @@ fn generating_a_save_adds_one_file() {
 /// without saving.
 #[test]
 fn opening_reverting_and_quitting_write_nothing() {
-    let not_a_save = vec![0; ffx_core::save::SAVE_LEN];
-    let folder = Folder::new("files", &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("other", &not_a_save)]);
+    let mut damaged = fixtures::EARLY.to_vec();
+    damaged[300] ^= 1;
+    let folder = Folder::new("files", &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("other", &damaged)]);
     let ctx = egui::Context::default();
     let mut app = App::empty();
     let edit = |app: &mut App| {
@@ -363,7 +549,7 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(!app.unsaved() && folder.untouched(), "reverting");
 
     drop_file(&mut app, "other");
-    let (odd, _) = app.suspect.take().expect("asks about a file that isn't a save");
+    let (odd, _) = app.suspect.take().expect("asks about a damaged save");
     app.show_session(odd);
     frame(&ctx, &mut app, vec![]);
     assert!(folder.untouched(), "opening it anyway");
@@ -390,7 +576,11 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     app.open(&path);
     app.tab = Tab::Misc;
     frame(&ctx, &mut app, vec![]);
-    let mut shown = frame(&ctx, &mut app, vec![]);
+    // It is at the bottom of the tab.
+    let down = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Page, delta: vec2(0.0, -20.0), modifiers: egui::Modifiers::NONE };
+    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(400.0, 400.0)), down]);
+    let mut shown = vec![];
+    (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
     for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
         let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
         click(&ctx, &mut app, at);
@@ -563,7 +753,7 @@ fn an_item_is_not_offered_an_ability_it_has() {
     use ffx_core::{equipment as eq, tables::AUTO_ABILITIES};
     let mut save = fixtures::save(fixtures::LATER);
     // The first item in the list is armor.
-    let entry = |name: &str| AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+    let entry = |name: &str| ffx_core::tables::find_name(AUTO_ABILITIES, name).unwrap();
     for (slot, name) in ["Auto-Haste", "Empty", "Auto-Med", "Auto-Phoenix"].into_iter().enumerate() {
         eq::set_auto_ability(&mut save, 0, slot, entry(name)).unwrap();
     }
@@ -749,7 +939,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
     eq::set_appearance(&mut odd, worn, knight).unwrap();
     // On weapons and armor alike.
-    let twice = tables::AUTO_ABILITIES.iter().find(|e| e.name == "No Encounters").unwrap();
+    let twice = tables::find_name(tables::AUTO_ABILITIES, "No Encounters").unwrap();
     for slot in [1, 3] {
         eq::set_auto_ability(&mut odd, worn, slot, twice).unwrap();
     }

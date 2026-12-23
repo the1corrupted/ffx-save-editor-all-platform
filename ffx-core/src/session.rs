@@ -24,12 +24,20 @@ pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     Ok(Some(bak))
 }
 
+/// The highest number a save's file name can have.
+pub(crate) const LAST_SLOT: u16 = 999;
+
+/// What the game calls the file of a save slot: `ffx_003`.
+pub(crate) fn slot_name(number: u16) -> String {
+    format!("ffx_{number:03}")
+}
+
 /// The file name with the next number up, for Save As to suggest: `ffx_003` gives `ffx_004`, whether
 /// or not that file exists. `None` if the name isn't `ffx_` and three digits, or is `ffx_999`.
 pub fn next_slot(name: &str) -> Option<String> {
     let number = name.strip_prefix("ffx_").filter(|n| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()))?;
     let next = number.parse::<u16>().ok()? + 1;
-    (next <= 999).then(|| format!("ffx_{next:03}"))
+    (next <= LAST_SLOT).then(|| slot_name(next))
 }
 
 pub struct Session {
@@ -145,22 +153,13 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{EARLY, LATER};
-
-    fn gil() -> &'static crate::misc::Field {
-        &crate::misc::GROUPS[0].fields[0]
-    }
-
-    fn temp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("ffx-session-{}-{name}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
-        d
-    }
+    use crate::fixtures::{Folder, EARLY, LATER};
+    use crate::misc::GIL_FIELD;
 
     /// A mismatched save is matched in memory, shows as unsaved, and reaches the file only on save.
     #[test]
     fn opening_matches_abilities_and_grid() {
-        let dir = temp("sync");
+        let dir = Folder::new("session-sync");
         let p = dir.join("ffx_000");
         std::fs::write(&p, crate::fixtures::KEYSPHERE_BEFORE).unwrap();
         let mut s = Session::open(&p, None).unwrap();
@@ -172,25 +171,24 @@ mod tests {
         assert!(s.on_disk.buf == s.saved.buf);
         let again = Session::open(&p, None).unwrap();
         assert!(!again.dirty && again.synced_note().is_none());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn open_edit_save_reload_with_backup() {
-        let dir = temp("a");
+        let dir = Folder::new("session-a");
         let p = dir.join("ffx_000");
         let original = EARLY;
         std::fs::write(&p, original).unwrap();
 
         let mut s = Session::open(&p, None).unwrap();
         assert_eq!(s.opened.platform, Platform::Steam);
-        gil().write(&mut s.opened.save, 12345).unwrap();
+        GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
         let msgs = s.save().unwrap();
         assert!(msgs.iter().any(|m| m.starts_with("Backup")));
         assert_eq!(std::fs::read(dir.join("ffx_000.bak")).unwrap(), original);
 
         let again = Session::open(&p, None).unwrap();
-        assert_eq!(gil().read(&again.opened.save).unwrap(), 12345);
+        assert_eq!(GIL_FIELD.read(&again.opened.save).unwrap(), 12345);
         assert!(matches!(again.opened.save.stored_crc(), (a, b) if a == b && a == again.opened.save.computed_crc()));
         // a second save must not replace the first backup
         let mut again = again;
@@ -200,7 +198,7 @@ mod tests {
 
     #[test]
     fn export_to_switch_reopens_as_switch() {
-        let dir = temp("b");
+        let dir = Folder::new("session-b");
         let p = dir.join("ffx_012");
         std::fs::write(&p, LATER).unwrap();
         let s = Session::open(&p, None).unwrap();
@@ -215,7 +213,7 @@ mod tests {
     /// PS2-size saves written by the game carry a valid checksum; one without any stays without.
     #[test]
     fn ps2_saves_keep_having_or_not_having_a_checksum() {
-        let dir = temp("ps2");
+        let dir = Folder::new("session-ps2");
         let mut with = LATER[..crate::save::SAVE_LEN].to_vec();
         let mut without = with.clone();
         for o in [26, 27, 25844, 25845] {
@@ -226,7 +224,7 @@ mod tests {
             std::fs::write(&p, &raw).unwrap();
             let mut s = Session::open(&p, None).unwrap();
             assert_eq!(s.opened.platform, Platform::Ps2);
-            gil().write(&mut s.opened.save, 12345).unwrap();
+            GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
             s.save().unwrap();
             let back = Session::open(&p, None).unwrap();
             assert!(back.opened.detection.suspect.is_none());
@@ -247,7 +245,7 @@ mod tests {
 
     #[test]
     fn picked_language_is_written() {
-        let dir = temp("lang");
+        let dir = Folder::new("session-lang");
         let p = dir.join("x");
         std::fs::write(&p, LATER).unwrap();
         let mut s = Session::open(&p, None).unwrap();
@@ -267,7 +265,7 @@ mod tests {
 
     #[test]
     fn ps2_export_keeps_the_detected_language_unless_another_is_picked() {
-        let dir = temp("lang-ps2");
+        let dir = Folder::new("session-lang-ps2");
         let p = dir.join("x");
         let mut raw = LATER[..crate::save::SAVE_LEN].to_vec();
         raw[language::LANGUAGE_OFFSET] = 0;
@@ -295,7 +293,7 @@ mod tests {
 
     #[test]
     fn save_as_changes_path() {
-        let dir = temp("c");
+        let dir = Folder::new("session-c");
         let p = dir.join("x");
         std::fs::write(&p, EARLY).unwrap();
         let mut s = Session::open(&p, None).unwrap();
@@ -308,31 +306,30 @@ mod tests {
     /// Save As follows the same backup rule as Save, for the open file and for any other.
     #[test]
     fn save_as_backs_up_a_file_it_overwrites() {
-        let dir = temp("save-as-bak");
+        let dir = Folder::new("session-save-as-bak");
         let (p, other, new) = (dir.join("x"), dir.join("other"), dir.join("new"));
         std::fs::write(&p, EARLY).unwrap();
         std::fs::write(&other, LATER).unwrap();
         for (path, original) in [(&p, EARLY), (&other, LATER)] {
             let bak = path.with_extension("bak");
             let mut s = Session::open(&p, None).unwrap();
-            gil().write(&mut s.opened.save, 12345).unwrap();
+            GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
             assert!(s.save_as(path).unwrap().iter().any(|m| m.starts_with("Backup")));
             assert_eq!(std::fs::read(&bak).unwrap(), original);
             // The first backup stays.
-            gil().write(&mut s.opened.save, 54321).unwrap();
+            GIL_FIELD.write(&mut s.opened.save, 54321).unwrap();
             assert!(!s.save_as(path).unwrap().iter().any(|m| m.starts_with("Backup")));
             assert_eq!(std::fs::read(&bak).unwrap(), original);
         }
         let mut s = Session::open(&p, None).unwrap();
         s.save_as(&new).unwrap();
         assert!(new.exists() && !new.with_extension("bak").exists(), "nothing to back up");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn save_as_never_writes_a_quantity_on_an_empty_slot() {
         use crate::edit::{inventory, inventory_slot, ITEM_QUANTITIES_OFFSET};
-        let dir = temp("d");
+        let dir = Folder::new("session-d");
         let p = dir.join("x");
         std::fs::write(&p, LATER).unwrap();
         let mut s = Session::open(&p, None).unwrap();

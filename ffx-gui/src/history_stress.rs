@@ -7,18 +7,14 @@ use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
 use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
+use ffx_core::copying::Source;
+use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, sphere, unmapped};
+use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, sphere, unmapped};
 use std::collections::BTreeSet;
-
-const TIDUS: usize = 0;
-const YUNA: usize = 1;
-const AURON: usize = 2;
-const VALEFOR: usize = edit::FIRST_AEON;
-const YOJIMBO: usize = 14;
 
 pub struct Edit {
     pub name: String,
@@ -154,6 +150,12 @@ pub fn one_of_each() -> Vec<Edit> {
             let i = spare(s, false);
             eq::set_auto_ability(s, i, 0, another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0)))
         }),
+        in_save(&["equipment::empty_repeated_abilities"], |s| {
+            let i = spare(s, false);
+            let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            (0..2).try_for_each(|slot| eq::set_auto_ability(s, i, slot, ability))?;
+            eq::empty_repeated_abilities(s, i)
+        }),
         in_save(&["equipment::set_capacity"], |s| {
             let i = spare(s, false);
             eq::set_capacity(s, i, if Record::read(s, i)?.capacity() == 4 { 3 } else { 4 })
@@ -195,7 +197,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Misc / Flags.
-        edit("Gil", &["misc::write"], |a| change(a, |s| misc::GROUPS[0].fields[0].write(s, 123_456))),
+        edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &["actions::sync_misc_header"], |a| {
             change(a, |s| {
                 misc::GROUPS[0].fields[1].write(s, 654_321)?;
@@ -264,6 +266,7 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         // Chapter skip.
         edit("Catch up", &["strength::give", "strength::change_levels"], |a| change(a, |s| chapter::all().pop().unwrap().catch_up(s).give(s))),
+        edit("Supplies", &["supplies::give"], |a| change(a, |s| chapter::all().pop().unwrap().shortfall(s).give(s))),
         edit("Chapter Skip", &["chapter::apply"], |a| change(a, |s| { chapter::all()[60].apply(s); Ok(()) })),
         in_save(&["chapter::new_game_plus"], chapter::new_game_plus),
         // The sphere grid's Actions menu, which changes the save at once.
@@ -291,11 +294,38 @@ pub fn one_of_each() -> Vec<Edit> {
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
         Edit { name: "Move someone".into(), ..on_grid(&["pending::set_position"], |p, s| p.set_position(s, YUNA, 21)) },
     ];
+    // Details › Compare.
+    type Kind = fn(Source) -> bool;
+    let clones: [(&str, Kind); 7] = [
+        ("Clone a stat", |w| matches!(w, Source::Stat(..))),
+        ("Clone a name", |w| matches!(w, Source::Name(_))),
+        ("Clone an ability", |w| matches!(w, Source::Ability(..))),
+        ("Clone an overdrive mode", |w| matches!(w, Source::LearnedMode(..))),
+        ("Clone an item", |w| matches!(w, Source::Items { .. })),
+        ("Clone a key item", |w| matches!(w, Source::KeyItem(_))),
+        ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
+    ];
+    all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
     for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }
     all
+}
+
+/// Clone the first value of a kind that isn't the same in the early save, with the button's own code.
+fn clone_one(a: &mut App, kind: fn(Source) -> bool) {
+    let other = fixtures::save(fixtures::EARLY);
+    let now = a.snapshot().unwrap().applied();
+    let found = ffx_core::changes::compare(&other, &now).unwrap().changes;
+    let differs = |&what: &Source| {
+        let mut new = now.clone();
+        ffx_core::copying::copy(what, &other, &mut new, &mut a.chars.mode_counts.clone()).is_ok() && new.buf != now.buf
+    };
+    let what = found.groups().iter().flat_map(|(_, lines)| lines.iter()).filter_map(|l| l.source).filter(|&w| kind(w)).find(differs);
+    a.details.set_other(other);
+    a.clone_value(what.unwrap());
+    a.details.unload();
 }
 
 /// A stat node this character hasn't activated.
@@ -465,13 +495,8 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         number(s, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1, 19, &|s, v| edit::set_overdrive_mode(s, ch, v as u8).unwrap());
         number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| edit::set_party_member(s, ch, v as u8).unwrap());
     }
-    for (i, f) in misc::GROUPS.iter().flat_map(|g| g.fields).enumerate() {
-        let size = match f.kind {
-            misc::Kind::Number { size } => size,
-            misc::Kind::Choice(_) => 1,
-            misc::Kind::Float32 => 4,
-        };
-        number(s, f.offset, size, f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
+    for (i, f) in misc::GROUPS.iter().chain(monsters::ARENA).flat_map(|g| g.fields).enumerate() {
+        number(s, f.offset, f.size(), f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
     }
     for i in 0..edit::INVENTORY_SLOTS {
         number(s, edit::ITEM_QUANTITIES_OFFSET + i, 1, 99, &|s, v| s.set(edit::ITEM_QUANTITIES_OFFSET + i, &[v as u8]).unwrap());
@@ -690,20 +715,20 @@ fn the_history_has_a_minimum_and_a_maximum() {
     let fill = |now: &mut Snapshot, steps: u32| {
         let mut h = History::new(now.clone());
         for i in 1..=steps {
-            misc::GROUPS[0].fields[0].write(&mut now.save, i).unwrap();
+            misc::GIL_FIELD.write(&mut now.save, i).unwrap();
             h.record(now.clone(), None, None, None);
         }
         // The latest are the ones kept, in order.
         let kept = h.len(Move::Undo);
         for i in 1..=kept as u32 {
-            assert_eq!(misc::GROUPS[0].fields[0].read(&h.go(Move::Undo).unwrap().0.save), Ok(steps - i));
+            assert_eq!(misc::GIL_FIELD.read(&h.go(Move::Undo).unwrap().0.save), Ok(steps - i));
         }
         assert!(h.go(Move::Undo).is_none() && h.len(Move::Redo) == kept, "going back drops nothing");
         kept
     };
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     assert_eq!(fill(&mut now, MAX_STEPS as u32), MAX_STEPS);
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     assert_eq!(fill(&mut now, MAX_STEPS as u32 + 7), MAX_STEPS);
 
     // Everything on the sphere grid pending, for everyone: the most a step can take.
@@ -714,7 +739,7 @@ fn the_history_has_a_minimum_and_a_maximum() {
         sphere::activate_all(s, None)?;
         sphere::set_all_links(s, None, true)
     }).unwrap();
-    misc::GROUPS[0].fields[0].write(&mut now.save, 0).unwrap();
+    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     let kept = fill(&mut now, MIN_STEPS as u32 + 100);
     assert!((MIN_STEPS..MIN_STEPS + 100).contains(&kept), "{kept}");
     assert!(MIN_STEPS * now.memory() <= MEMORY, "the minimum fits as well: {}", now.memory());

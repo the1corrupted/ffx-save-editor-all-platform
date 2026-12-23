@@ -125,20 +125,17 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
     save.buf[ENGLISH_OPTION_BIT] &= !1;
 
     let mut custom = vec![];
-    for ch in 0..CHARACTER_COUNT {
+    for (ch, who) in CHARACTERS.iter().enumerate() {
         let slot = name_offset(ch);
-        let (name_lang, flag) = (save.buf[slot + NAME_LANGUAGE], save.buf[slot + NAME_IS_DEFAULT]);
-        // PS2 saves, and Steam files converted from one by older versions of this editor, have
-        // leftovers of other names in these two bytes.
-        let marked = !from_ps2 && Language::from_byte(name_lang).is_some() && flag <= 1;
-        if lang == Language::English && !JAPANESE_NAMES[ch].is_empty() && name_bytes(&save.buf[slot..slot + NAME_LANGUAGE]) == JAPANESE_NAMES[ch] {
+        let marks = name_marks(save, ch).filter(|_| !from_ps2);
+        if lang == Language::English && has_japanese_name(save, ch) {
             // The game does this too, but until then the name would be unreadable.
-            let _ = save.set_text(slot, CHARACTERS[ch]);
+            let _ = save.set_text(slot, who);
         }
-        let is_default = (marked && flag == 1) || is_default_name(ch, &save.buf[slot..slot + NAME_LANGUAGE]);
+        let is_default = marks.is_some_and(|(_, default)| default) || is_default_name(save, ch);
         // A custom name keeps its own language if it has one: the game converts names between
         // the English and the Korean/Chinese character sets by it.
-        if is_default || !marked {
+        if is_default || marks.is_none() {
             save.buf[slot + NAME_LANGUAGE] = lang.byte();
         }
         save.buf[slot + NAME_IS_DEFAULT] = is_default as u8;
@@ -184,13 +181,61 @@ const JAPANESE_NAMES: [&[u8]; CHARACTER_COUNT] = [
 /// "????", shown until a character's name is known.
 const UNKNOWN_NAME: [u8; 4] = [0x4f; 4];
 
-fn name_bytes(slot: &[u8]) -> &[u8] {
+/// A character's name as it is stored.
+fn name_bytes(save: &Save, ch: usize) -> &[u8] {
+    let slot = &save.buf[name_offset(ch)..][..NAME_LANGUAGE];
     &slot[..slot.iter().position(|&b| b == 0).unwrap_or(slot.len())]
 }
 
-fn is_default_name(ch: usize, slot: &[u8]) -> bool {
-    let name = name_bytes(slot);
+/// The language a character's name was written in, and whether it is marked as the default one. `None` if these two
+/// bytes hold something else: PS2 saves, and Steam files converted from one by older versions of this editor, have
+/// leftovers of other names there.
+pub(crate) fn name_marks(save: &Save, ch: usize) -> Option<(Language, bool)> {
+    let slot = &save.buf[name_offset(ch)..];
+    let language = Language::from_byte(slot[NAME_LANGUAGE])?;
+    (slot[NAME_IS_DEFAULT] <= 1).then_some((language, slot[NAME_IS_DEFAULT] == 1))
+}
+
+fn has_japanese_name(save: &Save, ch: usize) -> bool {
+    !JAPANESE_NAMES[ch].is_empty() && name_bytes(save, ch) == JAPANESE_NAMES[ch]
+}
+
+/// Whether the name is one the game gives, in any language it is known in, or none at all.
+pub(crate) fn is_default_name(save: &Save, ch: usize) -> bool {
+    let name = name_bytes(save, ch);
     name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(CHARACTERS[ch])
+}
+
+/// The game's own name for a character as this save would store it, or `None` if it isn't known: no
+/// Korean or Chinese save has been seen. The European versions use the English names.
+fn default_name(save: &Save, ch: usize) -> Option<Vec<u8>> {
+    match Language::from_byte(stored(save))? {
+        Language::Korean | Language::TraditionalChinese => None,
+        // PS2-size saves can say Japanese next to English names, so the names decide.
+        Language::Japanese if (0..CHARACTER_COUNT).any(|c| has_japanese_name(save, c)) => Some(JAPANESE_NAMES[ch].to_vec()).filter(|n| !n.is_empty()),
+        _ => Some(crate::text::encode(CHARACTERS[ch])),
+    }
+}
+
+/// True while the character is called "????".
+pub(crate) fn is_unnamed(save: &Save, ch: usize) -> bool {
+    name_bytes(save, ch) == UNKNOWN_NAME
+}
+
+/// Turn "????" into the character's default name, or with `named` false the other way around. A name
+/// the player chose stays, and so does everything if the default name isn't known.
+pub(crate) fn set_named(save: &mut Save, ch: usize, named: bool) {
+    let Some(default) = default_name(save, ch) else { return };
+    let slot = name_offset(ch);
+    if named != is_unnamed(save, ch) || !is_default_name(save, ch) {
+        return;
+    }
+    let name = if named { &default[..] } else { &UNKNOWN_NAME };
+    save.buf[slot..slot + name.len()].copy_from_slice(name);
+    save.buf[slot + name.len()] = 0;
+    if name_marks(save, ch).is_some() {
+        save.buf[slot + NAME_IS_DEFAULT] = 1;
+    }
 }
 
 #[cfg(test)]
@@ -230,7 +275,7 @@ mod tests {
             assert_eq!(stored_name(&s), "English");
             for ch in 0..CHARACTER_COUNT {
                 assert_eq!(marks(&s, ch), [1, 1]);
-                assert!(is_default_name(ch, &s.buf[name_offset(ch)..][..18]), "{ch}");
+                assert!(is_default_name(&s, ch), "{ch}");
             }
         }
     }

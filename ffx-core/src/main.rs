@@ -1,11 +1,13 @@
+//! The command-line tool, `ffx-save-editor`. Run it without arguments for its commands.
+
 use ffx_core::chapter;
-use ffx_core::strength;
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::edit::{self, CHARACTERS};
-use ffx_core::language::{self, Language};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
+use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
 use ffx_core::session::back_up;
+use ffx_core::strength;
 use ffx_core::tables;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -21,7 +23,8 @@ commands:
   chapter <file> <number>           move the save to one of them;
                                     --catch-up also adds sphere levels and spheres to bring the
                                     whole party to that point's level, or --auto-build spends
-                                    those levels on the sphere grid
+                                    those levels on the sphere grid and tops up gil, items
+                                    and battles
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -35,7 +38,7 @@ options:
                            english, french, german, italian, spanish, japanese, chinese, korean
   -o <path>                output file (edits write in place with a .bak unless given)
   --force                  let export overwrite an existing file, and let edits and exports
-                           write a file that doesn't look like a Final Fantasy X save
+                           write a save whose checksum doesn't match
   --switch-header <h>      Switch header for export: ffxed, converter, or 16 hex digits
 
 platforms: ps2, steam (pc), switch, ps3, vita, ps4 (source only)
@@ -138,6 +141,12 @@ fn print_detection(d: &Detection) {
     }
     for w in &d.warnings {
         println!("  warning: {w}");
+    }
+}
+
+fn print_no_room(items: &[(&str, u32)]) {
+    for (name, n) in items {
+        println!("not added, the inventory is full: {n} {name}");
     }
 }
 
@@ -262,6 +271,12 @@ fn run() -> Result<(), String> {
                 if !build.locks.is_empty() {
                     println!("locks opened: {}", build.locks.len());
                 }
+                let short = c.shortfall(&op.save);
+                short.give(&mut op.save)?;
+                for (what, n) in [("gil", short.gil), ("battles", short.battles)].into_iter().chain(short.items).filter(|(_, n)| *n > 0) {
+                    println!("+{n} {what}");
+                }
+                print_no_room(&short.no_room);
             }
             if o.catch_up {
                 catch_up.give(&mut op.save)?;
@@ -271,15 +286,16 @@ fn run() -> Result<(), String> {
                 for (name, n) in &catch_up.spheres {
                     println!("+{n} {name}");
                 }
-                for (name, n) in &catch_up.no_room {
-                    println!("not added, the inventory is full: {n} {name}");
-                }
+                print_no_room(&catch_up.no_room);
                 if catch_up.over_limit {
                     println!("{}", strength::LIMIT_WARNING);
                 }
             }
             commit(&mut op, &file, &o)?;
             println!("moved to {} (story {})", c.place(), c.story());
+            if let Some(note) = c.missing_names(&op.save) {
+                println!("note: {note}");
+            }
         }
         "get" => {
             let off = num(arg(1)?)?;

@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::write_tests::{frame, tap, Folder, Target};
 use crate::{fixtures, widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
-use ffx_core::misc;
+use ffx_core::{chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
@@ -36,6 +36,13 @@ impl Test {
         frame(&self.ctx, &mut self.app, events)
     }
 
+    /// Everything on screen in a window this wide.
+    fn nodes(&mut self, width: f32) -> Vec<egui::accesskit::Node> {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+        let out = self.ctx.run(input, |ctx| self.app.frame(ctx));
+        out.platform_output.accesskit_update.unwrap().nodes.into_iter().map(|(_, n)| n).collect()
+    }
+
     fn at(&mut self, label: &str) -> Option<Rect> {
         self.frame(vec![]).iter().find(|t| t.label == label).map(|t| t.rect)
     }
@@ -64,12 +71,12 @@ impl Test {
     }
 
     fn gil(&self) -> u32 {
-        misc::GROUPS[0].fields[0].read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
+        misc::GIL_FIELD.read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
     }
 
     fn set_gil(&mut self, v: u32) {
         let s = self.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[0].write(&mut s.opened.save, v).unwrap();
+        misc::GIL_FIELD.write(&mut s.opened.save, v).unwrap();
         s.dirty = true;
         self.frame(vec![]);
     }
@@ -340,10 +347,7 @@ fn the_top_bar_leaves_room_between_its_buttons() {
     for width in [900.0, 1180.0] {
         let mut row = vec![];
         for _ in 0..3 {
-            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
-            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
-            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
-            row = nodes.iter().filter_map(|(_, n)| Some((n.label()?.to_string(), n.bounds()?))).collect();
+            row = t.nodes(width).iter().filter_map(|n| Some((n.label()?.to_string(), n.bounds()?))).collect();
         }
         let x = |label: &str| row.iter().find(|(l, _)| l == label).map(|(_, b)| (b.x0 as f32, b.x1 as f32)).unwrap_or_else(|| panic!("no {label}"));
         let names = ["Open…", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
@@ -358,6 +362,73 @@ fn the_top_bar_leaves_room_between_its_buttons() {
     }
 }
 
+/// Auto-build puts nodes in the pending changes and gil, items and battles in the save. Undo takes both back.
+#[test]
+fn a_skip_with_auto_build_is_one_step() {
+    let mut t = Test::new("undo-auto-build");
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    t.set_gil(100);
+    let before = save(&t);
+    t.click("Chapter Skip");
+    // The rows have no label. Rows ahead of the save's own are at the bottom.
+    let rows: Vec<Pos2> = t.frame(vec![]).iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
+    let go = rows.iter().rev().find_map(|&at| {
+        let shown = tap(&t.ctx, &mut t.app, at);
+        shown.into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad"))
+    });
+    tap(&t.ctx, &mut t.app, go.expect("a row for the highroad").rect.center());
+    assert!(save(&t).buf == before.buf, "it asks first");
+    let button = t.frame(vec![]).into_iter().rfind(|t| t.label == "Auto-build").unwrap();
+    tap(&t.ctx, &mut t.app, button.rect.center());
+    t.frame(vec![]);
+    let place = chapter::current_place(&save(&t));
+    assert_eq!(place, "Mi'ihen Highroad");
+    assert!(chapter::all().iter().any(|c| c.place() == place && c.goal.supplies.gil == t.gil()), "{}", t.gil());
+    assert!(!t.app.sphere.pending.is_empty());
+    assert_eq!(t.app.sphere.pending.mismatched(&save(&t)), [], "full HP and MP, the aeons too");
+    assert_eq!(t.title(Move::Undo), Some("Chapter Skip"));
+    t.undo();
+    assert!(save(&t).buf == before.buf && t.app.sphere.pending.is_empty());
+}
+
+/// The name box is on screen while the skip renames that character, and saving must not write its old text back.
+#[test]
+fn a_skip_renames_the_character_who_is_open() {
+    let name = |t: &Test, ch| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, ch).unwrap();
+    let mut t = Test::new("skip-name");
+    t.app.chars.ch = 11;
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "????");
+    t.click("Chapter Skip");
+    // Neither the filter nor the rows have a label.
+    let find = |t: &mut Test, wide: std::ops::Range<f32>| t.frame(vec![]).iter().filter(|t| t.label.is_empty() && wide.contains(&t.rect.width())).map(|t| t.rect.center()).min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let filter = find(&mut t, 225.0..230.0);
+    tap(&t.ctx, &mut t.app, filter);
+    t.frame(vec![Event::Text("Shiva".into())]);
+    let first_with_shiva = find(&mut t, 1000.0..f32::MAX);
+    tap(&t.ctx, &mut t.app, first_with_shiva);
+    t.click("Chapter skip to 58: Macalania Temple");
+    t.click("Do it yourself");
+    assert_eq!(name(&t, 11), "Shiva");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "Shiva");
+
+    t.app.chars.ch = 6;
+    t.frame(vec![]);
+    t.app.tab = Tab::Misc;
+    t.app.chapter.open = false;
+    let button = t.at("New Game+").unwrap();
+    t.click("New Game+");
+    assert_eq!(name(&t, 6), "Rikku", "it asks first");
+    let confirm = t.frame(vec![]).iter().find(|t| t.label == "New Game+" && t.rect != button).unwrap().rect.center();
+    tap(&t.ctx, &mut t.app, confirm);
+    assert_eq!(name(&t, 6), "????");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 6), "????");
+}
+
 /// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in
 /// the smallest window and with the longest text.
 #[test]
@@ -366,10 +437,7 @@ fn the_play_time_follows_edits_and_undo() {
     let shown = |t: &mut Test, width: f32| {
         let mut texts = vec![];
         for _ in 0..3 {
-            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
-            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
-            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
-            texts = nodes.iter().filter_map(|(_, n)| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
+            texts = t.nodes(width).iter().filter_map(|n| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
         }
         let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
         let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));
