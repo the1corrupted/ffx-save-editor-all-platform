@@ -31,17 +31,6 @@ msgstr ""
 msgid "the sphere grid alone reaches the {stat} limit"
 msgstr ""
 
-#: ffx-core/src/actions.rs
-msgid ""
-"New Game+ starts the story over from the opening.\n"
-"\n"
-"Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n"
-"\n"
-"Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n"
-"\n"
-"To keep your current save too, use Save As with an unused slot."
-msgstr ""
-
 #: ffx-core/src/bits.rs
 msgid "Unticking also clears the flags stored next to this one."
 msgstr ""
@@ -1738,7 +1727,6 @@ msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 #: ffx-gui/src/items.rs
-#: ffx-gui/src/misc_tab.rs
 #: ffx-gui/src/questions.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
@@ -2940,18 +2928,6 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Aeon and Yojimbo commands; their early-game meaning is unverified."
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Starts the story over from the opening. You keep stats, sphere grid, equipment, items and gil. It asks before it does anything."
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Are you sure?"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Start New Game+"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
@@ -4865,10 +4841,6 @@ msgstr ""
 
 #: ffx-core/src/actions.rs
 msgid "Fix Dark Valefor Glitch"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "New Game+"
 msgstr ""
 
 #: ffx-core/src/sphere.rs

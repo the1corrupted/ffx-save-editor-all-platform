@@ -61,8 +61,6 @@ impl Page {
 pub struct State {
     pub page: Page,
     combo_filter: String,
-    /// The question about New Game+ is on screen.
-    confirm: bool,
     pub unmapped: unmapped_view::State,
 }
 
@@ -366,7 +364,7 @@ fn records(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     columns(ui, st, save, &[|ui, st, save| group(ui, st, save, &misc::RECORDS)], &[settings])
 }
 
-/// The numbers players look for most, on every page, and New Game+.
+/// The numbers players look for most, on every page.
 fn top_row(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.horizontal(|ui| {
@@ -378,31 +376,6 @@ fn top_row(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             dirty |= value(ui, &mut st.combo_filter, save, f);
             ui.add_space(20.0);
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let tip = tr("Starts the story over from the opening. You keep stats, sphere grid, equipment, items and gil. It asks before it does anything.");
-            if ui.button(tr(actions::NEW_GAME_PLUS.label)).on_hover_text(tip).clicked() {
-                st.confirm = true;
-            }
-        });
-    });
-    dirty
-}
-
-fn ask_new_game_plus(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let mut dirty = false;
-    widgets::dialog(ui.ctx(), tr("Are you sure?"), |ui| {
-        ui.set_max_width(420.0);
-        ui.label(tr(actions::NEW_GAME_PLUS_QUESTION));
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            if ui.button(tr("Start New Game+")).clicked() {
-                dirty = (actions::NEW_GAME_PLUS.run)(save).is_ok();
-                st.confirm = false;
-            }
-            if ui.button(tr("Cancel")).clicked() {
-                st.confirm = false;
-            }
-        });
     });
     dirty
 }
@@ -427,9 +400,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     if st.unmapped.is_open() {
         return unmapped_view::show(ui, &mut st.unmapped, save);
     }
-    let mut dirty = st.confirm && ask_new_game_plus(ui, st, save);
     ui.add_space(6.0);
-    dirty |= top_row(ui, st, save);
+    let mut dirty = top_row(ui, st, save);
     ui.add_space(2.0);
     ui.separator();
     egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));

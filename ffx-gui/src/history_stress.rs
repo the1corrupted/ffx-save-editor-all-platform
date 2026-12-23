@@ -314,7 +314,7 @@ pub fn one_of_each() -> Vec<Edit> {
         ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
     ];
     all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
-    for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
+    for a in actions::MISC_ACTIONS {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }

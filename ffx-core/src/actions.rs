@@ -10,7 +10,6 @@
 
 use crate::aeon;
 use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
-use crate::chapter;
 use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc;
@@ -20,7 +19,6 @@ use crate::monsters;
 use crate::sphere;
 use crate::stat_caps;
 use crate::strength;
-use crate::msg;
 use crate::translate::tr;
 use std::ops::Range;
 
@@ -460,20 +458,11 @@ pub const RESET_SANDRAGORAS: MiscAction = MiscAction { label: "Reset Bikanel Isl
 pub const RESET_OMEGA_TREASURE: MiscAction = MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure };
 pub const FIX_DARK_VALEFOR: MiscAction = MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor };
 pub const ALL_OVERDRIVES: MiscAction = MiscAction { label: "Get all", run: get_all_overdrives };
-/// The app asks first, with `NEW_GAME_PLUS_QUESTION`.
-pub const NEW_GAME_PLUS: MiscAction = MiscAction { label: "New Game+", run: chapter::new_game_plus };
-
-pub const NEW_GAME_PLUS_QUESTION: &str = msg!(
-    "New Game+ starts the story over from the opening.\n\n\
-     Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n\n\
-     Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n\n\
-     To keep your current save too, use Save As with an unused slot."
-);
 
 /// Every action above.
 pub static MISC_ACTIONS: &[MiscAction] = &[
     CAPTURE_ALL_MONSTERS, UNLOCK_AIRSHIP, ALL_THEATER_SPHERES, ALL_LIGHTNING_PRIZES, RESET_SANDRAGORAS, RESET_OMEGA_TREASURE, FIX_DARK_VALEFOR,
-    ALL_OVERDRIVES, NEW_GAME_PLUS,
+    ALL_OVERDRIVES,
 ];
 
 #[cfg(test)]

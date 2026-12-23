@@ -419,11 +419,11 @@ fn a_skip_renames_the_character_who_is_open() {
 
     t.app.chars.ch = 6;
     t.frame(vec![]);
-    t.app.tab = Tab::Misc;
     t.app.chapter.open = false;
-    t.click("New Game+");
-    assert_eq!(name(&t, 6), "Rikku", "it asks first");
-    t.click("Start New Game+");
+    let s = t.app.session.as_mut().unwrap();
+    chapter::new_game_plus(&mut s.opened.save).unwrap();
+    s.dirty = true;
+    t.frame(vec![]);
     assert_eq!(name(&t, 6), "????");
     t.app.save();
     t.frame(vec![]);
