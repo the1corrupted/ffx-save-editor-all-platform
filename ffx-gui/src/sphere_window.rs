@@ -192,7 +192,7 @@ impl Map {
 
 /// Changes made on the map, held until the file is saved. Several characters can share a node (after a Friend
 /// Sphere, for example), so activation is staged per node and character.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Pending {
     /// (save node, character) -> activated
     act: BTreeMap<(usize, usize), bool>,
@@ -579,6 +579,14 @@ impl State {
         self.msg.clear();
         self.node = self.node.min(grid.node_count() - 1);
         self.grid_map = Map::parse(sphere::map_text(grid));
+    }
+
+    /// Undo or redo changed `save`; these are the pending changes that go with it.
+    pub fn restore(&mut self, save: &Save, pending: Pending) {
+        // First, as loading another grid's map drops what is pending.
+        self.ensure_map(Grid::read(save).unwrap_or(Grid::Original));
+        self.pending = pending;
+        self.msg.clear();
     }
 }
 
