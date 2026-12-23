@@ -96,7 +96,6 @@ pub struct Group {
 pub const GAME_TIME: usize = 252;
 pub(crate) const GIL: usize = 15752;
 pub const BATTLES_FOUGHT: usize = 15700;
-pub const GIL: usize = 15752;
 
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
 static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
