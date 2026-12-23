@@ -267,7 +267,7 @@ mod tests {
         let titles: std::collections::BTreeSet<_> = sources(&c).into_iter().map(|(t, _)| t.split(':').next().unwrap().to_string()).filter(|t| !CHARACTERS.contains(&t.as_str())).collect();
         assert_eq!(titles.into_iter().collect::<Vec<_>>(), ["Equipment", "Items", "Key items", "Misc"]);
         for (text, what) in sources(&c) {
-            assert!(!matches!(what, Source::Field(f) if f.label.contains("Room") || f.label.contains("Storyline")), "{text}");
+            assert!(!matches!(what, Source::Field(f) if f.label.contains("Room") || f.label.contains("Story Progress")), "{text}");
         }
     }
 

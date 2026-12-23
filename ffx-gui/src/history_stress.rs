@@ -208,7 +208,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &["actions::sync_misc_header"], |a| {
             change(a, |s| {
-                misc::GROUPS[0].fields[1].write(s, 654_321)?;
+                misc::PLAY_TIME_FIELD.write(s, 654_321)?;
                 actions::sync_misc_header(s)
             })
         }),

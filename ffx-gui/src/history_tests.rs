@@ -186,8 +186,11 @@ fn a_field_without_typing_leaves_the_shortcut_alone() {
 #[test]
 fn every_drag_is_one_step() {
     let mut t = Test::new("undo-drag");
-    let gil = t.gil();
     let field = t.gil_field();
+    // Below the most that can be entered, or there is no way up.
+    t.set_gil(1000);
+    t.app.history = crate::History::new(t.app.snapshot().unwrap());
+    let gil = t.gil();
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let mut after = vec![];
     for _ in 0..2 {
@@ -418,11 +421,9 @@ fn a_skip_renames_the_character_who_is_open() {
     t.frame(vec![]);
     t.app.tab = Tab::Misc;
     t.app.chapter.open = false;
-    let button = t.at("New Game+").unwrap();
     t.click("New Game+");
     assert_eq!(name(&t, 6), "Rikku", "it asks first");
-    let confirm = t.frame(vec![]).iter().find(|t| t.label == "New Game+" && t.rect != button).unwrap().rect.center();
-    tap(&t.ctx, &mut t.app, confirm);
+    t.click("Start New Game+");
     assert_eq!(name(&t, 6), "????");
     t.app.save();
     t.frame(vec![]);
@@ -445,12 +446,12 @@ fn the_play_time_follows_edits_and_undo() {
         assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
         time
     };
-    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
+    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::PLAY_TIME_FIELD.offset, 4).unwrap();
     let old = shown(&mut t, 1180.0);
     assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
     for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
         let s = t.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
+        misc::PLAY_TIME_FIELD.write(&mut s.opened.save, value).unwrap();
         s.dirty = true;
         t.frame(vec![]);
         for width in [900.0, 1180.0] {

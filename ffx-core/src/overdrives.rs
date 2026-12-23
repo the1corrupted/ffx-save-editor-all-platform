@@ -57,6 +57,11 @@ pub fn of(ch: usize) -> Range<usize> {
     SETS[ch].moves.clone()
 }
 
+/// Who has this one, as an overdrive or as the command for them.
+pub fn owners(i: usize) -> impl Iterator<Item = usize> {
+    (0..CHARACTER_COUNT).filter(move |&ch| SETS[ch].command == Some(i) || SETS[ch].moves.contains(&i))
+}
+
 /// Whether this one is on and has to stay on: a command, or the last overdrive its owner has.
 pub fn must_stay(save: &Save, i: usize) -> bool {
     let last = |s: &Set| s.moves.contains(&i) && s.moves.clone().all(|m| m == i || !is_on(save, m));
@@ -125,7 +130,8 @@ mod tests {
         let commands: Vec<_> = SETS.iter().filter_map(|s| s.command).map(|c| OVERDRIVES[c].label).collect();
         assert_eq!(commands, ["Swordplay", "Bushido", "Ronso Rage", "Slots", "Fury"]);
         // Every entry of the list belongs to someone.
-        assert!((0..OVERDRIVES.len()).all(|i| SETS.iter().any(|s| s.command == Some(i) || s.moves.contains(&i))));
+        assert!((0..OVERDRIVES.len()).all(|i| owners(i).count() == if i == at("Delta Attack") { 3 } else { 1 }));
+        assert!(owners(at("Bushido")).eq([2]) && owners(at("Ultima Fury")).eq([LULU]));
     }
 
     #[test]

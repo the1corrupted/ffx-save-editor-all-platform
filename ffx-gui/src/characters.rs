@@ -583,14 +583,14 @@ fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, ch: usize)
     let mut dirty = false;
     if ch == edit::YOJIMBO {
         card_fill(ui, tr("Compatibility"), |ui| {
-            ui.label(RichText::new(tr("Helps decide what he does in battle. It starts at 128. Also under Misc / Flags.")).small().color(MUTED));
+            ui.label(RichText::new(tr("Helps decide what he does in battle. It starts at 128.")).small().color(MUTED));
             ui.add_space(2.0);
-            dirty |= misc_tab::fields(ui, filter, save, "yojimbo", &misc::YOJIMBO);
+            dirty |= misc_tab::fields(ui, filter, save, "yojimbo", misc::YOJIMBO.fields);
         });
     } else {
         let list: Vec<usize> = overdrives::of(ch).collect();
         card_fill(ui, tr("Overdrives"), |ui| {
-            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
+            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i, ""));
         });
     }
     ui.add_space(2.0);

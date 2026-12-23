@@ -4,7 +4,7 @@
 use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
-use crate::{details_window, fixtures, App, Tab};
+use crate::{details_window, fixtures, misc_tab, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -105,11 +105,17 @@ fn click(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
 /// and a button that opens a menu is clicked again until the menu's items have had their turn. Every
 /// fourth click in the sphere grid is anywhere at all, which reaches its map.
 fn click_everything(view: &str) {
-    let folder = Folder::new(&view.replace(['/', ' ', '('], ""), &[("ffx_012", fixtures::LATER)]);
+    click_everything_in(view, view, |_| {});
+}
+
+/// The same in one part of the view, which `prepare` turns to. `name` is for the folder.
+fn click_everything_in(view: &str, name: &str, prepare: impl FnOnce(&mut App)) {
+    let folder = Folder::new(&name.replace(['/', ' ', '('], ""), &[("ffx_012", fixtures::LATER)]);
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = App::empty();
     app.open(&folder.dir.join("ffx_012"));
+    prepare(&mut app);
 
     frame(&ctx, &mut app, vec![]);
     let behind = frame(&ctx, &mut app, vec![]);
@@ -214,7 +220,11 @@ fn clicking_in_items_writes_nothing() {
 
 #[test]
 fn clicking_in_misc_writes_nothing() {
-    click_everything("Misc / Flags");
+    std::thread::scope(|scope| {
+        for (i, page) in misc_tab::Page::ALL.into_iter().enumerate() {
+            scope.spawn(move || click_everything_in("Misc / Flags", &format!("misc{i}"), |app| app.misc.page = page));
+        }
+    });
 }
 
 #[test]
@@ -611,16 +621,12 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     app.open(&path);
     app.tab = Tab::Misc;
     frame(&ctx, &mut app, vec![]);
-    // It is at the bottom of the tab.
-    let down = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Page, delta: vec2(0.0, -20.0), modifiers: egui::Modifiers::NONE };
-    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(400.0, 400.0)), down]);
     let mut shown = vec![];
-    (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
-    for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
+    (0..2).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+    for label in ["Advanced", "Show them…", "I understand, show them", "Side quests and minigames ("] {
         let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
         click(&ctx, &mut app, at);
-        // Until Advanced has slid open.
-        (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+        (0..2).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
     }
     assert!(!app.unsaved());
 
