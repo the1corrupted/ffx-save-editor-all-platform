@@ -2,7 +2,7 @@
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
 use crate::history::Move;
-use crate::{details_window, fixtures, App, CloseChoice, Tab};
+use crate::{details_window, fixtures, App, CloseChoice, Tab, OPEN_SAVES_FOLDER};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -278,6 +278,25 @@ fn comparing_two_saves_writes_nothing() {
     compare_with(&mut app.details, &folder.dir.join("notes.txt"));
     frame(&ctx, &mut app, vec![]);
     assert!(error(&app.details).is_some() && result(&app.details).is_none());
+    assert!(folder.untouched());
+}
+
+/// The first screen offers the saves folder only if there is one, and never once a save is open.
+#[test]
+fn the_saves_folder_is_offered_when_there_is_one() {
+    let folder = Folder::new("first-screen", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let offered = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![]).iter().any(|t| t.label == OPEN_SAVES_FOLDER)
+    };
+    assert!(!offered(&mut app));
+    app.saves_folder = Some(folder.dir.clone());
+    assert!(offered(&mut app));
+    app.open(&folder.dir.join("ffx_012"));
+    assert!(!offered(&mut app));
     assert!(folder.untouched());
 }
 

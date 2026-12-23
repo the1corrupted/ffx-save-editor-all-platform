@@ -22,6 +22,7 @@ pub mod misc_flags;
 pub mod overdrive_modes;
 pub mod platform;
 pub mod save;
+pub mod saves_folder;
 pub mod tables;
 pub mod strength;
 pub mod text;

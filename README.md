@@ -77,6 +77,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 1. Close the game, and copy your save file somewhere safe.
 2. Open the app and drag the save onto the window, or use **Open…**.
+   If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
+   opens the same dialog there. With several, it takes the one with the latest save.
 3. Make your changes. Hover over any field to see where it lives in the save.
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept
