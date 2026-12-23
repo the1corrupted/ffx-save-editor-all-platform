@@ -715,13 +715,13 @@ impl App {
         }
     }
 
-    /// The open file: its name, status pills and Details, then its language.
+    /// The open file: its name, status pills and Details, then its play time and language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        // A long name is cut short, so the rest of the row (up to about 730 points) still fits.
-        let room = (ui.available_width() - 730.0).clamp(80.0, 420.0);
+        // A long name is cut short, so the rest of the row (up to about 870 points) still fits.
+        let room = (ui.available_width() - 870.0).clamp(80.0, 420.0);
         let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
         ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
@@ -735,6 +735,9 @@ impl App {
         if ui.button("Details").on_hover_text("About this file, its unsaved changes, and what differs from another save").clicked() {
             self.details.open = !self.details.open;
         }
+        ui.separator();
+        ui.label(RichText::new(play_time(&s.opened.save)).color(MUTED))
+            .on_hover_text(format!("Hours:minutes:seconds. Change it on the {} tab.\n{}", Tab::Misc.name(), widgets::offset_tip(misc_tab::GAME_TIME_OFFSET, 4)));
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -810,6 +813,11 @@ impl Bubble {
 fn button_width(ui: &egui::Ui, text: &str) -> f32 {
     let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
     text.size().x + 2.0 * ui.spacing().button_padding.x
+}
+
+/// The save's play time, with unsaved edits.
+fn play_time(save: &Save) -> String {
+    format!("Play time: {}", misc_tab::clock(save.uint(misc_tab::GAME_TIME_OFFSET, 4).unwrap_or(0)))
 }
 
 fn language_label(l: Language) -> String {
