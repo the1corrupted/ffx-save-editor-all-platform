@@ -130,7 +130,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 ## Party
 
 - **Party order** is for the whole save, not for the selected character.
-- **Activation** decides which mainline characters are in it. **Enabled** adds them at the end. **Disabled** or **Inactivated** takes them out, and those behind them move up. This is also how you bring people back after **Only Tidus In Party**.
+- **Activation and party order go together** for the mainline characters. **Enabled** adds someone at the end. **Disabled** or **Inactivated** takes them out, and those behind them move up.
+- It works the other way too: if you set a slot to **Nobody** or give it to someone else, whoever was there becomes **Inactivated**. Seymour becomes **Disabled**, and aeons keep their activation.
+- **To bring someone back**, also after **Only Tidus In Party**, set their **Activation** to **Enabled**.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
 - **↔** swaps two slots, if there is someone in both.
 - **Override** shows all 18 slots and offers everyone. **Aeons as party members haven't been tested**, so try it on a copy.
