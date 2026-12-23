@@ -62,6 +62,11 @@ impl State {
         *self = State { open: self.open, page: self.page, player: self.player, team: self.team, ..Default::default() };
     }
 
+    /// Undo or redo changed the save: the last edit's message no longer applies.
+    pub fn clear_message(&mut self) {
+        self.message = None;
+    }
+
     /// Note the result of an edit. True if it changed the save.
     fn did(&mut self, r: Result<(), String>, done: &str) -> bool {
         self.message = match &r {

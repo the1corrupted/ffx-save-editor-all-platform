@@ -14,6 +14,9 @@ mod equipment;
 #[cfg(test)]
 mod fixtures;
 mod help;
+mod history;
+#[cfg(test)]
+mod history_tests;
 mod items;
 mod misc_tab;
 mod sphere_window;
@@ -31,6 +34,7 @@ use ffx_core::platform::Platform;
 use ffx_core::save::Save;
 use ffx_core::session::{self, Session};
 use ffx_core::stat_caps::{self, Mismatch};
+use history::{History, Move, Snapshot};
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, REVIEW, WARN};
 
@@ -75,6 +79,11 @@ struct App {
     about: about::State,
     help: help::State,
     export_result: Option<ExportResult>,
+    history: History,
+    /// Undo and redo asked for in the last frame.
+    moves: Vec<Move>,
+    /// What to call the edit made in this frame, if the button's own label won't do.
+    edit_name: Option<String>,
     /// A file waiting to be opened once the user confirms discarding unsaved edits.
     pending_open: Option<PathBuf>,
     /// The main window's close was held back because of unsaved edits; asking what to do.
@@ -104,7 +113,9 @@ fn window(ctx: &egui::Context, id: &str, title: &str, size: [f32; 2], min: Optio
         builder = builder.with_min_inner_size(min);
     }
     ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), builder, |ctx, _class| {
+        history::shortcuts(ctx);
         egui::CentralPanel::default().show(ctx, &mut add);
+        history::watch(ctx);
         ctx.input(|i| i.viewport().close_requested())
     })
 }
@@ -141,6 +152,9 @@ impl App {
             about: Default::default(),
             help: Default::default(),
             export_result: None,
+            history: Default::default(),
+            moves: vec![],
+            edit_name: None,
             pending_open: None,
             confirm_close: false,
             allow_close: false,
@@ -191,6 +205,66 @@ impl App {
         self.sphere.open = open;
         self.chapter.new_save();
         self.blitz.new_save();
+        self.moves.clear();
+        self.history = self.snapshot().map(History::new).unwrap_or_default();
+    }
+
+    /// Read the open file again, dropping unsaved edits. That is a step to undo like any other.
+    fn revert(&mut self) {
+        // A name still being typed is part of what Undo brings back.
+        self.apply_name();
+        self.record(history::Input::default());
+        let Some((path, platform, layout, odd)) = self.session.as_ref().map(|s| (s.path.clone(), s.opened.platform, s.opened.container.format, s.opened.detection.suspect.is_some())) else { return };
+        match Session::open(&path, None) {
+            // Still the kind of file the history is about, and no reason to ask again.
+            Ok(s) if s.opened.platform == platform && s.opened.container.format == layout && (odd || s.opened.detection.suspect.is_none()) => {
+                let history = std::mem::take(&mut self.history);
+                self.show_session(s);
+                self.history = history;
+                self.edit_name = Some("Revert".into());
+                self.record(history::Input::default());
+            }
+            _ => self.open(&path),
+        }
+    }
+
+    fn snapshot(&self) -> Option<Snapshot> {
+        let s = self.session.as_ref()?;
+        Some(Snapshot { save: s.opened.save.clone(), pending: self.sphere.pending.clone(), language: s.language, counts: self.chars.mode_counts.clone() })
+    }
+
+    /// Give the history whatever was edited since the last time.
+    fn record(&mut self, input: history::Input) {
+        let named = self.edit_name.take();
+        let Some(s) = self.session.as_ref() else { return };
+        if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language) {
+            self.history.follow(input.gesture);
+        } else if let Some(now) = self.snapshot() {
+            self.history.record(now, input.gesture, named, input.button);
+        }
+    }
+
+    /// Undo or redo one step. Files on disk stay as they are.
+    fn go(&mut self, m: Move) {
+        let Some((to, name)) = self.history.go(m) else { return };
+        let Some(s) = self.session.as_mut() else { return };
+        s.dirty = to.save.buf != s.saved.buf || !s.synced.is_empty();
+        s.opened.save = to.save;
+        s.language = to.language;
+        self.sphere.restore(&s.opened.save, to.pending);
+        self.chars.mode_counts = to.counts;
+        self.chars.reload_name();
+        self.chapter.new_save();
+        self.blitz.clear_message();
+        self.items.clear_message();
+        self.status = format!("{}: {}", if m == Move::Undo { "Undone" } else { "Redone" }, name.title);
+    }
+
+    /// Put a name still being typed into the save.
+    fn apply_name(&mut self) {
+        if let Some(s) = self.session.as_mut() {
+            s.dirty |= characters::commit_name(&self.chars, &mut s.opened.save);
+        }
     }
 
     /// Edits held outside the save until something applies them: the sphere grid's staged
@@ -208,10 +282,10 @@ impl App {
     /// HP and MP to the maximum and wrong overdrive gauges right.
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
+        self.apply_name();
+        // A step of its own, where what follows only belongs to the save or export.
+        self.record(history::Input::default());
         let Some(s) = self.session.as_mut() else { return Ok(()) };
-        if characters::commit_name(&self.chars, &mut s.opened.save) {
-            s.dirty = true;
-        }
         match self.sphere.pending.apply(&mut s.opened.save) {
             Ok(changed) => s.dirty |= changed,
             Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
@@ -248,7 +322,7 @@ impl App {
                 Ok(m) => m.join(" · "),
                 Err(e) => format!("Save failed: {e}"),
             };
-            self.chars.reload_name();
+            self.after_save();
         }
     }
 
@@ -274,7 +348,18 @@ impl App {
             Ok(m) => m.join(" · "),
             Err(e) => format!("Save failed: {e}"),
         };
+        self.after_save();
+    }
+
+    fn after_save(&mut self) {
         self.chars.reload_name();
+        // After a failed save, what it corrected in the open save is an edit like any other.
+        if self.session.as_ref().is_some_and(|s| s.dirty) {
+            return;
+        }
+        if let Some(now) = self.snapshot() {
+            self.history.saved(now);
+        }
     }
 
     fn export(&mut self, target: Platform) {
@@ -309,6 +394,7 @@ impl App {
         // Apply the Java stamp first so the export carries the current edits (same as Save).
         let _ = s.render();
         self.chars.reload_name();
+        self.edit_name = Some("Corrections made by Export".into());
         let ex = match s.export(target) {
             Ok(ex) => ex,
             Err(e) => {
@@ -350,6 +436,7 @@ impl App {
             s.opened.save = moved;
             s.dirty = true;
             self.status = status;
+            self.edit_name = Some("Chapter Skip".into());
         }
         if close {
             self.chapter.open = false;
@@ -360,11 +447,10 @@ impl App {
         ui.add_space(4.0);
         // One row each for the app and its files, the open save, and what to edit in it.
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = widgets::BAR_GAP;
             self.bar_buttons(ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
-                    self.show_about = !self.show_about;
-                }
+                self.bar_end(ui);
             });
         });
         if self.session.is_some() {
@@ -431,13 +517,53 @@ impl App {
                 }
             });
         });
-        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits").clicked() {
-            if let Some(p) = self.session.as_ref().map(|s| s.path.clone()) {
-                self.open(&p);
-            }
+    }
+
+    /// The right end of the top row, from right to left: the app itself, then Revert, then redo and undo. Files stay
+    /// on the left, so nothing that takes edits back is beside something that writes them.
+    fn bar_end(&mut self, ui: &mut egui::Ui) {
+        if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
+            self.show_about = !self.show_about;
         }
+        let has = self.session.is_some();
         if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
             self.help.toggle(if has { self.tab.name() } else { help::FILES });
+        }
+        widgets::divider(ui);
+        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits. Undo brings them back.").clicked() {
+            self.revert();
+        }
+        widgets::divider(ui);
+        for m in [Move::Redo, Move::Undo] {
+            self.move_button(ui, m);
+        }
+    }
+
+    /// Undo or Redo. The hover text names the step.
+    fn move_button(&mut self, ui: &mut egui::Ui, m: Move) {
+        let word = if m == Move::Undo { "Undo" } else { "Redo" };
+        let next = self.history.next(m).cloned();
+        // A name being typed becomes a step as soon as the click takes the focus from its box.
+        let typed = m == Move::Undo && self.session.as_ref().is_some_and(|s| characters::name_pending(&self.chars, &s.opened.save));
+        let r = widgets::arrow_button(ui, next.is_some() || typed, word, m == Move::Redo);
+        let r = r.on_disabled_hover_text(format!("Nothing to {}", word.to_lowercase()));
+        let r = r.on_hover_ui(|ui| {
+            ui.set_max_width(420.0);
+            match next.as_ref().filter(|_| !typed) {
+                Some(n) => {
+                    ui.label(RichText::new(format!("{word} {}", n.title)).strong());
+                    if !n.detail.is_empty() {
+                        ui.label(RichText::new(&n.detail).color(MUTED));
+                    }
+                }
+                None => {
+                    ui.label(RichText::new(format!("{word} the name")).strong());
+                }
+            }
+            ui.label(RichText::new(ui.ctx().format_shortcut(&m.shortcut())).small().color(MUTED));
+        });
+        if r.clicked() {
+            history::ask(ui.ctx(), m);
         }
     }
 
@@ -827,6 +953,21 @@ impl eframe::App for App {
 impl App {
     /// One frame of the whole app. Apart from `update` so that the tests can run it without a window.
     fn frame(&mut self, ctx: &egui::Context) {
+        history::shortcuts(ctx);
+        self.draw(ctx);
+        history::watch(ctx);
+        let mut input = history::take_input(ctx);
+        let moves = std::mem::replace(&mut self.moves, std::mem::take(&mut input.moves));
+        self.record(input);
+        for &m in &moves {
+            self.go(m);
+        }
+        if !moves.is_empty() || !self.moves.is_empty() {
+            ctx.request_repaint();
+        }
+    }
+
+    fn draw(&mut self, ctx: &egui::Context) {
         // Drag and drop a save onto the window.
         if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
             self.request_open(p);
