@@ -874,8 +874,19 @@ fn the_party_order_offers_only_who_can_join() {
     assert_eq!(offered(&mut app, activation), ["Enabled"]);
     save(&mut app, &|s| actions::set_activation(s, 1, edit::ENABLED).unwrap());
     assert_eq!(offered(&mut app, activation), ["Enabled", "Disabled", "Inactivated"]);
+    // Choosing Nobody for Yuna in slot 2 inactivates her.
+    tap(&ctx, &mut app, slot_2);
+    let open = frame(&ctx, &mut app, vec![]);
+    let nobody = open.iter().filter(|t| t.label == "Nobody").map(|t| t.rect).min_by(|a, b| (a.center() - slot_2).length().total_cmp(&(b.center() - slot_2).length())).unwrap();
+    tap(&ctx, &mut app, nobody.center());
+    let yuna = |app: &App| {
+        let s = &app.session.as_ref().unwrap().opened.save;
+        (edit::party_member(s, 1).unwrap(), edit::activation(s, 1).unwrap())
+    };
+    assert_eq!(yuna(&app), (edit::NOBODY, edit::INACTIVATED));
+    // Someone enabled without a slot, as an older version could leave them.
     save(&mut app, &|s| {
-        edit::set_party_member(s, 1, edit::NOBODY).unwrap();
+        edit::set_activation(s, 1, edit::ENABLED).unwrap();
         edit::set_activation(s, 2, edit::DISABLED).unwrap();
     });
     assert_eq!(offered(&mut app, slot_2), ["Yuna", "Nobody"]);

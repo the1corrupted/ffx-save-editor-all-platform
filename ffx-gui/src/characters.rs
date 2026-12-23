@@ -33,6 +33,7 @@ as in the game's own saves where he is alone. To bring someone back, set their A
 const ACTIVATION_TIP: &str = msg!("Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
 const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first mainline character in the party as they are, because the party can't be empty.");
 const PARTY_LIST_TIP: &str = msg!("Lists the mainline characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled.");
+const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
@@ -178,6 +179,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         .filter(|&id| id == cur || if id == edit::NOBODY { edit::can_empty_party_slot(slot) } else if anyone { !edit::in_other_party_slot(save, slot, id) } else { edit::can_join_party(save, slot, id) })
                         .collect();
                     let tip = format!("{}\n{}", offset_tip(off, 1), if anyone { tr("Lists everyone who isn't in another slot.") } else { tr(PARTY_LIST_TIP) });
+                    let tip = format!("{tip}\n{}", tr(PARTY_LEAVE_TIP));
                     let tip = if edit::can_empty_party_slot(slot) { tip } else { format!("{tip}\n{}", tr("The first slot can't be empty, so Nobody isn't listed.")) };
                     let keep = |e: &Entry| offered.contains(&e.id());
                     let picked = if anyone {
@@ -190,8 +192,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         widgets::table_combo_where(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, keep)
                     };
                     if let Some(e) = picked {
-                        // The Java Character dialog's Apply also refreshes the party bytes 5-11.
-                        dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
+                        dirty |= actions::change_party_slot(save, slot, e.id()).is_ok();
                     }
                     // The save is kept as it is; flag someone who wouldn't normally be here.
                     if let Some(why) = party_caution(save, slot) {
