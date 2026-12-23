@@ -28,9 +28,11 @@ const FIXED_ABILITIES_TIP: &str = msg!("The game's Aeons menu can't teach Yojimb
 You can still change their abilities here, but whether they work in the game is untested.");
 
 const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, \
-as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.");
+as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled.");
 
-const PARTY_LIST_TIP: &str = msg!("Lists the mainline characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled first.");
+const ACTIVATION_TIP: &str = msg!("Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
+const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first mainline character in the party as they are, because the party can't be empty.");
+const PARTY_LIST_TIP: &str = msg!("Lists the mainline characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled.");
 
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
@@ -113,7 +115,7 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
         }
         ui.menu_button(tr("Set Activation"), |ui| {
             for e in tables::ACTIVATION {
-                if ui.button(tr(e.name)).clicked() {
+                if ui.button(tr(e.name)).on_hover_text(tr(ACTIVATION_ALL_TIP)).clicked() {
                     dirty |= actions::set_activation_everyone(save, e.id()).is_ok();
                     ui.close_menu();
                 }
@@ -152,14 +154,16 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         // Seven slots by default (the main party), plus any later slot that holds someone.
         let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != edit::NOBODY)).max();
         let shown = if st.party_override { CHARACTER_COUNT } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
+        // A plain mouse wheel scrolls it too, without Shift.
+        ui.style_mut().always_scroll_the_only_direction = true;
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for slot in 0..shown {
-                    let Ok(cur) = edit::party_member(save, slot) else { continue };
                     if slot > 0 {
                         // Whoever is in another slot isn't listed, so this is how two of them change places.
-                        let differ = edit::party_member(save, slot - 1) != Ok(cur);
-                        let swap = ui.add_enabled(differ, egui::Button::new(RichText::new("↔").color(MUTED)).frame(false));
+                        let can_swap = edit::can_swap_party_slots(save, slot - 1, slot);
+                        let swap = ui.add_enabled(can_swap, egui::Button::new(RichText::new("↔").color(MUTED)).frame(false));
+                        let swap = swap.on_disabled_hover_text(tr("Only two slots that both hold someone can be swapped."));
                         if swap.on_hover_text(tr!("Swap slots {a} and {b}", a = slot, b = slot + 1)).clicked() {
                             dirty |= actions::swap_party_members(save, slot - 1, slot).is_ok();
                         }
@@ -171,9 +175,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     let offered: Vec<u8> = tables::PARTY_MEMBERS
                         .iter()
                         .map(Entry::id)
-                        .filter(|&id| id == edit::NOBODY || id == cur || if anyone { !edit::in_other_party_slot(save, slot, id) } else { edit::can_join_party(save, slot, id) })
+                        .filter(|&id| id == cur || if id == edit::NOBODY { edit::can_empty_party_slot(slot) } else if anyone { !edit::in_other_party_slot(save, slot, id) } else { edit::can_join_party(save, slot, id) })
                         .collect();
                     let tip = format!("{}\n{}", offset_tip(off, 1), if anyone { tr("Lists everyone who isn't in another slot.") } else { tr(PARTY_LIST_TIP) });
+                    let tip = if edit::can_empty_party_slot(slot) { tip } else { format!("{tip}\n{}", tr("The first slot can't be empty, so Nobody isn't listed.")) };
                     let keep = |e: &Entry| offered.contains(&e.id());
                     let picked = if anyone {
                         let groups = [tr("Characters"), tr("Aeons (untested)")].map(|title| widgets::Group { title, warn: None });
@@ -290,8 +295,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                 if let Ok(a) = edit::activation(save, ch) {
                     ui.label(tr("Activation"));
                     let off = edit::char_offset(edit::ACTIVATION_OFFSET, ch);
-                    if let Some(e) = widgets::table_combo(ui, ("act", ch), tables::ACTIVATION, &[a], 120.0, &mut st.combo_filter, offset_tip(off, 1)) {
-                        dirty |= edit::set_activation(save, ch, e.id()).is_ok();
+                    let mut tip = offset_tip(off, 1);
+                    if ch < edit::SEYMOUR {
+                        tip = format!("{tip}\n{}", tr(ACTIVATION_TIP));
+                    }
+                    let allowed: Vec<u8> = tables::ACTIVATION.iter().map(Entry::id).filter(|&v| v == a || actions::can_set_activation(save, ch, v)).collect();
+                    if let Some(e) = widgets::table_combo_where(ui, ("act", ch), tables::ACTIVATION, &[a], 120.0, &mut st.combo_filter, tip, |e| allowed.contains(&e.id())) {
+                        dirty |= actions::set_activation(save, ch, e.id()).is_ok();
                     }
                 }
                 // An aeon has only the one mode, so there is nothing to pick unless the save holds another.

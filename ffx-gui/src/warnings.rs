@@ -370,6 +370,10 @@ fn party(save: &Save, out: &mut Vec<Warning>) {
         let tip = tr("Every slot of the party order is empty. The game's own saves always have someone in the party.").into();
         out.push(Warning { text: tr("Nobody is in the party").into(), tip, soft: true, place: Place::Character(0), fix: None });
     }
+    if let Some(gap) = edit::party_gap(save) {
+        let tip = tr("The game's own saves fill the first three slots from the front. Only later slots can be empty between members.").into();
+        out.push(Warning { text: tr!("Party slot {slot} is empty, but a later one isn't", slot = gap + 1), tip, soft: true, place: Place::Character(0), fix: None });
+    }
     for slot in 0..CHARACTERS.len() {
         let Some((id, why)) = edit::party_member(save, slot).ok().zip(characters::party_caution(save, slot)) else { continue };
         let repeated = edit::party_member_repeated(save, slot);
