@@ -5,7 +5,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
-- **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It never replaces a save you have. Both kinds load in the game. The Standard one has been played into the first battle so far.
+- **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is in English. It never replaces a save you have. Both kinds load in the game. The Standard one has been played into the first battle so far.
 - **"This save may be damaged"** means the file's contents don't match its built-in check. You can still open it, but keep a copy of the original.
 
 ## Saving
@@ -133,9 +133,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Party order** is for the whole save, not for the selected character.
 - **To add someone**, pick them in the empty slot at the end. That enables them too. Setting a mainline character's **Activation** to **Enabled** does the same. This is also how you bring people back after **Only Tidus In Party**.
 - **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off a mainline character's **Activation** does the same.
-- **A slot with someone in it** only offers mainline characters who are **Enabled** and not in another slot. Whoever you replace is turned off.
+- **To replace someone**, pick another name from the top of the list in their slot. It offers mainline characters who are **Enabled** but not in the party. Whoever you replace is turned off.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
-- **↔** swaps two slots, if there is someone in both.
+- **To change the order**, press **↔** to swap two neighbors. In a party of three or more, you can also pick someone from another slot, below the line in the list, and the two trade places. Swapping doesn't change anyone's **Activation**.
 - **Override** shows all 18 slots and offers everyone. Aeons keep their activation whether you add them or take them out. **Aeons as party members haven't been tested**, so try it on a copy.
 - **Gray ⚠:** something in the party is unusual, such as someone who isn't enabled, an aeon, or an empty slot among the first three with someone behind it. If someone is in it twice, **Fix** keeps the first slot.
 
@@ -244,7 +244,7 @@ Moves your save to another point in the story, forward or back. **You are here**
 - **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
-- **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays. In Korean and Chinese saves, neither name is changed.
+- **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays. In Korean and Chinese saves, Shiva's name isn't changed.
 - **Chests** you would have opened by then are empty, and you don't get what was in them.
 
 Use **Save As** afterwards with an unused slot, so your original save stays as it is.
