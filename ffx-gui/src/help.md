@@ -148,7 +148,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
-- **Two strengths of a bonus**, such as Strength +5% and Strength +10%, are fine together. The game makes items like that too. They probably add up, but nobody has tested it.
+- **Two strengths of a bonus**, such as HP +5% and HP +10%, are fine together. The game makes items like that too. HP and MP bonuses add up, so these two give +15%. Strength and the other kinds probably do the same, but nobody has tested it.
 - **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items

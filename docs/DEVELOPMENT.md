@@ -303,6 +303,9 @@ in the Steam version. Guesses and facts known only from guides stay out of this 
 * The game works the totals out again after an edit, so only base stats and nodes have to be right. Strength to Accuracy at
   22075 are base plus activated nodes. Strength +% and the like on worn gear are *not* in them, while HP +% and MP +%
   are in the maximums at 22064 and 22068. In the game, a Strength +1 node set in the editor raised Tidus's Strength by 1.
+* Two HP +% on one armor add up. Wakka with base HP 60000, 19400 from nodes and HP +10%, HP +5% and Break HP Limit armor has 91310 HP in
+  the game, which is 79400 × 1.15. One after the other would give 91707.
+* With Break MP Limit armor the game shows up to 9999 MP (seen on Wakka).
 * The base stats of all 18 characters (22032 to 22047) are the same in all 110 developer saves, so playing doesn't change them. Only Aeon's
   Soul does, for an aeon.
 * 22102 to 22104 hold the effects of worn gear. A bit is on exactly when the weapon or armor worn has the ability:
@@ -653,7 +656,8 @@ starts from where they stand, their activated nodes and the links they have trav
   works out the maximum again when it loads a save, but leaves the current values. They include the armor bonus:
   (base + nodes) × (100 + HP +%) / 100, rounded down, as the game's own saves show for +5%, +10% and +20% HP and
   +10% MP. `stat_caps::maximum` matches the maximum stored in the 110 developer saves and `ffx_012` for all
-  seven characters. No save has two of these on one armor; the port adds them up. These values go into the open save right
+  seven characters. Two HP +% on one armor add up
+  (see Confirmed findings), and the port does the same for MP. These values go into the open save right
   away, as with Max Stats, and Discard puts the old ones back.
 
 The spent count stops at 101, so past that `strength::player` counts the links travelled instead. Otherwise a

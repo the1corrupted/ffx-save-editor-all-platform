@@ -437,9 +437,14 @@ pub const REPEATED: &str = msg!("This ability is already on the item. The game n
 
 /// What there is to say about two strengths of one bonus. Not a warning: the game makes such items itself.
 fn mixed_bonus_note((name, percents): &(&str, Vec<u32>)) -> String {
+    let adds_up = ["HP", "MP"].contains(name);
     let each: Vec<_> = percents.iter().map(|p| format!("+{p}%")).collect();
     let (name, both, sum) = (tr(name), each.join(tr_in("between the strengths of a bonus", " and ")), percents.iter().sum::<u32>());
-    tr!("{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet.", bonus = name, both, sum)
+    if adds_up {
+        tr!("{bonus} {both} are the same kind of bonus. They add up to +{sum}%.", bonus = name, both, sum)
+    } else {
+        tr!("{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet.", bonus = name, both, sum)
+    }
 }
 
 fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {

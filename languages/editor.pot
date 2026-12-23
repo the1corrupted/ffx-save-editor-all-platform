@@ -2415,6 +2415,11 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 #, python-brace-format
+msgid "{bonus} {both} are the same kind of bonus. They add up to +{sum}%."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
 msgid "{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet."
 msgstr ""
 
