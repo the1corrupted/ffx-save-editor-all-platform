@@ -79,8 +79,8 @@ You edit the number in the box. The numbers around it show how the total adds up
 The game doesn't count anything above these totals:
 
 - **Strength to Accuracy:** 255.
-- **HP:** 9999, or 99999 with **Break HP Limit** armor.
-- **MP:** 999, or 9999 with **Break MP Limit** armor.
+- **HP:** 9,999, or 99,999 with **Break HP Limit** armor.
+- **MP:** 999, or 9,999 with **Break MP Limit** armor.
 - **Aeons** have the higher HP and MP limits without any armor.
 
 Armor with HP +% or MP +% counts in the total too. Point at the total to see the whole sum.
@@ -95,8 +95,9 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 ## HP and MP warnings
 
-- **Base HP or MP is too high** for the armor the character is wearing. Equip the Break Limit armor to use it all, or press **Fix** to go back to what they start the game with, such as 520 HP for Tidus.
-- **Armor is needed**, with no **Fix**, means the nodes alone already reach the limit. This is normal after **Max Stats**.
+- **Base HP or MP goes over the limit.** Equip Break Limit armor, or lower the base to the number shown. **Fix** goes further: it sets the base to what the character starts the game with, such as 520 HP for Tidus.
+- **HP or MP stops at the lower limit** without Break Limit armor. There is no **Fix**, because the nodes alone already reach it. This is normal after **Max Stats**.
+- **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
 - **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum, and so does saving.
 
 ## Aeon's Soul bonus
@@ -105,7 +106,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 ## Max Stats
 
-- **Mainline characters** get every stat node on the grid, and a base that fills up the rest. On the Standard grid that is 83 Strength, 80599 HP and 8659 MP.
+- **Mainline characters** get every stat node on the grid, and a base that fills up the rest. On the Standard grid that is 83 Strength, 80,599 HP and 8,659 MP.
 - **Seymour** gets the highest base, and **aeons** get the highest bonus they can use.
 - If you change the grid afterwards, press it again.
 
@@ -148,7 +149,6 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
-- **Two strengths of a bonus**, such as HP +5% and HP +10%, are fine together. The game makes items like that too. HP and MP bonuses add up, so these two give +15%. Strength and the other kinds probably do the same, but nobody has tested it.
 - **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items

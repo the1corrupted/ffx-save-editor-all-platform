@@ -14,7 +14,7 @@ use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow};
 use ffx_core::tables;
-use ffx_core::translate::{self, tr, trn};
+use ffx_core::translate::{self, thousands, tr, trn};
 
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
@@ -211,8 +211,8 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
             match stat_caps::overflow(save, ch, stat).filter(|o| o.total() > stat.max) {
                 Some(o) if o.bonus >= stat.max => nodes_alone.push(name),
                 Some(o) => out.push(Warning {
-                    text: tr!("{who}: {stat} {total}, maximum {max}", who, stat = name, total = o.total(), max = stat.max),
-                    tip: tr!("Base {base} + sphere grid {nodes}.", base = o.base, nodes = o.bonus),
+                    text: tr!("{who}: {stat} {total}, maximum {max}", who, stat = name, total = thousands(o.total()), max = thousands(stat.max)),
+                    tip: tr!("Base {base} + sphere grid {nodes}.", base = thousands(o.base), nodes = thousands(o.bonus)),
                     soft: false,
                     place,
                     fix,
@@ -221,7 +221,7 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
                     if let Some(max) = stat_caps::over_base_max(save, ch, stat) {
                         let base = edit::read_stat(save, stat, ch).unwrap_or(0);
                         out.push(Warning {
-                            text: tr!("{who}: base {stat} {base}. {text}", who, stat = name, base, text = recommended(max)),
+                            text: tr!("{who}: base {stat} {base}. {text}", who, stat = name, base = thousands(base), text = recommended(max)),
                             tip: soft_tip(name, max, stat.max),
                             soft: true,
                             place,
@@ -245,43 +245,21 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
     for stat in &edit::BASE_STATS[..2] {
         for (ch, who) in CHARACTERS.iter().enumerate().take(sphere::PARTY) {
             let Some(o) = stat_caps::over_now(save, ch, stat) else { continue };
-            let (text, tip) = over_now(save, stat, &o);
-            out.push(Warning { text: tr!("{who}: {text}", who = tr(who), text), tip, soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
+            let text = tr!("{who}: {text}", who = tr(who), text = over_now(stat, &o));
+            out.push(Warning { text, tip: String::new(), soft: true, place: Place::Character(ch), fix: (!o.needs_armor()).then_some(Fix::Stat { ch, stat }) });
         }
     }
 }
 
-/// The base HP or MP to aim for in the end.
-fn long_run(save: &Save, stat: &Stat) -> String {
-    let what = stat.short();
-    let nodes = stat_caps::grid_total(save, stat.label);
-    match stat_caps::recommended_base(save, stat, stat.max) {
-        Some(base) => tr!("In the long run, with every {stat} node active and Break {stat} Limit armor: {max} - {nodes} = {base} is the highest base that still counts. Max Stats sets that.", stat = what, max = stat.max, nodes, base),
-        None => tr!("The {stat} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {stat} Limit armor.", stat = what, nodes),
+/// What to say about base HP or MP that comes out over the limit now. The hover text of the total has the numbers behind it.
+pub fn over_now(stat: &Stat, o: &OverNow) -> String {
+    let (what, limit, base) = (stat.short(), thousands(o.total.limit), thousands(o.total.base));
+    match o.highest {
+        _ if o.needs_armor() => tr!("{stat} stops at {limit} without Break {stat} Limit armor ({max} with it).", stat = what, limit, max = thousands(stat.max)),
+        Some(fits) if o.break_armor => tr!("base {stat} {base} goes over {limit}. Lower it to {fits}.", stat = what, base, limit, fits = thousands(fits)),
+        Some(fits) => tr!("base {stat} {base} goes over {limit}. Equip Break {stat} Limit armor, or lower it to {fits}.", stat = what, base, limit, fits = thousands(fits)),
+        None => tr!("the active nodes already reach {limit} {stat}. A higher base adds nothing.", stat = what, limit),
     }
-}
-
-/// What to say about base HP or MP that comes out over the limit now, and the numbers behind it.
-pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
-    let (what, limit, base) = (stat.short(), o.total.limit, o.total.base);
-    let out = if o.break_armor {
-        tr!("Fix resets it to {base}.", base = o.start)
-    } else {
-        tr!("Equip Break {stat} Limit armor, or reset it to {base}.", stat = what, base = o.start)
-    };
-    let text = match o.highest {
-        Some(fits) => tr!("base {stat} {base} goes over {limit}, up to {fits} fits now. {advice} See Help.", stat = what, base, limit, fits, advice = out),
-        None if o.needs_armor() => tr!("base {stat} {base} needs Break {stat} Limit armor to count in full. Without it, {stat} stops at {limit}. See Help.", stat = what, base, limit),
-        None => tr!("base {stat} {base} is not needed, the active nodes reach {limit}. {advice} See Help.", stat = what, base, limit, advice = out),
-    };
-    let t = &o.total;
-    let (nodes, total) = (t.nodes, t.uncut());
-    let now = match t.percent {
-        0 => tr!("Now: base {base} + {nodes} from active nodes = {total}. The game stops at {limit}.", base, nodes, total, limit),
-        percent => tr!("Now: base {base} + {nodes} from active nodes, and {percent}% more from armor = {total}. The game stops at {limit}.", base, nodes, percent, total, limit),
-    };
-    let tip = format!("{now}\n{}", long_run(save, stat));
-    (text, tip)
 }
 
 /// Aeon's Soul bonuses over the limit.
@@ -292,7 +270,7 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
     let names = |who: &[usize]| name_list(&who.iter().map(|&ch| tr(CHARACTERS[ch])).collect::<Vec<_>>());
     if !who.is_empty() {
         let line = |ch: usize| {
-            let stats: Vec<_> = list.iter().filter(|t| t.ch == ch).map(|t| tr!("{stat} {bonus} (highest: {max})", stat = t.stat.short(), bonus = t.bonus, max = t.full)).collect();
+            let stats: Vec<_> = list.iter().filter(|t| t.ch == ch).map(|t| tr!("{stat} {bonus} (highest: {max})", stat = t.stat.short(), bonus = thousands(t.bonus), max = thousands(t.full))).collect();
             tr!("{who}: {text}", who = tr(CHARACTERS[ch]), text = translate::list(&stats))
         };
         out.push(Warning {
@@ -414,7 +392,7 @@ impl Fix {
                 let (who, limit) = (tr(CHARACTERS[ch]), stat.max);
                 let base = edit::read_stat(save, stat, ch).unwrap_or(0);
                 if let Some(o) = stat_caps::over_now(save, ch, stat) {
-                    let resets = tr!("Resets {who}'s base {stat} from {base} to {start}, the game's starting value. The nodes stay.", who, stat = name, base, start = o.start);
+                    let resets = tr!("Resets {who}'s base {stat} from {base} to {start}, the game's starting value. The nodes stay.", who, stat = name, base = thousands(base), start = thousands(o.start));
                     if o.break_armor {
                         return resets;
                     }
@@ -423,13 +401,13 @@ impl Fix {
                 // The same choice as `actions::fix_stat`: every node, or if those are too many, the activated ones.
                 let (all, active) = (stat_caps::grid_total(save, stat.label), stat_caps::sphere_bonus(save, ch, stat.label));
                 if ch >= sphere::PARTY {
-                    tr!("Lowers {who}'s base {stat} from {base} to the maximum of {limit}.", who, stat = name, base, limit)
+                    tr!("Lowers {who}'s base {stat} from {base} to the maximum of {limit}.", who, stat = name, base = thousands(base), limit = thousands(limit))
                 } else if all >= limit {
                     let new = limit.saturating_sub(active);
-                    tr!("Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}.", who, stat = name, base, new, active, limit)
+                    tr!("Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}.", who, stat = name, base = thousands(base), new = thousands(new), active = thousands(active), limit = thousands(limit))
                 } else {
                     let new = limit - all;
-                    let activates = tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all, base, new, limit);
+                    let activates = tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all = thousands(all), base = thousands(base), new = thousands(new), limit = thousands(limit));
                     format!("{activates}\n{}", tr("The nodes show as pending until you save."))
                 }
             }
@@ -472,7 +450,9 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(eg
                 ui.horizontal_top(|ui| {
                     ui.allocate_ui_with_layout(egui::vec2(TEXT_W, 0.0), Layout::top_down_justified(Align::Min), |ui| {
                         let color = level(w.soft);
-                        if ui.add(egui::Button::new(RichText::new(&w.text).color(color)).wrap()).on_hover_text(&w.tip).clicked() {
+                        let r = ui.add(egui::Button::new(RichText::new(&w.text).color(color)).wrap());
+                        let r = if w.tip.is_empty() { r } else { r.on_hover_text(&w.tip) };
+                        if r.clicked() {
                             action = Some(Action::Go(w.place.clone()));
                         }
                     });

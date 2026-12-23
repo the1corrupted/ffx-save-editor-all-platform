@@ -1046,6 +1046,11 @@ msgctxt "between the items of a list"
 msgid ", "
 msgstr ""
 
+#: ffx-core/src/translate.rs
+msgctxt "between the thousands of a number"
+msgid ","
+msgstr ""
+
 #: ffx-core/src/unmapped.rs
 msgid "Partly understood"
 msgstr ""
@@ -2409,21 +2414,6 @@ msgid "This ability is already on the item. The game normally doesn't put one on
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgctxt "between the strengths of a bonus"
-msgid " and "
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
-#, python-brace-format
-msgid "{bonus} {both} are the same kind of bonus. They add up to +{sum}%."
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
-#, python-brace-format
-msgid "{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet."
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
 msgid "Auto-Abilities"
 msgstr ""
 
@@ -3715,47 +3705,22 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "In the long run, with every {stat} node active and Break {stat} Limit armor: {max} - {nodes} = {base} is the highest base that still counts. Max Stats sets that."
+msgid "{stat} stops at {limit} without Break {stat} Limit armor ({max} with it)."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "The {stat} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {stat} Limit armor."
+msgid "base {stat} {base} goes over {limit}. Lower it to {fits}."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "Fix resets it to {base}."
+msgid "base {stat} {base} goes over {limit}. Equip Break {stat} Limit armor, or lower it to {fits}."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "Equip Break {stat} Limit armor, or reset it to {base}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} goes over {limit}, up to {fits} fits now. {advice} See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} needs Break {stat} Limit armor to count in full. Without it, {stat} stops at {limit}. See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "base {stat} {base} is not needed, the active nodes reach {limit}. {advice} See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Now: base {base} + {nodes} from active nodes = {total}. The game stops at {limit}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Now: base {base} + {nodes} from active nodes, and {percent}% more from armor = {total}. The game stops at {limit}."
+msgid "the active nodes already reach {limit} {stat}. A higher base adds nothing."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

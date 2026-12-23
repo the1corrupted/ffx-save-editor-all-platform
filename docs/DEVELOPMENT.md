@@ -783,7 +783,7 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
   The lists leave out what the item's other slots hold. A save with the same ability twice on one item gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
-  get a plain note and no warning, because the game makes such items itself.
+  are not a repeat: the game makes such items itself.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
   16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves

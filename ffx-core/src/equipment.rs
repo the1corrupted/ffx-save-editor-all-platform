@@ -167,21 +167,6 @@ impl Record {
         is_ability(code) && (0..i).any(|j| self.auto_ability_code(j) == code)
     }
 
-    /// Bonuses this item has in more than one strength, such as Strength +3% and +5%: the name and
-    /// each percentage. The game makes items like that itself (the real saves have several).
-    pub fn mixed_bonuses(&self) -> Vec<(&'static str, Vec<u32>)> {
-        let mut found: Vec<(&'static str, Vec<u32>)> = vec![];
-        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| !self.ability_repeated(i)) {
-            let Some((name, percent)) = tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).and_then(percent_bonus) else { continue };
-            match found.iter_mut().find(|(n, _)| *n == name) {
-                Some((_, all)) => all.push(percent),
-                None => found.push((name, vec![percent])),
-            }
-        }
-        found.retain(|(_, all)| all.len() > 1);
-        found
-    }
-
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
     pub fn name_table(&self) -> Option<&'static [Entry]> {
         tables::EQUIPMENT_BY_CHARACTER.get(self.owner() as usize).copied()
@@ -210,11 +195,6 @@ fn is_ability(code: [u8; 2]) -> bool {
 }
 
 /// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
-pub(crate) fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
-    let (name, percent) = e.name.strip_suffix('%')?.split_once(" +")?;
-    Some((name, percent.parse().ok()?))
-}
-
 fn set_byte(save: &mut Save, record: usize, field: usize, v: u8) -> Result<(), String> {
     save.set(record_offset(record) + field, &[v])
 }
@@ -968,9 +948,8 @@ mod tests {
     fn two_strengths_of_a_bonus_are_not_a_repeat() {
         let mut s = later();
         let r = with_abilities(&mut s, 5, ["Magic Def +5%", "Magic +3%", "Magic Def +10%", "Magic Def +5%"]);
-        assert_eq!(r.mixed_bonuses(), [("Magic Def", vec![5, 10])]);
+        assert_eq!((0..AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)).collect::<Vec<_>>(), [3]);
         let r = with_abilities(&mut s, 5, ["Strength +3%", "Magic +3%", "Double AP", "Triple AP"]);
-        assert_eq!(r.mixed_bonuses(), []);
         assert!((0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)));
     }
 
@@ -984,7 +963,6 @@ mod tests {
                 assert!(!r.occupied() || (0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)), "record {rec}");
             }
         }
-        assert_eq!(Record::read(&early(), 35).unwrap().mixed_bonuses(), [("Magic", vec![5, 3])]);
     }
 
     #[test]

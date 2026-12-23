@@ -69,6 +69,20 @@ pub fn list<T: AsRef<str>>(items: &[T]) -> String {
     items.join(tr_in("between the items of a list", ", "))
 }
 
+/// A number to read, with the language's own separator: 1234567 is "1,234,567" in English. Not for fields, addresses,
+/// story numbers and file names.
+pub fn thousands(n: impl Into<u64>) -> String {
+    let (digits, separator) = (n.into().to_string(), tr_in("between the thousands of a number", ","));
+    let mut out = String::new();
+    for (i, d) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push_str(separator);
+        }
+        out.push(d);
+    }
+    out
+}
+
 /// A translation with each `{name}` replaced by its value. For the macros.
 pub fn fill(text: &str, values: &[(&str, &dyn Display)]) -> String {
     let mut out = String::with_capacity(text.len() + 16);
@@ -375,6 +389,7 @@ mod tests {
         let n = 1;
         assert_eq!(trn!(n, "{n} byte", "{n} bytes", n), "1 byte");
         assert_eq!(trn!(0, "{n} byte", "{n} bytes", n = 0), "0 bytes");
+        assert_eq!([0, 999, 1000, 68_622, 1_234_567].map(|n: u32| thousands(n)), ["0", "999", "1,000", "68,622", "1,234,567"]);
         assert_eq!(list(&["a", "b"]), "a, b");
     }
 
@@ -410,6 +425,10 @@ msgstr "Old"
 
 msgid "Undo"
 msgstr "Cofnij"
+
+msgctxt "between the thousands of a number"
+msgid ","
+msgstr " "
 "#;
         with(entries, |problems| {
             assert!(problems.is_empty(), "{problems:?}");
@@ -417,6 +436,7 @@ msgstr "Cofnij"
             assert_eq!((tr("Open"), tr("Quit"), tr("Undo")), ("Open", "Quit", "Cofnij"));
             assert_eq!(tr!("{who} is in slot {slot}", who = "Tidus", slot = 3), "Miejsce 3:\n\"Tidus\"");
             let bytes = [1, 2, 5, 12, 22, 101].map(|n| trn!(n, "{n} byte", "{n} bytes", n));
+            assert_eq!(thousands(1_234_567u32), "1 234 567");
             assert_eq!(bytes, ["1 bajt", "2 bajty", "5 bajtów", "12 bajtów", "22 bajty", "101 bajtów"]);
         });
     }

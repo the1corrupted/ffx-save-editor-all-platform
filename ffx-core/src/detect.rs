@@ -18,7 +18,7 @@ use crate::equipment::{Record, AUTO_ABILITY_SLOTS, RECORDS};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
 use crate::tables;
-use crate::translate::{msg, tr, trn};
+use crate::translate::{msg, thousands, tr, trn};
 use std::path::Path;
 
 pub struct Check {
@@ -155,7 +155,7 @@ fn detect_ps_decrypted(raw: &[u8], file_name: &str, ext: &str, d: &mut Detection
 pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
     let ext = Path::new(file_name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let mut d = Detection { format: None, platforms: vec![], checks: vec![], warnings: vec![], guess: None, suspect: None };
-    d.checks.push(Check { name: tr("file size"), ok: true, detail: trn!(raw.len(), "{n} byte", "{n} bytes", n = raw.len()) });
+    d.checks.push(Check { name: tr("file size"), ok: true, detail: trn!(raw.len(), "{n} byte", "{n} bytes", n = thousands(raw.len() as u64)) });
 
     match raw.len() {
         SAVE_LEN => {
@@ -169,8 +169,8 @@ pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
         0x840000 => return Err(tr("PS2 memory card images aren't supported yet").into()),
         HD_LEN => detect_pc_or_switch(raw, &mut d),
         PS_LEN => detect_ps_decrypted(raw, file_name, &ext, &mut d),
-        n if n > HD_LEN => return Err(tr!("{n} bytes is too large to be a Final Fantasy X save", n)),
-        n => return Err(tr!("unrecognised save size ({n} bytes)", n)),
+        n if n > HD_LEN => return Err(tr!("{n} bytes is too large to be a Final Fantasy X save", n = thousands(n as u64))),
+        n => return Err(tr!("unrecognised save size ({n} bytes)", n = thousands(n as u64))),
     }
     Ok(d)
 }

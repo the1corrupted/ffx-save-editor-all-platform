@@ -12,7 +12,7 @@ use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
 use ffx_core::{abilities, actions, misc, overdrives, tables};
-use ffx_core::translate::{msg, tr, trn};
+use ffx_core::translate::{msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
@@ -422,7 +422,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     // What is added to the field: an aeon's own part, or the sphere grid.
     let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
     if let Some(added) = added {
-        let text = RichText::new(added.to_string()).color(MUTED);
+        let text = RichText::new(thousands(added)).color(MUTED);
         let tip = if bonus { tr(BASE_TIP) } else { tr(GRID_TIP) };
         in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     }
@@ -443,17 +443,17 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             let party = stat_caps::total(shown, ch, s, now);
             if let Some(total) = party.map(|t| t.value()).or_else(|| own.total(ch, s, now)) {
                 let tip = party.map_or(tr(TOTAL_TIP).to_string(), |t| total_tip(s, &t));
-                let text = RichText::new(total.to_string()).color(MUTED);
+                let text = RichText::new(thousands(total)).color(MUTED);
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
                 in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
             }
             if bonus && now > own.limit(ch, s) {
-                widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = s.max, limit = own.limit(ch, s)));
+                widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
             }
         } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
             let base = &edit::BASE_STATS[i];
             if let Some(most) = edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)) {
-                ui.label(RichText::new(format!("/ {most}")).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
+                ui.label(RichText::new(format!("/ {}", thousands(most))).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
             }
         }
         if *s == edit::OVERDRIVE_GAUGE {
@@ -462,12 +462,11 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         // The game adds the activated sphere grid nodes (pending ones too, once saved) to the stored
         // stat; flag a total over the cap. The value is kept as it is.
         if let Some(o) = stat_caps::over_now(shown, ch, s) {
-            let (text, tip) = crate::warnings::over_now(shown, s, &o);
-            widgets::review(ui, &format!("{}\n{tip}", tr!("{who}: {text}", who = tr(edit::CHARACTERS[ch]), text)));
+            widgets::review(ui, &tr!("{who}: {text}", who = tr(edit::CHARACTERS[ch]), text = crate::warnings::over_now(s, &o)));
         } else if let Some(o) = stat_caps::overflow(shown, ch, s).filter(|_| stat_caps::start_base(ch, s).is_none()) {
             // Under the limit the Break armor allows, only the armor is missing.
             let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
-            mark(ui, &tr!("{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}.", stat = tr(s.label), base = o.base, nodes = o.bonus, total = o.total(), cap = o.cap, why = o.why));
+            mark(ui, &tr!("{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}.", stat = tr(s.label), base = thousands(o.base), nodes = thousands(o.bonus), total = thousands(o.total()), cap = thousands(o.cap), why = o.why));
         } else if let Some(max) = stat_caps::over_base_max(shown, ch, s) {
             ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.short(), max, s.max));
         }
@@ -483,15 +482,15 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
 
 /// How the total of a party member's stat comes about, for the hover text. HP and MP need it, since armor counts there too.
 fn total_tip(s: &edit::Stat, t: &stat_caps::Total) -> String {
-    let (stat, base, nodes, total) = (s.short(), t.base, t.nodes, t.uncut());
+    let (stat, base, nodes, total) = (s.short(), thousands(t.base), thousands(t.nodes), thousands(t.uncut()));
     let tip = match t.percent {
         0 => tr!("Base {base} + {nodes} from the sphere grid = {total}", base, nodes, total),
         percent => tr!("Base {base} + {nodes} from the sphere grid, and {percent}% more from {stat} +% armor = {total}", base, nodes, percent, stat, total),
     };
-    if total <= t.limit {
+    if t.uncut() <= t.limit {
         return tip;
     }
-    let stops = if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = t.limit, stat) } else { tr!("The game stops at {limit}.", limit = t.limit) };
+    let stops = if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = thousands(t.limit), stat) } else { tr!("The game stops at {limit}.", limit = thousands(t.limit)) };
     format!("{tip}\n{stops}")
 }
 
