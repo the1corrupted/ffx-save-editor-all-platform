@@ -84,6 +84,13 @@ impl Tab {
     }
 }
 
+/// A folder where every save number that the game lists is taken.
+struct FullFolder {
+    path: PathBuf,
+    /// Save As found it, which can still replace a file or go to another folder.
+    save_as: bool,
+}
+
 /// Everything the app keeps between frames. The modules named after a part of the window or a job add their methods.
 struct App {
     session: Option<Session>,
@@ -98,6 +105,8 @@ struct App {
     about: about::State,
     help: help::State,
     export_result: Option<ExportResult>,
+    /// A new save has no free number in this folder; warning about it.
+    full_folder: Option<FullFolder>,
     history: History,
     /// Undo and redo asked for in the last frame.
     moves: Vec<Move>,
@@ -147,6 +156,7 @@ impl App {
             about: Default::default(),
             help: Default::default(),
             export_result: None,
+            full_folder: None,
             history: Default::default(),
             moves: vec![],
             edit_name: None,

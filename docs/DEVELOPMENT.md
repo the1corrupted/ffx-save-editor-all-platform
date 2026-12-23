@@ -19,6 +19,11 @@ cargo run --release -p ffx-core -- info ffx_001
 
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 
+On Wayland, `startup.rs` opens the window through X11 if `DISPLAY` is set, and starts over on Wayland if that fails.
+winit 0.30 has no file drops on Wayland. Listening for them beside winit doesn't work either: KWin 5.27 to at least 6.4
+tells only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. Try Wayland again
+once eframe uses a winit that reports drops there. `FFX_WINDOW_SYSTEM=wayland` skips X11.
+
 ## Finding your way
 
 To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
@@ -536,6 +541,22 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### Omega Ruins
+
+Number 111 isn't in the table. `chapter::omega_ruins` makes it from point 105 (airship, story 2970), whose list of
+destinations already has the ruins (3265 bit 2, confirmed in the game), and the values in `OMEGA_RUINS`: room 258,
+entrance 2, map 590 and what else changed on arrival. They come from comparing a save at point 105 with one the game
+wrote after flying there from it. What the walk and a battle had changed is left out: position (220-233), affection, explored map,
+battles, gil, AP and fiends met. The meaning of 76, 82, 244, 246, 268, 1166, 3136 and 3471-3477 isn't known.
+
+Its story progress is lower than that of 106 to 110, so `Chapter::bonus` marks it, and `closest` only picks it for a
+save in the ruins (rooms 258 and 271).
+
+The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
+level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
+nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
+is chosen too. Equipment isn't part of Auto-build. Not tested in the game yet.
+
 #### Supplies
 
 `ffx_core::supplies` holds the gil, battles and healing items of each chapter, at the end of its `level` line in the table.
@@ -601,10 +622,11 @@ comes from:
 `FIXED` has about 60 bytes, mostly from 15692 to 15848, whose meaning isn't known. They are the same in all early saves.
 Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1; the Steam version always has 1 in byte
 4, and what byte 0 counts isn't known. Rikku and Shiva are "????". Names are English and marked as default, so
-the game writes its own. Not yet tested in the game.
+the game writes its own. Tested in the Steam version: both grids load, and the Standard one can be played.
 
-`free_name` starts at `ffx_001` in case the game uses `ffx_000` for itself. The file is made with `create_new`, so one
-that appears in the meantime isn't replaced either.
+`free_name` starts at `ffx_001`, because `ffx_000` is the game's autosave, and stops at `session::LAST_SLOT`.
+The load screen of the Steam version lists `ffx_199` but not `ffx_200` (checked in the game). The file is made with
+`create_new`, so one that appears in the meantime isn't replaced either.
 
 #### Auto-build
 
@@ -694,6 +716,8 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
   in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
+  Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
+  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
@@ -811,7 +835,8 @@ Rules the GUI follows so it only ever writes what you changed:
   sphere grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
   Max All Stats, Only Tidus In Party and Set Activation: Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
-  ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
+  ComboActionButtonPanel "Set Activation" does. Unlike Java, the party order follows, and turning everyone off leaves the
+  first main character in the party enabled. Max Stats sets the fields Java
   does (also current HP/MP, sphere levels 99/101, a full overdrive gauge where Java wrote 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),

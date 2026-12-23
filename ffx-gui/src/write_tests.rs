@@ -520,6 +520,35 @@ fn generating_a_save_adds_one_file() {
     assert!(folder.untouched(), "the other files");
 }
 
+/// With every number up to 199 taken, a new save and Save As both warn first, and nothing is written.
+#[test]
+fn a_full_folder_gives_a_warning() {
+    let names: Vec<_> = (1..=199).map(|n| format!("ffx_{n:03}")).collect();
+    let files: Vec<_> = names.iter().map(|n| (n.as_str(), fixtures::LATER)).collect();
+    let folder = Folder::new("full", &files);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let press = |app: &mut App, label: &str| {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    press(&mut app, GENERATE);
+    press(&mut app, "Expert");
+    assert!(app.full_folder.as_ref().is_some_and(|f| !f.save_as) && app.session.is_none());
+    press(&mut app, "OK");
+    assert!(app.full_folder.is_none());
+    app.open(&folder.dir.join("ffx_199"));
+    press(&mut app, "Save As…");
+    assert!(app.full_folder.as_ref().is_some_and(|f| f.save_as));
+    press(&mut app, "Cancel");
+    assert!(app.full_folder.is_none());
+    assert!(folder.untouched());
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]
@@ -807,13 +836,26 @@ fn the_party_order_offers_only_who_can_join() {
     app.open(&folder.dir.join("ffx_012"));
     app.tab = Tab::Characters;
     let save = |app: &mut App, edit: &dyn Fn(&mut ffx_core::save::Save)| edit(&mut app.session.as_mut().unwrap().opened.save);
-    // The names in the list of the second slot, which is right of the first ↔.
-    let offered = |app: &mut App| -> Vec<String> {
+    // The ↔ that can be clicked, from the left.
+    let swaps = |app: &mut App| -> Vec<Rect> {
         frame(&ctx, app, vec![]);
-        let shown = frame(&ctx, app, vec![]);
-        let swap = shown.iter().filter(|t| t.label == "↔").min_by(|a, b| a.rect.left().total_cmp(&b.rect.left())).expect("a swap button").rect;
-        let before: Vec<_> = shown.iter().map(|t| t.id).collect();
-        let slot = swap.right_center() + vec2(60.0, 0.0);
+        let mut all: Vec<_> = frame(&ctx, app, vec![]).iter().filter(|t| t.label == "↔").map(|t| t.rect).collect();
+        all.sort_by(|a, b| a.left().total_cmp(&b.left()));
+        all
+    };
+    // Slots 1 to 3 hold someone, the rest nobody.
+    let first = swaps(&mut app);
+    assert_eq!(first.len(), 2, "nobody swaps with an empty slot");
+    let first = first[0];
+    let (slot_1, slot_2) = (first.left_center() - vec2(60.0, 0.0), first.right_center() + vec2(60.0, 0.0));
+    tap(&ctx, &mut app, first.center());
+    let order = app.session.as_ref().unwrap().opened.save.get(edit::PARTY_ORDER_OFFSET, 3).unwrap().to_vec();
+    let start = fixtures::save(fixtures::LATER).get(edit::PARTY_ORDER_OFFSET, 3).unwrap().to_vec();
+    assert_eq!(order, [start[1], start[0], start[2]]);
+    // The names in the list of a slot.
+    let offered = |app: &mut App, slot: Pos2| -> Vec<String> {
+        frame(&ctx, app, vec![]);
+        let before: Vec<_> = frame(&ctx, app, vec![]).iter().map(|t| t.id).collect();
         tap(&ctx, app, slot);
         let open = frame(&ctx, app, vec![]);
         let mut new: Vec<_> = open.iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
@@ -822,14 +864,24 @@ fn the_party_order_offers_only_who_can_join() {
         new.iter().map(|t| t.label.clone()).collect()
     };
     save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
-    assert_eq!(offered(&mut app), ["Nobody"], "only Tidus is enabled, and he is in slot 1");
+    assert_eq!(offered(&mut app, slot_2), ["Nobody"], "only Tidus is enabled, and he is in slot 1");
+    assert_eq!(offered(&mut app, slot_1), ["Tidus"], "the first slot can't be emptied");
+    assert!(swaps(&mut app).is_empty(), "Tidus can't swap with nobody");
+    // The same in the Activation list of Tidus, until someone else is there. It is under the party order.
+    app.chars.ch = 0;
+    let shown = frame(&ctx, &mut app, vec![]);
+    let activation = shown.iter().find(|t| t.label == "Max Stats").unwrap().rect.left_center() - vec2(335.0, 0.0);
+    assert_eq!(offered(&mut app, activation), ["Enabled"]);
+    save(&mut app, &|s| actions::set_activation(s, 1, edit::ENABLED).unwrap());
+    assert_eq!(offered(&mut app, activation), ["Enabled", "Disabled", "Inactivated"]);
     save(&mut app, &|s| {
-        edit::set_activation(s, 1, edit::ENABLED).unwrap();
+        edit::set_party_member(s, 1, edit::NOBODY).unwrap();
         edit::set_activation(s, 2, edit::DISABLED).unwrap();
     });
-    assert_eq!(offered(&mut app), ["Yuna", "Nobody"]);
+    assert_eq!(offered(&mut app, slot_2), ["Yuna", "Nobody"]);
     app.chars.party_override = true;
-    let all = offered(&mut app);
+    assert!(!offered(&mut app, slot_1).contains(&"Nobody".into()));
+    let all = offered(&mut app, slot_2);
     let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
     assert_eq!(all[..8], characters, "everyone but Tidus, who is in slot 1");
     assert_eq!(all[8..], edit::CHARACTERS[edit::FIRST_AEON..], "the aeons are apart");
@@ -838,7 +890,7 @@ fn the_party_order_offers_only_who_can_join() {
     use crate::warnings::{self, Fix};
     let warned = |app: &App| -> Vec<(String, Option<Fix>)> {
         let all = warnings::list(&app.session.as_ref().unwrap().opened.save);
-        all.into_iter().filter(|w| w.text.contains("party")).map(|w| (w.text, w.fix)).collect()
+        all.into_iter().filter(|w| w.text.to_lowercase().contains("party")).map(|w| (w.text, w.fix)).collect()
     };
     assert_eq!(warned(&app), []);
     save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| edit::set_party_member(s, i + 1, id).unwrap()));
@@ -848,8 +900,35 @@ fn the_party_order_offers_only_who_can_join() {
     assert_eq!(warned(&app)[1], ("Valefor is in party slot 3".into(), None), "an aeon only gets a note");
     save(&mut app, &|s| edit::set_party_member(s, 2, edit::NOBODY).unwrap());
     assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None)]);
+    save(&mut app, &|s| edit::set_party_member(s, 0, edit::NOBODY).unwrap());
+    assert_eq!(warned(&app)[0], ("Party slot 1 is empty, but a later one isn't".into(), None));
     save(&mut app, &|s| (0..2).for_each(|i| edit::set_party_member(s, i, edit::NOBODY).unwrap()));
     assert_eq!(warned(&app), [("Nobody is in the party".into(), None)]);
+    assert!(folder.untouched());
+}
+
+/// The party order scrolls sideways with a plain mouse wheel when it doesn't fit.
+#[test]
+fn the_mouse_wheel_scrolls_the_party_order() {
+    let folder = Folder::new("party-wheel", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.tab = Tab::Characters;
+    app.chars.party_override = true;
+    frame(&ctx, &mut app, vec![]);
+    let first = |ts: &[Target]| ts.iter().filter(|t| t.label == "↔").map(|t| t.rect.center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
+    let second_slot = first(&frame(&ctx, &mut app, vec![])) + vec2(60.0, 0.0);
+    // The slots that hold someone are the first three, so their ↔ leave on the left.
+    let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -100.0), modifiers: Default::default() };
+    let before = first(&frame(&ctx, &mut app, vec![])).x;
+    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(second_slot), wheel]);
+    let mut after = before;
+    for _ in 0..30 {
+        after = first(&frame(&ctx, &mut app, vec![])).x;
+    }
+    assert!(after < before - 50.0, "{before} {after}");
     assert!(folder.untouched());
 }
 

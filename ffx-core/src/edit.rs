@@ -224,6 +224,23 @@ pub fn can_join_party(save: &Save, slot: usize, id: u8) -> bool {
     (id as usize) < SEYMOUR && activation(save, id as usize) == Ok(ENABLED) && !in_other_party_slot(save, slot, id)
 }
 
+/// Whether the party order lists Nobody for a slot. The first slot is never empty in a real save.
+pub fn can_empty_party_slot(slot: usize) -> bool {
+    slot != 0
+}
+
+/// Whether two party-order slots can change places: both hold someone, and not the same one.
+pub fn can_swap_party_slots(save: &Save, a: usize, b: usize) -> bool {
+    matches!((party_member(save, a), party_member(save, b)), (Ok(a), Ok(b)) if a != b && a != NOBODY && b != NOBODY)
+}
+
+/// The first of slots 1 to 3 that is empty while a later slot isn't. The real saves fill these three from the front,
+/// but slots after them can be empty anywhere.
+pub fn party_gap(save: &Save) -> Option<usize> {
+    let filled = |i: usize| party_member(save, i).is_ok_and(|id| id != NOBODY);
+    (0..3).find(|&i| !filled(i) && (i + 1..CHARACTER_COUNT).any(filled))
+}
+
 /// Whether someone is in the party order in any slot but this one.
 pub fn in_other_party_slot(save: &Save, slot: usize, id: u8) -> bool {
     id != NOBODY && (0..CHARACTER_COUNT).any(|i| i != slot && party_member(save, i) == Ok(id))
@@ -654,6 +671,19 @@ mod tests {
         set_character_flag(&mut s, f, 2, false).unwrap();
         assert_eq!(s.buf, before);
         assert!(!OVERDRIVES.is_empty());
+    }
+
+    #[test]
+    fn only_a_gap_in_the_first_three_party_slots_counts() {
+        let mut s = early();
+        // The orders of real saves, and then some no save has.
+        for (order, gap) in [("X", None), ("XX", None), ("XXX.XX", None), ("XXXX..XX", None), ("XXXXXX.X", None), ("", None), (".X", Some(0)), ("X.X", Some(1)), ("XX..X", Some(2))] {
+            for slot in 0..CHARACTER_COUNT {
+                let id = if order.as_bytes().get(slot) == Some(&b'X') { slot as u8 } else { NOBODY };
+                set_party_member(&mut s, slot, id).unwrap();
+            }
+            assert_eq!(party_gap(&s), gap, "{order}");
+        }
     }
 
     #[test]
