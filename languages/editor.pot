@@ -879,11 +879,6 @@ msgstr ""
 msgid "written as {language} save data; set the game to the same language, or it resets the characters' names"
 msgstr ""
 
-#: ffx-core/src/language.rs
-#, python-brace-format
-msgid "written as {language} save data; set the game to the same language, or it resets the characters' names (this language's value hasn't been checked against a real save)"
-msgstr ""
-
 #: ffx-core/src/new_save.rs
 #, python-brace-format
 msgid "Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first."
@@ -2580,6 +2575,10 @@ msgid "{grid} Sphere Grid"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
+msgid "The save will be in English."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
 #, python-brace-format
 msgid "Created {path}"
 msgstr ""
@@ -3435,11 +3434,6 @@ msgstr ""
 #: ffx-gui/src/top_bar.rs
 #, python-brace-format
 msgid "Play time: {game_time}"
-msgstr ""
-
-#: ffx-gui/src/top_bar.rs
-#, python-brace-format
-msgid "{language} (unverified)"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs

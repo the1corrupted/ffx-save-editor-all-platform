@@ -11,7 +11,7 @@ use ffx_core::overdrive_modes::Counts;
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
-use ffx_core::{abilities, actions, misc, overdrives, tables};
+use ffx_core::{abilities, actions, language, misc, overdrives, tables};
 use ffx_core::translate::{msg, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
@@ -229,7 +229,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         // Always listed by the original name, so a renamed Tidus is still "Tidus" here.
                         let original = edit::CHARACTERS[i];
                         let saved = misc::character_name(save, i).unwrap_or_default();
-                        let renamed = !saved.is_empty() && saved != original;
+                        let renamed = !saved.is_empty() && !language::is_default_name(save, i);
                         let act = edit::activation(save, i).unwrap_or(0);
                         let mut text = egui::text::LayoutJob::default();
                         let mut add = |t: &str, space: f32, style: egui::TextStyle, color| {
@@ -237,7 +237,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         };
                         // The placeholder takes the row's own color, which changes on hover and selection.
                         add(tr(original), 0.0, egui::TextStyle::Button, egui::Color32::PLACEHOLDER);
-                        if renamed && saved != "????" {
+                        if renamed {
                             // Gray would be unreadable on the selected row's highlight.
                             let color = if st.ch == i { egui::Color32::PLACEHOLDER } else { MUTED };
                             add(&saved, 14.0, egui::TextStyle::Small, color);
@@ -247,7 +247,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                             ui.set_max_width(row_w);
                             let mut r = widgets::list_row(ui, st.ch == i, text);
                             ui.painter().circle_filled(r.rect.left_center() + egui::vec2(11.0, 0.0), 4.0, activation_color(act));
-                            if renamed {
+                            if renamed || language::is_unnamed(save, i) {
                                 r = r.on_hover_text(tr!("Named \"{saved}\" in the save", saved));
                             }
                             if r.clicked() {

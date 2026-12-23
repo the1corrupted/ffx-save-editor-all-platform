@@ -654,11 +654,12 @@ mod tests {
         let all = all();
         let shiva = name_offset(11);
         let japanese = [0xc5, 0xff, 0xaf, 0];
-        for (language, tidus, want) in [
-            (1, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0][..]),
-            (4, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0]),
-            (0, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0]), // a developer save: Japanese, with English names
-            (0, Some([0xd4, 0xb1, 0x3c, 0xce, 0]), &japanese),
+        for (language, tidus, want, marks) in [
+            (1, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0][..], 4),
+            (2, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0], 3),
+            (4, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0], 5),
+            (0, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0], 4), // a developer save: Japanese, with English names
+            (0, Some([0xd4, 0xb1, 0x3c, 0xce, 0]), &japanese, 4),
         ] {
             let mut s = later();
             s.buf[language::LANGUAGE_OFFSET] = language;
@@ -668,10 +669,27 @@ mod tests {
             all[57].apply(&mut s);
             assert_eq!(&s.buf[shiva..][..want.len()], want);
             all[56].apply(&mut s);
-            assert_eq!(s.buf[shiva..][..5], [0x4f, 0x4f, 0x4f, 0x4f, 0]);
+            assert!(language::is_unnamed(&s, 11));
+            assert_eq!(s.buf[shiva..].iter().position(|&b| b == 0), Some(marks), "{language}");
+            all[57].apply(&mut s);
+            assert_eq!(&s.buf[shiva..][..want.len()], want);
+        }
+        // Shiva's Chinese name isn't known, so she gets the English one, and the game shows its own.
+        for (language, rikku, shivas) in [(9, [0x2d, 0xa0, 0x2c, 0xd4, 0], &[0xa2, 0xfb, 0][..]), (10, [0x2f, 0xda, 0x2c, 0x84, 0], &[0x62, 0x77, 0x78, 0x85, 0x70, 0])] {
+            let mut s = later();
+            s.buf[language::LANGUAGE_OFFSET] = language;
+            s.buf[name_offset(6)..][..5].copy_from_slice(&rikku);
+            s.buf[shiva..][..5].copy_from_slice(&[0x4f, 0x4f, 0x4f, 0x4f, 0]);
+            all[0].apply(&mut s);
+            assert!([6, 11].into_iter().all(|ch| language::is_unnamed(&s, ch)));
+            all[57].apply(&mut s);
+            assert_eq!(s.buf[name_offset(6)..][..5], rikku);
+            assert_eq!(&s.buf[shiva..][..shivas.len()], shivas);
+            assert_eq!(s.buf[shiva + 19], 1, "marked as default");
+            assert_eq!(all[57].missing_names(&s), None);
         }
         // Without a known default nothing is written, and the user is told.
-        for language in [9, 10, 11] {
+        for language in [11] {
             let mut s = later();
             s.buf[language::LANGUAGE_OFFSET] = language;
             for c in [&all[57], &all[0]] {
