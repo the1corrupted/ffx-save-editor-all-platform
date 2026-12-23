@@ -11,6 +11,7 @@
 use crate::save::Save;
 use crate::chapter;
 use crate::tables::{BLITZ_PLAYERS, BLITZ_TEAMS, BLITZ_TECHNIQUES};
+use crate::translate::{tr, trn};
 use std::ops::Range;
 
 type R = Result<(), String>;
@@ -136,14 +137,14 @@ fn byte(s: &Save, off: usize) -> u8 {
 
 pub fn player_name(p: usize) -> &'static str {
     match p {
-        0..PLAYERS => BLITZ_PLAYERS[p].name,
-        _ => "Empty",
+        0..PLAYERS => tr(BLITZ_PLAYERS[p].name),
+        _ => tr("Empty"),
     }
 }
 
 /// `tech` runs from 1 to 60.
 pub fn tech_name(tech: usize) -> &'static str {
-    BLITZ_TECHNIQUES.get(tech).map_or("Unknown", |e| e.name)
+    BLITZ_TECHNIQUES.get(tech).map_or(tr("Unknown"), |e| tr(e.name))
 }
 
 /// The story still plays the Luca tournament with the teams as they are in the save.
@@ -214,7 +215,7 @@ pub fn slots_at(level: u32) -> usize {
 /// one that sits in another slot moves.
 pub fn equip(s: &mut Save, p: usize, slot: usize, tech: u8) -> R {
     if slot >= slots(s, p) {
-        return Err(format!("{} has no technique slot {}", player_name(p), slot + 1));
+        return Err(tr!("{who} has no technique slot {slot}", who = player_name(p), slot = slot + 1));
     }
     if tech as usize > TECHS {
         return Err(format!("there is no technique {tech}"));
@@ -301,11 +302,11 @@ impl TechKind {
 
     pub fn name(self) -> &'static str {
         match self {
-            TechKind::Shot => "Shots",
-            TechKind::Pass => "Passes",
-            TechKind::Tackle => "Tackles",
-            TechKind::Defense => "Defense",
-            TechKind::Special => "Special",
+            TechKind::Shot => tr("Shots"),
+            TechKind::Pass => tr("Passes"),
+            TechKind::Tackle => tr("Tackles"),
+            TechKind::Defense => tr("Defense"),
+            TechKind::Special => tr("Special"),
         }
     }
 }
@@ -400,21 +401,21 @@ pub fn blocked(s: &Save, team: usize, place: usize, p: usize) -> Option<&'static
     let len = team_len(s, team);
     let from = place_of(s, p);
     if from.is_some_and(|(t, _)| t == team) {
-        return (place >= len).then_some("Already on this team.");
+        return (place >= len).then_some(tr("Already on this team."));
     }
     let here = (place < len).then(|| member(s, team, place) as usize);
     let star = |p: usize| p == TIDUS || p == WAKKA;
     if star(p) && team != AUROCHS {
-        return Some("Tidus and Wakka only play for the Besaid Aurochs.");
+        return Some(tr("Tidus and Wakka only play for the Besaid Aurochs."));
     }
     if here == Some(TIDUS) {
-        return Some("Tidus can't leave the Besaid Aurochs.");
+        return Some(tr("Tidus can't leave the Besaid Aurochs."));
     }
     if here == Some(WAKKA) && from.is_some() {
-        return Some("This would send Wakka to another team.");
+        return Some(tr("This would send Wakka to another team."));
     }
     if place >= len && from.is_some_and(|(t, _)| team_len(s, t) <= ON_FIELD) {
-        return Some("Their team would have fewer than six players. Swap them with someone instead.");
+        return Some(tr("Their team would have fewer than six players. Swap them with someone instead."));
     }
     None
 }
@@ -468,9 +469,9 @@ pub fn sign(s: &mut Save, team: usize, place: usize, p: usize) -> R {
 /// one player the game never lets go.
 pub fn release_blocked(s: &Save, team: usize, place: usize) -> Option<&'static str> {
     if member(s, team, place) as usize == TIDUS {
-        return Some("Tidus can't leave the Besaid Aurochs.");
+        return Some(tr("Tidus can't leave the Besaid Aurochs."));
     }
-    (team_len(s, team) <= ON_FIELD).then_some("A team needs six players. Pick a replacement instead.")
+    (team_len(s, team) <= ON_FIELD).then_some(tr("A team needs six players. Pick a replacement instead."))
 }
 
 /// Let a player go.
@@ -639,7 +640,7 @@ fn round_of(status: u8) -> Option<u8> {
 /// have their winner in them become undecided.
 pub fn set_bracket_team(s: &mut Save, place: usize, team: u8) -> R {
     if !has_bracket(s) || place >= 6 {
-        return Err("this save has no tournament bracket yet".into());
+        return Err(tr("this save has no tournament bracket yet").into());
     }
     let Some(from) = (0..6).find(|&i| byte(s, bracket_offset(i)) == team) else {
         return Err(format!("there is no team {team}"));
@@ -658,11 +659,11 @@ pub fn can_decide(s: &Save, m: Match) -> bool {
 
 pub fn set_winner(s: &mut Save, m: Match, team: u8) -> R {
     if !can_decide(s, m) {
-        return Err("this match hasn't been played yet".into());
+        return Err(tr("this match hasn't been played yet").into());
     }
     // A running tournament needs the results of the rounds before it.
     if !m.teams(s).contains(&team) && !(team == UNDECIDED && round(s).is_none()) {
-        return Err("that team isn't in this match".into());
+        return Err(tr("that team isn't in this match").into());
     }
     s.set(m.offset(), &[team])?;
     settle(s, 4)
@@ -672,10 +673,10 @@ pub fn set_winner(s: &mut Save, m: Match, team: u8) -> R {
 pub fn status_blocked(s: &Save, status: u8) -> Option<&'static str> {
     let before = round_of(status)?;
     if !has_bracket(s) {
-        return Some("Set up a bracket first.");
+        return Some(tr("Set up a bracket first."));
     }
     let open = Match::ALL.into_iter().any(|m| m.round() < before && (m.winner(s) == UNDECIDED || !m.teams(s).contains(&m.winner(s))));
-    open.then_some("Pick the winners of the earlier rounds first.")
+    open.then_some(tr("Pick the winners of the earlier rounds first."))
 }
 
 /// Set the tournament's state. Going to a round clears the results from that round on.
@@ -751,40 +752,41 @@ pub fn problems(s: &Save) -> Vec<String> {
     let mut out = vec![];
     let mut on = [0u8; PLAYERS];
     for (t, name) in TEAMS.iter().enumerate() {
+        let name = tr(name);
         let r = roster(s, t);
         let size = byte(s, TEAM_SIZE + t);
         if size as usize != r.len() {
-            out.push(format!("{name}: the save says {size} players, but the roster has {}. Changing the roster fixes this.", r.len()));
+            out.push(tr!("{team}: the save says {size} players, but the roster has {n}. Changing the roster fixes this.", team = name, size, n = r.len()));
         }
         if (0..r.len()).any(|i| member(s, t, i) == EMPTY) {
-            out.push(format!("{name}: there is a gap in the roster."));
+            out.push(tr!("{team}: there is a gap in the roster.", team = name));
         }
         for p in r {
             match on.get_mut(p as usize) {
                 Some(n) => *n += 1,
-                None => out.push(format!("{name}: player {p} doesn't exist.")),
+                None => out.push(tr!("{team}: player {n} doesn't exist.", team = name, n = p)),
             }
         }
     }
     for (p, &n) in on.iter().enumerate() {
         let name = player_name(p);
         if n > 1 {
-            out.push(format!("{name} is in {n} roster places."));
+            out.push(trn!(n, "{who} is in {n} roster places.", "{who} is in {n} roster places.", who = name, n));
         }
         if n == 0 && !unlimited(s, p) && CONTRACT.read(s, p) > 0 {
-            out.push(format!("{name} has a contract but no team."));
+            out.push(tr!("{who} has a contract but no team.", who = name));
         }
         for slot in 0..TECH_SLOTS {
             let t = equipped(s, p, slot) as usize;
             if t > TECHS {
-                out.push(format!("{name} has an unknown technique ({t}) equipped."));
+                out.push(tr!("{who} has an unknown technique ({n}) equipped.", who = name, n = t));
             } else if t > 0 && !knows(s, p, t) {
-                out.push(format!("{name} has {} equipped without knowing it.", tech_name(t)));
+                out.push(tr!("{who} has {technique} equipped without knowing it.", who = name, technique = tech_name(t)));
             }
         }
     }
     if let Some(why) = round(s).and_then(|r| status_blocked(s, r + 19)) {
-        out.push(format!("Tournament: a round is being played, but the bracket doesn't fit it. {why}"));
+        out.push(tr!("Tournament: a round is being played, but the bracket doesn't fit it. {why}", why));
     }
     out
 }

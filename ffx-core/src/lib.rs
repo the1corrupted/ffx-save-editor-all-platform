@@ -36,7 +36,10 @@ pub mod strength;
 pub mod supplies;
 pub mod tables;
 pub mod text;
+pub mod translate;
 pub mod unmapped;
 
 #[cfg(test)]
 mod fixtures;
+#[cfg(test)]
+mod templates;

@@ -12,6 +12,7 @@ use crate::edit::{self, Stat};
 use crate::equipment::{self as eq, Record};
 use crate::save::Save;
 use crate::sphere;
+use crate::translate::tr;
 
 pub const HP_CAP: u32 = 9999;
 pub const HP_CAP_BREAK: u32 = 99999;
@@ -242,11 +243,11 @@ impl Overflow {
 pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
     let Total { base, nodes, limit, .. } = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
     let why = match (stat.label, limit == stat.max) {
-        ("Base HP", true) => "Break HP Limit is equipped",
-        ("Base HP", false) => "no Break HP Limit armor is equipped",
-        ("Base MP", true) => "Break MP Limit is equipped",
-        ("Base MP", false) => "no Break MP Limit armor is equipped",
-        _ => "the game's limit for this stat",
+        ("Base HP", true) => tr("Break HP Limit is equipped"),
+        ("Base HP", false) => tr("no Break HP Limit armor is equipped"),
+        ("Base MP", true) => tr("Break MP Limit is equipped"),
+        ("Base MP", false) => tr("no Break MP Limit armor is equipped"),
+        _ => tr("the game's limit for this stat"),
     };
     (base + nodes > limit).then_some(Overflow { base, bonus: nodes, cap: limit, why })
 }

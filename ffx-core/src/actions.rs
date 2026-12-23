@@ -20,6 +20,7 @@ use crate::monsters;
 use crate::sphere;
 use crate::stat_caps;
 use crate::strength;
+use crate::translate::tr;
 use std::ops::Range;
 
 type R = Result<(), String>;
@@ -94,7 +95,7 @@ pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
     }
     let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
     if nodes >= stat.max {
-        return Err(format!("the sphere grid alone reaches the {} limit", stat.label));
+        return Err(tr!("the sphere grid alone reaches the {stat} limit", stat = tr(stat.label)));
     }
     if stat_caps::grid_total(s, stat.label) < stat.max {
         max_stat(s, ch, stat)?;

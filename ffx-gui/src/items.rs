@@ -7,20 +7,32 @@ use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_O
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
+use ffx_core::translate::{self, msg, tr};
 use std::collections::HashSet;
 
 /// Why an item belongs on one line, seen in the game with two lines of Power Spheres.
-pub const ONE_LINE: &str = "The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line.";
-pub const COMBINE_TIP: &str = "Combining adds up the quantities. Anything over 99 is lost.";
+pub const ONE_LINE: &str = msg!("The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line.");
+pub const COMBINE_TIP: &str = msg!("Combining adds up the quantities. Anything over 99 is lost.");
 
-/// The items on more than one line, such as "Power Sphere: 5 in slot 8, 99 in slot 11".
-pub fn duplicate_list(save: &Save) -> Vec<String> {
+/// An item on more than one line.
+pub struct Double {
+    pub name: String,
+    /// The slot and the quantity of each of its lines.
+    lines: Vec<(usize, u8)>,
+}
+
+impl Double {
+    /// Such as "Power Sphere: 5 in slot 8, 99 in slot 11".
+    pub fn text(&self) -> String {
+        let lines: Vec<String> = self.lines.iter().map(|&(i, quantity)| tr!("{quantity} in slot {slot}", quantity, slot = i + 1)).collect();
+        tr!("{item}: {lines}", item = self.name, lines = translate::list(&lines))
+    }
+}
+
+pub fn duplicate_list(save: &Save) -> Vec<Double> {
     let slot = |i: usize| edit::inventory_slot(save, i).ok();
-    let line = |g: &Vec<usize>| {
-        let lines: Vec<String> = g.iter().filter_map(|&i| Some(format!("{} in slot {}", slot(i)?.quantity, i + 1))).collect();
-        format!("{}: {}", slot(g[0]).map(|s| s.name()).unwrap_or_default(), lines.join(", "))
-    };
-    edit::duplicate_slots(save).unwrap_or_default().iter().map(line).collect()
+    let double = |g: &Vec<usize>| Double { name: slot(g[0]).map(|s| s.name()).unwrap_or_default(), lines: g.iter().filter_map(|&i| Some((i, slot(i)?.quantity))).collect() };
+    edit::duplicate_slots(save).unwrap_or_default().iter().map(double).collect()
 }
 
 pub struct State {
@@ -66,17 +78,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     // A fixed width that fits the longest key item (Al Bhed Primer XXIV) and the scroll bar.
     egui::SidePanel::right("key_items").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
-        ui.label(RichText::new("Key Items").strong().size(15.0).color(widgets::ACCENT));
-        ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text("Filter…").desired_width(f32::INFINITY));
+        ui.label(RichText::new(tr("Key Items")).strong().size(15.0).color(widgets::ACCENT));
+        ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text(tr("Filter…")).desired_width(f32::INFINITY));
         ui.horizontal(|ui| {
-            if ui.button("Get All Key Items").on_hover_text("Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags.").clicked() {
+            if ui.button(tr("Get All Key Items")).on_hover_text(tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags.")).clicked() {
                 dirty |= actions::get_all_key_items(save).is_ok();
             }
         });
         ui.separator();
         let q = st.key_filter.to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            for f in KEY_ITEMS.iter().filter(|f| q.is_empty() || f.label.to_lowercase().contains(&q)) {
+            for f in KEY_ITEMS.iter().filter(|f| q.is_empty() || tr(f.label).to_lowercase().contains(&q)) {
                 if widgets::multi_flag(ui, save, f) {
                     // The Java Item dialog's Apply recounts the Al Bhed Primers into byte 3212.
                     dirty |= actions::sync_primer_count(save).is_ok();
@@ -86,14 +98,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     });
 
     if st.confirm_fill {
-        widgets::dialog(ui.ctx(), "Replace the inventory?", |ui| {
-            ui.label("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there.");
+        widgets::dialog(ui.ctx(), tr("Replace the inventory?"), |ui| {
+            ui.label(tr("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there."));
             ui.horizontal(|ui| {
-                if ui.button("Replace inventory").clicked() {
+                if ui.button(tr("Replace inventory")).clicked() {
                     dirty |= actions::get_99_of_every_item(save).is_ok();
                     st.confirm_fill = false;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     st.confirm_fill = false;
                 }
             });
@@ -104,16 +116,16 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         // Filter bar first, the inventory buttons on their own row underneath. Both rows wrap, so
         // nothing is cut off at the window's minimum size.
         ui.horizontal_wrapped(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Find item…").desired_width(200.0));
-            ui.checkbox(&mut st.hide_empty, "Hide empty slots");
+            ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Find item…")).desired_width(200.0));
+            ui.checkbox(&mut st.hide_empty, tr("Hide empty slots"));
             let used = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map(|s| !s.is_empty()).unwrap_or(false)).count();
-            ui.label(RichText::new(format!("{used} / {INVENTORY_SLOTS} slots used")).color(MUTED));
+            ui.label(RichText::new(tr!("{used} / {INVENTORY_SLOTS} slots used", used, INVENTORY_SLOTS)).color(MUTED));
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Set owned items to 99").clicked() {
+            if ui.button(tr("Set owned items to 99")).clicked() {
                 dirty |= edit::max_owned_quantities(save).is_ok();
             }
-            if ui.button("Get 99 of Every Item").on_hover_text("Replaces the whole inventory").clicked() {
+            if ui.button(tr("Get 99 of Every Item")).on_hover_text(tr("Replaces the whole inventory")).clicked() {
                 st.confirm_fill = true;
             }
         });
@@ -123,14 +135,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if !doubles.is_empty() {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("⚠ On more than one line: {}", doubles.join("; "))).color(widgets::WARN)).on_hover_text(ONE_LINE);
-                if ui.button("Combine duplicates").on_hover_text(COMBINE_TIP).clicked() {
+                ui.label(RichText::new(tr!("⚠ On more than one line: {items}", items = doubles.iter().map(Double::text).collect::<Vec<_>>().join("; "))).color(widgets::WARN)).on_hover_text(tr(ONE_LINE));
+                if ui.button(tr("Combine duplicates")).on_hover_text(tr(COMBINE_TIP)).clicked() {
                     dirty |= edit::combine_duplicates(save).is_ok();
                 }
             });
         }
         ui.add_space(6.0);
-        card(ui, "Inventory", |ui| {
+        card(ui, tr("Inventory"), |ui| {
             // Each item goes on one line only, so the lists leave out what other lines hold.
             let slots = edit::inventory(save).unwrap_or_default();
             // Worked out once, as every line's list asks for every item.
@@ -140,9 +152,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let q = st.search.to_lowercase();
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
-                    ui.label(RichText::new("Slot").color(MUTED));
-                    ui.label(RichText::new("Item").color(MUTED));
-                    ui.label(RichText::new("Qty").color(MUTED));
+                    ui.label(RichText::new(tr("Slot")).color(MUTED));
+                    ui.label(RichText::new(tr("Item")).color(MUTED));
+                    ui.label(RichText::new(tr("Qty")).color(MUTED));
                     ui.end_row();
                     for i in 0..INVENTORY_SLOTS {
                         let Ok(slot) = edit::inventory_slot(save, i) else { continue };
@@ -153,11 +165,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             continue;
                         }
                         ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(MUTED));
-                        let tip = format!(
-                            "code {}\nquantity {}\nItems on other lines aren't listed.",
-                            offset_tip(ITEM_CODES_OFFSET + 2 * i, 2),
-                            offset_tip(ITEM_QUANTITIES_OFFSET + i, 1)
-                        );
+                        let tip = [
+                            tr!("code {offset}", offset = offset_tip(ITEM_CODES_OFFSET + 2 * i, 2)),
+                            tr!("quantity {offset}", offset = offset_tip(ITEM_QUANTITIES_OFFSET + i, 1)),
+                            tr("Items on other lines aren't listed.").to_string(),
+                        ]
+                        .join("\n");
                         if let Some(e) = widgets::table_combo_where(ui, ("item", i), tables::ITEMS, &[slot.index, slot.kind], 240.0, &mut st.combo_filter, tip, |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
                             dirty |= edit::set_slot_item(save, i, e).is_ok();
                         }
@@ -172,26 +185,26 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     let free = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).is_ok_and(|s| s.is_empty())).count();
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
-                        let tip = "Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.".to_string();
-                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, "Add item…", 240.0, &mut st.combo_filter, tip, "No match. Items you already\nhave aren't listed.", |e| e.code.first() == Some(&0x20) && !held(e)) {
+                        let tip = tr("Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.").to_string();
+                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, tr("Add item…"), 240.0, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
                                     dirty = true;
-                                    st.add_msg = format!("{} \u{00d7}{} in slot {}", e.name, st.add_qty, i + 1);
+                                    st.add_msg = tr!("{item} ×{quantity} in slot {slot}", item = tr(e.name), quantity = st.add_qty, slot = i + 1);
                                 }
                                 Err(err) => st.add_msg = err,
                             }
                         }
                     })
                     .response
-                    .on_disabled_hover_text("All 112 slots are used. Clear a slot first.");
+                    .on_disabled_hover_text(tr("All 112 slots are used. Clear a slot first."));
                     ui.horizontal(|ui| {
                         let mut q = st.add_qty as u32;
-                        if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text("Quantity to add").changed() {
+                        if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text(tr("Quantity to add")).changed() {
                             st.add_qty = q as u8;
                         }
                         if free == 0 {
-                            ui.label(RichText::new("Inventory full").small().color(MUTED));
+                            ui.label(RichText::new(tr("Inventory full")).small().color(MUTED));
                         } else if !st.add_msg.is_empty() {
                             ui.label(RichText::new(&st.add_msg).small().color(MUTED));
                         }

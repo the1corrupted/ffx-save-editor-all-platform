@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, RichText, Ui};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
+use ffx_core::translate::tr;
 
 const REPO: &str = "https://github.com/the1corrupted/ffx-save-editor-all-platform";
 
@@ -52,7 +53,7 @@ pub struct State {
 }
 
 pub fn show(ui: &mut Ui, st: &mut State) {
-    ui.label(RichText::new(format!("FFX Save Editor {}", env!("CARGO_PKG_VERSION"))).strong().size(16.0));
+    ui.label(RichText::new(concat!("FFX Save Editor ", env!("CARGO_PKG_VERSION"))).strong().size(16.0));
     ui.hyperlink(REPO);
     ui.separator();
     egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
@@ -60,7 +61,7 @@ pub fn show(ui: &mut Ui, st: &mut State) {
         CommonMarkViewer::new().show(ui, &mut st.cache, text);
         ui.add_space(12.0);
         ui.separator();
-        ui.heading("Licence");
+        ui.heading(tr("Licence"));
         licence(ui, include_str!("../../LICENSE"));
     });
 }

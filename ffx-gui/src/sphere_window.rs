@@ -14,6 +14,7 @@ use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
 use ffx_core::stat_caps::{self, Mismatch};
 use ffx_core::strength;
 use ffx_core::tables;
+use ffx_core::translate::{tr, tr_in, trn};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The party members, who are the only ones on the grid.
@@ -71,10 +72,10 @@ impl Unlock {
 
     pub fn label(self) -> &'static str {
         match self {
-            Unlock::Off => "locked",
-            Unlock::On => "unlocked (saved)",
-            Unlock::TurningOn => "will unlock",
-            Unlock::TurningOff => "will lock",
+            Unlock::Off => tr("locked"),
+            Unlock::On => tr("unlocked (saved)"),
+            Unlock::TurningOn => tr("will unlock"),
+            Unlock::TurningOff => tr("will lock"),
         }
     }
 }
@@ -113,16 +114,16 @@ impl Kind {
             return (Kind::Lock, level.to_string());
         }
         let (kind, glyph) = match sphere::stat_nodes(t).map(|n| n.stat) {
-            Some("Strength") => (Kind::Red, "St"),
-            Some("Magic") => (Kind::Red, "Ma"),
-            Some("Defense") => (Kind::Blue, "Df"),
-            Some("Magic Defense") => (Kind::Blue, "MD"),
-            Some("Agility") => (Kind::Yellow, "Ag"),
-            Some("Luck") => (Kind::Yellow, "Lk"),
-            Some("Evasion") => (Kind::Yellow, "Ev"),
-            Some("Accuracy") => (Kind::Yellow, "Ac"),
-            Some("Base HP") => (Kind::Green, "H"),
-            Some("Base MP") => (Kind::Green, "M"),
+            Some("Strength") => (Kind::Red, tr_in("on a sphere grid node", "St")),
+            Some("Magic") => (Kind::Red, tr_in("on a sphere grid node", "Ma")),
+            Some("Defense") => (Kind::Blue, tr_in("on a sphere grid node", "Df")),
+            Some("Magic Defense") => (Kind::Blue, tr_in("on a sphere grid node", "MD")),
+            Some("Agility") => (Kind::Yellow, tr_in("on a sphere grid node", "Ag")),
+            Some("Luck") => (Kind::Yellow, tr_in("on a sphere grid node", "Lk")),
+            Some("Evasion") => (Kind::Yellow, tr_in("on a sphere grid node", "Ev")),
+            Some("Accuracy") => (Kind::Yellow, tr_in("on a sphere grid node", "Ac")),
+            Some("Base HP") => (Kind::Green, tr_in("on a sphere grid node", "H")),
+            Some("Base MP") => (Kind::Green, tr_in("on a sphere grid node", "M")),
             _ if t == sphere::EMPTY_NODE => (Kind::Empty, ""),
             _ if sphere::is_ability(t) => (Kind::Ability, "◆"),
             _ => (Kind::Unknown, "?"),
@@ -482,7 +483,7 @@ impl Pending {
     /// A copy of the save with the pending changes in it.
     pub fn applied(&self, save: &Save) -> Result<Save, String> {
         let mut new = save.clone();
-        self.clone().apply(&mut new).map_err(|_| "could not apply the pending sphere grid changes")?;
+        self.clone().apply(&mut new).map_err(|_| tr("could not apply the pending sphere grid changes"))?;
         Ok(new)
     }
 
@@ -608,20 +609,20 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 
     egui::TopBottomPanel::top("sg_top").show_inside(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("{} grid", grid.name())).strong().size(16.0).color(ACCENT));
-            ui.label(RichText::new(format!("{} nodes", grid.node_count())).color(MUTED));
+            ui.label(RichText::new(tr!("{grid} grid", grid = grid.name())).strong().size(16.0).color(ACCENT));
+            ui.label(RichText::new(trn!(grid.node_count(), "{n} node", "{n} nodes", n = grid.node_count())).color(MUTED));
             ui.separator();
-            ui.label("Character");
+            ui.label(tr("Character"));
             for (i, n) in NAMES.iter().enumerate() {
                 let r = ui
-                    .selectable_value(&mut st.ch, i, RichText::new(*n).color(CHAR_COLORS[i]))
-                    .on_hover_text("Select, and centre the map on the node this character stands on");
+                    .selectable_value(&mut st.ch, i, RichText::new(tr(n)).color(CHAR_COLORS[i]))
+                    .on_hover_text(tr("Select, and centre the map on the node this character stands on"));
                 if r.clicked() {
                     st.center_on = st.pending.position(save, i).map(|n| n as usize);
                 }
             }
             ui.separator();
-            widgets::drop_menu(ui, "Actions", |ui| dirty |= actions_menu(ui, st, save));
+            widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions_menu(ui, st, save));
         });
         if let Ok(e) = sphere::edition(save) {
             ui.label(RichText::new(&e.summary).small().color(MUTED));
@@ -640,35 +641,35 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let n = st.pending.len();
             let has = !st.pending.is_empty();
             st.save_all.button(ui);
-            let discard_tip = "Forget the pending grid changes, including Auto-build, and abilities changed and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.";
-            if ui.add_enabled(has, egui::Button::new("Discard")).on_hover_text(discard_tip).clicked() {
+            let discard_tip = tr("Forget the pending grid changes, including Auto-build, and abilities changed and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.");
+            if ui.add_enabled(has, egui::Button::new(tr("Discard"))).on_hover_text(discard_tip).clicked() {
                 dirty |= st.pending.discard(save);
                 st.msg.clear();
                 // An ability whose node was only pending may be left without it.
                 dirty |= abilities::sync(save).is_ok_and(|fixed| !fixed.is_empty());
             }
             ui.separator();
-            if ui.button("Clean empty nodes").on_hover_text("Clear character bits on empty nodes as the game leaves them").clicked() {
+            if ui.button(tr("Clean empty nodes")).on_hover_text(tr("Clear character bits on empty nodes as the game leaves them")).clicked() {
                 let n = st.pending.clean_empty(save);
-                st.msg = if n == 0 { "No empty node has a character bit set.".into() } else { format!("{n} bits on empty nodes will be cleared.") };
+                st.msg = if n == 0 { tr("No empty node has a character bit set.").into() } else { trn!(n, "{n} bits on empty nodes will be cleared.", "{n} bits on empty nodes will be cleared.", n) };
             }
             st.save_all.message(ui);
             if has {
                 ui.separator();
                 let on = st.pending.act.values().filter(|v| **v).count();
                 let off = st.pending.act.len() - on;
-                ui.label(RichText::new(format!("{n} pending:")).color(cat::YELLOW));
+                ui.label(RichText::new(trn!(n, "{n} pending:", "{n} pending:", n)).color(cat::YELLOW));
                 if on > 0 {
-                    ui.label(RichText::new(format!("{on} will unlock")).color(Unlock::TurningOn.color()).strong());
+                    ui.label(RichText::new(trn!(on, "{n} will unlock", "{n} will unlock", n = on)).color(Unlock::TurningOn.color()).strong());
                 }
                 if off > 0 {
-                    ui.label(RichText::new(format!("{off} will lock")).color(Unlock::TurningOff.color()).strong());
+                    ui.label(RichText::new(trn!(off, "{n} will lock", "{n} will lock", n = off)).color(Unlock::TurningOff.color()).strong());
                 }
                 if !st.pending.types.is_empty() {
-                    ui.label(RichText::new(format!("{} will change", st.pending.types.len())).color(cat::YELLOW).strong());
+                    ui.label(RichText::new(trn!(st.pending.types.len(), "{n} will change", "{n} will change", n = st.pending.types.len())).color(cat::YELLOW).strong());
                 }
                 for (&c, &n) in &st.pending.pos {
-                    ui.label(RichText::new(format!("{} moves to node {n}", NAMES[c])).color(cat::PEACH));
+                    ui.label(RichText::new(tr!("{who} moves to node {n}", who = tr(NAMES[c]), n)).color(cat::PEACH));
                 }
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -705,9 +706,9 @@ fn by_type(ui: &mut Ui, label: &str, ch: Option<usize>, run: &mut Run) {
     ui.menu_button(label, |ui| {
         for (name, lo, hi) in CATEGORIES {
             ui.horizontal(|ui| {
-                ui.label(name);
-                run(ui, "On", "", &mut |s| sphere::set_category(s, ch, lo, hi, true));
-                run(ui, "Off", "", &mut |s| sphere::set_category(s, ch, lo, hi, false));
+                ui.label(tr(name));
+                run(ui, tr("On"), "", &mut |s| sphere::set_category(s, ch, lo, hi, true));
+                run(ui, tr("Off"), "", &mut |s| sphere::set_category(s, ch, lo, hi, false));
             });
         }
     });
@@ -726,33 +727,33 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.close_menu();
         }
     };
-    ui.label(RichText::new(format!("{} only", NAMES[ch])).small().color(MUTED));
-    run(ui, "Activate All Nodes", "Every stat and ability node", &mut |s| sphere::activate_all(s, Some(ch)));
-    run(ui, "Deactivate All Nodes", "", &mut |s| sphere::deactivate_all(s, Some(ch)));
-    by_type(ui, "Activate / Deactivate by type", Some(ch), &mut run);
-    run(ui, "Activate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), true));
-    run(ui, "Deactivate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), false));
+    ui.label(RichText::new(tr!("{who} only", who = tr(NAMES[ch]))).small().color(MUTED));
+    run(ui, tr("Activate All Nodes"), tr("Every stat and ability node"), &mut |s| sphere::activate_all(s, Some(ch)));
+    run(ui, tr("Deactivate All Nodes"), "", &mut |s| sphere::deactivate_all(s, Some(ch)));
+    by_type(ui, tr("Activate / Deactivate by type"), Some(ch), &mut run);
+    run(ui, tr("Activate All Links"), "", &mut |s| sphere::set_all_links(s, Some(ch), true));
+    run(ui, tr("Deactivate All Links"), "", &mut |s| sphere::set_all_links(s, Some(ch), false));
     ui.separator();
-    ui.label(RichText::new("All characters").small().color(MUTED));
-    run(ui, "Activate All Nodes (everyone)", "", &mut |s| sphere::activate_all(s, None));
-    run(ui, "Deactivate All Nodes (everyone)", "", &mut |s| sphere::deactivate_all(s, None));
-    run(ui, "Activate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, true));
-    by_type(ui, "Activate / Deactivate by type (everyone)", None, &mut run);
-    run(ui, "Deactivate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, false));
+    ui.label(RichText::new(tr("All characters")).small().color(MUTED));
+    run(ui, tr("Activate All Nodes (everyone)"), "", &mut |s| sphere::activate_all(s, None));
+    run(ui, tr("Deactivate All Nodes (everyone)"), "", &mut |s| sphere::deactivate_all(s, None));
+    run(ui, tr("Activate All Links (everyone)"), "", &mut |s| sphere::set_all_links(s, None, true));
+    by_type(ui, tr("Activate / Deactivate by type (everyone)"), None, &mut run);
+    run(ui, tr("Deactivate All Links (everyone)"), "", &mut |s| sphere::set_all_links(s, None, false));
     ui.separator();
-    ui.label(RichText::new("Grid contents").small().color(MUTED));
-    run(ui, "Max Sphere Grid", "Fills every node that isn't an ability with +4 stats", &mut |s| sphere::max_sphere_grid(s));
-    run(ui, "Maximize All Stat Nodes", "", &mut |s| sphere::maximize_stat_nodes(s));
-    run(ui, "Minimize All Stat Nodes", "", &mut |s| sphere::minimize_stat_nodes(s));
-    run(ui, "Delete All Nodes", "", &mut |s| sphere::delete_all_nodes(s));
-    run(ui, "Delete All Non-Ability Nodes", "", &mut |s| sphere::delete_non_ability_nodes(s));
-    run(ui, "Delete All Stat Nodes", "", &mut |s| sphere::delete_stat_nodes(s));
-    run(ui, "Delete All Ability Nodes", "", &mut |s| sphere::delete_ability_nodes(s));
-    run(ui, "Delete All Lock Nodes", "", &mut |s| sphere::delete_lock_nodes(s));
+    ui.label(RichText::new(tr("Grid contents")).small().color(MUTED));
+    run(ui, tr("Max Sphere Grid"), tr("Fills every node that isn't an ability with +4 stats"), &mut |s| sphere::max_sphere_grid(s));
+    run(ui, tr("Maximize All Stat Nodes"), "", &mut |s| sphere::maximize_stat_nodes(s));
+    run(ui, tr("Minimize All Stat Nodes"), "", &mut |s| sphere::minimize_stat_nodes(s));
+    run(ui, tr("Delete All Nodes"), "", &mut |s| sphere::delete_all_nodes(s));
+    run(ui, tr("Delete All Non-Ability Nodes"), "", &mut |s| sphere::delete_non_ability_nodes(s));
+    run(ui, tr("Delete All Stat Nodes"), "", &mut |s| sphere::delete_stat_nodes(s));
+    run(ui, tr("Delete All Ability Nodes"), "", &mut |s| sphere::delete_ability_nodes(s));
+    run(ui, tr("Delete All Lock Nodes"), "", &mut |s| sphere::delete_lock_nodes(s));
     ui.separator();
-    ui.label(RichText::new("Scramble (shuffle types among their own nodes)").small().color(MUTED));
-    for (label, (_, lo, hi)) in [("Scramble Stat Nodes", CATEGORIES[0]), ("Scramble Ability Nodes", CATEGORIES[1])] {
-        let tip = if hi == CATEGORIES[1].2 { "Unlocks, links and positions stay, so characters know whatever lands on their unlocked nodes." } else { "Unlocks, links and positions stay." };
+    ui.label(RichText::new(tr("Scramble (shuffle types among their own nodes)")).small().color(MUTED));
+    for (label, (_, lo, hi)) in [(tr("Scramble Stat Nodes"), CATEGORIES[0]), (tr("Scramble Ability Nodes"), CATEGORIES[1])] {
+        let tip = if hi == CATEGORIES[1].2 { tr("Unlocks, links and positions stay, so characters know whatever lands on their unlocked nodes.") } else { tr("Unlocks, links and positions stay.") };
         run(ui, label, tip, &mut |s| {
             let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
             let mut rng = sphere::SplitMix(seed);
@@ -765,21 +766,21 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 /// Why a node's activation can't be toggled here.
 fn no_toggle_why(t: u8) -> &'static str {
     if sphere::is_lock(t) {
-        "Locks are removed with a Key Sphere, which turns them into empty nodes, not by unlocking them."
+        tr("Locks are removed with a Key Sphere, which turns them into empty nodes, not by unlocking them.")
     } else {
-        "Empty nodes can't be unlocked. A bit the save already holds can be cleared."
+        tr("Empty nodes can't be unlocked. A bit the save already holds can be cleared.")
     }
 }
 
 fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool {
     let mut dirty = false;
     let i = st.node;
-    card(ui, &format!("Node {i}"), |ui| {
+    card(ui, &tr!("Node {i}", i), |ui| {
         ui.set_min_width(ui.available_width());
         let Some(t) = st.pending.node_type(save, i) else { return };
         let off = sphere::node_offset(i);
         ui.horizontal(|ui| {
-            ui.label("Type");
+            ui.label(tr("Type"));
             if let Some(e) = widgets::table_combo(ui, ("sg_type", i), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1)) {
                 dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
                 st.pending.types.remove(&i);
@@ -788,24 +789,25 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         if sphere::is_lock(t) || st.pending.unlocking(i) {
             ui.horizontal(|ui| {
                 let staged = st.pending.unlocking(i);
-                let label = if staged { "Keep the lock" } else { "Remove lock (Key Sphere)" };
-                if ui.button(label).on_hover_text("Like using a Key Sphere in the game: the lock becomes an empty node.").clicked() {
+                let label = if staged { tr("Keep the lock") } else { tr("Remove lock (Key Sphere)") };
+                if ui.button(label).on_hover_text(tr("Like using a Key Sphere in the game: the lock becomes an empty node.")).clicked() {
                     st.pending.toggle_lock(save, i);
                 }
                 if staged {
-                    ui.label(RichText::new("Becomes an empty node").small().color(Unlock::TurningOn.color()));
+                    ui.label(RichText::new(tr("Becomes an empty node")).small().color(Unlock::TurningOn.color()));
                 }
             });
         }
-        ui.label(RichText::new("Unlocked by (green = saved, teal = will unlock, red = will lock)").small().color(MUTED));
+        ui.label(RichText::new(tr("Unlocked by (green = saved, teal = will unlock, red = will lock)")).small().color(MUTED));
         ui.horizontal_wrapped(|ui| {
             for (c, who) in NAMES.iter().enumerate() {
+                let who = tr(who);
                 let on = st.pending.active(save, i, c);
                 let u = st.pending.state(save, i, c);
                 let mut v = on;
-                let text = RichText::new(*who).color(u.color());
+                let text = RichText::new(who).color(u.color());
                 let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
-                let tip = format!("{who}: {}. {} bit {}", u.label(), offset_tip(off + 1, 1), c);
+                let tip = tr!("{who}: {state}. {offset}", who, state = u.label(), offset = widgets::bit_tip(off + 1, c));
                 let can = st.pending.can_set(save, i, c);
                 let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
                 if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
@@ -814,23 +816,24 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             }
         });
         if i >= grid.node_count() {
-            ui.label(RichText::new(format!("Beyond the {} grid's {} nodes.", grid.name(), grid.node_count())).small().color(WARN));
+            ui.label(RichText::new(tr!("Beyond the {grid} grid's {n} nodes.", grid = grid.name(), n = grid.node_count())).small().color(WARN));
         }
         if st.grid_map.at(i).is_none() {
             ui.separator();
-            ui.label(RichText::new("Not a node on this grid (unused slot)").color(MUTED));
+            ui.label(RichText::new(tr("Not a node on this grid (unused slot)")).color(MUTED));
         }
     });
     dirty
 }
 
 fn positions_card(ui: &mut Ui, st: &mut State, save: &Save) {
-    card(ui, "Standing on node", |ui| {
+    card(ui, tr("Standing on node"), |ui| {
         egui::Grid::new("sg_pos").num_columns(2).show(ui, |ui| {
             for c in 0..PARTY {
                 if let Some(v) = st.pending.position(save, c) {
                     let staged = st.pending.pos.contains_key(&c);
-                    ui.label(RichText::new(if staged { format!("{}*", NAMES[c]) } else { NAMES[c].to_string() }).color(CHAR_COLORS[c]));
+                    let who = tr(NAMES[c]);
+                    ui.label(RichText::new(if staged { format!("{who}*") } else { who.to_string() }).color(CHAR_COLORS[c]));
                     if let Some(n) = widgets::number(ui, v, (NODE_SLOTS - 1) as u32, sphere::POSITIONS + 2 * c, 2) {
                         st.pending.set_position(save, c, n);
                     }
@@ -842,8 +845,8 @@ fn positions_card(ui: &mut Ui, st: &mut State, save: &Save) {
 }
 
 fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
-    card(ui, "Nodes", |ui| {
-        ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Filter by number or type…").desired_width(f32::INFINITY));
+    card(ui, tr("Nodes"), |ui| {
+        ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text(tr("Filter by number or type…")).desired_width(f32::INFINITY));
         let q = st.filter.to_lowercase();
         egui::ScrollArea::vertical().id_salt("sg_list").max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
             // Fill the card so the scrollbar sits on its right edge.
@@ -880,11 +883,11 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     // Light switch for the selected character: works on every node, with no check of
                     // position or reachability.
                     let mut v = on;
-                    let tip = format!("Unlock / lock for {}", NAMES[st.ch]);
+                    let tip = tr!("Unlock / lock for {who}", who = tr(NAMES[st.ch]));
                     if unlocking || st.pending.node_type(save, i).is_some_and(sphere::is_lock) {
                         // For a lock the box is the Key Sphere: ticked = the lock will be removed.
                         let mut key = st.pending.unlocking(i);
-                        if ui.checkbox(&mut key, "").on_hover_text("Remove this lock, like a Key Sphere. It becomes an empty node.").changed() {
+                        if ui.checkbox(&mut key, "").on_hover_text(tr("Remove this lock, like a Key Sphere. It becomes an empty node.")).changed() {
                             st.pending.toggle_lock(save, i);
                         }
                     } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
@@ -892,7 +895,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     }
                     // The name never changes the save: it selects the node and shows it on the map.
                     let r = ui.selectable_label(st.node == i, rt);
-                    let r = if placed { r.on_hover_text("Show this node on the map") } else { r };
+                    let r = if placed { r.on_hover_text(tr("Show this node on the map")) } else { r };
                     if r.clicked() {
                         st.node = i;
                         st.center_on = Some(i);
@@ -906,15 +909,13 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
 fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
     let before = st.zoom;
     ui.horizontal(|ui| {
-        ui.label("Zoom").on_hover_text(format!(
-            "Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too.\nWheel events seen by the map: {}",
-            st.wheel_events
-        ));
-        if ui.small_button("-").on_hover_text("Zoom out (- key)").clicked() {
+        let zoom_tip = tr("Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too.");
+        ui.label(tr("Zoom")).on_hover_text(format!("{zoom_tip}\n{}", tr!("Wheel events seen by the map: {n}", n = st.wheel_events)));
+        if ui.small_button("-").on_hover_text(tr("Zoom out (- key)")).clicked() {
             st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
         }
         ui.add(egui::Slider::new(&mut st.zoom, MIN_ZOOM..=MAX_ZOOM).step_by(0.05));
-        if ui.small_button("+").on_hover_text("Zoom in (+ key)").clicked() {
+        if ui.small_button("+").on_hover_text(tr("Zoom in (+ key)")).clicked() {
             st.zoom = (st.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
         }
         if !ui.ctx().wants_keyboard_input() {
@@ -926,10 +927,10 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
                 st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
             }
         }
-        if ui.button("Fit").on_hover_text("Fit the whole grid in the view").clicked() {
+        if ui.button(tr("Fit")).on_hover_text(tr("Fit the whole grid in the view")).clicked() {
             st.zoom = 0.0; // fitted below, once the view size is known
         }
-        let hint = "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan.";
+        let hint = tr("Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan.");
         ui.label(RichText::new(hint).small().color(MUTED));
     });
 
@@ -1120,11 +1121,11 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
                 let pc = c + Vec2::new(dx, -(NODE_R * z + pr + 4.0));
                 p.line_segment([pc + Vec2::new(0.0, pr), c - Vec2::new(0.0, NODE_R * z)], Stroke::new(1.5_f32, CHAR_COLORS[ch]));
                 p.circle(pc, pr, CHAR_COLORS[ch], Stroke::new(1.5_f32, cat::CRUST));
-                let initial: String = NAMES[ch].chars().take(1).collect();
+                let initial: String = tr(NAMES[ch]).chars().take(1).collect();
                 p.text(pc, egui::Align2::CENTER_CENTER, initial, FontId::proportional(pr * 1.3), cat::CRUST);
                 if ch == st.ch {
                     p.circle_stroke(c, NODE_R * z + 6.0, Stroke::new(3.5_f32, CHAR_COLORS[ch]));
-                    let tag = p.layout_no_wrap(format!("{} is here", NAMES[ch]), FontId::proportional(13.0), cat::CRUST);
+                    let tag = p.layout_no_wrap(tr!("{who} is here", who = tr(NAMES[ch])), FontId::proportional(13.0), cat::CRUST);
                     let at = c + Vec2::new(NODE_R * z + 10.0, -tag.size().y / 2.0);
                     p.rect_filled(egui::Rect::from_min_size(at - Vec2::new(4.0, 2.0), tag.size() + Vec2::new(8.0, 4.0)), 4.0, CHAR_COLORS[ch]);
                     p.galley(at, tag, cat::CRUST);
@@ -1133,10 +1134,10 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         }
         // Hover: show the node's ID right away, next to the cursor.
         if let (Some(n), Some(h)) = (hovered, hover) {
-            let title = format!("Node {n}");
+            let title = tr!("Node {n}", n);
             let name = node_name(sphere::node_type(save, n).unwrap_or(sphere::EMPTY_NODE));
             let name = st.pending.new_type(n).map_or(name.clone(), |new| format!("{name} ➡ {}", node_name(new)));
-            let sub = format!("{name}  ·  map node {n}");
+            let sub = tr!("{name}  ·  map node {n}", name, n);
             let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
             let g1 = painter.layout_no_wrap(title, FontId::proportional(15.0), cat::TEXT);
             let g2 = painter.layout_no_wrap(sub, FontId::proportional(11.5), cat::OVERLAY0.gamma_multiply(1.6));
@@ -1157,7 +1158,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         if let Some(n) = hovered.filter(|_| resp.clicked()) {
             st.node = n;
             if st.pending.toggle_lock(save, n) {
-                st.msg = if st.pending.unlocking(n) { "Lock removed (like a Key Sphere): it becomes an empty node." } else { "Lock put back." }.into();
+                st.msg = if st.pending.unlocking(n) { tr("Lock removed (like a Key Sphere): it becomes an empty node.") } else { tr("Lock put back.") }.into();
             } else if st.pending.can_set(save, n, st.ch) {
                 st.pending.toggle(save, n, st.ch);
             } else {
