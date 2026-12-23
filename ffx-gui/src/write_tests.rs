@@ -864,7 +864,8 @@ fn the_party_order_offers_only_who_can_join() {
         new.iter().map(|t| t.label.clone()).collect()
     };
     save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
-    assert_eq!(offered(&mut app, slot_2), ["Nobody"], "only Tidus is enabled, and he is in slot 1");
+    let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
+    assert_eq!(offered(&mut app, slot_2), characters, "the empty slot after Tidus takes anyone but aeons");
     assert_eq!(offered(&mut app, slot_1), ["Tidus"], "the first slot can't be emptied");
     assert!(swaps(&mut app).is_empty(), "Tidus can't swap with nobody");
     // The same in the Activation list of Tidus, until someone else is there. It is under the party order.
@@ -874,15 +875,29 @@ fn the_party_order_offers_only_who_can_join() {
     assert_eq!(offered(&mut app, activation), ["Enabled"]);
     save(&mut app, &|s| actions::set_activation(s, 1, edit::ENABLED).unwrap());
     assert_eq!(offered(&mut app, activation), ["Enabled", "Disabled", "Inactivated"]);
-    save(&mut app, &|s| {
-        edit::set_party_member(s, 1, edit::NOBODY).unwrap();
-        edit::set_activation(s, 2, edit::DISABLED).unwrap();
-    });
-    assert_eq!(offered(&mut app, slot_2), ["Yuna", "Nobody"]);
+    assert_eq!(offered(&mut app, slot_2), ["Yuna", "Nobody"], "only the empty slot takes someone who isn't enabled");
+    // Choosing Nobody for her inactivates her, and picking her again brings her back.
+    let pick = |app: &mut App, name: &str| {
+        tap(&ctx, app, slot_2);
+        let open = frame(&ctx, app, vec![]);
+        // The list is right under its slot.
+        let far = |t: &&Target| (t.rect.center() - slot_2).length();
+        let row = open.iter().filter(|t| t.label == name).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap().rect.center();
+        tap(&ctx, app, row);
+    };
+    pick(&mut app, "Nobody");
+    let yuna = |app: &App| {
+        let s = &app.session.as_ref().unwrap().opened.save;
+        (edit::party_member(s, 1).unwrap(), edit::activation(s, 1).unwrap())
+    };
+    assert_eq!(yuna(&app), (edit::NOBODY, edit::INACTIVATED));
+    pick(&mut app, "Yuna");
+    assert_eq!(yuna(&app), (1, edit::ENABLED));
+    pick(&mut app, "Nobody");
+    save(&mut app, &|s| edit::set_activation(s, 2, edit::DISABLED).unwrap());
     app.chars.party_override = true;
     assert!(!offered(&mut app, slot_1).contains(&"Nobody".into()));
     let all = offered(&mut app, slot_2);
-    let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
     assert_eq!(all[..8], characters, "everyone but Tidus, who is in slot 1");
     assert_eq!(all[8..], edit::CHARACTERS[edit::FIRST_AEON..], "the aeons are apart");
 

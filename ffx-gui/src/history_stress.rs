@@ -110,6 +110,7 @@ pub fn one_of_each() -> Vec<Edit> {
             edit::set_party_member(s, 3, 13)?;
             actions::sync_party_header(s)
         }),
+        in_save(&["actions::change_party_slot"], |s| actions::change_party_slot(s, 1, edit::NOBODY)),
         in_save(&["actions::swap_party_members"], |s| actions::swap_party_members(s, 0, 1)),
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),

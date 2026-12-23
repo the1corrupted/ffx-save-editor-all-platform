@@ -85,11 +85,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if ui.button(tr("⏴ Back")).on_hover_text(tr("Back to Misc / Flags")).clicked() {
             st.step = Step::Closed;
         }
-        ui.label(RichText::new(tr("Unmapped values")).strong().size(15.0).color(ACCENT));
+        ui.label(RichText::new(tr("Unmapped values")).heading().color(ACCENT));
         ui.label(RichText::new(tr("We only kind of know what these do.")).color(WARN));
     });
     ui.add_space(6.0);
-    egui::SidePanel::left("unmapped_groups").resizable(false).exact_width(220.0).show_inside(ui, |ui| {
+    egui::SidePanel::left("unmapped_groups").resizable(false).exact_width(232.0).show_inside(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| groups(ui, st));
     });
     egui::CentralPanel::default().show_inside(ui, |ui| match st.group {
@@ -132,8 +132,8 @@ fn matches(v: &Value, search: &str) -> bool {
     }
 }
 
-pub const ADDRESS: f32 = 104.0;
-const NUMBER: f32 = 92.0;
+pub const ADDRESS: f32 = 112.0;
+const NUMBER: f32 = 104.0;
 const BIT: f32 = 24.0;
 const SURE: f32 = 116.0;
 
@@ -182,7 +182,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
     let mut new = old;
     let tip = widgets::offset_tip(v.offset, v.size);
     ui.horizontal(|ui| {
-        cell(ui, ADDRESS, |ui| ui.label(RichText::new(v.address()).monospace().size(12.0)).on_hover_text(&tip));
+        cell(ui, ADDRESS, |ui| ui.label(RichText::new(v.address()).monospace()).on_hover_text(&tip));
         let width = 2 * v.size;
         cell(ui, NUMBER, |ui| {
             if v.mapped != 0 {

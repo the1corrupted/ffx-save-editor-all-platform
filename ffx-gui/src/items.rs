@@ -78,7 +78,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     // A fixed width that fits the longest key item (Al Bhed Primer XXIV) and the scroll bar.
     egui::SidePanel::right("key_items").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
-        ui.label(RichText::new(tr("Key Items")).strong().size(15.0).color(widgets::ACCENT));
+        ui.label(RichText::new(tr("Key Items")).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text(tr("Filter…")).desired_width(f32::INFINITY));
         ui.horizontal(|ui| {
             if ui.button(tr("Get All Key Items")).on_hover_text(tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags.")).clicked() {

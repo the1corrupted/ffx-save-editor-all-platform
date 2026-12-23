@@ -14,14 +14,13 @@ pub const GENERATE: &str = msg!("Generate me a save");
 impl App {
     /// What the window shows while no save is open.
     pub fn first_screen(&mut self, ui: &mut egui::Ui) {
-        const TEXT: f32 = 18.0;
         const GAP: f32 = 16.0;
         let button = egui::vec2(260.0, 32.0);
         let buttons = if self.saves_folder.is_some() { 2.0 } else { 1.0 };
-        let high = TEXT + buttons * (GAP + button.y);
+        let high = widgets::BIG + buttons * (GAP + button.y);
         ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(tr("Drop a Final Fantasy X save here, or use Open…")).size(TEXT).color(MUTED));
+            ui.label(RichText::new(tr("Drop a Final Fantasy X save here, or use Open…")).heading().color(MUTED));
             if let Some(folder) = self.saves_folder.clone() {
                 ui.add_space(GAP);
                 if ui.add(egui::Button::new(tr(OPEN_SAVES_FOLDER)).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {

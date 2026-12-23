@@ -43,6 +43,8 @@ mod history_tests;
 #[cfg(test)]
 mod memory_tests;
 #[cfg(test)]
+mod text_tests;
+#[cfg(test)]
 mod translate_tests;
 #[cfg(test)]
 mod write_tests;

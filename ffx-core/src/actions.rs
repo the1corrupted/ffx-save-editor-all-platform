@@ -156,12 +156,7 @@ pub fn only_tidus_in_party(s: &mut Save) -> R {
     order[0] = TIDUS as u8;
     s.set(PARTY_ORDER_OFFSET, &order)?;
     edit::set_activation(s, TIDUS, edit::ENABLED)?;
-    for ch in 1..SEYMOUR {
-        edit::set_activation(s, ch, edit::INACTIVATED)?;
-    }
-    if edit::activation(s, SEYMOUR)? == edit::ENABLED {
-        edit::set_activation(s, SEYMOUR, edit::DISABLED)?;
-    }
+    (1..=SEYMOUR).try_for_each(|ch| turn_off(s, ch))?;
     sync_party_header(s)
 }
 
@@ -197,6 +192,42 @@ pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
     sync_party_header(s)
 }
 
+/// Put someone else, or nobody, in a party-order slot. Whoever goes in is enabled, and whoever is then in no slot is
+/// turned off, unless it is an aeon.
+/// After an emptied slot, everyone moves up.
+pub fn change_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
+    let old = edit::party_member(s, slot)?;
+    if id == old {
+        return Ok(());
+    }
+    if id == edit::NOBODY {
+        if members(s) == [old] {
+            return Err("The party can't be empty".into());
+        }
+        close_slot(s, slot)?;
+        close_gaps(s)?;
+    } else {
+        edit::set_party_member(s, slot, id)?;
+        if id as usize <= SEYMOUR {
+            edit::set_activation(s, id as usize, edit::ENABLED)?;
+        }
+    }
+    if !members(s).contains(&old) {
+        turn_off(s, old as usize)?;
+    }
+    sync_party_header(s)
+}
+
+/// Give someone who left the party the activation that the real saves nearly always have then: 0 for a main character,
+/// and 16 for Seymour if he was enabled. Aeons keep theirs.
+fn turn_off(s: &mut Save, ch: usize) -> R {
+    match ch {
+        0..SEYMOUR => edit::set_activation(s, ch, edit::INACTIVATED),
+        SEYMOUR if edit::activation(s, ch)? == edit::ENABLED => edit::set_activation(s, ch, edit::DISABLED),
+        _ => Ok(()),
+    }
+}
+
 /// Whether this activation leaves someone in the party.
 pub fn can_set_activation(s: &Save, ch: usize, v: u8) -> bool {
     let party = members(s);
@@ -223,10 +254,15 @@ fn join_party(s: &mut Save, id: u8) -> R {
 fn leave_party(s: &mut Save, id: u8) -> R {
     while let Some(slot) = (0..CHARACTER_COUNT).find(|&slot| edit::party_member(s, slot) == Ok(id)) {
         close_slot(s, slot)?;
-        // With slot 4 empty, as in many saves, that can leave slot 3 empty.
-        while let Some(gap) = edit::party_gap(s) {
-            close_slot(s, gap)?;
-        }
+        close_gaps(s)?;
+    }
+    Ok(())
+}
+
+/// With slot 4 empty, as in many saves, moving everyone up can leave slot 3 empty.
+fn close_gaps(s: &mut Save) -> R {
+    while let Some(gap) = edit::party_gap(s) {
+        close_slot(s, gap)?;
     }
     Ok(())
 }
@@ -608,6 +644,43 @@ mod tests {
         edit::set_party_member(&mut s, 17, 8).unwrap();
         set_activation(&mut s, 6, 17).unwrap();
         assert_eq!(order(&s), [0, 1, 2, 6, 4, 5, NO, NO]);
+    }
+
+    #[test]
+    fn leaving_a_party_slot_inactivates() {
+        const NO: u8 = edit::NOBODY;
+        let mut s = later();
+        only_tidus_in_party(&mut s).unwrap();
+        for ch in [1, 3, 5] {
+            set_activation(&mut s, ch, 17).unwrap();
+        }
+        change_party_slot(&mut s, 1, NO).unwrap();
+        assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 1)), (vec![0, 3, 5, NO], Ok(0)));
+        assert_eq!(s.get(HEADER_PARTY.start, 7).unwrap(), &order(&s)[..7]);
+        // Someone else takes Kimahri's place, here an aeon, whose own activation stays.
+        let valefor = edit::activation(&s, 8);
+        change_party_slot(&mut s, 1, 8).unwrap();
+        assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 3)), (vec![0, 8, 5, NO], Ok(0)));
+        change_party_slot(&mut s, 1, NO).unwrap();
+        assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 8)), (vec![0, 5, NO, NO], valefor));
+        // Seymour is turned off too, but to another value.
+        for before in [17, 16, 0] {
+            edit::set_activation(&mut s, SEYMOUR, before).unwrap();
+            change_party_slot(&mut s, 2, 7).unwrap();
+            assert_eq!(edit::activation(&s, SEYMOUR), Ok(17), "going in enables him");
+            change_party_slot(&mut s, 2, NO).unwrap();
+            assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, SEYMOUR)), (vec![0, 5, NO, NO], Ok(16)));
+        }
+        // Whoever is in another slot too is still in the party.
+        edit::set_party_member(&mut s, 2, 5).unwrap();
+        change_party_slot(&mut s, 2, NO).unwrap();
+        assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 5)), (vec![0, 5, NO, NO], Ok(17)));
+        // The same choice again, or the last one in the party, changes nothing.
+        change_party_slot(&mut s, 1, 5).unwrap();
+        change_party_slot(&mut s, 1, NO).unwrap();
+        let before = s.buf.clone();
+        assert!(change_party_slot(&mut s, 0, NO).is_err());
+        assert_eq!(s.buf, before);
     }
 
     #[test]
