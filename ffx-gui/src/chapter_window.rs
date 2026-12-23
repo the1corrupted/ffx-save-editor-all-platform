@@ -330,12 +330,10 @@ fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer>
     });
     ui.add_space(6.0);
     if !catch_up.no_room.is_empty() {
-        let list: Vec<String> = catch_up.no_room.iter().map(|(name, n)| format!("{n} {name}")).collect();
-        ui.colored_label(WARN, format!("Not enough inventory space for: {}. To include them, cancel and empty some slots in the Items tab.", list.join(", ")));
+        ui.colored_label(WARN, format!("Not enough inventory space for: {}. To include them, cancel and empty some slots in the Items tab.", amounts(&catch_up.no_room)));
     }
     if !short.no_room.is_empty() {
-        let list: Vec<String> = short.no_room.iter().map(|(name, n)| format!("{n} {name}")).collect();
-        ui.colored_label(WARN, format!("Auto-build has no inventory space for: {}.", list.join(", ")));
+        ui.colored_label(WARN, format!("Auto-build has no inventory space for: {}.", amounts(&short.no_room)));
     }
     if catch_up.over_limit {
         ui.colored_label(WARN, strength::LIMIT_WARNING);
@@ -393,6 +391,11 @@ fn supplies(ui: &mut Ui, mine: &Supplies, short: &Shortfall) {
             ui.end_row();
         }
     });
+}
+
+/// "3 Ether, 1 Elixir"
+fn amounts(items: &[(&str, u32)]) -> String {
+    items.iter().map(|(name, n)| format!("{n} {name}")).collect::<Vec<_>>().join(", ")
 }
 
 /// One table cell of a fixed width, or the rest of the row if `width` is 0. Long text is cut off.

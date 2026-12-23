@@ -219,8 +219,7 @@ impl Changes {
 
 /// The name of a stored code.
 fn label(table: &'static [Entry], mem: &[u8]) -> String {
-    let found = if mem.len() == 1 { tables::find_id(table, mem[0]) } else { tables::find_memory(table, mem) };
-    found.map_or_else(|| format!("unknown {mem:?}"), |e| e.name.to_string())
+    tables::find_memory(table, mem).map_or_else(|| format!("unknown {mem:?}"), |e| e.name.to_string())
 }
 
 /// The areas of a character, in the order to show them.

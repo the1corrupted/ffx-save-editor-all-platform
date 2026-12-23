@@ -37,6 +37,7 @@ use ffx_core::changes::Changes;
 use ffx_core::copying::Source;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
+use ffx_core::misc;
 use ffx_core::new_save;
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
@@ -198,11 +199,7 @@ impl App {
 
     /// Ask for a file to open. The dialog starts in `folder`, or wherever the system likes.
     fn pick_file(&mut self, folder: Option<&Path>) {
-        let mut d = rfd::FileDialog::new().set_title("Open FFX save");
-        if let Some(f) = folder {
-            d = d.set_directory(f);
-        }
-        if let Some(p) = d.pick_file() {
+        if let Some(p) = widgets::file_dialog("Open FFX save", folder).pick_file() {
             self.request_open(p);
         }
     }
@@ -371,10 +368,7 @@ impl App {
 
     fn save_as(&mut self) {
         let Some(s) = self.session.as_ref() else { return };
-        let mut d = rfd::FileDialog::new().set_title("Save as");
-        if let Some(dir) = s.path.parent() {
-            d = d.set_directory(dir);
-        }
+        let mut d = widgets::file_dialog("Save as", s.path.parent());
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
             // The next number up. If that file exists, the system's dialog asks before replacing it.
             d = d.set_file_name(session::next_slot(name).unwrap_or_else(|| name.to_string()));
@@ -410,10 +404,7 @@ impl App {
                 return;
             }
         };
-        let mut d = rfd::FileDialog::new().set_title(format!("Export for {}", target.name())).set_file_name(name);
-        if let Some(dir) = s.path.parent() {
-            d = d.set_directory(dir);
-        }
+        let d = widgets::file_dialog(format!("Export for {}", target.name()), s.path.parent()).set_file_name(name);
         let Some(out) = d.save_file() else { return };
         if out == s.path {
             self.status = "Refusing to overwrite the open file with an export.".into();
@@ -595,7 +586,7 @@ impl App {
         let made = match self.saves_folder.as_deref() {
             Some(folder) => new_save::create_in(folder, grid),
             None => {
-                let Some(p) = rfd::FileDialog::new().set_title(GENERATE).set_file_name("ffx_001").save_file() else { return };
+                let Some(p) = widgets::file_dialog(GENERATE, None).set_file_name("ffx_001").save_file() else { return };
                 new_save::create(&p, grid).map(|_| p)
             }
         };
@@ -662,7 +653,7 @@ impl App {
     /// narrow for that they follow the tabs instead.
     fn bar_tools(&mut self, ui: &mut egui::Ui) {
         let Some(s) = self.session.as_ref() else { return };
-        let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
+        let grid = Grid::of(&s.opened.save);
         let (label, tip) = if grid.is_international() {
             (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid".to_string())
         } else {
@@ -836,7 +827,7 @@ impl App {
         }
         ui.separator();
         ui.label(RichText::new(play_time(&s.opened.save)).color(MUTED))
-            .on_hover_text(format!("Hours:minutes:seconds. Change it on the {} tab.\n{}", Tab::Misc.name(), widgets::offset_tip(misc_tab::GAME_TIME_OFFSET, 4)));
+            .on_hover_text(format!("Hours:minutes:seconds. Change it on the {} tab.\n{}", Tab::Misc.name(), widgets::offset_tip(misc::GAME_TIME, 4)));
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -916,7 +907,7 @@ fn button_width(ui: &egui::Ui, text: &str) -> f32 {
 
 /// The save's play time, with unsaved edits.
 fn play_time(save: &Save) -> String {
-    format!("Play time: {}", misc_tab::clock(save.uint(misc_tab::GAME_TIME_OFFSET, 4).unwrap_or(0)))
+    format!("Play time: {}", misc_tab::clock(misc::game_time(save)))
 }
 
 fn language_label(l: Language) -> String {
@@ -1133,7 +1124,7 @@ impl App {
         if self.sphere.open {
             let unsaved = self.unsaved();
             if let Some(s) = self.session.as_mut() {
-                let grid = ffx_core::sphere::Grid::read(&s.opened.save).unwrap_or(ffx_core::sphere::Grid::Original);
+                let grid = Grid::of(&s.opened.save);
                 let st = &mut self.sphere;
                 st.save_all.unsaved = unsaved;
                 let close = window(ctx, "sphere_grid", &format!("Sphere Grid ({})", grid.name()), [1300.0, 900.0], None, |ui| {
@@ -1469,6 +1460,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::write_tests::Folder;
 
     /// A long status keeps its start and end, whatever the characters in the path.
     #[test]
@@ -1578,13 +1570,11 @@ mod tests {
     #[test]
     fn saving_sets_hp_and_mp_to_the_maximum() {
         use ffx_core::sphere;
-        let dir = std::env::temp_dir().join(format!("ffx-hp-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("ffx_012");
         let mut hurt = fixtures::save(fixtures::LATER);
         hurt.set_uint(22056, 4, 1).unwrap();
         hurt.finalize(true);
-        std::fs::write(&path, &hurt.buf).unwrap();
+        let folder = Folder::new("hp", &[("ffx_012", &hurt.buf)]);
+        let path = folder.dir.join("ffx_012");
         let mut app = App::empty();
         app.open(&path);
         assert!(app.session.is_some() && !app.unsaved());
@@ -1605,15 +1595,11 @@ mod tests {
         (0..want.buf.len()).filter(|&i| allowed(i)).for_each(|i| want.buf[i] = new.buf[i]);
         want.finalize(true);
         assert!(want.buf == new.buf);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// A gauge of 255, as Max Stats used to write, and an edited maximum are announced and go away on save.
     #[test]
     fn saving_corrects_wrong_overdrive_gauges() {
-        let dir = std::env::temp_dir().join(format!("ffx-gauge-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("ffx_012");
         let clean = fixtures::save(fixtures::LATER);
         let mut odd = clean.clone();
         (0..7).for_each(|ch| stat_caps::fill(&mut odd, ch).unwrap());
@@ -1624,7 +1610,8 @@ mod tests {
         want.set(22085 + 8 * 148, &[5, 20]).unwrap();
         odd.finalize(true);
         want.finalize(true);
-        std::fs::write(&path, &odd.buf).unwrap();
+        let folder = Folder::new("gauge", &[("ffx_012", &odd.buf)]);
+        let path = folder.dir.join("ffx_012");
         let mut app = App::empty();
         app.open(&path);
         assert!(app.session.is_some() && !app.unsaved(), "opening changes nothing");
@@ -1635,7 +1622,6 @@ mod tests {
         app.open(&path);
         assert!(app.low_hp.is_none());
         assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Chapter skip suggests changing the sphere grid first, so changes that aren't saved yet count.
@@ -1658,10 +1644,8 @@ mod tests {
     /// "CRC mismatch" is for a file that was already bad when opened, never for an edit.
     #[test]
     fn edits_show_as_unsaved_not_as_a_crc_mismatch() {
-        let dir = std::env::temp_dir().join(format!("ffx-save-state-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("ffx_012");
-        std::fs::write(&path, fixtures::LATER).unwrap();
+        let folder = Folder::new("save-state", &[("ffx_012", fixtures::LATER)]);
+        let path = folder.dir.join("ffx_012");
         let state = |a: &App| a.save_state().unwrap().0;
         let mut app = App::empty();
         assert!(app.save_state().is_none());
@@ -1690,7 +1674,6 @@ mod tests {
         assert_eq!(state(&app), "CRC mismatch");
         app.session.as_mut().unwrap().dirty = true;
         assert_eq!(state(&app), "Unsaved");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// A message stays beside the unsaved changes until the next edit, and the same one can come back.
@@ -1717,10 +1700,8 @@ mod tests {
     /// writes them.
     #[test]
     fn grid_changes_survive_closing_the_window_and_are_saved() {
-        let dir = std::env::temp_dir().join(format!("ffx-grid-pending-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("ffx_012");
-        std::fs::write(&path, fixtures::LATER).unwrap();
+        let folder = Folder::new("grid-pending", &[("ffx_012", fixtures::LATER)]);
+        let path = folder.dir.join("ffx_012");
         let mut app = App::empty();
         app.open(&path);
 
@@ -1757,6 +1738,5 @@ mod tests {
         assert!(app.changes().is_empty());
         let disk = Session::open(&path, None).unwrap();
         assert_eq!(ffx_core::sphere::activated(&disk.opened.save, node, yuna).unwrap(), !was);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

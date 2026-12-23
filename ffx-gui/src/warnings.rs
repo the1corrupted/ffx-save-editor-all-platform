@@ -65,10 +65,9 @@ pub enum Action {
 /// "Tidus and Lulu are low on HP", for those whose current HP or MP isn't at the maximum.
 pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
-    let one = match names.len() {
-        0 => return None,
-        n => n == 1,
-    };
+    if names.is_empty() {
+        return None;
+    }
     let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
         (true, true) => "HP and MP",
         (true, false) => "HP",
@@ -76,9 +75,9 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     };
     let problem = if off.iter().any(|m| m.over) {
         let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
-        format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
+        format!("{} {what} that {dont} match the maximum", has(names.len()))
     } else {
-        format!("{} low on {what}", if one { "is" } else { "are" })
+        format!("{} low on {what}", if names.len() == 1 { "is" } else { "are" })
     };
     Some(format!("{} {problem}", name_list(&names)))
 }
@@ -86,12 +85,7 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
 /// "Tidus and Lulu have an overdrive gauge the game never uses".
 pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| CHARACTERS[w.ch]).collect();
-    let have = match names.len() {
-        0 => return None,
-        1 => "has",
-        _ => "have",
-    };
-    Some(format!("{} {have} an overdrive gauge the game never uses", name_list(&names)))
+    (!names.is_empty()).then(|| format!("{} {} an overdrive gauge the game never uses", name_list(&names), has(names.len())))
 }
 
 /// "255 / 100 will be corrected to 100 / 100"

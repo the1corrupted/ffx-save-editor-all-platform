@@ -150,7 +150,7 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
     ui.separator();
     if ui.button("Import players from another save…").on_hover_text("Replaces every player and roster. Standings, bracket, prizes and total wins stay.").clicked() {
-        st.import = rfd::FileDialog::new().set_title("Import blitzball players from").pick_file();
+        st.import = widgets::file_dialog("Import blitzball players from", None).pick_file();
         ui.close_menu();
     }
     dirty
