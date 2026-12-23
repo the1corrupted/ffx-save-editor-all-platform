@@ -165,6 +165,24 @@ pub fn only_tidus_in_party(s: &mut Save) -> R {
     sync_party_header(s)
 }
 
+/// Let two party-order slots change places.
+pub fn swap_party_members(s: &mut Save, a: usize, b: usize) -> R {
+    let (in_a, in_b) = (edit::party_member(s, a)?, edit::party_member(s, b)?);
+    edit::set_party_member(s, a, in_b)?;
+    edit::set_party_member(s, b, in_a)?;
+    sync_party_header(s)
+}
+
+/// Keep everyone's first party-order slot and empty the others they are in.
+pub fn empty_repeated_party_members(s: &mut Save) -> R {
+    for slot in (0..CHARACTER_COUNT).rev() {
+        if edit::party_member_repeated(s, slot) {
+            edit::set_party_member(s, slot, edit::NOBODY)?;
+        }
+    }
+    sync_party_header(s)
+}
+
 /// Java ComboActionButtonPanel type 5 ("Set Activation", options Enabled / Disabled /
 /// Inactivated = 17 / 16 / 0), `FFXSaveEditor.a(byte)`: writes the byte at 22072 + 148·k for
 /// every k while the offset is at most 24588, which is all 18 characters.
@@ -472,6 +490,19 @@ mod tests {
             want[b + 22166] |= 1;
         }
         assert_eq!(s.buf, want);
+    }
+
+    #[test]
+    fn party_members_swap_and_lose_repeats() {
+        let mut s = later();
+        s.set(PARTY_ORDER_OFFSET, &[0xFF; CHARACTER_COUNT]).unwrap();
+        s.set(PARTY_ORDER_OFFSET, &[0, 1, 0, 0xFF, 1, 5]).unwrap();
+        empty_repeated_party_members(&mut s).unwrap();
+        assert_eq!(s.get(PARTY_ORDER_OFFSET, 7).unwrap(), [0, 1, 0xFF, 0xFF, 0xFF, 5, 0xFF]);
+        swap_party_members(&mut s, 1, 5).unwrap();
+        assert_eq!(s.get(PARTY_ORDER_OFFSET, 7).unwrap(), [0, 5, 0xFF, 0xFF, 0xFF, 1, 0xFF]);
+        // The header has the same seven.
+        assert_eq!(s.get(5, 7).unwrap(), [0, 5, 0xFF, 0xFF, 0xFF, 1, 0xFF]);
     }
 
     #[test]

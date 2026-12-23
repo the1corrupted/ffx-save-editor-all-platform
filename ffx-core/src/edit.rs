@@ -201,6 +201,8 @@ pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Res
 
 /// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody).
 pub const PARTY_ORDER_OFFSET: usize = 15768;
+/// An empty party-order slot.
+pub const NOBODY: u8 = 0xFF;
 
 /// Character id in a party-order slot (0xFF = nobody).
 pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
@@ -209,6 +211,22 @@ pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
 
 pub fn set_party_member(save: &mut Save, slot: usize, id: u8) -> Result<(), String> {
     save.set(PARTY_ORDER_OFFSET + slot, &[id])
+}
+
+/// Whether a party-order slot holds someone who is in an earlier slot already.
+pub fn party_member_repeated(save: &Save, slot: usize) -> bool {
+    party_member(save, slot).is_ok_and(|id| id != NOBODY && (0..slot).any(|i| party_member(save, i) == Ok(id)))
+}
+
+/// Whether the party order lists this character for a slot without Override: a main character who is enabled and in
+/// no other slot. In the real saves, the main characters in the party are exactly the enabled ones.
+pub fn can_join_party(save: &Save, slot: usize, id: u8) -> bool {
+    (id as usize) < SEYMOUR && activation(save, id as usize) == Ok(ENABLED) && !in_other_party_slot(save, slot, id)
+}
+
+/// Whether someone is in the party order in any slot but this one.
+pub fn in_other_party_slot(save: &Save, slot: usize, id: u8) -> bool {
+    id != NOBODY && (0..CHARACTER_COUNT).any(|i| i != slot && party_member(save, i) == Ok(id))
 }
 
 pub fn activation(save: &Save, ch: usize) -> Result<u8, String> {
