@@ -343,7 +343,7 @@ pub static MISC_ACTIONS: &[MiscAction] = &[
         confirm: Some(
             "Starts the story over from the opening.\n\n\
              Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n\n\
-             Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names.\n\n\
+             Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n\n\
              To keep your current save too, use Save As with an unused slot.",
         ),
     },

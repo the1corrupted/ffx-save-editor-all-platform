@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::write_tests::{frame, tap, Folder, Target};
 use crate::{fixtures, widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
-use ffx_core::misc;
+use ffx_core::{chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
@@ -356,6 +356,73 @@ fn the_top_bar_leaves_room_between_its_buttons() {
         assert!(undo.1 - undo.0 >= 36.0);
         assert!(names[8].1 .1 <= width);
     }
+}
+
+/// Auto-build puts nodes in the pending changes and gil, items and battles in the save. Undo takes both back.
+#[test]
+fn a_skip_with_auto_build_is_one_step() {
+    let mut t = Test::new("undo-auto-build");
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    t.set_gil(100);
+    let before = save(&t);
+    t.click("Chapter Skip");
+    // The rows have no label. Rows ahead of the save's own are at the bottom.
+    let rows: Vec<Pos2> = t.frame(vec![]).iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
+    let go = rows.iter().rev().find_map(|&at| {
+        let shown = tap(&t.ctx, &mut t.app, at);
+        shown.into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad"))
+    });
+    tap(&t.ctx, &mut t.app, go.expect("a row for the highroad").rect.center());
+    assert!(save(&t).buf == before.buf, "it asks first");
+    let button = t.frame(vec![]).into_iter().rfind(|t| t.label == "Auto-build").unwrap();
+    tap(&t.ctx, &mut t.app, button.rect.center());
+    t.frame(vec![]);
+    let place = chapter::current_place(&save(&t));
+    assert_eq!(place, "Mi'ihen Highroad");
+    assert!(chapter::all().iter().any(|c| c.place() == place && c.goal.supplies.gil == t.gil()), "{}", t.gil());
+    assert!(!t.app.sphere.pending.is_empty());
+    assert_eq!(t.app.sphere.pending.mismatched(&save(&t)), [], "full HP and MP, the aeons too");
+    assert_eq!(t.title(Move::Undo), Some("Chapter Skip"));
+    t.undo();
+    assert!(save(&t).buf == before.buf && t.app.sphere.pending.is_empty());
+}
+
+/// The name box is on screen while the skip renames that character, and saving must not write its old text back.
+#[test]
+fn a_skip_renames_the_character_who_is_open() {
+    let name = |t: &Test, ch| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, ch).unwrap();
+    let mut t = Test::new("skip-name");
+    t.app.chars.ch = 11;
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "????");
+    t.click("Chapter Skip");
+    // Neither the filter nor the rows have a label.
+    let find = |t: &mut Test, wide: std::ops::Range<f32>| t.frame(vec![]).iter().filter(|t| t.label.is_empty() && wide.contains(&t.rect.width())).map(|t| t.rect.center()).min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let filter = find(&mut t, 225.0..230.0);
+    tap(&t.ctx, &mut t.app, filter);
+    t.frame(vec![Event::Text("Shiva".into())]);
+    let first_with_shiva = find(&mut t, 1000.0..f32::MAX);
+    tap(&t.ctx, &mut t.app, first_with_shiva);
+    t.click("Chapter skip to 58: Macalania Temple");
+    t.click("Do it yourself");
+    assert_eq!(name(&t, 11), "Shiva");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "Shiva");
+
+    t.app.chars.ch = 6;
+    t.frame(vec![]);
+    t.app.tab = Tab::Misc;
+    t.app.chapter.open = false;
+    let button = t.at("New Game+").unwrap();
+    t.click("New Game+");
+    assert_eq!(name(&t, 6), "Rikku", "it asks first");
+    let confirm = t.frame(vec![]).iter().find(|t| t.label == "New Game+" && t.rect != button).unwrap().rect.center();
+    tap(&t.ctx, &mut t.app, confirm);
+    assert_eq!(name(&t, 6), "????");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 6), "????");
 }
 
 /// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in

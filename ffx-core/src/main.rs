@@ -21,7 +21,8 @@ commands:
   chapter <file> <number>           move the save to one of them;
                                     --catch-up also adds sphere levels and spheres to bring the
                                     whole party to that point's level, or --auto-build spends
-                                    those levels on the sphere grid
+                                    those levels on the sphere grid and tops up gil, items
+                                    and battles
   get <file> <offset> [len]         hex dump (default len 16)
   set <file> <offset> <hex bytes>   write bytes, e.g. set save.bin 0x5C10 11
   bit <file> <offset> <bit> <0|1>   set one bit (bit may be > 7)
@@ -35,7 +36,7 @@ options:
                            english, french, german, italian, spanish, japanese, chinese, korean
   -o <path>                output file (edits write in place with a .bak unless given)
   --force                  let export overwrite an existing file, and let edits and exports
-                           write a file that doesn't look like a Final Fantasy X save
+                           write a save whose checksum doesn't match
   --switch-header <h>      Switch header for export: ffxed, converter, or 16 hex digits
 
 platforms: ps2, steam (pc), switch, ps3, vita, ps4 (source only)
@@ -262,6 +263,14 @@ fn run() -> Result<(), String> {
                 if !build.locks.is_empty() {
                     println!("locks opened: {}", build.locks.len());
                 }
+                let short = c.shortfall(&op.save);
+                short.give(&mut op.save)?;
+                for (what, n) in [("gil", short.gil), ("battles", short.battles)].into_iter().chain(short.items).filter(|(_, n)| *n > 0) {
+                    println!("+{n} {what}");
+                }
+                for (name, n) in &short.no_room {
+                    println!("not added, the inventory is full: {n} {name}");
+                }
             }
             if o.catch_up {
                 catch_up.give(&mut op.save)?;
@@ -280,6 +289,9 @@ fn run() -> Result<(), String> {
             }
             commit(&mut op, &file, &o)?;
             println!("moved to {} (story {})", c.place(), c.story());
+            if let Some(note) = c.missing_names(&op.save) {
+                println!("note: {note}");
+            }
         }
         "get" => {
             let off = num(arg(1)?)?;

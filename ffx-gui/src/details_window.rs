@@ -2,12 +2,17 @@
 //! another save. One tab each, so that only one list shows at a time.
 
 use crate::misc_tab::{clock, GAME_TIME_OFFSET};
-use crate::sphere_window::cat;
+use crate::characters;
+use crate::sphere_window::{cat, Pending};
 use crate::unmapped_view;
 use crate::widgets::{card_fill_with_note, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
+use ffx_core::abilities;
+use ffx_core::copying::{self, Source};
 use ffx_core::detect;
+use ffx_core::edit;
+use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
 use ffx_core::session::Session;
 use std::path::{Path, PathBuf};
@@ -25,6 +30,14 @@ pub struct State {
     pub open: bool,
     tab: Tab,
     compare: Compare,
+    /// The line whose Clone button was clicked, until the app takes it.
+    pub wanted: Option<Source>,
+}
+
+/// The open save as the Characters tab and the sphere grid show it, with what waits outside of it.
+pub struct Open {
+    pub save: Save,
+    pub counts: Counts,
 }
 
 impl State {
@@ -32,9 +45,46 @@ impl State {
         self.open = true;
         self.tab = Tab::Unsaved;
     }
+
+    /// Forget the other save and what was found in it, once the window is closed.
+    pub fn unload(&mut self) {
+        self.compare = Compare::default();
+        self.wanted = None;
+    }
+
+    /// Compare with a save that isn't in a file.
+    #[cfg(test)]
+    pub fn set_other(&mut self, save: Save) {
+        self.tab = Tab::Compare;
+        self.compare.other = Some(Other { path: PathBuf::new(), save, suspect: None });
+    }
+
+    /// The save the open one is being compared with.
+    pub fn other(&self) -> Option<&Save> {
+        self.compare.other.as_ref().filter(|_| self.tab == Tab::Compare).map(|o| &o.save)
+    }
 }
 
-pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes) {
+/// Give the open save one value of another one, as an edit like any other. Returns whether the save itself
+/// changed: what is on the sphere grid waits there.
+pub fn clone_value(what: Source, from: &Save, save: &mut Save, grid: &mut Pending, counts: &mut Counts) -> Result<bool, String> {
+    let before = grid.applied(save)?;
+    let (mut after, mut new_counts) = (before.clone(), counts.clone());
+    copying::copy(what, from, &mut after, &mut new_counts)?;
+    if let Source::Ability(ch, flag) = what {
+        if let Some(a) = abilities::all().iter().find(|a| a.flag == flag) {
+            let on = edit::character_flag(from, flag, ch)?;
+            return Ok(before.buf != after.buf && characters::set_abilities(save, grid, &[ch], std::slice::from_ref(a), on));
+        }
+    }
+    *counts = new_counts;
+    let changed: Vec<usize> = (0..after.buf.len()).filter(|&i| after.buf[i] != before.buf[i]).collect();
+    changed.iter().for_each(|&i| save.buf[i] = after.buf[i]);
+    Ok(!changed.is_empty())
+}
+
+/// `open` is only needed while two saves are compared.
+pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: Option<&Open>) {
     ui.horizontal(|ui| {
         // The same page tabs as in the Blitzball window.
         let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, RichText::new(name).size(15.0));
@@ -53,8 +103,8 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes) {
         Tab::Unsaved if unsaved.is_empty() => {
             ui.label(RichText::new("Nothing to save.").color(MUTED));
         }
-        Tab::Unsaved => changes_list(ui, unsaved, true),
-        Tab::Compare => st.compare.list(ui),
+        Tab::Unsaved => changes_list(ui, unsaved, true, |_, _| {}),
+        Tab::Compare => st.compare.list(ui, open, &mut st.wanted),
     });
 }
 
@@ -100,24 +150,69 @@ fn arrows(text: &str) -> String {
     text.replace('→', "➡")
 }
 
-fn changes_list(ui: &mut Ui, changes: &Changes, unfolded: bool) {
+/// `end` draws what belongs at the end of a line, and takes its room first.
+fn changes_list(ui: &mut Ui, changes: &Changes, unfolded: bool, mut end: impl FnMut(&mut Ui, &Line)) {
     for (title, lines) in changes.groups() {
         let height = ui.text_style_height(&egui::TextStyle::Body);
         folding_list(ui, &title, lines.len(), unfolded, height, |ui, i| {
-            let Line { sign, text } = lines[i];
-            let color = match sign {
-                Sign::Up => OK,
-                Sign::Down => cat::RED,
-                Sign::Other => MUTED,
-            };
-            ui.add(egui::Label::new(RichText::new(format!("{} {}", sign.mark(), arrows(text))).color(color)).truncate());
+            let size = egui::vec2(ui.available_width(), height);
+            ui.push_id(i, |ui| ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                end(ui, lines[i]);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| line(ui, lines[i]));
+            }));
         });
     }
+}
+
+fn line(ui: &mut Ui, l: &Line) {
+    let color = match l.sign {
+        Sign::Up => OK,
+        Sign::Down => cat::RED,
+        Sign::Other => MUTED,
+    };
+    ui.add(egui::Label::new(RichText::new(format!("{} {}", l.sign.mark(), arrows(&l.text))).color(color)).truncate());
 }
 
 // ------------------------------------------------------------------ comparing two files
 
 pub const CHOOSE: &str = "Choose a save…";
+pub const CLONE: &str = "Clone";
+/// The room for the button, and clear of the scroll bar.
+const CLONE_WIDTH: f32 = 64.0;
+
+/// The Clone button of a line. It only shows for the line under the pointer, or with the keyboard on it, so that the
+/// list stays a list. A line the open save agrees with gets a check mark instead.
+fn clone_button(ui: &mut Ui, what: Source, from: &Save, open: &Open, wanted: &mut Option<Source>) {
+    let row = ui.max_rect();
+    ui.allocate_ui_with_layout(egui::vec2(CLONE_WIDTH, row.height()), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(CLONE_WIDTH);
+        ui.spacing_mut().interact_size.y = row.height();
+        let mut new = open.save.clone();
+        let copied = copying::copy(what, from, &mut new, &mut open.counts.clone());
+        if copied.is_ok() && new.buf == open.save.buf {
+            ui.label(RichText::new("✔").color(MUTED)).on_hover_text("The open save has the other save's value.");
+            return;
+        }
+        let id = ui.next_auto_id();
+        if !ui.rect_contains_pointer(row) && !ui.memory(|m| m.has_focus(id)) {
+            ui.set_opacity(0.0);
+        }
+        let r = ui.add_enabled(copied.is_ok(), egui::Button::new(CLONE).small());
+        if r.gained_focus() {
+            r.scroll_to_me(None);
+        }
+        let r = r.on_disabled_hover_text(copied.err().unwrap_or_default()).on_hover_ui(|ui| {
+            ui.label("Take the other save's value, as an unsaved change:");
+            for (title, lines) in changes::between(&open.save, &new, &[]).unwrap_or_default().groups() {
+                ui.label(RichText::new(title).strong());
+                lines.iter().for_each(|l| line(ui, l));
+            }
+        });
+        if r.clicked() {
+            *wanted = Some(what);
+        }
+    });
+}
 
 /// A comparison with more lines than this starts out folded, so that it reads as an overview.
 const MOST_UNFOLDED: usize = 60;
@@ -126,7 +221,7 @@ const MOST_UNFOLDED: usize = 60;
 struct Other {
     path: PathBuf,
     save: Save,
-    /// Why it may not be a save at all.
+    /// Why it may be damaged.
     suspect: Option<String>,
 }
 
@@ -214,8 +309,15 @@ impl Compare {
             if let Some(why) = &other.suspect {
                 ui.colored_label(WARN, why);
             }
-            if unsaved {
-                ui.label(RichText::new("This compares the files, so your unsaved changes aren't in it.").color(MUTED));
+            // One line either way, so that the list doesn't move under the pointer after the first Clone.
+            let hint = match (self.can_clone(), unsaved) {
+                (true, false) => "Point at a stat, an item, a name and the like to clone it into the open save.",
+                (true, true) => "This compares the files. ✔ marks what the open save has by now with your unsaved changes.",
+                (false, true) => "This compares the files, so your unsaved changes aren't in it.",
+                (false, false) => "",
+            };
+            if !hint.is_empty() {
+                ui.add(egui::Label::new(RichText::new(hint).color(MUTED)).truncate());
             }
         }
         ui.horizontal_wrapped(|ui| {
@@ -234,7 +336,13 @@ impl Compare {
         ui.add_space(4.0);
     }
 
-    fn list(&self, ui: &mut Ui) {
+    /// Whether any line has a value that can be copied.
+    fn can_clone(&self) -> bool {
+        let Some(Ok(c)) = self.made.as_ref().map(|m| &m.result) else { return false };
+        c.changes.groups().iter().any(|(_, lines)| lines.iter().any(|l| l.source.is_some()))
+    }
+
+    fn list(&self, ui: &mut Ui, open: Option<&Open>, wanted: &mut Option<Source>) {
         let c = match self.made.as_ref().map(|m| &m.result) {
             None => return,
             Some(Err(e)) => {
@@ -250,7 +358,13 @@ impl Compare {
         let lines: usize = c.changes.groups().iter().map(|(_, lines)| lines.len()).sum();
         let unfolded = lines + c.unmapped.len() <= MOST_UNFOLDED;
         if !c.changes.is_empty() {
-            card_fill_with_note(ui, "Differences", &[], "", |ui| changes_list(ui, &c.changes, unfolded));
+            card_fill_with_note(ui, "Differences", &[], "", |ui| {
+                changes_list(ui, &c.changes, unfolded, |ui, l| {
+                    if let (Some(what), Some(other), Some(open)) = (l.source, &self.other, open) {
+                        clone_button(ui, what, &other.save, open, wanted);
+                    }
+                });
+            });
         }
         if !c.unmapped.is_empty() {
             card_fill_with_note(ui, "Unmapped values", &[], "What the editor has no field for", |ui| {
@@ -314,8 +428,19 @@ pub mod tests {
         st.compare.choose(path);
     }
 
+    /// Choose another file to compare with, as in the file dialog.
+    pub fn choose(st: &mut State, path: &Path) {
+        st.compare.choose(path);
+    }
+
     pub fn result(st: &State) -> Option<&Comparison> {
         st.compare.made.as_ref()?.result.as_ref().ok()
+    }
+
+    /// Whether anything of the other save is in memory.
+    pub fn loaded(st: &State) -> bool {
+        let c = &st.compare;
+        c.other.is_some() || c.made.is_some() || c.error.is_some()
     }
 
     pub fn error(st: &State) -> Option<&str> {

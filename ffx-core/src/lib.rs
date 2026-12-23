@@ -7,6 +7,7 @@ pub mod bits;
 pub mod blitzball;
 pub mod changes;
 pub mod chapter;
+pub mod copying;
 pub mod crc;
 pub mod detect;
 pub mod edit;
@@ -27,6 +28,7 @@ pub mod save;
 pub mod saves_folder;
 pub mod tables;
 pub mod strength;
+pub mod supplies;
 pub mod text;
 pub mod unmapped;
 

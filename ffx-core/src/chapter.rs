@@ -3,6 +3,7 @@
 //! `chapters.txt` describes 110 points, from Baaj Temple to the last save sphere: the place, story
 //! progress, story and area flags, party and joined characters. A skip writes those and keeps what
 //! belongs to the player: stats, sphere grid, equipment, items, gil, play time, names and settings.
+//! Only "????" and the default names of Rikku and Shiva follow the story.
 //!
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
@@ -10,8 +11,10 @@
 use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
+use crate::language;
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
+use crate::supplies::Shortfall;
 use std::ops::Range;
 
 static TABLE: &str = include_str!("chapters.txt");
@@ -45,6 +48,9 @@ pub(crate) const FLAGS: Range<usize> = 256..BLITZBALL.start;
 pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
 /// The Luca tournament is over from this story value on.
 pub(crate) const AFTER_TOURNAMENT: u32 = 610;
+/// Who is called "????" at first, and the story value of the first chapter that has their name. The
+/// chapter before is at 74 for Rikku and 1504 for Shiva. Everyone else has their name from the start.
+const NAMED_FROM: [(usize, u32); 2] = [(6, 100), (11, 1545)];
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
 const COMBINED: [Range<usize>; 2] = [15696..15700, KEY_ITEM_BYTES];
 const KEY_ITEM_BYTES: Range<usize> = 17612..17628;
@@ -116,6 +122,11 @@ impl Chapter {
         CatchUp::new(save, &self.goal)
     }
 
+    /// The gil, items and battles `save` lacks here. Auto-build adds them.
+    pub fn shortfall(&self, save: &Save) -> Shortfall {
+        Shortfall::new(save, &self.goal.supplies)
+    }
+
     /// How to spend the sphere levels `save` lacks here on its grid.
     pub fn auto_build(&self, save: &Save) -> Result<Build, String> {
         Build::new(save, &self.goal)
@@ -137,6 +148,18 @@ impl Chapter {
         for c in 0..CHARACTER_COUNT {
             to[activation(c)] = from[activation(c)];
         }
+        for (ch, story) in NAMED_FROM {
+            language::set_named(save, ch, self.story() >= story);
+        }
+    }
+
+    /// What to tell the user if someone in `save` is still "????" although they have a name by this
+    /// chapter: a skip can't fill it in for every language.
+    pub fn missing_names(&self, save: &Save) -> Option<String> {
+        let who: Vec<_> = NAMED_FROM.into_iter().filter(|&(ch, story)| self.story() >= story && language::is_unnamed(save, ch)).map(|(ch, _)| CHARACTERS[ch]).collect();
+        (!who.is_empty()).then(|| {
+            format!("Still named \"????\": {}. The default name isn't known for this save's language ({}).", who.join(", "), language::stored_name(save))
+        })
     }
 }
 
@@ -304,6 +327,7 @@ fn place(room: u32) -> &'static str {
 mod tests {
     use super::*;
     use crate::fixtures::{early, later};
+    use crate::misc::{character_name, name_offset, set_character_name, NAME_SLOT};
 
     fn at(number: usize, save: Save) -> Chapter {
         Chapter { number, save, goal: Goal::default(), minutes: 0 }
@@ -411,6 +435,7 @@ mod tests {
         let c = &all[17];
         assert_eq!((c.place(), c.story()), ("Kilika Temple", 333));
         assert_eq!(c.joined(), ["Tidus", "Yuna", "Kimahri", "Wakka", "Lulu", "Valefor"]);
+        assert!(all.windows(2).all(|w| w[0].goal.supplies.battles <= w[1].goal.supplies.battles));
         // Every chapter is recognised after skipping to it, and a later one leaves nothing behind.
         for (i, c) in all.iter().enumerate() {
             let mut s = early();
@@ -467,7 +492,9 @@ mod tests {
             assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.java_checked(&from).unwrap()).count());
             // Nothing outside what a skip covers.
             let covered = covered();
-            for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err()) {
+            assert_eq!([6, 11].map(|c| character_name(&s, c).unwrap()), ["????", "????"]);
+            let names = [6, 11].map(|c| name_offset(c)..name_offset(c) + NAME_SLOT);
+            for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err() && !names.iter().any(|n| n.contains(i))) {
                 assert_eq!(s.buf[i], from.buf[i], "{i}");
             }
             // Where the player came from leaves no trace in the story.
@@ -484,9 +511,86 @@ mod tests {
     }
 
     #[test]
+    fn rikku_and_shiva_are_named_when_the_story_does() {
+        let all = all();
+        let names = |s: &Save| [6, 11].map(|c| character_name(s, c).unwrap());
+        let mut s = early();
+        for (number, want) in [(4, ["????", "????"]), (5, ["Rikku", "????"]), (57, ["Rikku", "????"]), (58, ["Rikku", "Shiva"]), (110, ["Rikku", "Shiva"]), (57, ["Rikku", "????"]), (1, ["????", "????"])] {
+            let before = s.clone();
+            let c = &all[number - 1];
+            c.apply(&mut s);
+            assert_eq!(names(&s), want, "{number}");
+            assert_eq!(c.missing_names(&s), None);
+            for ch in 0..CHARACTER_COUNT {
+                let slot = name_offset(ch)..name_offset(ch) + NAME_SLOT;
+                assert_eq!(s.buf[slot.clone()][18..], [1, 1], "still marked as default names");
+                assert!([6, 11].contains(&ch) || s.buf[slot.clone()] == before.buf[slot]);
+            }
+        }
+    }
+
+    #[test]
+    fn names_the_player_chose_stay() {
+        let all = all();
+        let mut s = later();
+        set_character_name(&mut s, 6, "Cid").unwrap();
+        set_character_name(&mut s, 11, "Icy").unwrap();
+        let slots = s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)].to_vec();
+        for number in [110, 1, 58] {
+            all[number - 1].apply(&mut s);
+            assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
+        }
+        new_game_plus(&mut s).unwrap();
+        assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
+    }
+
+    #[test]
+    fn names_follow_the_saves_language() {
+        let all = all();
+        let shiva = name_offset(11);
+        let japanese = [0xc5, 0xff, 0xaf, 0];
+        for (language, tidus, want) in [
+            (1, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0][..]),
+            (4, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0]),
+            (0, None, &[0x62, 0x77, 0x78, 0x85, 0x70, 0]), // a developer save: Japanese, with English names
+            (0, Some([0xd4, 0xb1, 0x3c, 0xce, 0]), &japanese),
+        ] {
+            let mut s = later();
+            s.buf[language::LANGUAGE_OFFSET] = language;
+            if let Some(t) = tidus {
+                s.buf[name_offset(0)..][..5].copy_from_slice(&t);
+            }
+            all[57].apply(&mut s);
+            assert_eq!(&s.buf[shiva..][..want.len()], want);
+            all[56].apply(&mut s);
+            assert_eq!(s.buf[shiva..][..5], [0x4f, 0x4f, 0x4f, 0x4f, 0]);
+        }
+        // Without a known default nothing is written, and the user is told.
+        for language in [9, 10, 11] {
+            let mut s = later();
+            s.buf[language::LANGUAGE_OFFSET] = language;
+            for c in [&all[57], &all[0]] {
+                c.apply(&mut s);
+                assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == later().buf[name_offset(0)..name_offset(CHARACTER_COUNT)]);
+            }
+            assert!(all[57].missing_names(&s).unwrap().contains("Shiva"));
+            assert_eq!(all[56].missing_names(&s), None);
+        }
+    }
+
+    /// What PS2-size saves have after a name isn't a mark.
+    #[test]
+    fn leftovers_after_a_ps2_name_stay() {
+        let mut s = later();
+        s.buf[name_offset(11) + 18..][..2].copy_from_slice(&[0, 0x68]);
+        all()[57].apply(&mut s);
+        assert_eq!(s.buf[name_offset(11) + 18..][..2], [0, 0x68]);
+    }
+
+    #[test]
     fn a_broken_table_is_an_error() {
         let mix = "mix 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n";
-        let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0\n";
+        let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0 gil 5 battles 3 items 1 2 3 4 5 6 7 8 9 10 11 12 13\n";
         let good = parse(&format!("{mix}{head} 3116 42 0\n 5000 0 7\n2{} 3116 50\n", &head[1..])).unwrap();
         assert_eq!((good[0].story(), good[1].story(), good[1].save.buf[5001]), (42, 50, 7));
         for bad in [" 3116 42", &format!("{mix}{head} 3116 300"), &format!("{mix}{head} 25848 1"), head, &format!("{mix}1 time 5 level 2")] {
