@@ -466,7 +466,7 @@ marker at 16,384 was kept exactly as Java wrote it.
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
 has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
 apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
-open save: name, platform, state, Details and language. The third is the tabs, with the editors
+open save: name, platform, state, Details, play time and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
