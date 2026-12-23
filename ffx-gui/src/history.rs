@@ -8,8 +8,15 @@ use ffx_core::language::Language;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
 
-/// How many steps are kept. One is about 26 KB, plus its pending sphere grid changes.
-const STEPS: usize = 200;
+/// This many of the latest steps are always kept, however much memory they take.
+pub const MIN_STEPS: usize = 200;
+/// No more steps than this are kept.
+pub const MAX_STEPS: usize = 1000;
+/// Between the two, steps are kept as long as all of them together stay below this many bytes.
+///
+/// A step is about 26 KB, so 1000 of them take 26 MB. Pending sphere grid changes add to that: with the whole grid
+/// pending for everyone a step is 420 KB, and 200 of those take 84 MB.
+pub const MEMORY: usize = 100_000_000;
 
 /// Everything an edit can change.
 #[derive(Clone)]
@@ -24,6 +31,11 @@ impl Snapshot {
     /// The save with the pending sphere grid changes in it.
     pub fn applied(&self) -> Save {
         self.pending.shown(&self.save)
+    }
+
+    /// Roughly how much memory it takes.
+    pub fn memory(&self) -> usize {
+        self.save.buf.len() + self.pending.memory()
     }
 }
 
@@ -81,6 +93,15 @@ impl History {
         .map(|s| &s.name)
     }
 
+    /// How many steps there are to undo or redo.
+    #[cfg(test)]
+    pub fn len(&self, m: Move) -> usize {
+        match m {
+            Move::Undo => self.undo.len(),
+            Move::Redo => self.redo.len(),
+        }
+    }
+
     /// Whether the open save is byte for byte as last recorded. The counts only ever change along with the save.
     pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>) -> bool {
         self.now.as_ref().is_some_and(|n| n.save.buf == save.buf && n.pending == *pending && n.language == language)
@@ -110,9 +131,7 @@ impl History {
             }
             Some(name) => {
                 self.undo.extend(last.map(|to| Step { name, to }));
-                if self.undo.len() > STEPS {
-                    self.undo.remove(0);
-                }
+                self.drop_oldest();
                 self.redo.clear();
                 self.open = gesture;
             }
@@ -124,6 +143,16 @@ impl History {
             // Only the bookkeeping changed, such as pending changes that an export put into the save.
             None => {}
         }
+    }
+
+    fn drop_oldest(&mut self) {
+        let mut memory: usize = self.undo.iter().map(|s| s.to.memory()).sum();
+        let mut drop = 0;
+        while self.undo.len() - drop > MIN_STEPS && (self.undo.len() - drop > MAX_STEPS || memory > MEMORY) {
+            memory -= self.undo[drop].to.memory();
+            drop += 1;
+        }
+        self.undo.drain(..drop);
     }
 
     /// The save was written, which changes the stamp and more in it. That isn't an edit to undo.
@@ -150,14 +179,17 @@ impl History {
     }
 }
 
-/// What to call the edit between two states, or `None` if nothing in the save means anything else after it.
+/// What to call the edit between two states, or `None` if a file written from either would be the same.
 fn name(before: &Snapshot, after: &Snapshot, named: Option<String>, button: Option<String>) -> Option<Name> {
-    let changes = changes::between(&before.applied(), &after.applied(), &[]).unwrap_or_default();
+    let (old, new) = (before.applied(), after.applied());
+    let changes = changes::between(&old, &new, &[]).unwrap_or_default();
     let language = (before.language != after.language).then(|| format!("Language: {}", after.language.map_or("leave as it is", Language::name)));
     let mut count = usize::from(language.is_some());
     count += changes.characters.iter().flat_map(|c| &c.areas).chain(&changes.areas).map(|a| a.changes.len()).sum::<usize>();
     let summary = match (language, changes.is_empty()) {
-        (None, true) => return None,
+        (None, true) if old.same_content(&new) => return None,
+        // Such as the links on the sphere grid, which `changes` leaves out as they go along with the nodes.
+        (None, true) => return Some(Name { title: named.or(button).unwrap_or("Edit".into()), detail: String::new() }),
         (Some(l), true) => l,
         (None, false) => summary(&changes, count),
         (Some(l), false) => format!("{l} · {}", summary(&changes, count)),

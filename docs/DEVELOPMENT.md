@@ -44,11 +44,20 @@ abilities and sphere grid nodes are matched, so nothing shows that the game didn
 ## Undo and redo
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
-of the last 200 steps. `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered
-without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
+step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
+(`MIN_STEPS`). A step is about 26 KB, or up to 420 KB with the whole sphere grid pending for everyone.
+`App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
-isn't a step. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
+writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
 `click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+
+`history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
+again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:
+
+* A new public function that takes `&mut Save`, or a new one of `Pending` that takes `&mut self`, belongs in `one_of_each`, or in `NO_EDIT` with the reason.
+* A new field belongs in `every_field`, unless it is in a table that is gone through there already. Bytes that are only
+  worked out from others belong in `WORKED_OUT`.
 
 ## Lookup tables and generators
 

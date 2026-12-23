@@ -16,6 +16,8 @@ mod fixtures;
 mod help;
 mod history;
 #[cfg(test)]
+mod history_stress;
+#[cfg(test)]
 mod history_tests;
 mod items;
 mod misc_tab;

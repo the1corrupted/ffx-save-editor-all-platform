@@ -177,8 +177,9 @@ fn click_everything(view: &str) {
                 frame(&ctx, &mut app, vec![]);
             }
         }
-        let left = ffx_core::changes::between(&goal.applied(), &app.snapshot().unwrap().applied(), &[]).unwrap();
-        assert!(left.is_empty(), "{view}: {word} everything leaves {}", left.text());
+        let (goal_save, now) = (goal.applied(), app.snapshot().unwrap().applied());
+        let left = ffx_core::changes::between(&goal_save, &now, &[]).unwrap();
+        assert!(goal_save.same_content(&now), "{view}: {word} everything leaves {}", left.text());
         assert!(app.snapshot().unwrap().language == goal.language, "{view}: {word} the language");
     }
     assert!(folder.untouched(), "{view}: undo or redo wrote to disk");
