@@ -317,7 +317,7 @@ for saves from every platform.
   replaced too, unless your save and the chosen point are both after the Luca tournament.
 * **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
   called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
-  name stays. In Traditional Chinese saves Shiva's default name isn't known, so a skip leaves hers as it is.
+  name stays.
   Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
@@ -375,8 +375,9 @@ the characters' names will be reset because the save is from a different languag
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
 that. Saving and exporting keep the detected language unless you pick another one.
 
-The values for all eight languages have been checked against saves the Steam version wrote in them. A save that
-the editor changed to French, German, Italian, Spanish, Traditional Chinese or Korean hasn't been tried in the game yet.
+The values for all eight languages have been checked against saves the Steam version wrote in them. Saves that
+the editor changed to Traditional Chinese and Korean load in the game, with the names in that language. One changed to
+French, German, Italian or Spanish hasn't been tried yet.
 
 ## Command-line tool
 

@@ -461,8 +461,10 @@ exporting one of them.
 | 2, 3, 4, 5 | French, Spanish, German, Italian | one save each, written by the Steam version in that language |
 | 9, 10 | Korean, Traditional Chinese | the same |
 
-These saves also have the value in all 18 name slots (see below), with every name marked as default. Saves that the
-editor wrote in French, Spanish, German, Italian, Korean or Traditional Chinese haven't been loaded in the game yet.
+These saves also have the value in all 18 name slots (see below), with every name marked as default. Two copies
+of an English save that the editor wrote as Korean and as Traditional Chinese load in the Steam version in that language.
+Both still had the English names, marked as default, and the game showed its own (시바 and 濕婆 for Shiva), so it does
+replace them on load. Saves that the editor wrote in French, Spanish, German or Italian haven't been tried yet.
 
 6 to 8 are unused. Fahrenheit also lists 11 (debug, reused for Simplified Chinese in newer
 releases), which the Steam launcher doesn't offer. Unknown values are shown as a number and left
@@ -485,7 +487,8 @@ The default names in those saves are in `language.rs`. Italian has the English o
 
 Shiva wasn't named yet in the French, German, Italian, Spanish, Korean and Chinese saves. The European versions are assumed
 to call her Shiva. Her Korean name, 시바 (`a2 fb`), is from a screenshot of the game, with the bytes of the same characters
-in Seymour (시모어), Ixion (익시온) and Bahamut (바하무트). Her Chinese name isn't known. Changing the language also puts the new language's default
+in Seymour (시모어), Ixion (익시온) and Bahamut (바하무트). Her Chinese name is 濕婆, but its
+bytes aren't known. The editor writes "Shiva" there, marked as default, and the game shows its own. Changing the language also puts the new language's default
 names in place of the old ones where they are known, so the save is right even before the game rewrites them.
 
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
@@ -532,8 +535,8 @@ Names stay, with two exceptions. In the developer saves Rikku is "????" up to po
 name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
 names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
 default name or back, and leaves any other name alone. Both are the ones of the save's language (see Save language), except
-that a save marked Japanese with English names keeps English ones. Shiva's name in Chinese isn't known,
-so hers stays as it is and the user is told.
+that a save marked Japanese with English names keeps English ones.
+If byte 12 is an unknown language, names stay as they are and the user is told.
 
 Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
 Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.

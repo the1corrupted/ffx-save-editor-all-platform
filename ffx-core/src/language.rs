@@ -128,8 +128,8 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
         if known && !name_bytes(save, ch).is_empty() {
             // The game is said to do this too when it loads the save, but until then the name would be the other
             // language's, or unreadable.
-            let name = if is_unnamed(save, ch) { Some(unknown_name(Some(lang)).to_vec()) } else { name_in(lang, ch) };
-            if let Some(name) = name.filter(|n| n != name_bytes(save, ch)) {
+            let name = if is_unnamed(save, ch) { unknown_name(Some(lang)).to_vec() } else { name_in(lang, ch) };
+            if name != name_bytes(save, ch) {
                 put_name(save, ch, &name);
             }
         }
@@ -234,10 +234,11 @@ fn unknown_name(lang: Option<Language>) -> &'static [u8] {
     }
 }
 
-/// The game's own name for a character in this language, or `None` if it isn't known.
-fn name_in(lang: Language, ch: usize) -> Option<Vec<u8>> {
-    let european = |own: &[(usize, &str)]| Some(crate::text::encode(own.iter().find(|n| n.0 == ch).map_or(CHARACTERS[ch], |n| n.1)));
-    let stored = |names: [&[u8]; CHARACTER_COUNT]| Some(names[ch].to_vec()).filter(|n| !n.is_empty());
+/// The game's own name for a character in this language, or the English one if it isn't known. That is enough: the game
+/// shows its own name for any name marked as default, whatever the save has.
+fn name_in(lang: Language, ch: usize) -> Vec<u8> {
+    let european = |own: &[(usize, &str)]| crate::text::encode(own.iter().find(|n| n.0 == ch).map_or(CHARACTERS[ch], |n| n.1));
+    let stored = |names: [&[u8]; CHARACTER_COUNT]| if names[ch].is_empty() { european(&[]) } else { names[ch].to_vec() };
     match lang {
         Language::English | Language::Italian => european(&[]),
         Language::French => european(&FRENCH_NAMES),
@@ -271,16 +272,16 @@ fn has_japanese_name(save: &Save, ch: usize) -> bool {
 /// Whether the name is one the game gives, in any language it is known in, or none at all.
 pub fn is_default_name(save: &Save, ch: usize) -> bool {
     let name = name_bytes(save, ch);
-    name.is_empty() || is_unnamed(save, ch) || Language::ALL.into_iter().any(|l| name_in(l, ch).is_some_and(|n| n == name))
+    name.is_empty() || is_unnamed(save, ch) || Language::ALL.into_iter().any(|l| name_in(l, ch) == name)
 }
 
-/// The game's own name for a character as this save would store it, or `None` if it isn't known.
+/// The game's own name for a character as this save would store it, or `None` if its language isn't known.
 fn default_name(save: &Save, ch: usize) -> Option<Vec<u8>> {
-    match Language::from_byte(stored(save))? {
+    Some(match Language::from_byte(stored(save))? {
         // PS2-size saves can say Japanese next to English names, so the names decide.
         Language::Japanese if !(0..CHARACTER_COUNT).any(|c| has_japanese_name(save, c)) => name_in(Language::English, ch),
         lang => name_in(lang, ch),
-    }
+    })
 }
 
 /// True while the character is called "????", in any language.
@@ -397,7 +398,7 @@ mod tests {
         let mut s = later();
         s.buf[LANGUAGE_OFFSET] = lang.byte();
         for ch in 0..CHARACTER_COUNT {
-            let name = name_in(lang, ch).filter(|_| ch != SHIVA).unwrap_or(unknown_name(Some(lang)).to_vec());
+            let name = if ch == SHIVA { unknown_name(Some(lang)).to_vec() } else { name_in(lang, ch) };
             put_name(&mut s, ch, &name);
             s.buf[name_offset(ch) + NAME_LANGUAGE] = lang.byte();
         }
@@ -417,10 +418,9 @@ mod tests {
             apply(&mut s, Platform::Steam, Platform::Steam, Some(lang)).unwrap();
             assert_eq!([8, 13, 17, SHIVA].map(|ch| name(&s, ch)), [valefor, anima, mindy, shiva]);
         }
-        // Between any two languages with all names known, no default name is taken for a custom one.
-        let known = Language::ALL.into_iter().filter(|&l| l != Language::Japanese);
-        for from in known.clone() {
-            for to in known.clone().filter(|&to| to != from) {
+        // Between any two languages, no default name is taken for a custom one.
+        for from in Language::ALL {
+            for to in Language::ALL.into_iter().filter(|&to| to != from) {
                 let mut s = in_language(from);
                 assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(to)), Some(vec![]), "{from:?} {to:?}");
                 for ch in 0..CHARACTER_COUNT {
