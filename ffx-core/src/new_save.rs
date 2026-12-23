@@ -162,7 +162,7 @@ static FIXED: &[(usize, &[u8])] = &[
 ];
 
 /// Where Tidus to Rikku stand on the grid.
-fn positions(grid: Grid) -> [u32; sphere::PARTY] {
+pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
     match grid {
         Grid::Expert => [43, 9, 38, 13, 24, 19, 80],
         _ => [0, 341, 540, 637, 56, 224, 448],

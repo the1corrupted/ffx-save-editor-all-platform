@@ -10,6 +10,12 @@
 //! * A node they lose takes the trails that touch it along.
 //! * Opening a lock lets the trails through that it was stopping.
 //!
+//! Max Stats unlocks so much at once that this would light nearly every link. It draws one route instead, from where
+//! the character starts the game (`retrace`).
+//!
+//! Moving a character draws the way they would walk there (`way_to_character`). A closed lock stops it, and opening that
+//! lock carries it on.
+//!
 //! Auto-build walks the grid as a player would and writes its own trails (`auto_build`).
 
 use crate::new_save;
@@ -106,6 +112,53 @@ impl Trails<'_> {
         ways.into_values().flatten().try_for_each(|link| sphere::set_travelled(self.save, link, self.ch, true))
     }
 
+    /// Draw a route from `root` to everything they have that no lock is in the way of, always going on to what is
+    /// nearest to the route so far. `reached` gets the nodes on it, and what it holds already is left alone.
+    fn walk_from(&mut self, root: usize, reached: &mut [bool]) -> Result<(), String> {
+        if root >= NODE_SLOTS || reached[root] {
+            return Ok(());
+        }
+        let near = self.near;
+        let standing = sphere::position(self.save, self.ch)? as usize;
+        // From the route to each node: (abilities to pass that they don't have, new links), and the step before it.
+        let mut best = vec![(usize::MAX, usize::MAX); NODE_SLOTS];
+        let mut from = vec![None; NODE_SLOTS];
+        best[root] = (0, 0);
+        reached[root] = true;
+        let mut queue = BinaryHeap::from([Reverse((best[root], root))]);
+        while let Some(Reverse((cost, at))) = queue.pop() {
+            if best[at] != cost {
+                continue;
+            }
+            if !reached[at] && (self.has(at) || at == standing) {
+                let mut n = at;
+                while let (false, Some((before, link))) = (reached[n], from[n]) {
+                    sphere::set_travelled(self.save, link, self.ch, true)?;
+                    reached[n] = true;
+                    best[n] = (0, 0);
+                    queue.push(Reverse((best[n], n)));
+                    n = before;
+                }
+                continue;
+            }
+            for &(next, link) in &near[at] {
+                let t = sphere::node_type(self.save, next)?;
+                let mine = self.has(next) || t == EMPTY_NODE;
+                if !mine && !sphere::is_ability(t) {
+                    continue;
+                }
+                let new = !self.on(link);
+                let cost = (best[at].0 + usize::from(new && !mine), best[at].1 + usize::from(new));
+                if cost < best[next] {
+                    best[next] = cost;
+                    from[next] = Some((at, link));
+                    queue.push(Reverse((cost, next)));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Take away the trails that touch a node, and what is left of those that came to it through empty nodes.
     fn erase(&mut self, node: usize) -> Result<(), String> {
         let standing = sphere::position(self.save, self.ch)? as usize;
@@ -191,10 +244,114 @@ pub fn fill_in(save: &mut Save) -> Result<Vec<(usize, usize)>, String> {
     Ok(out)
 }
 
+/// The way from a character's trail to where they stand.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Way {
+    /// The links still without a trail, up to the first lock in the way.
+    pub links: Vec<usize>,
+    /// That lock.
+    pub lock: Option<usize>,
+}
+
+/// The way to where a character stands from `start`, or from anywhere their trail leads from there. It passes as few
+/// locks as it can and then as few new links. Empty if they are on that trail, or if there is no way.
+pub fn way_to_character(save: &Save, ch: usize, start: usize) -> Result<Way, String> {
+    let near = neighbors(Grid::read(save)?);
+    let standing = sphere::position(save, ch)? as usize;
+    if start >= NODE_SLOTS || standing >= NODE_SLOTS {
+        return Ok(Way::default());
+    }
+    let on = |link: usize| sphere::travelled(save, link, ch) == Ok(true);
+    let locked = |n: usize| sphere::node_type(save, n).is_ok_and(sphere::is_lock);
+    // (locks, new links, all links) to each node, and the step before it.
+    let mut best = vec![(usize::MAX, 0, 0); NODE_SLOTS];
+    let mut from = vec![None; NODE_SLOTS];
+    best[start] = (0, 0, 0);
+    let mut queue = BinaryHeap::from([Reverse((best[start], start))]);
+    while let Some(Reverse((cost, at))) = queue.pop() {
+        if best[at] != cost {
+            continue;
+        }
+        for &(next, link) in &near[at] {
+            let new = !on(link);
+            let cost = (cost.0 + usize::from(new && locked(next)), cost.1 + usize::from(new), cost.2 + 1);
+            if cost < best[next] {
+                best[next] = cost;
+                from[next] = Some((at, link));
+                queue.push(Reverse((cost, next)));
+            }
+        }
+    }
+    let mut steps = vec![];
+    let mut n = standing;
+    while let Some((before, link)) = from[n] {
+        steps.push((n, link));
+        n = before;
+    }
+    let mut way = Way::default();
+    for (n, link) in steps.into_iter().rev().filter(|s| !on(s.1)) {
+        if locked(n) {
+            way.lock = Some(n);
+            break;
+        }
+        way.links.push(link);
+    }
+    Ok(way)
+}
+
+/// Where a character starts the game on this save's grid.
+pub fn start(save: &Save, ch: usize) -> Result<usize, String> {
+    Ok(new_save::positions(Grid::read(save)?)[ch] as usize)
+}
+
+/// Draw the way to a character who was moved from `before`. Returns the lock that stops it, if any.
+pub fn walk_to_character(save: &mut Save, ch: usize, before: usize) -> Result<Option<usize>, String> {
+    let way = way_to_character(save, ch, before)?;
+    way.links.iter().try_for_each(|&link| sphere::set_travelled(save, link, ch, true))?;
+    Ok(way.lock)
+}
+
+/// After these locks were opened: carry on the ways they were stopping, for everyone.
+pub fn walk_on(save: &mut Save, opened: &[usize]) -> Result<(), String> {
+    let near = neighbors(Grid::read(save)?);
+    for ch in 0..PARTY {
+        let way = way_to_character(save, ch, start(save, ch)?)?;
+        if opened.iter().any(|&n| near[n].iter().any(|l| way.links.contains(&l.1))) {
+            way.links.iter().try_for_each(|&link| sphere::set_travelled(save, link, ch, true))?;
+        }
+    }
+    Ok(())
+}
+
+/// Draw one character's trails again after unlocking many nodes at once, as a route they could have walked: from where
+/// they start the game to where they stand and to each node they have, without going in circles. It takes the trails
+/// from `before` the change along and runs through empty nodes and, where there is no other way, abilities they haven't
+/// learned. Locks stop it. A part of the grid behind one is walked from where they stand, if that is there, and
+/// otherwise its new nodes keep the trails `follow` gives them.
+pub(crate) fn retrace(save: &mut Save, before: &Save, ch: usize) -> Result<(), String> {
+    let grid = Grid::read(save)?;
+    let old = nodes(before);
+    for link in 0..sphere::LINK_COUNT {
+        sphere::set_travelled(save, link, ch, sphere::travelled(before, link, ch)?)?;
+    }
+    let mut t = Trails { near: neighbors(grid), save, ch };
+    let mut reached = vec![false; NODE_SLOTS];
+    for root in [new_save::positions(grid)[ch], sphere::position(t.save, ch)?] {
+        t.walk_from(root as usize, &mut reached)?;
+    }
+    for n in (0..NODE_SLOTS).filter(|&n| !reached[n] && !has(&old, n, ch)) {
+        if t.has(n) {
+            let ways = t.ways(n);
+            t.draw(ways)?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::abilities;
+    use crate::{abilities, actions};
     use crate::edit::{AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
     use crate::fixtures::{early, later, save, set_activated, AEON_SOUL_BEFORE, KEYSPHERE_AFTER};
     use crate::sphere::{node_type, set_position, set_travelled, travelled, LINK_COUNT};
@@ -362,6 +519,92 @@ mod tests {
             }
             sphere::deactivate_all(&mut s, None).unwrap();
             assert!((0..PARTY).all(|ch| trail(&s, ch).is_empty()), "{grid:?}");
+        }
+    }
+
+    /// The nodes `ch` can get to from `start`, along the links that `open` accepts.
+    fn within(s: &Save, start: usize, open: impl Fn(usize, usize) -> bool) -> BTreeSet<usize> {
+        let near = neighbors(Grid::of(s));
+        let (mut seen, mut todo) = (BTreeSet::from([start]), vec![start]);
+        while let Some(n) = todo.pop() {
+            todo.extend(near[n].iter().filter(|l| open(l.0, l.1) && seen.insert(l.0)).map(|l| l.0));
+        }
+        seen
+    }
+
+    /// Max Stats draws one route from the start to all they have up to the locks, without circles. Trails from before
+    /// stay, nobody else's change, and behind a lock the usual ones appear.
+    #[test]
+    fn max_stats_draws_a_route_from_the_start() {
+        let expert = new_save::build(Grid::Expert).unwrap();
+        for (before, fresh) in [(early(), true), (later(), false), (expert, true)] {
+            let grid = Grid::of(&before);
+            for ch in 0..PARTY {
+                let mut s = before.clone();
+                actions::max_stats(&mut s, ch).unwrap();
+                let (after, start) = (nodes(&s), new_save::positions(grid)[ch] as usize);
+                let on = |l| travelled(&s, l, ch).unwrap();
+                let locked = |n| sphere::is_lock(node_type(&s, n).unwrap());
+                let area = within(&s, start, |n, _| !locked(n));
+                let route = within(&s, start, |_, l| on(l));
+                assert!(area.iter().all(|n| !has(&after, *n, ch) || route.contains(n)), "{grid:?} {ch}");
+                assert!(route.contains(&(sphere::position(&s, ch).unwrap() as usize)) && route.iter().all(|&n| !locked(n)));
+                let mut behind = 0;
+                for (l, (a, b)) in sphere::links(grid).into_iter().enumerate() {
+                    assert!(on(l) || !travelled(&before, l, ch).unwrap());
+                    assert!((0..PARTY).all(|c| c == ch || travelled(&s, l, c) == travelled(&before, l, c)));
+                    if !area.contains(&a) && has(&after, a, ch) && has(&after, b, ch) {
+                        assert!(on(l), "{grid:?} {ch}: link {l}");
+                        behind += 1;
+                    }
+                }
+                assert!(behind > 0, "{grid:?} {ch}");
+                if fresh {
+                    let links = sphere::links(grid).into_iter().enumerate().filter(|(l, (a, _))| on(*l) && route.contains(a)).count();
+                    assert_eq!(links, route.len() - 1, "a circle: {grid:?} {ch}");
+                }
+            }
+        }
+    }
+
+    /// Someone moved past two locks: the way stops at the first, and opening each carries it on to them.
+    #[test]
+    fn opening_locks_carries_the_way_on() {
+        for ch in 0..PARTY {
+            let start = start(&early(), ch).unwrap();
+            // Somewhere at least two locks away.
+            let (s, first) = (0..NODE_SLOTS)
+                .filter(|&n| !sphere::is_lock(node_type(&early(), n).unwrap()))
+                .find_map(|n| {
+                    let mut s = early();
+                    set_position(&mut s, ch, n as u32).unwrap();
+                    let first = way_to_character(&s, ch, start).unwrap().lock?;
+                    let mut open = s.clone();
+                    sphere::set_node_type(&mut open, first, EMPTY_NODE).unwrap();
+                    way_to_character(&open, ch, start).unwrap().lock.map(|_| (s, first))
+                })
+                .unwrap();
+            let there = sphere::position(&s, ch).unwrap() as usize;
+            let mut s = s;
+            let mut lock = walk_to_character(&mut s, ch, start).unwrap();
+            assert_eq!(lock, Some(first));
+            let mut opened = 0;
+            while let Some(n) = lock {
+                let route = within(&s, start, |_, l| travelled(&s, l, ch).unwrap());
+                assert!(!route.contains(&n) && !route.contains(&there));
+                assert!(neighbors(Grid::of(&s))[n].iter().any(|l| route.contains(&l.0)), "it leads up to the lock");
+                assert_eq!(way_to_character(&s, ch, start).unwrap(), Way { links: vec![], lock });
+                let shorter = trail(&s, ch).len();
+                sphere::set_node_type(&mut s, n, EMPTY_NODE).unwrap();
+                walk_on(&mut s, &[n]).unwrap();
+                assert!(trail(&s, ch).len() > shorter);
+                lock = way_to_character(&s, ch, start).unwrap().lock;
+                opened += 1;
+            }
+            assert!(opened >= 2);
+            assert!(within(&s, start, |_, l| travelled(&s, l, ch).unwrap()).contains(&there));
+            assert_eq!(way_to_character(&s, ch, start).unwrap(), Way::default());
+            assert!((0..PARTY).all(|c| c == ch || trail(&s, c).is_empty()));
         }
     }
 

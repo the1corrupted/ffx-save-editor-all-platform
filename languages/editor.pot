@@ -3294,6 +3294,11 @@ msgid "{name}  ·  map node {n}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "The path to {who} stops here. Click to open the lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
 msgid "Lock removed (like a Key Sphere): it becomes an empty node."
 msgstr ""
 

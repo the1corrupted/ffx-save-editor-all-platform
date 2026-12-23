@@ -530,6 +530,7 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
 /// save, and `grid` remembers the old ones so that Discard takes both back.
 pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
     let Ok(maxed) = grid.stage(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))) else { return false };
+    grid.keep_route(save, &maxed, chars);
     let mut dirty = false;
     for &ch in chars {
         grid.keep_stats(save, &maxed, ch);
@@ -734,9 +735,7 @@ mod tests {
             chars.iter().for_each(|&ch| actions::max_stats(&mut want, ch).unwrap());
             let (mut saved, mut g) = (save.clone(), grid.clone());
             g.apply(&mut saved).unwrap();
-            // Which way trails go through empty nodes depends on what was unlocked first.
-            let links = sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT;
-            assert!(saved.buf[..links.start] == want.buf[..links.start] && saved.buf[links.end..] == want.buf[links.end..]);
+            assert!(saved.buf == want.buf, "the trails too");
 
             // A second click, and an ability queued after it, don't lose the old stats.
             max_stats(&mut save, &mut grid, chars);
@@ -758,6 +757,39 @@ mod tests {
                 assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(after(ch), &edit::BASE_STATS[0], ch));
             }
         }
+    }
+
+    /// The route of Max Stats is saved as it was drawn, also with other changes pending: a node, an ability taken
+    /// away, a lock opened. A second click keeps it, and locking a node again takes the trail there away.
+    #[test]
+    fn max_stats_keeps_its_route_among_pending_changes() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let mut grid = Pending::default();
+        let find = |s: &Save, ok: &dyn Fn(usize, u8) -> bool| (0..sphere::NODE_SLOTS).find(|&n| ok(n, sphere::node_type(s, n).unwrap())).unwrap();
+        for ch in [0, 1] {
+            let stat = find(&save, &|n, t| sphere::is_stat(t) && !sphere::activated(&save, n, ch).unwrap());
+            let known = find(&save, &|n, t| sphere::is_ability(t) && sphere::activated(&save, n, ch).unwrap());
+            grid.toggle(&save, stat, ch);
+            grid.toggle(&save, known, ch);
+        }
+        let lock = find(&save, &|_, t| sphere::is_lock(t));
+        assert!(grid.toggle_lock(&save, lock));
+        let mut want = grid.applied(&save).unwrap();
+        for ch in [0, 1] {
+            actions::max_stats(&mut want, ch).unwrap();
+        }
+        max_stats(&mut save, &mut grid, &[0, 1]);
+        let links = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
+        assert!(links(&grid.applied(&save).unwrap()) == links(&want));
+        grid.prune(&save);
+        max_stats(&mut save, &mut grid, &[0, 1]);
+        assert!(links(&grid.applied(&save).unwrap()) == links(&want));
+
+        let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::sphere_window::Unlock::TurningOn);
+        grid.toggle(&save, node, 0);
+        let new = grid.applied(&save).unwrap();
+        let touching: Vec<_> = sphere::links(sphere::Grid::of(&save)).into_iter().enumerate().filter(|(_, (a, b))| *a == node || *b == node).collect();
+        assert!(touching.iter().all(|&(l, _)| !sphere::travelled(&new, l, 0).unwrap()));
     }
 
     /// Once the nodes are saved, a later Discard leaves the stats alone.

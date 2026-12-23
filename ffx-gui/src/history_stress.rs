@@ -270,7 +270,7 @@ pub fn one_of_each() -> Vec<Edit> {
             let s = a.session.as_mut().unwrap();
             characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS);
         }),
-        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_stats"], |a| {
+        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_stats", "pending::keep_route"], |a| {
             characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
         }),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
@@ -356,11 +356,13 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 10] = [
+const NO_EDIT: [(&str, &str); 12] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
     ("trails::fill_in", "runs when a file is opened"),
+    ("trails::walk_to_character", "goes along with a pending position"),
+    ("trails::walk_on", "goes along with a pending lock"),
     ("sphere::walk", "writes what Auto-build walked when the file is written"),
     ("sphere::change_nodes", "writes the pending changes when the file is written"),
     ("sphere::set_position", "writes the pending changes when the file is written"),

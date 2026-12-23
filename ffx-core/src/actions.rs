@@ -20,6 +20,7 @@ use crate::monsters;
 use crate::sphere;
 use crate::stat_caps;
 use crate::strength;
+use crate::trails;
 use crate::translate::tr;
 use std::ops::Range;
 
@@ -46,13 +47,19 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// game starts them (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
 /// total is right whenever it is put on.
 ///
+/// The trails to those nodes are one route from where the character starts the game (`trails::retrace`).
+///
 /// An aeon's base stats are only a bonus on top of what the game works out from Yuna, so they get what is missing to
 /// the limit (`aeon::max_bonuses`). Yuna comes before the aeons, so with everyone maxed her new stats count.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
     if ch >= FIRST_AEON {
         aeon::max_bonuses(s, ch)?;
     } else {
+        let before = s.clone();
         edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+        if ch < sphere::PARTY {
+            trails::retrace(s, &before, ch)?;
+        }
     }
     stat_caps::fill(s, ch)?;
     let gauge = edit::overdrive_gauge_max(ch);
