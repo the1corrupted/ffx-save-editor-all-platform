@@ -886,7 +886,7 @@ msgstr ""
 
 #: ffx-core/src/new_save.rs
 #, python-brace-format
-msgid "the game only lists saves up to number {last}, and all of them are taken. Move one you don't need to another folder first"
+msgid "Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first."
 msgstr ""
 
 #: ffx-core/src/platform.rs
@@ -2790,6 +2790,22 @@ msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Export written"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "The saves directory is full"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You can still replace a save or pick another folder."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Continue to Save As"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "OK"
 msgstr ""
 
 #: ffx-gui/src/questions.rs

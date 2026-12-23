@@ -340,9 +340,14 @@ pub fn free_name(dir: &Path) -> Option<String> {
     (1..=LAST_SLOT).map(slot_name).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
 }
 
+/// What to say when `free_name` finds nothing.
+pub fn full_note() -> String {
+    tr!("Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first.", first = slot_name(1), last = slot_name(LAST_SLOT))
+}
+
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
 pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
-    let name = free_name(dir).ok_or_else(|| tr!("the game only lists saves up to number {last}, and all of them are taken. Move one you don't need to another folder first", last = LAST_SLOT))?;
+    let name = free_name(dir).ok_or_else(full_note)?;
     let path = dir.join(name);
     create(&path, grid)?;
     Ok(path)
@@ -457,7 +462,7 @@ mod tests {
             std::fs::write(dir.join(slot_name(n)), "").unwrap();
         }
         assert_eq!(create_in(&dir, Grid::Expert).unwrap(), dir.join(slot_name(LAST_SLOT)));
-        assert!(create_in(&dir, Grid::Expert).unwrap_err().contains("up to number 199"));
+        assert!(create_in(&dir, Grid::Expert).unwrap_err().contains("ffx_001 to ffx_199"));
         assert!(!dir.join(slot_name(LAST_SLOT + 1)).exists());
     }
 }
