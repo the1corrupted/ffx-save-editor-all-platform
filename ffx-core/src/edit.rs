@@ -6,6 +6,8 @@
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
+use crate::sphere::PARTY;
+use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
 use crate::tables::{self, Entry};
 
 /// A little-endian integer field. For per-character fields `offset` is Tidus's.
@@ -18,16 +20,37 @@ pub struct Stat {
     pub max: u32,
 }
 
+impl Stat {
+    /// The label without "Base": "HP" for "Base HP".
+    pub fn short(&self) -> &'static str {
+        self.label.trim_start_matches("Base ")
+    }
+}
+
 const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat {
     Stat { label, offset, size, max }
 }
 
 /// The characters' English names, in save order.
-pub const CHARACTERS: [&str; 18] = [
-    "Tidus", "Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Valefor", "Ifrit",
-    "Ixion", "Shiva", "Bahamut", "Anima", "Yojimbo", "Cindy", "Sandy", "Mindy",
-];
+pub const CHARACTERS: [&str; 18] = {
+    let mut names = [""; 18];
+    let mut ch = 0;
+    while ch < names.len() {
+        names[ch] = tables::PARTY_MEMBERS[ch].name;
+        ch += 1;
+    }
+    names
+};
 pub const CHARACTER_COUNT: usize = CHARACTERS.len();
+/// Places in `CHARACTERS`.
+pub const TIDUS: usize = 0;
+pub const YUNA: usize = 1;
+pub const AURON: usize = 2;
+pub const KIMAHRI: usize = 3;
+pub const WAKKA: usize = 4;
+pub const LULU: usize = 5;
+pub const SEYMOUR: usize = 7;
+const YOJIMBO: usize = 14;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
@@ -39,14 +62,22 @@ pub fn overdrive_gauge_max(ch: usize) -> u32 {
     if ch < FIRST_AEON { 100 } else { 20 }
 }
 
+/// Where the characters' numbers start. Each has `CHARACTER_STRIDE` bytes.
+pub const CHARACTERS_OFFSET: usize = 22032;
+pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
+/// Java shows this as the "/ n" after Sphere Level.
+pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
+pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
+pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
+
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
 pub static CHARACTER_STATS: &[Stat] = &[
-    stat("Current HP", 22056, 4, 99999),
-    stat("Current MP", 22060, 4, 9999),
+    stat("Current HP", 22056, 4, HP_CAP_BREAK),
+    stat("Current MP", 22060, 4, MP_CAP_BREAK),
     OVERDRIVE_GAUGE,
-    stat("Base HP", 22032, 4, 99999),
-    stat("Base MP", 22036, 4, 9999),
+    stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK),
+    stat("Base MP", 22036, 4, MP_CAP_BREAK),
     stat("Strength", 22040, 1, 255),
     stat("Defense", 22041, 1, 255),
     stat("Magic", 22042, 1, 255),
@@ -55,11 +86,10 @@ pub static CHARACTER_STATS: &[Stat] = &[
     stat("Luck", 22045, 1, 255),
     stat("Evasion", 22046, 1, 255),
     stat("Accuracy", 22047, 1, 255),
-    stat("Sphere Level", 22087, 1, 99),
-    // Java shows this as the "/ n" after Sphere Level.
-    stat("Sphere Levels Used", 22088, 1, 255),
-    stat("Ability Points", 22052, 4, 999_999),
-    stat("Enemies Defeated", 22112, 4, 999_999),
+    SPHERE_LEVEL,
+    SPHERE_LEVELS_USED,
+    ABILITY_POINTS,
+    ENEMIES_DEFEATED,
     stat("Poison Damage %", 22083, 1, 255),
 ];
 
@@ -73,26 +103,31 @@ pub static STAT_GROUPS: [&[Stat]; 4] = [CHARACTER_STATS.split_at(3).0, BASE_STAT
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
 pub const AFFECTION_OFFSET: usize = 108;
-pub const AFFECTION_CHARACTERS: usize = 7;
+pub const AFFECTION_CHARACTERS: usize = PARTY;
 
-pub fn affection(save: &Save, ch: usize) -> Result<u32, String> {
+fn affection_offset(ch: usize) -> Result<usize, String> {
     if ch >= AFFECTION_CHARACTERS {
         return Err("affection is only stored for the seven party members".into());
     }
-    save.uint(AFFECTION_OFFSET + 4 * ch, 4)
+    Ok(AFFECTION_OFFSET + 4 * ch)
+}
+
+pub fn affection(save: &Save, ch: usize) -> Result<u32, String> {
+    save.uint(affection_offset(ch)?, 4)
 }
 
 pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
-    if ch >= AFFECTION_CHARACTERS {
-        return Err("affection is only stored for the seven party members".into());
-    }
-    save.set_uint(AFFECTION_OFFSET + 4 * ch, 4, v)
+    save.set_uint(affection_offset(ch)?, 4, v)
 }
 
 pub const ACTIVATION_OFFSET: usize = 22072;
+/// Values of the activation byte (`tables::ACTIVATION`).
+pub const ENABLED: u8 = 17;
+pub const DISABLED: u8 = 16;
+pub const INACTIVATED: u8 = 0;
 pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
 /// First byte of the overdrive modes learned, one bit per mode id.
-const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
+pub(crate) const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
 
 pub fn char_offset(base: usize, ch: usize) -> usize {
     base + CHARACTER_STRIDE * ch
@@ -187,15 +222,24 @@ pub const FIRST_AEON: usize = 8;
 
 /// Whether the game's Aeons menu won't teach them anything: Yojimbo and the Magus Sisters are grayed out there.
 pub fn has_fixed_abilities(ch: usize) -> bool {
-    (14..CHARACTER_COUNT).contains(&ch)
+    (YOJIMBO..CHARACTER_COUNT).contains(&ch)
 }
+
 /// The only overdrive mode an aeon has ("Aeons Only"). Every aeon has it and nobody else can.
 pub const AEON_OVERDRIVE_MODE: u8 = 19;
+
+/// The modes the party and Seymour can learn, Stoic to Loner: the first ones, by id and in `OVERDRIVE_MODE_FLAGS`.
+pub const PARTY_MODES: usize = 17;
 
 /// Whether the character can have this overdrive mode (the id stored at `OVERDRIVE_MODE_OFFSET`):
 /// Stoic to Loner for the party and Seymour, "Aeons Only" for the aeons.
 pub fn can_use_overdrive_mode(ch: usize, id: u8) -> bool {
-    if ch < FIRST_AEON { id <= 16 } else { id == AEON_OVERDRIVE_MODE }
+    if ch < FIRST_AEON { (id as usize) < PARTY_MODES } else { id == AEON_OVERDRIVE_MODE }
+}
+
+/// The mode's id, as stored at `OVERDRIVE_MODE_OFFSET`. The learned bits are in its order.
+pub(crate) fn overdrive_mode_id(f: &Flag) -> u8 {
+    (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8
 }
 
 /// The entries of `OVERDRIVE_MODE_FLAGS` worth listing for a character: the modes they can learn,
@@ -204,8 +248,7 @@ pub fn listed_overdrive_modes(save: &Save, ch: usize) -> Vec<usize> {
     (0..OVERDRIVE_MODE_FLAGS.len())
         .filter(|&i| {
             let f = &OVERDRIVE_MODE_FLAGS[i];
-            // The learned bits are in mode id order.
-            let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+            let id = overdrive_mode_id(f);
             match can_use_overdrive_mode(ch, id) {
                 true => ch < FIRST_AEON,
                 false => character_flag(save, f, ch).unwrap_or(false),
@@ -270,28 +313,34 @@ pub const EMPTY_SLOT: [u8; 2] = [0xFF, 0];
 /// An item another slot already holds is refused. The game keeps one line of up to 99 per item:
 /// it shows the wrong count for a second line on the sphere grid, and Sort deletes that line.
 pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), String> {
-    if slot >= INVENTORY_SLOTS {
-        return Err(format!("inventory slot {slot} is out of range"));
-    }
-    if item.code.len() != 2 {
-        return Err(format!("{} is not an inventory item", item.name));
-    }
-    let mem = item.memory_bytes();
     let now = inventory_slot(save, slot)?;
-    if mem[..] != EMPTY_SLOT && mem[..] != [now.index, now.kind] {
+    check_item(item)?;
+    let mem = item.memory_bytes();
+    if mem[..] == EMPTY_SLOT {
+        return empty_slot(save, slot);
+    }
+    if mem[..] != [now.index, now.kind] {
         if let Some(i) = slot_holding(save, item)? {
             return Err(format!("{} is already in slot {}", item.name, i + 1));
         }
     }
-    save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)?;
-    if mem[..] == EMPTY_SLOT {
-        save.set(ITEM_QUANTITIES_OFFSET + slot, &[0])?;
+    save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)
+}
+
+fn empty_slot(save: &mut Save, slot: usize) -> Result<(), String> {
+    save.set(ITEM_CODES_OFFSET + 2 * slot, &EMPTY_SLOT)?;
+    save.set(ITEM_QUANTITIES_OFFSET + slot, &[0])
+}
+
+fn check_item(item: &Entry) -> Result<(), String> {
+    if item.code.len() != 2 {
+        return Err(format!("{} is not an inventory item", item.name));
     }
     Ok(())
 }
 
 /// The first slot (0-based) that holds `item`.
-pub fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
+fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
     Ok(inventory(save)?.iter().position(|s| !s.is_empty() && item.matches_memory(&[s.index, s.kind])))
 }
 
@@ -320,8 +369,7 @@ pub fn combine_duplicates(save: &mut Save) -> Result<(), String> {
         }
         set_slot_quantity(save, group[0], total.min(MAX_QUANTITY as u32) as u8)?;
         for &i in &group[1..] {
-            save.set(ITEM_CODES_OFFSET + 2 * i, &EMPTY_SLOT)?;
-            save.set(ITEM_QUANTITIES_OFFSET + i, &[0])?;
+            empty_slot(save, i)?;
         }
     }
     Ok(())
@@ -330,9 +378,6 @@ pub fn combine_duplicates(save: &mut Save) -> Result<(), String> {
 /// Set a slot's quantity (capped at 99). An empty slot always keeps 0: giving one a quantity
 /// would write an item with no ID into the save.
 pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, String> {
-    if slot >= INVENTORY_SLOTS {
-        return Err(format!("inventory slot {slot} is out of range"));
-    }
     let q = if inventory_slot(save, slot)?.is_empty() { 0 } else { qty.min(MAX_QUANTITY) };
     save.set(ITEM_QUANTITIES_OFFSET + slot, &[q])?;
     Ok(q)
@@ -342,9 +387,7 @@ pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, St
 /// goes up (capped at 99); otherwise it goes into the first empty slot. Returns the slot used, or
 /// an error when the inventory is full. Added in the port; the Java editor only edited slots.
 pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String> {
-    if item.code.len() != 2 {
-        return Err(format!("{} is not an inventory item", item.name));
-    }
+    check_item(item)?;
     let slots = inventory(save)?;
     if let Some(i) = slot_holding(save, item)? {
         let q = slots[i].quantity.saturating_add(qty);
@@ -394,16 +437,16 @@ mod tests {
     #[test]
     fn only_overdrive_modes_a_character_can_use_are_listed() {
         for s in [early(), later()] {
-            for ch in 0..CHARACTER_COUNT {
+            for (ch, who) in CHARACTERS.iter().enumerate() {
                 // The game stores 65535 for exactly the modes the character can't learn.
                 for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS) {
-                    let id = (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8;
+                    let id = overdrive_mode_id(f);
                     let count = s.uint(char_offset(c.offset, ch), c.size).unwrap();
-                    assert_eq!(can_use_overdrive_mode(ch, id), count != 65535, "{} {}", CHARACTERS[ch], f.label);
+                    assert_eq!(can_use_overdrive_mode(ch, id), count != 65535, "{who} {}", f.label);
                 }
                 assert!(can_use_overdrive_mode(ch, overdrive_mode(&s, ch).unwrap()));
                 let expected: Vec<usize> = if ch < FIRST_AEON { (0..17).collect() } else { vec![] };
-                assert_eq!(listed_overdrive_modes(&s, ch), expected, "{}", CHARACTERS[ch]);
+                assert_eq!(listed_overdrive_modes(&s, ch), expected, "{who}");
             }
         }
         // A mode that shouldn't be on still shows.
@@ -530,9 +573,9 @@ mod tests {
     #[test]
     fn the_overdrive_gauge_stops_at_its_maximum() {
         for mut s in [early(), later()] {
-            for ch in 0..CHARACTER_COUNT {
+            for (ch, who) in CHARACTERS.iter().enumerate() {
                 let full = overdrive_gauge_max(ch);
-                assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE_MAX, ch), Ok(full), "{}", CHARACTERS[ch]);
+                assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE_MAX, ch), Ok(full), "{who}");
                 assert!(read_stat(&s, &OVERDRIVE_GAUGE, ch).unwrap() <= full);
                 assert_eq!(write_stat(&mut s, &OVERDRIVE_GAUGE, ch, 255), Ok(full));
             }

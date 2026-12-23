@@ -16,6 +16,12 @@ mod fixtures;
 mod help;
 mod history;
 #[cfg(test)]
+mod history_endurance;
+#[cfg(test)]
+mod memory_tests;
+#[cfg(test)]
+mod history_stress;
+#[cfg(test)]
 mod history_tests;
 mod items;
 mod misc_tab;
@@ -30,15 +36,21 @@ use eframe::egui::{self, Color32, RichText};
 use ffx_core::changes::Changes;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
+use ffx_core::new_save;
 use ffx_core::platform::Platform;
 use ffx_core::save::Save;
 use ffx_core::session::{self, Session};
+use ffx_core::sphere::Grid;
 use ffx_core::stat_caps::{self, Mismatch};
 use history::{History, Move, Snapshot};
 use std::path::{Path, PathBuf};
 use widgets::{ACCENT, MUTED, OK, REVIEW, WARN};
 
 const EXPORT_TARGETS: [Platform; 5] = [Platform::Steam, Platform::Switch, Platform::Ps3, Platform::Vita, Platform::Ps2];
+
+/// The shortcuts on the first screen.
+const OPEN_SAVES_FOLDER: &str = "Open detected saves folder";
+const GENERATE: &str = "Generate me a save";
 
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
@@ -70,6 +82,8 @@ struct ExportResult {
 
 struct App {
     session: Option<Session>,
+    /// The game's saves folder, if it was found when the app started. The first screen has a shortcut to it.
+    saves_folder: Option<PathBuf>,
     tab: Tab,
     status: String,
     /// The status last seen, and what was unsaved then.
@@ -135,6 +149,7 @@ impl App {
     fn new(cc: &eframe::CreationContext, arg: Option<String>) -> Self {
         style(&cc.egui_ctx);
         let mut a = App::empty();
+        a.saves_folder = ffx_core::saves_folder::find();
         if let Some(p) = arg {
             a.open(Path::new(&p));
         }
@@ -144,6 +159,7 @@ impl App {
     fn empty() -> Self {
         App {
             session: None,
+            saves_folder: None,
             tab: Tab::Characters,
             status: String::new(),
             status_seen: Default::default(),
@@ -176,6 +192,17 @@ impl App {
             self.pending_open = Some(p);
         } else {
             self.open(&p);
+        }
+    }
+
+    /// Ask for a file to open. The dialog starts in `folder`, or wherever the system likes.
+    fn pick_file(&mut self, folder: Option<&Path>) {
+        let mut d = rfd::FileDialog::new().set_title("Open FFX save");
+        if let Some(f) = folder {
+            d = d.set_directory(f);
+        }
+        if let Some(p) = d.pick_file() {
+            self.request_open(p);
         }
     }
 
@@ -237,7 +264,7 @@ impl App {
     fn record(&mut self, input: history::Input) {
         let named = self.edit_name.take();
         let Some(s) = self.session.as_ref() else { return };
-        if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language) {
+        if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
             self.history.follow(input.gesture);
         } else if let Some(now) = self.snapshot() {
             self.history.record(now, input.gesture, named, input.button);
@@ -313,17 +340,21 @@ impl App {
     }
 
     fn save(&mut self) {
+        self.write(Session::save);
+    }
+
+    /// Put the staged edits into the save and write it.
+    fn write(&mut self, to: impl FnOnce(&mut Session) -> Result<Vec<String>, String>) {
         if let Err(e) = self.commit_staged() {
             self.status = format!("Save failed, nothing written: {e}");
             return;
         }
-        if let Some(s) = self.session.as_mut() {
-            self.status = match s.save() {
-                Ok(m) => m.join(" · "),
-                Err(e) => format!("Save failed: {e}"),
-            };
-            self.after_save();
-        }
+        let Some(s) = self.session.as_mut() else { return };
+        self.status = match to(s) {
+            Ok(m) => m.join(" · "),
+            Err(e) => format!("Save failed: {e}"),
+        };
+        self.after_save();
     }
 
     fn save_as(&mut self) {
@@ -339,16 +370,7 @@ impl App {
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.
         let Some(p) = d.save_file() else { return };
-        if let Err(e) = self.commit_staged() {
-            self.status = format!("Save failed, nothing written: {e}");
-            return;
-        }
-        let Some(s) = self.session.as_mut() else { return };
-        self.status = match s.save_as(&p) {
-            Ok(m) => m.join(" · "),
-            Err(e) => format!("Save failed: {e}"),
-        };
-        self.after_save();
+        self.write(|s| s.save_as(&p));
     }
 
     fn after_save(&mut self) {
@@ -490,9 +512,7 @@ impl App {
         ui.label(RichText::new("FFX Save Editor").size(18.0).strong().color(ACCENT));
         ui.add_space(12.0);
         if ui.button("Open…").clicked() {
-            if let Some(p) = rfd::FileDialog::new().set_title("Open FFX save").pick_file() {
-                self.request_open(p);
-            }
+            self.pick_file(None);
         }
         let has = self.session.is_some();
         let dirty = self.unsaved();
@@ -517,6 +537,60 @@ impl App {
                 }
             });
         });
+    }
+
+    /// What the window shows while no save is open.
+    fn first_screen(&mut self, ui: &mut egui::Ui) {
+        const TEXT: f32 = 18.0;
+        const GAP: f32 = 16.0;
+        let button = egui::vec2(260.0, 32.0);
+        let buttons = if self.saves_folder.is_some() { 2.0 } else { 1.0 };
+        let high = TEXT + buttons * (GAP + button.y);
+        ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new("Drop a Final Fantasy X save here, or use Open…").size(TEXT).color(MUTED));
+            if let Some(folder) = self.saves_folder.clone() {
+                ui.add_space(GAP);
+                if ui.add(egui::Button::new(OPEN_SAVES_FOLDER).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
+                    self.pick_file(Some(&folder));
+                }
+            }
+            ui.add_space(GAP);
+            let popup = ui.make_persistent_id(GENERATE);
+            let tip = "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced.";
+            let r = ui.add(egui::Button::new(format!("{GENERATE} ⏷")).min_size(button)).on_hover_text(tip);
+            if r.clicked() {
+                ui.memory_mut(|m| m.toggle_popup(popup));
+            }
+            egui::popup_below_widget(ui, popup, &r, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+                ui.label(RichText::new("The game can't change this later:").small().color(MUTED));
+                for grid in new_save::GRIDS {
+                    if ui.selectable_label(false, format!("{} Sphere Grid", grid.name())).clicked() {
+                        self.generate(grid);
+                    }
+                }
+            });
+        });
+    }
+
+    /// Write a new save into the saves folder, or where the user says if there is none, and open it.
+    fn generate(&mut self, grid: Grid) {
+        let made = match self.saves_folder.as_deref() {
+            Some(folder) => new_save::create_in(folder, grid),
+            None => {
+                let Some(p) = rfd::FileDialog::new().set_title(GENERATE).set_file_name("ffx_001").save_file() else { return };
+                new_save::create(&p, grid).map(|_| p)
+            }
+        };
+        match made {
+            Ok(p) => {
+                self.open(&p);
+                if self.session.is_some() {
+                    self.status = format!("Created {}", p.display());
+                }
+            }
+            Err(e) => self.status = format!("Could not create a save: {e}"),
+        }
     }
 
     /// The right end of the top row, from right to left: the app itself, then Revert, then redo and undo. Files stay
@@ -616,7 +690,7 @@ impl App {
     /// Everything a save would change, for the bar at the bottom.
     fn changes(&self) -> Changes {
         let Some(s) = self.session.as_ref().filter(|_| self.unsaved()) else { return Changes::default() };
-        let mut after = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        let mut after = self.sphere.pending.shown(&s.opened.save);
         characters::commit_name(&self.chars, &mut after);
         s.changes(&after).unwrap_or_default()
     }
@@ -648,7 +722,7 @@ impl App {
 
     fn warnings(&mut self, ui: &mut egui::Ui) {
         let Some(s) = self.session.as_ref() else { return };
-        let shown = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        let shown = self.sphere.pending.shown(&s.opened.save);
         let list = warnings::list(&shown);
         if !list.iter().any(|w| matches!(w.fix, Some(warnings::Fix::HpMp | warnings::Fix::Gauges))) {
             self.low_hp = None;
@@ -673,7 +747,7 @@ impl App {
             warnings::Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
             warnings::Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
             warnings::Fix::Stat { ch, stat } => {
-                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
+                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.short(), stat.max);
                 let result = self.sphere.pending.fix_stat(save, ch, stat);
                 match stat.label {
                     "Base HP" | "Base MP" if ch < ffx_core::sphere::PARTY => {
@@ -688,6 +762,9 @@ impl App {
             }
             warnings::Fix::AeonAbilities => {
                 ("Removed the abilities the game normally doesn't give".to_string(), ffx_core::abilities::remove_unexpected(save))
+            }
+            warnings::Fix::RepeatedAbilities(record) => {
+                ("Emptied the slots with a repeated ability".to_string(), ffx_core::equipment::empty_repeated_abilities(save, record))
             }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
@@ -720,13 +797,13 @@ impl App {
         }
     }
 
-    /// The open file: its name, status pills and Details, then its language.
+    /// The open file: its name, status pills and Details, then its play time and language.
     fn bar_file(&mut self, ui: &mut egui::Ui) {
         let state = self.save_state();
         let Some(s) = self.session.as_mut() else { return };
         let name = s.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        // A long name is cut short, so the rest of the row (up to about 730 points) still fits.
-        let room = (ui.available_width() - 730.0).clamp(80.0, 420.0);
+        // A long name is cut short, so the rest of the row (up to about 870 points) still fits.
+        let room = (ui.available_width() - 870.0).clamp(80.0, 420.0);
         let name = egui::WidgetText::from(RichText::new(name).color(MUTED)).into_galley(ui, Some(egui::TextWrapMode::Truncate), room, egui::TextStyle::Body);
         ui.label(name).on_hover_text(s.path.display().to_string());
         let p = s.opened.platform;
@@ -740,6 +817,9 @@ impl App {
         if ui.button("Details").on_hover_text("About this file, its unsaved changes, and what differs from another save").clicked() {
             self.details.open = !self.details.open;
         }
+        ui.separator();
+        ui.label(RichText::new(play_time(&s.opened.save)).color(MUTED))
+            .on_hover_text(format!("Hours:minutes:seconds. Change it on the {} tab.\n{}", Tab::Misc.name(), widgets::offset_tip(misc_tab::GAME_TIME_OFFSET, 4)));
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -815,6 +895,11 @@ impl Bubble {
 fn button_width(ui: &egui::Ui, text: &str) -> f32 {
     let text = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
     text.size().x + 2.0 * ui.spacing().button_padding.x
+}
+
+/// The save's play time, with unsaved edits.
+fn play_time(save: &Save) -> String {
+    format!("Play time: {}", misc_tab::clock(save.uint(misc_tab::GAME_TIME_OFFSET, 4).unwrap_or(0)))
 }
 
 fn language_label(l: Language) -> String {
@@ -1008,9 +1093,7 @@ impl App {
 
         egui::CentralPanel::default().show(ctx, |ui| {
             let Some(s) = self.session.as_mut() else {
-                ui.centered_and_justified(|ui| {
-                    ui.label(RichText::new("Drop a Final Fantasy X save here, or use Open…").size(18.0).color(MUTED));
-                });
+                self.first_screen(ui);
                 return;
             };
             let (save, saved) = (&mut s.opened.save, &s.saved);

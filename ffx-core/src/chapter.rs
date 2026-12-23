@@ -7,7 +7,7 @@
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
 
-use crate::actions::{sync_primer_count, PRIMERS};
+use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET};
 use crate::save::{Save, SAVE_LEN};
@@ -16,13 +16,24 @@ use std::ops::Range;
 
 static TABLE: &str = include_str!("chapters.txt");
 
-const ROOM: usize = 250;
-const STORY: usize = 3116;
+// The place, with the copies the game keeps. The first of each is the one in use, except that the load screen shows
+// the first `PLACE_NAMES`.
+pub(crate) const PLACE_NAMES: [usize; 2] = [24, 78];
+pub(crate) const ROOMS: [usize; 3] = [250, 64, 256];
+/// The room's number in the area map.
+pub(crate) const MAP_ROOMS: [usize; 2] = [260, 68];
+pub(crate) const ROOMS_BEFORE: [usize; 2] = [258, 66];
+pub(crate) const MAP_ROOMS_BEFORE: [usize; 2] = [262, 70];
+pub(crate) const ENTRANCE: usize = 248;
+/// 0 in a new game, set by the opening.
+pub(crate) const OPENING_PLAYED: usize = 1068;
+const ROOM: usize = ROOMS[0];
+pub(crate) const STORY: usize = 3116;
 
 /// Copied as they are. Left out in between: 108..220 (affection) and 252..256 (play time).
 const COPIED: [Range<usize>; 7] = [
-    5..12,  // load screen
-    24..26, // load screen: place name
+    HEADER_PARTY,
+    PLACE_NAMES[0]..PLACE_NAMES[0] + 2,
     30..31, // load screen
     64..108,
     220..252,  // room, entrance and the previous ones
@@ -30,10 +41,10 @@ const COPIED: [Range<usize>; 7] = [
     PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 20,
 ];
 /// Location, then story, area, chest and side quest flags.
-const FLAGS: Range<usize> = 256..4652;
-const BLITZBALL: Range<usize> = 4652..7212;
+pub(crate) const FLAGS: Range<usize> = 256..BLITZBALL.start;
+pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
 /// The Luca tournament is over from this story value on.
-const AFTER_TOURNAMENT: u32 = 610;
+pub(crate) const AFTER_TOURNAMENT: u32 = 610;
 /// Al Bhed primers and key items: the player keeps theirs and gets the chapter's.
 const COMBINED: [Range<usize>; 2] = [15696..15700, KEY_ITEM_BYTES];
 const KEY_ITEM_BYTES: Range<usize> = 17612..17628;
@@ -41,20 +52,20 @@ const KEY_ITEM_BYTES: Range<usize> = 17612..17628;
 /// Where a new game's opening differs from chapter 1: (offset, size, value). Partly inferred, as no save
 /// from the opening was at hand; docs/DEVELOPMENT.md says where each value comes from.
 const OPENING: &[(usize, usize, u32)] = &[
-    (24, 2, 7), // load screen: place name
-    (78, 2, 7),
+    (PLACE_NAMES[0], 2, 7),
+    (PLACE_NAMES[1], 2, 7),
     (ROOM, 2, 132), // the campfire where the story starts
-    (64, 2, 132),
-    (256, 2, 132),
-    (68, 2, 16), // the room's number in the area map
-    (260, 2, 16),
-    (66, 2, 0), // no room before it
-    (70, 2, 0),
-    (258, 2, 0),
-    (262, 2, 0),
-    (248, 1, 0), // entrance
+    (ROOMS[1], 2, 132),
+    (ROOMS[2], 2, 132),
+    (MAP_ROOMS[0], 2, 16),
+    (MAP_ROOMS[1], 2, 16),
+    (ROOMS_BEFORE[0], 2, 0),
+    (ROOMS_BEFORE[1], 2, 0),
+    (MAP_ROOMS_BEFORE[0], 2, 0),
+    (MAP_ROOMS_BEFORE[1], 2, 0),
+    (ENTRANCE, 1, 0),
     (STORY, 2, 0),
-    (1068, 1, 0), // set by the opening itself
+    (OPENING_PLAYED, 1, 0),
 ];
 
 /// One point of the story.
@@ -84,6 +95,10 @@ impl Chapter {
 
     pub fn place(&self) -> &'static str {
         place(self.room())
+    }
+
+    pub(crate) fn minutes(&self) -> u32 {
+        self.minutes
     }
 
     /// Roughly how long it takes to get here, as h:mm.

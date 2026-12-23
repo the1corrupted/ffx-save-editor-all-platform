@@ -3,6 +3,7 @@
 use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
+use ffx_core::edit::CHARACTERS;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -72,7 +73,11 @@ const OCCUPIED_LOCKED: &str = "Locked while the item is equipped, or when the sa
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
 /// Java `objectArray`: the 18 characters, without "Nobody".
 fn owners() -> &'static [Entry] {
-    &tables::PARTY_MEMBERS[..18]
+    &tables::PARTY_MEMBERS[..CHARACTERS.len()]
+}
+
+fn member(id: u8) -> &'static str {
+    tables::find_id(tables::PARTY_MEMBERS, id).map_or("?", |e| e.name)
 }
 
 /// Why a non-party look is flagged on party gear.
@@ -259,13 +264,13 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
     let linked = st.linked;
     // With linking on, party gear lists only names of its own type (Weapon or Armor). The look
     // list stays open: every look is listed, and a party look switches the character and type.
-    let (filter, armor) = (linked && r.owner() < 7, r.is_armor());
+    let (filter, armor) = (linked && r.is_party(), r.is_armor());
     card(ui, "Item in this slot", |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label("Slot Occupied");
             let mut occ = r.occupied();
-            let can = eq::can_toggle_occupied(&r);
+            let can = eq::can_toggle_occupied(r);
             let tip = if can {
                 format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
             } else {
@@ -309,7 +314,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.horizontal(|ui| {
                 let tip = offset_tip(base + eq::APPEARANCE, 2);
                 let look = r.appearance_code();
-                let picked = if r.owner() < 7 {
+                let picked = if r.is_party() {
                     // Party gear: this character's looks for this type first, then the other party
                     // looks, then the non-party ones, marked as a risk.
                     let (owner, armor) = (r.owner(), r.is_armor());
@@ -361,14 +366,14 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
     match res {
         Ok(moved) => {
             if let (true, Ok(n)) = (moved, Record::read(save, rec)) {
-                let who = tables::find_id(tables::PARTY_MEMBERS, n.owner()).map_or("?", |e| e.name);
+                let who = member(n.owner());
                 let kind = if n.is_armor() { "armor" } else { "weapon" };
                 let look = widgets::entry_label(tables::EQUIPMENT_APPEARANCE, &n.appearance_code());
                 *status = format!("Kept in step: {} is now {who}'s {kind}, look {look}", label(&n));
             }
             if let Ok(n) = Record::read(save, rec) {
                 if n.owner() != was.owner() && n.equipped_on() == eq::NOBODY && was.equipped_on() != eq::NOBODY {
-                    let wearer = tables::find_id(tables::PARTY_MEMBERS, was.equipped_on()).map_or("?", |e| e.name);
+                    let wearer = member(was.equipped_on());
                     *status = format!("{} was taken off {wearer}: it belongs to another character now", label(&n));
                 }
             }
@@ -422,6 +427,15 @@ pub fn ability_caution(r: &Record, i: usize) -> Option<&'static str> {
     }
 }
 
+/// Why an ability that an earlier slot has too gets a ⚠.
+pub const REPEATED: &str = "This ability is already on the item. The game normally doesn't put one on twice.";
+
+/// What there is to say about two strengths of one bonus. Not a warning: the game makes such items itself.
+fn mixed_bonus_note((name, percents): &(&str, Vec<u32>)) -> String {
+    let each: Vec<_> = percents.iter().map(|p| format!("+{p}%")).collect();
+    format!("{name} {} are the same kind of bonus. They probably add up to +{}%, but that isn't tested yet.", each.join(" and "), percents.iter().sum::<u32>())
+}
+
 fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
     card(ui, "Auto-Abilities", |ui| {
@@ -453,14 +467,22 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                 ui.horizontal(|ui| {
                     // Lists only abilities for this item's type unless "Show all" is ticked;
                     // Seymour's, the aeons' and the Magus Sisters' gear always lists all.
+                    // An ability in another slot of this item is never listed.
                     let armor = r.is_armor();
-                    let filter = !st.all_abilities && r.owner() < 7;
-                    let keep = |e: &Entry| !filter || ability_types::fits(ability_types::kind_of_entry(e), armor);
-                    if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
+                    let filter = !st.all_abilities && r.is_party();
+                    let own = r.auto_ability_code(i);
+                    let keep = |e: &Entry| {
+                        let fits = !filter || ability_types::fits(ability_types::kind_of_entry(e), armor);
+                        fits && (e.matches_memory(&own) || !e.memory_bytes().try_into().is_ok_and(|code| r.ability_elsewhere(i, code)))
+                    };
+                    if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &own, 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
                         dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
                     }
                     if let Some(why) = ability_caution(r, i) {
                         widgets::review(ui, why);
+                    }
+                    if r.ability_repeated(i) {
+                        widgets::review(ui, REPEATED);
                     }
                 });
                 ui.end_row();
@@ -468,6 +490,12 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
         });
         ui.checkbox(&mut st.all_abilities, "Show all abilities")
             .on_hover_text("List weapon and armor abilities on every item, not just the ones for this item's type.");
+        for bonus in r.mixed_bonuses() {
+            ui.add_space(4.0);
+            // Its own width, so the card keeps the size its fields give it.
+            let w = ui.min_rect().width();
+            ui.allocate_ui(egui::vec2(w, 0.0), |ui| ui.add(egui::Label::new(RichText::new(mixed_bonus_note(&bonus)).color(MUTED)).wrap()));
+        }
     });
     dirty
 }

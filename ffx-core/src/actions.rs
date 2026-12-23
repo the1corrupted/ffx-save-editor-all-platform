@@ -9,19 +9,19 @@
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
 use crate::aeon;
-use crate::bits::MultiFlag;
+use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
 use crate::chapter;
-use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
-use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
+use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::misc;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 use crate::sphere;
 use crate::stat_caps;
+use crate::strength;
+use std::ops::Range;
 
 type R = Result<(), String>;
-
-/// Seymour's character number, after the seven main characters.
-const SEYMOUR: usize = 7;
 
 fn byte(s: &mut Save, off: usize, v: u8) -> R {
     s.set(off, &[v])
@@ -47,28 +47,31 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// An aeon's base stats are only a bonus on top of what the game works out from Yuna, so they get what is missing to
 /// the limit (`aeon::max_bonuses`). Yuna comes before the aeons, so with everyone maxed her new stats count.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
-    let b = CHARACTER_STRIDE * ch;
     if ch >= FIRST_AEON {
         aeon::max_bonuses(s, ch)?;
     } else {
         edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
     }
     stat_caps::fill(s, ch)?;
-    byte(s, b + 22087, 99)?;
-    byte(s, b + 22088, 101)?;
-    s.set_uint(b + 22052, 4, 0)?;
     let gauge = edit::overdrive_gauge_max(ch);
-    edit::write_stat(s, &edit::OVERDRIVE_GAUGE_MAX, ch, gauge)?;
-    edit::write_stat(s, &edit::OVERDRIVE_GAUGE, ch, gauge)?;
-    s.set_uint(b + 22112, 4, 10000)
+    for (stat, v) in [
+        (edit::SPHERE_LEVEL, edit::SPHERE_LEVEL.max),
+        (edit::SPHERE_LEVELS_USED, strength::SPENT_CAP),
+        (edit::ABILITY_POINTS, 0),
+        (edit::OVERDRIVE_GAUGE_MAX, gauge),
+        (edit::OVERDRIVE_GAUGE, gauge),
+        (edit::ENEMIES_DEFEATED, 10000),
+    ] {
+        edit::write_stat(s, &stat, ch, v)?;
+    }
+    Ok(())
 }
 
 /// The part of `max_stats` for one of the `edit::BASE_STATS`: activates every node of that stat on the whole
 /// grid, then sets the base stat to what is missing to the limit, but not below the
 /// starting value of HP and MP. Nothing else changes.
 fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
-    let ids: Vec<u8> = (0..=u8::MAX).filter(|&t| stat_caps::node_bonus(t).is_some_and(|(label, _)| label == stat.label)).collect();
-    if let (Some(&lo), Some(&hi)) = (ids.first(), ids.last()) {
+    if let Some((lo, hi)) = sphere::nodes_for(stat.label).map(|n| n.types()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
     }
     let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
@@ -110,7 +113,7 @@ pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
     if ch >= FIRST_AEON {
         return Ok(());
     }
-    for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(17) {
+    for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(edit::PARTY_MODES) {
         edit::set_character_flag(s, f, ch, true)?;
         s.set_uint(char_offset(c.offset, ch), c.size, 0)?;
     }
@@ -125,7 +128,7 @@ pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
 /// bytes 15794..=15800 to 0xFF, and bits 15801.0-2.
-pub fn get_all_overdrives(s: &mut Save) -> R {
+fn get_all_overdrives(s: &mut Save) -> R {
     for f in OVERDRIVES {
         s.set_bit(f.offset, f.bit, true)?;
     }
@@ -147,15 +150,15 @@ pub fn get_all_overdrives(s: &mut Save) -> R {
 /// disabled (16) once he has been in the party. The aeons are left alone.
 /// The Character dialog's Apply then runs `sync_party_header`.
 pub fn only_tidus_in_party(s: &mut Save) -> R {
-    let mut order = [0xFF; 18];
-    order[0] = 0;
+    let mut order = [0xFF; CHARACTER_COUNT];
+    order[0] = TIDUS as u8;
     s.set(PARTY_ORDER_OFFSET, &order)?;
-    edit::set_activation(s, 0, 17)?;
+    edit::set_activation(s, TIDUS, edit::ENABLED)?;
     for ch in 1..SEYMOUR {
-        edit::set_activation(s, ch, 0)?;
+        edit::set_activation(s, ch, edit::INACTIVATED)?;
     }
-    if edit::activation(s, SEYMOUR)? == 17 {
-        edit::set_activation(s, SEYMOUR, 16)?;
+    if edit::activation(s, SEYMOUR)? == edit::ENABLED {
+        edit::set_activation(s, SEYMOUR, edit::DISABLED)?;
     }
     sync_party_header(s)
 }
@@ -172,9 +175,9 @@ pub fn set_activation_everyone(s: &mut Save, v: u8) -> R {
 /// Java action 5 ("Get 99 of Every Item"): slot n gets item index n of type 0x20, quantity 99,
 /// for all 112 slots. This replaces whatever was in the inventory.
 pub fn get_99_of_every_item(s: &mut Save) -> R {
-    for n in 0..112 {
-        s.set(16140 + 2 * n, &[n as u8, 0x20])?;
-        byte(s, 16652 + n, 99)?;
+    for n in 0..INVENTORY_SLOTS {
+        s.set(ITEM_CODES_OFFSET + 2 * n, &[n as u8, 0x20])?;
+        byte(s, ITEM_QUANTITIES_OFFSET + n, MAX_QUANTITY)?;
     }
     Ok(())
 }
@@ -187,7 +190,7 @@ pub fn get_all_key_items(s: &mut Save) -> R {
     for f in &KEY_ITEMS[1..7] {
         f.write(s, true)?;
     }
-    if !s.bit(694, 3)? {
+    if !RUSTY_SWORD_FLAGS[0].is_on(s)? {
         KEY_ITEMS[7].write(s, true)?;
     }
     for f in &KEY_ITEMS[8..51] {
@@ -198,54 +201,63 @@ pub fn get_all_key_items(s: &mut Save) -> R {
 
 // ------------------------------------------------------------------ misc
 
+// Where the actions below write, for `unmapped` too: other bits there have no field in the editor.
+pub(crate) const LIGHTNING_PRIZES: [usize; 3] = [1075, 1076, 1090];
+pub(crate) const AIRSHIP_DESTINATIONS: usize = 3265;
+pub(crate) const MONSTERS_CAPTURED: usize = 16972;
+pub(crate) const MONSTERS: usize = 104;
+pub(crate) const OMEGA_TREASURE: usize = 1022;
+/// Music and movie spheres, and their second copy.
+pub(crate) const THEATER_SPHERES: [usize; 4] = [895, 896, 906, 907];
+pub(crate) const SANDRAGORAS: usize = 765;
+pub(crate) const DARK_VALEFOR_GLITCH: usize = 837;
+
 /// Java action 9 ("Get All Prizes", lightning dodging).
-pub fn lightning_prizes(s: &mut Save) -> R {
-    byte(s, 1076, 0xFF)?;
-    byte(s, 1090, 0)?;
-    s.set_bit(1075, 1, true)?;
-    s.set_bit(1075, 2, false)?;
-    s.set_bit(1075, 3, false)
+fn lightning_prizes(s: &mut Save) -> R {
+    let [flags, to_pick_up, other] = LIGHTNING_PRIZES;
+    byte(s, to_pick_up, 0xFF)?;
+    byte(s, other, 0)?;
+    s.set_bit(flags, 1, true)?;
+    s.set_bit(flags, 2, false)?;
+    s.set_bit(flags, 3, false)
 }
 
 /// Java action 18 ("Unlock Extra Airship Destinations").
-pub fn unlock_airship_destinations(s: &mut Save) -> R {
-    byte(s, 3265, 0xFF)?;
-    (0..=2).try_for_each(|b| s.set_bit(3266, b, true))
+fn unlock_airship_destinations(s: &mut Save) -> R {
+    byte(s, AIRSHIP_DESTINATIONS, 0xFF)?;
+    (0..=2).try_for_each(|b| s.set_bit(AIRSHIP_DESTINATIONS + 1, b, true))
 }
 
 /// Java action 21 ("Capture All Monsters"): bytes 16972..=17075 to 10.
-pub fn capture_all_monsters(s: &mut Save) -> R {
-    s.set(16972, &[10; 17075 - 16972 + 1])
+pub(crate) fn capture_all_monsters(s: &mut Save) -> R {
+    s.set(MONSTERS_CAPTURED, &[10; MONSTERS])
 }
 
 /// Java action 24 ("Reset Omega Ruins Treasure").
-pub fn reset_omega_treasure(s: &mut Save) -> R {
+fn reset_omega_treasure(s: &mut Save) -> R {
     for b in 3..=7 {
-        s.set_bit(1022, b, false)?;
+        s.set_bit(OMEGA_TREASURE, b, false)?;
     }
-    s.set_bit(1023, 0, false)?;
-    s.set_bit(1023, 1, false)
+    s.set_bit(OMEGA_TREASURE + 1, 0, false)?;
+    s.set_bit(OMEGA_TREASURE + 1, 1, false)
 }
 
 /// Java action 25 ("Get All Luca Theater Spheres").
-pub fn luca_theater_spheres(s: &mut Save) -> R {
-    byte(s, 895, 71)?;
-    byte(s, 896, 50)?;
-    byte(s, 906, 71)?;
-    byte(s, 907, 50)
+fn luca_theater_spheres(s: &mut Save) -> R {
+    THEATER_SPHERES.into_iter().zip([71, 50, 71, 50]).try_for_each(|(o, n)| byte(s, o, n))
 }
 
 /// Java action 56 ("Reset Bikanel Island Sandragoras").
-pub fn reset_sandragoras(s: &mut Save) -> R {
-    byte(s, 766, 0)?;
-    s.set_bit(765, 0, false)?;
-    s.set_bit(765, 1, false)
+fn reset_sandragoras(s: &mut Save) -> R {
+    byte(s, SANDRAGORAS + 1, 0)?;
+    s.set_bit(SANDRAGORAS, 0, false)?;
+    s.set_bit(SANDRAGORAS, 1, false)
 }
 
 /// Java action 57 ("Fix Dark Valefor Glitch"): writes `FFXSaveEditor.aE` forwards at 837.
-pub const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
-pub fn fix_dark_valefor(s: &mut Save) -> R {
-    s.set(837, &DARK_VALEFOR_FIX)
+pub(crate) const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
+fn fix_dark_valefor(s: &mut Save) -> R {
+    s.set(DARK_VALEFOR_GLITCH, &DARK_VALEFOR_FIX)
 }
 
 // ------------------------------------------------------------------ Apply-time side effects
@@ -256,6 +268,16 @@ pub fn fix_dark_valefor(s: &mut Save) -> R {
 /// The 26 Al Bhed Primers.
 pub static PRIMERS: &[MultiFlag] = KEY_ITEMS.split_at(22).1.split_at(26).0;
 
+pub(crate) const PRIMER_COUNT: usize = 3212;
+/// Who the load screen shows in the party.
+pub(crate) const HEADER_PARTY: Range<usize> = 5..12;
+/// The load screen's copy of `misc::GAME_TIME`.
+pub(crate) const HEADER_TIME: usize = 16;
+
+fn in_wetsuit(s: &Save) -> Result<bool, String> {
+    s.bit(273, 0)
+}
+
 /// Item dialog Apply (panel 0): byte 3212 = number of Al Bhed Primers held (key items 22..=47,
 /// each counted when every one of its bits is set). Matches both real saves (2 and 26).
 pub fn sync_primer_count(s: &mut Save) -> R {
@@ -263,7 +285,7 @@ pub fn sync_primer_count(s: &mut Save) -> R {
     for f in PRIMERS {
         n += f.java_checked(s)? as u8;
     }
-    byte(s, 3212, n)
+    byte(s, PRIMER_COUNT, n)
 }
 
 /// Character dialog Apply (panel 6): bytes 5..=11 mirror party slots 1-7 (15768..), with 7 written
@@ -272,9 +294,9 @@ pub fn sync_primer_count(s: &mut Save) -> R {
 /// Note: in the early real save, party slots 4-5 hold Yuna and Kimahri but bytes 8-9 are 0xFF, so
 /// the game itself seems to fill only the first three. This follows the Java editor anyway.
 pub fn sync_party_header(s: &mut Save) -> R {
-    let wetsuit = s.bit(273, 0)?;
-    for n in 5..=11 {
-        let v = match s.u8(n + 15763)? {
+    let wetsuit = in_wetsuit(s)?;
+    for n in HEADER_PARTY {
+        let v = match s.u8(PARTY_ORDER_OFFSET + n - HEADER_PARTY.start)? {
             7 => 8,
             6 if wetsuit => 7,
             v => v,
@@ -287,10 +309,10 @@ pub fn sync_party_header(s: &mut Save) -> R {
 /// Misc dialog Apply (panel 55): bytes 16..=19 copy the game time (252..=255), and any 6 or 7 in
 /// bytes 5..=11 becomes 7 if Rikku wears the wetsuit, else 6. Matches both real saves.
 pub fn sync_misc_header(s: &mut Save) -> R {
-    let t: Vec<u8> = s.get(252, 4)?.to_vec();
-    s.set(16, &t)?;
-    let wetsuit = s.bit(273, 0)?;
-    for n in 5..=11 {
+    let t: Vec<u8> = s.get(misc::GAME_TIME, 4)?.to_vec();
+    s.set(HEADER_TIME, &t)?;
+    let wetsuit = in_wetsuit(s)?;
+    for n in HEADER_PARTY {
         let v = s.u8(n)?;
         if v == 6 || v == 7 {
             byte(s, n, if wetsuit { 7 } else { 6 })?;
@@ -331,6 +353,7 @@ pub static MISC_ACTIONS: &[MiscAction] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flags::CHARACTER_STRIDE;
     use crate::fixtures::{early, later};
 
     #[test]
@@ -420,7 +443,7 @@ mod tests {
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
         assert!(stat_caps::grid_total(&s, "Strength") >= 255);
         for n in 0..10 {
-            sphere::set_activated(&mut s, n, 0, true).unwrap();
+            crate::fixtures::set_activated(&mut s, n, 0, true);
         }
         edit::write_stat(&mut s, strength, 0, 255).unwrap();
         let nodes = stat_caps::sphere_bonus(&s, 0, "Strength");
@@ -533,7 +556,7 @@ mod tests {
                     let base = edit::read_stat(&s, stat, ch).unwrap();
                     assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
                     // Without the armor, only the armor is missing: the nodes reach 9999 and 999 alone.
-                    if edit::BASE_STATS[..2].contains(&stat) {
+                    if edit::BASE_STATS[..2].contains(stat) {
                         assert!(stat_caps::over_now(&s, ch, stat).unwrap().needs_armor());
                     }
                     for other in (0..CHARACTER_COUNT).filter(|&c| c != ch) {

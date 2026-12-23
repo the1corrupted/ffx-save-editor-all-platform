@@ -259,17 +259,17 @@ mod tests {
     fn japanese_default_names_become_english() {
         let mut s = later();
         s.buf[LANGUAGE_OFFSET] = 0;
-        for ch in 0..CHARACTER_COUNT {
+        for (ch, name) in JAPANESE_NAMES.iter().enumerate() {
             let slot = name_offset(ch);
-            s.buf[slot..slot + JAPANESE_NAMES[ch].len()].copy_from_slice(JAPANESE_NAMES[ch]);
-            if !JAPANESE_NAMES[ch].is_empty() {
-                s.buf[slot + JAPANESE_NAMES[ch].len()] = 0;
+            s.buf[slot..slot + name.len()].copy_from_slice(name);
+            if !name.is_empty() {
+                s.buf[slot + name.len()] = 0;
             }
             s.buf[slot + NAME_LANGUAGE] = 0;
         }
         assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(Language::English)), Some(vec![]));
-        for ch in 0..CHARACTER_COUNT {
-            assert_eq!(crate::misc::character_name(&s, ch).unwrap(), CHARACTERS[ch]);
+        for (ch, name) in CHARACTERS.iter().enumerate() {
+            assert_eq!(crate::misc::character_name(&s, ch).unwrap(), *name);
             assert_eq!(marks(&s, ch), [1, 1]);
         }
     }

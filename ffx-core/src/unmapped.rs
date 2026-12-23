@@ -7,9 +7,12 @@
 //! Most names are from Karifean/FFXDataParser (MIT), which reads them from the game's scripts. Its offsets are 64
 //! lower. The others come from comparing saves; docs/DEVELOPMENT.md has the details.
 
+use crate::actions;
+use crate::bits::RUSTY_SWORD_FLAGS;
+use crate::blitzball;
 use crate::changes;
 use crate::chapter;
-use crate::edit::{CHARACTERS, CHARACTER_COUNT};
+use crate::edit::{self, CHARACTERS, CHARACTER_COUNT};
 use crate::equipment;
 use crate::flags::CHARACTER_STRIDE;
 use crate::language;
@@ -117,7 +120,7 @@ const MATCH: usize = 4;
 const MONSTERS: usize = 5;
 const PARTY: usize = 6;
 
-const FIRST_CHARACTER: usize = 22032;
+const FIRST_CHARACTER: usize = edit::CHARACTERS_OFFSET;
 const CHARACTERS_END: usize = FIRST_CHARACTER + CHARACTER_STRIDE * CHARACTER_COUNT;
 
 pub static GROUPS: &[Group] = &[
@@ -129,9 +132,9 @@ pub static GROUPS: &[Group] = &[
     named("Monsters"),
     named("Characters"),
     unnamed("Header and location", 0..556),
-    unnamed("Story and side quests", 556..4652),
-    unnamed("Blitzball", 4652..7212),
-    unnamed("Around the sphere grid", 7212..15692),
+    unnamed("Story and side quests", 556..chapter::FLAGS.end),
+    unnamed("Blitzball", chapter::BLITZBALL),
+    unnamed("Around the sphere grid", chapter::BLITZBALL.end..15692),
     unnamed("Settings, party and items", 15692..FIRST_CHARACTER),
     unnamed("Characters", FIRST_CHARACTER..CHARACTERS_END),
     unnamed("End of the save", CHARACTERS_END..SAVE_LEN),
@@ -185,19 +188,19 @@ static NAMED: &[Named] = &[
     partly(PLACES, 1004, 1, "Kilika Forest treasure", CHESTS),
     partly(PLACES, 1009, 1, "Besaid treasure", CHESTS),
     partly(PLACES, 1017, 1, "Macalania treasure", CHESTS),
-    partly(PLACES, 1022, 1, "Omega Ruins, part 1", "Reset Omega Ruins Treasure clears bits 3 to 7."),
-    partly(PLACES, 1023, 1, "Omega Ruins, part 2", "Reset Omega Ruins Treasure clears bits 0 and 1."),
+    partly(PLACES, actions::OMEGA_TREASURE, 1, "Omega Ruins, part 1", "Reset Omega Ruins Treasure clears bits 3 to 7."),
+    partly(PLACES, actions::OMEGA_TREASURE + 1, 1, "Omega Ruins, part 2", "Reset Omega Ruins Treasure clears bits 0 and 1."),
     partly(PLACES, 1024, 1, "Home", SWITCHES),
     partly(PLACES, 1073, 1, "Thunder Plains", SWITCHES),
     partly(PLACES, 1169, 1, "Places visited by airship", SWITCHES),
-    partly(PLACES, 3265, 1, "Airship destinations, part 1", "Unlock Extra Airship Destinations sets every bit."),
-    partly(PLACES, 3266, 1, "Airship destinations, part 2", "Unlock Extra Airship Destinations sets bits 0 to 2."),
+    partly(PLACES, actions::AIRSHIP_DESTINATIONS, 1, "Airship destinations, part 1", "Unlock Extra Airship Destinations sets every bit."),
+    partly(PLACES, actions::AIRSHIP_DESTINATIONS + 1, 1, "Airship destinations, part 2", "Unlock Extra Airship Destinations sets bits 0 to 2."),
     partly(PLACES, 3268, 1, "Between the talk with Djose's fayth and boarding the airship", "0 or 1."),
 
     partly(QUESTS, 684, 1, "Riding a chocobo", SWITCHES),
-    partly(QUESTS, 694, 1, "Rusty Sword, part 1", EXTRA_BIT),
+    partly(QUESTS, RUSTY_SWORD_FLAGS[0].offset, 1, "Rusty Sword, part 1", EXTRA_BIT),
     partly(QUESTS, 697, 1, "Calm Lands quests", SWITCHES),
-    partly(QUESTS, 698, 1, "Rusty Sword, part 2, and Catcher Chocobo", EXTRA_BIT),
+    partly(QUESTS, RUSTY_SWORD_FLAGS[1].offset, 1, "Rusty Sword, part 2, and Catcher Chocobo", EXTRA_BIT),
     partly(QUESTS, 710, 1, "Celestial Mirror", "Ticking the Celestial Mirror sets bits 2 to 4."),
     partly(QUESTS, 711, 1, "Fights with Belgemine", SWITCHES),
     partly(QUESTS, 712, 1, "Answer given when hiring Yojimbo", ""),
@@ -205,20 +208,20 @@ static NAMED: &[Named] = &[
     partly(QUESTS, 716, 1, "Monster Arena, Area and Species Conquest, part #", SWITCHES).times(4),
     partly(QUESTS, 720, 1, "Monster Arena, Original Creations, part #", SWITCHES).times(4),
     guess(QUESTS, 741, 1, "Second Catcher Chocobo switch", EXTRA_BIT),
-    partly(QUESTS, 765, 1, "Sandragoras on Bikanel, part 1", "Reset Bikanel Island Sandragoras clears bits 0 and 1."),
-    partly(QUESTS, 766, 1, "Sandragoras on Bikanel, part 2", "Reset Bikanel Island Sandragoras sets it to 0."),
+    partly(QUESTS, actions::SANDRAGORAS, 1, "Sandragoras on Bikanel, part 1", "Reset Bikanel Island Sandragoras clears bits 0 and 1."),
+    partly(QUESTS, actions::SANDRAGORAS + 1, 1, "Sandragoras on Bikanel, part 2", "Reset Bikanel Island Sandragoras sets it to 0."),
     partly(QUESTS, 816, 1, "Energy Blast", "Progress towards Valefor's second overdrive."),
     partly(QUESTS, 832, 1, "Remiem Temple", SWITCHES),
-    guess(QUESTS, 837, 1, "Dark Valefor glitch, part #", "Fix Dark Valefor Glitch writes this.").times(24),
-    partly(QUESTS, 895, 1, "Music spheres owned", "Get All Luca Theater Spheres writes 71."),
-    partly(QUESTS, 896, 1, "Movie spheres owned", "Get All Luca Theater Spheres writes 50."),
-    guess(QUESTS, 906, 1, "Music spheres owned, second copy", "Get All Luca Theater Spheres writes 71."),
-    guess(QUESTS, 907, 1, "Movie spheres owned, second copy", "Get All Luca Theater Spheres writes 50."),
+    guess(QUESTS, actions::DARK_VALEFOR_GLITCH, 1, "Dark Valefor glitch, part #", "Fix Dark Valefor Glitch writes this.").times(actions::DARK_VALEFOR_FIX.len()),
+    partly(QUESTS, actions::THEATER_SPHERES[0], 1, "Music spheres owned", "Get All Luca Theater Spheres writes 71."),
+    partly(QUESTS, actions::THEATER_SPHERES[1], 1, "Movie spheres owned", "Get All Luca Theater Spheres writes 50."),
+    guess(QUESTS, actions::THEATER_SPHERES[2], 1, "Music spheres owned, second copy", "Get All Luca Theater Spheres writes 71."),
+    guess(QUESTS, actions::THEATER_SPHERES[3], 1, "Movie spheres owned, second copy", "Get All Luca Theater Spheres writes 50."),
     partly(QUESTS, 959, 1, "Skip the Jecht intro scenes", "Left over from the developers. 0 or 1."),
     guess(QUESTS, 961, 1, "Second Geosgaeno switch", EXTRA_BIT),
-    partly(QUESTS, 1075, 1, "Lightning dodging prizes, part 1", "Get All Lightning Dodging Prizes changes bits 1 to 3."),
-    partly(QUESTS, 1076, 1, "Lightning dodging prizes to pick up", "Get All Lightning Dodging Prizes sets every bit."),
-    guess(QUESTS, 1090, 1, "Lightning dodging", "Get All Lightning Dodging Prizes sets it to 0."),
+    partly(QUESTS, actions::LIGHTNING_PRIZES[0], 1, "Lightning dodging prizes, part 1", "Get All Lightning Dodging Prizes changes bits 1 to 3."),
+    partly(QUESTS, actions::LIGHTNING_PRIZES[1], 1, "Lightning dodging prizes to pick up", "Get All Lightning Dodging Prizes sets every bit."),
+    guess(QUESTS, actions::LIGHTNING_PRIZES[2], 1, "Lightning dodging", "Get All Lightning Dodging Prizes sets it to 0."),
     partly(QUESTS, 1144, 1, "Wakka's blitzball power", ""),
     partly(QUESTS, 1152, 1, "Blitzball movement", "0 is Auto, 1 is Manual A, 2 is Manual B."),
     partly(QUESTS, 3172, 1, "Prices chosen for O'aka in Macalania", ""),
@@ -251,18 +254,18 @@ static NAMED: &[Named] = &[
     partly(QUESTS, 3280, 1, "Dark Magus Sisters", SWITCHES),
     partly(QUESTS, 3281, 1, "Unlocking Penance", ""),
 
-    partly(LOCATION, 24, 2, "Place name on the load screen", ""),
+    partly(LOCATION, chapter::PLACE_NAMES[0], 2, "Place name on the load screen", ""),
     guess(LOCATION, 30, 1, "Load screen", ""),
-    partly(LOCATION, 64, 2, "Room, second copy", ""),
-    guess(LOCATION, 66, 2, "Room before this one, second copy", ""),
-    guess(LOCATION, 68, 2, "Room's number on the area map, second copy", ""),
-    guess(LOCATION, 70, 2, "Room before this one on the area map, second copy", ""),
-    partly(LOCATION, 78, 2, "Place name, second copy", ""),
-    partly(LOCATION, 256, 2, "Room, third copy", ""),
-    guess(LOCATION, 258, 2, "Room before this one", ""),
-    guess(LOCATION, 260, 2, "Room's number on the area map", ""),
-    guess(LOCATION, 262, 2, "Room before this one on the area map", ""),
-    guess(LOCATION, 1068, 1, "Set by the opening", "0 in a new game, 7 once the story is at Baaj Temple."),
+    partly(LOCATION, chapter::ROOMS[1], 2, "Room, second copy", ""),
+    guess(LOCATION, chapter::ROOMS_BEFORE[1], 2, "Room before this one, second copy", ""),
+    guess(LOCATION, chapter::MAP_ROOMS[1], 2, "Room's number on the area map, second copy", ""),
+    guess(LOCATION, chapter::MAP_ROOMS_BEFORE[1], 2, "Room before this one on the area map, second copy", ""),
+    partly(LOCATION, chapter::PLACE_NAMES[1], 2, "Place name, second copy", ""),
+    partly(LOCATION, chapter::ROOMS[2], 2, "Room, third copy", ""),
+    guess(LOCATION, chapter::ROOMS_BEFORE[0], 2, "Room before this one", ""),
+    guess(LOCATION, chapter::MAP_ROOMS[0], 2, "Room's number on the area map", ""),
+    guess(LOCATION, chapter::MAP_ROOMS_BEFORE[0], 2, "Room before this one on the area map", ""),
+    guess(LOCATION, chapter::OPENING_PLAYED, 1, "Set by the opening", "0 in a new game, 7 once the story is at Baaj Temple."),
     partly(LOCATION, 3220, 2, "Room to go back to after the blitzball menu", ""),
     partly(LOCATION, 3224, 1, "Entrance to go back to after the blitzball menu", ""),
     partly(LOCATION, 3240, 4, "Notes about a battle", "Used for several fights, such as Evrae Altana's HP."),
@@ -285,7 +288,7 @@ static NAMED: &[Named] = &[
     partly(MATCH, 5760, 1, "Second half", "0 or 1."),
     partly(MATCH, 5761, 1, "Marked player #", "").times(16),
     partly(MATCH, 5777, 1, "Opponent", "Teams: 0 Goers, 1 Beasts, 2 Psyches, 3 Fangs, 4 Glories, 5 Aurochs."),
-    partly(MATCH, 5778, 1, "League line-up, team #", "").times(6),
+    partly(MATCH, blitzball::LEAGUE_TEAMS, 1, "League line-up, team #", "").times(6),
     partly(MATCH, 5811, 1, "Current matches, team #", "In pairs.").times(6),
     partly(MATCH, 5817, 1, "Which match is the Aurochs'", ""),
     partly(MATCH, 5818, 1, "Kind of game", "0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data."),
@@ -294,7 +297,7 @@ static NAMED: &[Named] = &[
     partly(MATCH, 5972, 1, "Aurochs listed on the left", "0 or 1."),
     partly(MATCH, 6156, 2, "Goal #, when", "").times(100),
 
-    partly(MONSTERS, 16972, 1, "Captured monsters, number #", "10 is the most. Which monster this is isn't worked out yet.").times(104),
+    partly(MONSTERS, actions::MONSTERS_CAPTURED, 1, "Captured monsters, number #", "10 is the most. Which monster this is isn't worked out yet.").times(actions::MONSTERS),
     partly(MONSTERS, 17484, 1, "Monsters met, part #", "One bit for each kind of monster.").times(64),
     partly(MONSTERS, 17548, 1, "Monsters defeated, part #", "One bit for each kind of monster.").times(64),
 ];
@@ -320,8 +323,8 @@ const MANAGED: &[Range<usize>] = &[
     language::ENGLISH_OPTION_BYTE..language::ENGLISH_OPTION_BYTE + 1,
     language::ENGLISH_OPTION_BIT..language::ENGLISH_OPTION_BIT + 1,
     // Techniques: 30 of every 32 bits.
-    4652..5132,
-    6732..7212,
+    blitzball::KNOWN[0]..blitzball::KNOWN[0] + blitzball::TECH_BYTES,
+    blitzball::FOUND[0]..blitzball::FOUND[0] + blitzball::TECH_BYTES,
     sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS,
     sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT,
     sphere::GRID_FLAGS..sphere::GRID_FLAGS + 1,
@@ -330,7 +333,7 @@ const MANAGED: &[Range<usize>] = &[
 ];
 
 /// The abilities and overdrive modes learned, of every character, from Tidus's offset.
-const MANAGED_PER_CHARACTER: &[Range<usize>] = &[22090..22102, 22164..22167];
+const MANAGED_PER_CHARACTER: &[Range<usize>] = &[22090..22102, edit::OVERDRIVE_MODE_FLAGS_OFFSET..edit::OVERDRIVE_MODE_FLAGS_OFFSET + 3];
 
 /// Every value the rest of the editor doesn't cover, in order of address. No two overlap.
 pub fn values() -> &'static [Value] {

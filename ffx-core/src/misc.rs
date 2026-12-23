@@ -2,8 +2,11 @@
 //! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
 
 use crate::bits::MultiFlag;
+use crate::blitzball::GAMES_WON;
+use crate::chapter;
 use crate::misc_flags;
 use crate::save::Save;
+use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,11 +65,20 @@ impl Field {
         }
     }
 
+    /// How many bytes it takes up.
+    pub fn size(&self) -> usize {
+        match self.kind {
+            Kind::Number { size } => size,
+            Kind::Choice(_) => 1,
+            Kind::Float32 => 4,
+        }
+    }
+
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
         let v = v.min(self.max());
         match self.kind {
             // The blitzball rank goes with it.
-            Kind::Number { .. } if self.offset == crate::blitzball::GAMES_WON => crate::blitzball::set_games_won(save, v)?,
+            Kind::Number { .. } if self.offset == GAMES_WON => crate::blitzball::set_games_won(save, v)?,
             Kind::Number { size } => save.set_uint(self.offset, size, v)?,
             Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
             Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,
@@ -81,16 +93,20 @@ pub struct Group {
     pub flags: &'static [MultiFlag],
 }
 
+pub const GAME_TIME: usize = 252;
+pub(crate) const GIL: usize = 15752;
+pub const BATTLES_FOUGHT: usize = 15700;
+
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
-static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(7).0;
+static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
 
 pub static GROUPS: &[Group] = &[
     Group {
         title: "General",
         fields: &[
-            num_max("Gil", 15752, 4, 999_999_999),
-            num("Game Time (seconds)", 252, 4),
-            num_max("Battles Fought", 15700, 4, 999_999_999),
+            num_max("Gil", GIL, 4, 999_999_999),
+            num("Game Time (seconds)", GAME_TIME, 4),
+            num_max("Battles Fought", BATTLES_FOUGHT, 4, 999_999_999),
             Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
             num("Tidus Overdrive Count", 15852, 4),
             num("Yojimbo Compatibility", 15844, 1),
@@ -101,7 +117,7 @@ pub static GROUPS: &[Group] = &[
     },
     Group {
         title: "Game Coordinates",
-        fields: &[num("Room Number", 250, 2), num("Spawn Point", 248, 1), num("Storyline Progress", 3116, 2)],
+        fields: &[num("Room Number", chapter::ROOMS[0], 2), num("Spawn Point", chapter::ENTRANCE, 1), num("Storyline Progress", chapter::STORY, 2)],
         flags: &[],
     },
     Group { title: "Story Flags", fields: &[], flags: misc_flags::STORY },
@@ -127,7 +143,7 @@ pub static GROUPS: &[Group] = &[
         flags: &[],
     },
     Group { title: "Anima Sidequest", fields: &[], flags: misc_flags::CLOISTERS },
-    Group { title: "Blitzball", fields: &[num("Games Won", 6034, 2)], flags: misc_flags::BLITZBALL },
+    Group { title: "Blitzball", fields: &[num("Games Won", GAMES_WON, 2)], flags: misc_flags::BLITZBALL },
 ];
 
 // ------------------------------------------------------------------ character names

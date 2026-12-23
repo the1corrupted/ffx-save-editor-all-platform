@@ -51,7 +51,7 @@ fn num(s: &str) -> Result<usize, String> {
 
 fn hex_bytes(parts: &[String]) -> Result<Vec<u8>, String> {
     let joined: String = parts.concat().chars().filter(|c| !c.is_whitespace()).collect();
-    if joined.len() % 2 != 0 || !joined.is_ascii() {
+    if !joined.len().is_multiple_of(2) || !joined.is_ascii() {
         return Err("hex data needs an even number of hex digits".into());
     }
     (0..joined.len())
@@ -113,7 +113,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
 }
 
 fn write_out(path: &Path, bytes: &[u8], backup: bool) -> Result<(), String> {
-    if backup && path.exists() {
+    if backup {
         if let Some(bak) = back_up(path)? {
             println!("backup written to {}", bak.display());
         }
@@ -141,10 +141,9 @@ fn print_detection(d: &Detection) {
     }
 }
 
-/// Finalize (marker, key, CRC: see `Container::writes_crc`) and write the edited save.
+/// Write the edited save.
 fn commit(op: &mut Opened, path: &Path, o: &Opts) -> Result<(), String> {
-    op.save.finalize(op.container.writes_crc(op.container.format));
-    let bytes = op.container.render_in_place(&op.save);
+    let bytes = op.render();
     match &o.out {
         Some(out) => write_out(out, &bytes, false),
         None => write_out(path, &bytes, true),

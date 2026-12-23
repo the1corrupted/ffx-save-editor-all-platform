@@ -71,7 +71,7 @@ impl Save {
     }
 
     fn check(&self, off: usize, len: usize) -> Result<(), String> {
-        if off.checked_add(len).map_or(true, |e| e > self.buf.len()) {
+        if off.checked_add(len).is_none_or(|e| e > self.buf.len()) {
             Err(format!("range {off}+{len} is outside the save ({} bytes)", self.buf.len()))
         } else {
             Ok(())
@@ -132,6 +132,17 @@ impl Save {
         let mut e = text::encode(s);
         e.push(0);
         self.set(off, &e)
+    }
+
+    /// Whether two saves hold the same, byte for byte, apart from what `finalize` puts into every file it writes.
+    pub fn same_content(&self, other: &Save) -> bool {
+        let content = |s: &Save| {
+            let mut buf = without_crc(&s.buf);
+            buf[MARKER_OFFSET] = 0;
+            buf[KEY_OFFSET..KEY_OFFSET + KEY.len()].fill(0);
+            buf
+        };
+        content(self) == content(other)
     }
 
     /// CRC as the game computes it: the two CRC slots are zero while hashing.
@@ -195,6 +206,19 @@ mod tests {
         assert!(s.bit(100, 9).unwrap());
         s.set_uint(200, 3, 0x0001_0203).unwrap();
         assert_eq!(s.uint(200, 3).unwrap(), 0x0001_0203);
+    }
+
+    #[test]
+    fn only_what_finalize_writes_is_no_content() {
+        let old = Save { buf: vec![7; SAVE_LEN] };
+        let mut new = old.clone();
+        new.finalize(true);
+        assert!(new.buf != old.buf && new.same_content(&old));
+        for i in (0..SAVE_LEN).filter(|&i| new.buf[i] == old.buf[i]) {
+            let mut edited = new.clone();
+            edited.buf[i] ^= 1;
+            assert!(!edited.same_content(&old), "byte {i}");
+        }
     }
 
     #[test]

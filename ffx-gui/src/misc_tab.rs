@@ -13,7 +13,7 @@ use ffx_core::save::Save;
 const GAP: f32 = 10.0;
 
 /// Game time in seconds (u32 at 252).
-pub const GAME_TIME_OFFSET: usize = 252;
+pub const GAME_TIME_OFFSET: usize = ffx_core::misc::GAME_TIME;
 
 /// Seconds as h:mm:ss, the way the game's save screen shows play time.
 pub fn clock(secs: u32) -> String {

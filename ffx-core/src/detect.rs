@@ -9,7 +9,7 @@
 //!
 //! Every test that ran is recorded in `Detection::checks` so the result can be explained.
 
-use crate::format::{Container, Format};
+use crate::format::{Container, Format, HD_LEN, PSU_LEN, PS_LEN};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
 use std::path::Path;
@@ -39,6 +39,14 @@ pub struct Opened {
     pub save: Save,
     pub detection: Detection,
     pub platform: Platform,
+}
+
+impl Opened {
+    /// The whole file as it is written: marker, key and checksum finished (see `Container::writes_crc`).
+    pub fn render(&mut self) -> Vec<u8> {
+        self.save.finalize(self.container.writes_crc(self.container.format));
+        self.container.render_in_place(&self.save)
+    }
 }
 
 fn is_vita_name(name: &str) -> bool {
@@ -82,7 +90,7 @@ fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
             d.checks.push(Check { name: "weak: all-zero padding after offset 25,848 (Steam-style)", ok: steam_tail, detail: String::new() });
             d.checks.push(Check { name: "weak: 0xFF marker at 25,856 then zeros (Switch-style)", ok: switch_tail, detail: String::new() });
             // The original editor's heuristic: any zero in the 9 bytes at 25,848 means Switch.
-            let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].iter().any(|&b| b == 0);
+            let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].contains(&0);
             d.guess = Some(if switch_tail || (any_zero && !steam_tail) { Platform::Switch } else { Platform::Steam });
             d.platforms = vec![Platform::Steam, Platform::Switch];
             d.warnings.push("Steam and Switch saves share a size and neither CRC validated".to_string());
@@ -126,14 +134,14 @@ pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
             d.format = Some(Format::Ps2Raw);
             d.platforms = vec![Platform::Ps2];
         }
-        64512 if ext == "psu" => {
+        PSU_LEN if ext == "psu" => {
             d.format = Some(Format::Psu);
             d.platforms = vec![Platform::Ps2];
         }
         0x840000 => return Err("PS2 memory card images aren't supported yet".into()),
-        26880 => detect_pc_or_switch(raw, &mut d),
-        26872 => detect_ps_decrypted(raw, file_name, &ext, &mut d),
-        n if n > 26880 => return Err(format!("{n} bytes is too large to be a Final Fantasy X save")),
+        HD_LEN => detect_pc_or_switch(raw, &mut d),
+        PS_LEN => detect_ps_decrypted(raw, file_name, &ext, &mut d),
+        n if n > HD_LEN => return Err(format!("{n} bytes is too large to be a Final Fantasy X save")),
         n => return Err(format!("unrecognised save size ({n} bytes)")),
     }
     Ok(d)
