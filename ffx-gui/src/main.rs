@@ -9,6 +9,7 @@ mod about;
 mod blitzball_window;
 mod chapter_window;
 mod characters;
+mod details_window;
 mod equipment;
 #[cfg(test)]
 mod fixtures;
@@ -19,13 +20,14 @@ mod history_tests;
 mod items;
 mod misc_tab;
 mod sphere_window;
+mod unmapped_view;
 mod warnings;
 mod widgets;
 #[cfg(test)]
 mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
-use ffx_core::changes::{Changes, Sign};
+use ffx_core::changes::Changes;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
@@ -72,7 +74,7 @@ struct App {
     status: String,
     /// The status last seen, and what was unsaved then.
     status_seen: (String, Changes),
-    show_details: bool,
+    details: details_window::State,
     show_about: bool,
     about: about::State,
     help: help::State,
@@ -145,7 +147,7 @@ impl App {
             tab: Tab::Characters,
             status: String::new(),
             status_seen: Default::default(),
-            show_details: false,
+            details: Default::default(),
             show_about: false,
             about: Default::default(),
             help: Default::default(),
@@ -684,6 +686,9 @@ impl App {
             warnings::Fix::AeonBonus => {
                 ("The aeons' bonuses now just reach the maximum".to_string(), self.sphere.pending.fix_aeons(save))
             }
+            warnings::Fix::AeonAbilities => {
+                ("Removed the abilities the game normally doesn't give".to_string(), ffx_core::abilities::remove_unexpected(save))
+            }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {
@@ -732,8 +737,8 @@ impl App {
                 r.on_hover_text(tip);
             }
         }
-        if ui.button("Details").clicked() {
-            self.show_details = !self.show_details;
+        if ui.button("Details").on_hover_text("About this file, its unsaved changes, and what differs from another save").clicked() {
+            self.details.open = !self.details.open;
         }
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
@@ -875,28 +880,6 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
     .inner
 }
 
-/// What a save would change, for the Details window: "+" is up or gained, "-" is down or lost, "~" is neither.
-fn changes_list(ui: &mut egui::Ui, changes: &Changes) {
-    for (title, lines) in changes.groups() {
-        let count = lines.len();
-        egui::CollapsingHeader::new(RichText::new(format!("{title} ({count})")).strong()).id_salt(&title).default_open(true).show(ui, |ui| {
-            // Learning everything makes thousands of lines, so a long list scrolls by itself and only draws what is in view.
-            let height = ui.text_style_height(&egui::TextStyle::Body);
-            egui::ScrollArea::vertical().id_salt(&title).max_height(280.0).min_scrolled_height(280.0).auto_shrink([false, true]).show_rows(ui, height, count, |ui, rows| {
-                // The app's font has no "→".
-                for l in &lines[rows] {
-                    let (mark, color) = match l.sign {
-                        Sign::Up => ("+", OK),
-                        Sign::Down => ("−", sphere_window::cat::RED),
-                        Sign::Other => ("~", MUTED),
-                    };
-                    ui.add(egui::Label::new(RichText::new(format!("{mark} {}", l.text.replace('→', "➡"))).color(color)).truncate());
-                }
-            });
-        });
-    }
-}
-
 /// The status message on one line. One that doesn't fit loses its middle, which is where a long path
 /// sits, and shows in full on hover.
 fn status_line(ui: &mut egui::Ui, status: &str, room: f32) {
@@ -1006,8 +989,6 @@ impl App {
         egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
         let changes = self.changes();
         self.drop_old_status(&changes);
-        // The changes were clicked: Details opens, if it isn't, and scrolls to the list.
-        let mut to_changes = false;
         egui::TopBottomPanel::bottom("status").exact_height(26.0).show(ctx, |ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(RichText::new("Saving applies the Editor stamp").small().color(MUTED));
@@ -1019,8 +1000,7 @@ impl App {
                     if changes.is_empty() {
                         status_line(ui, &self.status, ui.available_width());
                     } else if changes_line(ui, &changes) {
-                        self.show_details = true;
-                        to_changes = true;
+                        self.details.show_unsaved();
                     }
                 });
             });
@@ -1096,40 +1076,13 @@ impl App {
             help.open &= !close;
         }
 
-        if self.show_details {
+        if self.details.open {
             if let Some(s) = self.session.as_ref() {
-                let o = &s.opened;
-                self.show_details = !window(ctx, "details", "File details", [600.0, 560.0], Some([320.0, 200.0]), |ui| {
-                    egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-                        ui.label(format!("Platform: {}", o.platform.name()));
-                        ui.label(format!("Layout: {:?}", o.container.format));
-                        if !o.platform.verified() {
-                            ui.colored_label(WARN, o.platform.verification_note());
-                        }
-                        ui.separator();
-                        ui.label(RichText::new("Detection checks").strong());
-                        for c in &o.detection.checks {
-                            let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
-                            ui.horizontal_wrapped(|ui| {
-                                ui.colored_label(col, m);
-                                ui.label(format!("{}: {}", c.name, c.detail));
-                            });
-                        }
-                        for w in &o.detection.warnings {
-                            ui.colored_label(WARN, w);
-                        }
-                        if !changes.is_empty() {
-                            ui.separator();
-                            let heading = ui.label(RichText::new("Unsaved changes").strong().color(WARN));
-                            if to_changes {
-                                heading.scroll_to_me(Some(egui::Align::Min));
-                            }
-                            changes_list(ui, &changes);
-                        }
-                    });
-                });
+                let st = &mut self.details;
+                let close = window(ctx, "details", "File details", [640.0, 620.0], Some([420.0, 240.0]), |ui| details_window::show(ui, st, s, &changes));
+                st.open &= !close;
             } else {
-                self.show_details = false;
+                self.details.open = false;
             }
         }
 

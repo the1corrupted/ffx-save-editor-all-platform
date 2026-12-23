@@ -41,6 +41,12 @@ Grayfox96. Weapon and armor ability data comes from
 [FFX-RNG-tracker](https://github.com/Grayfox96/FFX-RNG-tracker), copyright (c) 2021 Grayfox96. Both
 are used under the MIT License.
 
+### Karifean
+
+Names of values in the list of unmapped values come from
+[FFXDataParser](https://github.com/Karifean/FFXDataParser), copyright (c) 2026 Karifean, used under the
+MIT License.
+
 ### Game data
 
 The underlying game data is the property of Square Enix.

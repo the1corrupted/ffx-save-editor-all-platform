@@ -107,7 +107,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 * **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), abilities that don't fit an item,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
@@ -176,6 +176,8 @@ is a save.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
+  **Advanced** at the bottom leads to **Unmapped values**: raw values with their address that have no field
+  of their own. We only kind of know what they do, so try changes on a copy.
 
 A value shown in amber is above the editor's normal limit. It is left exactly as stored until you
 change it. A checkbox shown half-ticked controls several flags that currently disagree in the save.
@@ -236,7 +238,13 @@ from your save.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
 
-**Details**, beside the file name, also says which release of the game the save looks like it came from,
+**Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
+what a save would change. **Compare** lists what differs between the open file and another save, from the one with
+less game time to the one with more. It has every value, also those the editor has no field for, with their
+addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
+two. Neither file is changed.
+
+**File** also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
 ## Blitzball

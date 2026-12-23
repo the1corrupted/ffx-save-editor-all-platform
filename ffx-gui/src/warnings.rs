@@ -4,6 +4,7 @@
 use crate::widgets::{REVIEW, WARN};
 use crate::{characters, equipment, items, name_list};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
+use ffx_core::abilities;
 use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
@@ -28,6 +29,7 @@ pub enum Fix {
     Combine,
     BlitzSlots,
     AeonBonus,
+    AeonAbilities,
 }
 
 /// Where a line's text leads when clicked.
@@ -101,6 +103,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     gauges(save, &mut out);
     stats(save, &mut out);
     aeons(save, &mut out);
+    aeon_abilities(save, &mut out);
     gear(save, &mut out);
     let doubles = items::duplicate_list(save);
     if let Some(first) = doubles.first() {
@@ -256,6 +259,27 @@ fn aeons(save: &Save, out: &mut Vec<Warning>) {
     }
 }
 
+/// Abilities of Yojimbo and the Magus Sisters, who can't learn any in the game.
+fn aeon_abilities(save: &Save, out: &mut Vec<Warning>) {
+    let list = abilities::unexpected(save);
+    let names: Vec<_> = list.iter().map(|&(ch, _)| CHARACTERS[ch]).collect();
+    let Some(&(first, _)) = list.first() else { return };
+    let line = |(ch, known): &(usize, Vec<&abilities::GridAbility>)| {
+        let known: Vec<_> = known.iter().map(|a| a.flag.label).collect();
+        // Learn all gives 85.
+        let more = if known.len() > 12 { format!(" and {} more", known.len() - 10) } else { String::new() };
+        let shown = if more.is_empty() { &known[..] } else { &known[..10] };
+        format!("{}: {}{more}", CHARACTERS[*ch], shown.join(", "))
+    };
+    out.push(Warning {
+        text: format!("{} {} abilities the game normally doesn't give", name_list(&names), if names.len() == 1 { "has" } else { "have" }),
+        tip: list.iter().map(line).collect::<Vec<_>>().join("\n"),
+        soft: true,
+        place: Place::Character(first),
+        fix: Some(Fix::AeonAbilities),
+    });
+}
+
 fn recommended(max: u32) -> String {
     format!("{max} is the recommended maximum. See Help.")
 }
@@ -309,6 +333,7 @@ impl Fix {
             Fix::HpMp => "Sets their current HP and MP to the maximum, armor included. Saving does this too.".into(),
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
             Fix::AeonBonus => "Lowers each bonus to the highest that still counts.".into(),
+            Fix::AeonAbilities => "Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {

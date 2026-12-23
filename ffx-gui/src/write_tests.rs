@@ -2,14 +2,14 @@
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
 use crate::history::Move;
-use crate::{fixtures, App, CloseChoice, Tab};
+use crate::{details_window, fixtures, App, CloseChoice, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// The buttons that write a file, and those that only open the system's file dialog.
-const NOT_CLICKED: [&str; 6] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…"];
+const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
 const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
@@ -238,6 +238,49 @@ fn clicking_in_file_details_writes_nothing() {
     click_everything("Details");
 }
 
+/// Comparing with another save lists what differs from the earlier one to the later one, and changes neither.
+#[test]
+fn comparing_two_saves_writes_nothing() {
+    use details_window::tests::{compare_with, error, result};
+    let folder = Folder::new("compare", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER), ("notes.txt", b"no save")]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let gained = |app: &App| {
+        let c = result(&app.details).expect("a comparison");
+        // The Key Sphere was used between the two.
+        (c.text().contains("− Lv. 1 Key Sphere 2 → 1"), c.unmapped.len(), c.text().contains("Cheer"))
+    };
+    let mut lengths = vec![];
+    // The earlier save comes first whichever of them is open.
+    for (open, other) in [("ffx_001", "ffx_002"), ("ffx_002", "ffx_001")] {
+        app.open(&folder.dir.join(open));
+        let save = app.session.as_ref().unwrap().opened.save.buf.clone();
+        let unsaved = app.unsaved();
+        compare_with(&mut app.details, &folder.dir.join(other));
+        frame(&ctx, &mut app, vec![]);
+        let shown = frame(&ctx, &mut app, vec![]);
+        let (spent, unmapped, matched) = gained(&app);
+        assert!(spent && !matched, "abilities matched on opening aren't differences between the files");
+        lengths.push(unmapped);
+        let swap = shown.iter().find(|t| t.label == "Swap").expect("the button").rect.center();
+        tap(&ctx, &mut app, swap);
+        assert!(!gained(&app).0, "the other direction");
+        tap(&ctx, &mut app, swap);
+        assert!(gained(&app).0);
+        assert!(app.session.as_ref().unwrap().opened.save.buf == save && app.unsaved() == unsaved);
+    }
+    assert!(lengths[0] > 0 && lengths[0] == lengths[1]);
+
+    compare_with(&mut app.details, &folder.dir.join("ffx_002"));
+    frame(&ctx, &mut app, vec![]);
+    assert!(result(&app.details).unwrap().is_empty(), "a file and itself");
+    compare_with(&mut app.details, &folder.dir.join("notes.txt"));
+    frame(&ctx, &mut app, vec![]);
+    assert!(error(&app.details).is_some() && result(&app.details).is_none());
+    assert!(folder.untouched());
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]
@@ -285,6 +328,45 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(app.allow_close);
     drop(app);
     assert!(folder.untouched(), "quitting without saving");
+}
+
+/// It takes four clicks from the Misc / Flags tab to reach an unmapped value. Editing one shows as unsaved, and
+/// reverting takes it back.
+#[test]
+fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
+    let folder = Folder::new("unmapped", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.tab = Tab::Misc;
+    frame(&ctx, &mut app, vec![]);
+    let mut shown = frame(&ctx, &mut app, vec![]);
+    for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        click(&ctx, &mut app, at);
+        // Until Advanced has slid open.
+        (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+    }
+    assert!(!app.unsaved());
+
+    let v = ffx_core::unmapped::at(697).unwrap();
+    let value = |app: &App| v.read(&app.session.as_ref().unwrap().opened.save);
+    let old = value(&app);
+    app.misc.unmapped.find("697");
+    frame(&ctx, &mut app, vec![]);
+    let shown = frame(&ctx, &mut app, vec![]);
+    // One row is left. Its bits are the only square things on screen, with bit 0 on the right.
+    let bits = shown.iter().map(|t| t.rect).filter(|r| (r.width() - r.height()).abs() < 0.1);
+    let bit_0 = bits.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap();
+    click(&ctx, &mut app, bit_0.center());
+    assert_eq!(value(&app), old ^ 1);
+    assert!(app.unsaved() && folder.untouched());
+    assert_eq!(app.changes().text(), "1 unmapped value");
+    app.open(&path);
+    assert_eq!(value(&app), old);
+    assert!(!app.unsaved());
 }
 
 /// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
@@ -581,6 +663,9 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     edit::set_slot_quantity(&mut odd, free, 1).unwrap();
     // Tidus is at level 3, which opens one slot.
     odd.set(ffx_core::blitzball::SLOTS, &[4]).unwrap();
+    // Cindy can't learn Cure in the game.
+    let cure = ffx_core::abilities::all().iter().find(|a| a.flag.label == "Cure").unwrap();
+    ffx_core::abilities::set(&mut odd, 15, cure, true).unwrap();
     odd.finalize(true);
 
     let folder = Folder::new("warnings", &[("ffx_012", &odd.buf)]);
@@ -600,7 +685,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20000 goes over 9999, up to 9123 fits now. Equip Break HP Limit armor, or reset it to 475. See Help.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
