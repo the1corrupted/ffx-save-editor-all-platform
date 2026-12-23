@@ -1793,6 +1793,10 @@ msgid "Lists the main characters who are enabled and not in another slot. To add
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "A main character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid ""
 "The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\n"
 "The field is what Aeon's Soul has added to this aeon."

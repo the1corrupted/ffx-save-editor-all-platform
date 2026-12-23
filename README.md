@@ -146,7 +146,7 @@ before opening it.
   overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the main
-  characters who are enabled and not in another slot; **↔** swaps two neighbors, unless one is Nobody, and the first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. Tick **Override** for all 18 slots and anyone, including
+  characters who are enabled and not in another slot; **↔** swaps two neighbors, unless one is Nobody, and the first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including
   the aeons, who are untested as party members. Anyone unusual already in your party order is kept and marked with a gray ⚠.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
