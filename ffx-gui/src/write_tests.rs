@@ -796,6 +796,63 @@ fn an_item_is_not_offered_an_ability_it_has() {
     assert!(folder.untouched());
 }
 
+/// A party slot offers the enabled main characters who aren't in another slot, and Override everyone who isn't.
+#[test]
+fn the_party_order_offers_only_who_can_join() {
+    use ffx_core::{actions, edit};
+    let folder = Folder::new("party-picker", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.tab = Tab::Characters;
+    let save = |app: &mut App, edit: &dyn Fn(&mut ffx_core::save::Save)| edit(&mut app.session.as_mut().unwrap().opened.save);
+    // The names in the list of the second slot, which is right of the first ↔.
+    let offered = |app: &mut App| -> Vec<String> {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let swap = shown.iter().filter(|t| t.label == "↔").min_by(|a, b| a.rect.left().total_cmp(&b.rect.left())).expect("a swap button").rect;
+        let before: Vec<_> = shown.iter().map(|t| t.id).collect();
+        let slot = swap.right_center() + vec2(60.0, 0.0);
+        tap(&ctx, app, slot);
+        let open = frame(&ctx, app, vec![]);
+        let mut new: Vec<_> = open.iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
+        new.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
+        tap(&ctx, app, slot);
+        new.iter().map(|t| t.label.clone()).collect()
+    };
+    save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
+    assert_eq!(offered(&mut app), ["Nobody"], "only Tidus is enabled, and he is in slot 1");
+    save(&mut app, &|s| {
+        edit::set_activation(s, 1, edit::ENABLED).unwrap();
+        edit::set_activation(s, 2, edit::DISABLED).unwrap();
+    });
+    assert_eq!(offered(&mut app), ["Yuna", "Nobody"]);
+    app.chars.party_override = true;
+    let all = offered(&mut app);
+    let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
+    assert_eq!(all[..8], characters, "everyone but Tidus, who is in slot 1");
+    assert_eq!(all[8..], edit::CHARACTERS[edit::FIRST_AEON..], "the aeons are apart");
+
+    // What the save holds already is pointed out, and only someone's second slot has a fix.
+    use crate::warnings::{self, Fix};
+    let warned = |app: &App| -> Vec<(String, Option<Fix>)> {
+        let all = warnings::list(&app.session.as_ref().unwrap().opened.save);
+        all.into_iter().filter(|w| w.text.contains("party")).map(|w| (w.text, w.fix)).collect()
+    };
+    assert_eq!(warned(&app), []);
+    save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| edit::set_party_member(s, i + 1, id).unwrap()));
+    assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None), ("Tidus is in the party again in slot 3".into(), Some(Fix::RepeatedMembers))]);
+    app.fix(Fix::RepeatedMembers);
+    save(&mut app, &|s| edit::set_party_member(s, 2, 8).unwrap());
+    assert_eq!(warned(&app)[1], ("Valefor is in party slot 3".into(), None), "an aeon only gets a note");
+    save(&mut app, &|s| edit::set_party_member(s, 2, edit::NOBODY).unwrap());
+    assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None)]);
+    save(&mut app, &|s| (0..2).for_each(|i| edit::set_party_member(s, i, edit::NOBODY).unwrap()));
+    assert_eq!(warned(&app), [("Nobody is in the party".into(), None)]);
+    assert!(folder.untouched());
+}
+
 /// Tidus starts with Sphere Shot in a slot that isn't open yet. It has to be there when the slot opens,
 /// also after typing a level like 12 over another, which passes through level 1.
 #[test]

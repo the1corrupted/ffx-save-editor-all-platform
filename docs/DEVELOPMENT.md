@@ -266,6 +266,7 @@ Per character, + 148 each:
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22048 | AP earned in total (4 bytes) |
+| 22102-22104 | effects of the worn gear, one bit each (see Confirmed findings) |
 | 22108, 22112 | battles fought, enemies defeated (4 bytes each) |
 | 22116, 22120 | times knocked out, times the overdrive gauge filled up in battle (4 bytes each) |
 | 22124-22163 | overdrive mode counters, 2 bytes each: actions left, 0 exactly when learned. A new game's are in `overdrive_modes::START` |
@@ -278,17 +279,83 @@ Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 
 |------|------|
 | +0, +1 | name: index in the owner's list, then 0x50 (0 for none) |
 | +2 | bit 0: slot occupied |
-| +3 | unknown and never written; anything but 0 counts as in use |
+| +3 | kind of item, never written; anything but 0 counts as in use (values under Confirmed findings) |
 | +4 | character it belongs to |
 | +5 | 0 weapon, 1 armor |
 | +6 | who wears it, 0xFF = nobody |
-| +7 | unknown, never written |
-| +8 to +10 | damage formula, attack power, critical hit % |
+| +7 | unknown, never written; 0 on every item in every save checked |
+| +8 to +10 | damage formula, attack power, critical hit %: 1, 16 and 3 on all party gear, armor too, except the formula of celestial weapons |
 | +11 | auto-ability capacity |
 | +12, +13 | appearance |
 | +14 to +21 | four auto-abilities, 2 bytes each |
 
 Every other single field is in `misc::GROUPS`, `misc_flags` and `flags`.
+
+### Confirmed findings
+
+Only what is certain: checked against every save we have that the game wrote (the 110 developer saves and 8 Steam saves), or seen
+in the Steam version. Guesses and facts known only from guides stay out of this list.
+
+**Stats and worn gear.**
+
+* The game works the totals out again after an edit, so only base stats and nodes have to be right. Strength to Accuracy at
+  22075 are base plus activated nodes. Strength +% and the like on worn gear are *not* in them, while HP +% and MP +%
+  are in the maximums at 22064 and 22068. In the game, a Strength +1 node set in the editor raised Tidus's Strength by 1.
+* The base stats of all 18 characters (22032 to 22047) are the same in all 110 developer saves, so playing doesn't change them. Only Aeon's
+  Soul does, for an aeon.
+* 22102 to 22104 hold the effects of worn gear. A bit is on exactly when the weapon or armor worn has the ability:
+
+  | Byte (+ 148 per character) | Bits |
+  |---|---|
+  | 22102 | 0 Sensor, 1 First Strike, 2 Initiative, 3 Counterattack, 4 Evade & Counter, 5 Magic Counter |
+  | 22103 | 3 Auto-Med, 4 Auto-Phoenix, 5 Piercing |
+  | 22104 | 1 Triple Overdrive, 5 Triple AP |
+
+  22103.7 and 22104.4 are One MP Cost and Double AP. Every item with one had the other too, so which is which isn't known.
+
+**Rules, and what not to rely on.**
+
+* A monster that was defeated (17548) was also met (17484).
+* An overdrive mode is learned exactly when its counter is 0.
+* An empty inventory slot is 0x00FF with quantity 0. No item has quantity 0, more than 99, or a second line.
+* Lock nodes and empty nodes have no activation bits, unless an editor set them.
+* An item's place in the equipment list means nothing. The game moves items to other records (Tidus's Brotherhood was in 34, 1 and 2) and
+  updates 22073 and 22074 with them. To find an item again, compare its contents.
+* Capacity can be lower than the number of abilities: developer save 64 has an armor with four abilities and capacity 3.
+* Yojimbo's compatibility (15844) is 128 until he is hired.
+
+**Equipment, byte +3.**
+
+| Value | Item |
+|---|---|
+| 0 | everything not listed here |
+| 2 | gear the characters other than Tidus start with |
+| 3, 7 | armor, weapon of Seymour, the aeons and the Magus Sisters |
+| 4 | celestial weapon |
+| 11, 9, 8 | Brotherhood: 11 up to developer save 9, 9 from save 10 (story 214), 8 from save 51 (story 1300), where it also has its four abilities |
+
+**Celestial weapons.** They are ordinary records with name index 0 (`00 50`), +3 = 4, attack 16, critical 3 and capacity 4. The formula is
+17 (High HP) for Tidus, Kimahri, Wakka and Rikku, 18 (High MP) for Yuna and Lulu, and 19 (Low HP) for Auron. The looks are 0x4007 Tidus,
+0x4010 Yuna, 0x4019 Auron, 0x4024 Kimahri, 0x402E Wakka, 0x4038 Lulu and 0x4041 Rikku.
+
+| Stage | Abilities | Switches |
+|---|---|---|
+| found (seen for Tidus) | No AP | 3193, in another order |
+| crest used | No AP, Double Overdrive | 3244 |
+| crest and sigil used | Tidus: Evade & Counter, Magic Counter, Triple Overdrive, Break Damage Limit. Yuna: One MP Cost, Double AP, Triple Overdrive, Break Damage Limit | 3245 |
+
+The last stage was seen for Tidus and Yuna only. `misc::CELESTIAL_WEAPONS` has the bits that are proven for a character.
+
+**Seen in the Steam version.**
+
+* A look that isn't party gear can hang a battle. Tidus's sword with the Knight Sword look (0x5062) did after the enemy was dead. The
+  same sword with a Longsword look didn't, so its abilities, Deathstrike included, weren't the cause. `equipment::risky_look` marks these looks.
+* "Equipped on" works: a weapon changed in the editor is the one worn in the game.
+* Aeon's Soul works if only its key item bit (17615.7) is set. Its second switch, 3264.1, isn't needed and stayed 0 after using it.
+* A PS2 developer save (106) exported to Steam loads, and a boss fight and saving work. With byte 12 at 0 (Japanese) and the game
+  in English, the game says that the names will be reset.
+* The game keeps the editor's 0xFE at 16384 when it saves, and replaces the text at 32 with its own. So 0xFE means that an editor
+  wrote the save at some point, not that it wrote it last.
 
 ### Unmapped values
 
@@ -440,6 +507,9 @@ names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story 
 default name or back, and leaves any other name alone. The default is the English name for the English and European
 versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
 so those stay and the user is told.
+
+Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
+Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -625,6 +695,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
+  In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
+  in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
