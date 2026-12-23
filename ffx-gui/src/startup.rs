@@ -1,5 +1,6 @@
 //! Opening the app's window, and saying what went wrong if that fails.
 
+use crate::languages;
 use crate::widgets::ACCENT;
 use crate::App;
 use eframe::egui::{self, Color32};
@@ -8,6 +9,7 @@ use std::path::PathBuf;
 pub fn run() {
     std::panic::set_hook(Box::new(|info| log_error(&format!("The editor crashed: {info}"))));
 
+    languages::follow_system();
     let arg = std::env::args().nth(1);
     let renderer = pick_renderer();
     let opts = eframe::NativeOptions {

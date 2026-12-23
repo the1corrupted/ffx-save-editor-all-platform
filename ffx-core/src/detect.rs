@@ -18,6 +18,7 @@ use crate::equipment::{Record, AUTO_ABILITY_SLOTS, RECORDS};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
 use crate::tables;
+use crate::translate::{msg, tr, trn};
 use std::path::Path;
 
 pub struct Check {
@@ -61,12 +62,18 @@ fn is_vita_name(name: &str) -> bool {
 
 fn describe(s: CrcStatus) -> String {
     match s {
-        CrcStatus::Valid(c) => format!("valid ({c:#06x})"),
-        CrcStatus::Unset => "not set".to_string(),
+        CrcStatus::Valid(crc) => tr!("valid ({crc})", crc = format!("{crc:#06x}")),
+        CrcStatus::Unset => tr("not set").to_string(),
         CrcStatus::Mismatch { stored, computed } => {
-            format!("stored {:#06x}/{:#06x}, computed {computed:#06x}", stored.0, stored.1)
+            let (stored, computed) = both(stored, computed);
+            tr!("stored {stored}, computed {computed}", stored, computed)
         }
     }
+}
+
+/// The two stored checksums and the right one, in hex.
+fn both(stored: (u16, u16), computed: u16) -> (String, String) {
+    (format!("{:#06x}/{:#06x}", stored.0, stored.1), format!("{computed:#06x}"))
 }
 
 fn is_valid(s: CrcStatus) -> bool {
@@ -76,8 +83,8 @@ fn is_valid(s: CrcStatus) -> bool {
 fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
     let steam = crc_status(&raw[..SAVE_LEN]);
     let switch = crc_status(&raw[8..8 + SAVE_LEN]);
-    d.checks.push(Check { name: "CRC with save data at offset 0 (Steam)", ok: is_valid(steam), detail: describe(steam) });
-    d.checks.push(Check { name: "CRC with save data at offset 8 (Switch)", ok: is_valid(switch), detail: describe(switch) });
+    d.checks.push(Check { name: tr("CRC with save data at offset 0 (Steam)"), ok: is_valid(steam), detail: describe(steam) });
+    d.checks.push(Check { name: tr("CRC with save data at offset 8 (Switch)"), ok: is_valid(switch), detail: describe(switch) });
 
     match (is_valid(steam), is_valid(switch)) {
         (true, false) => {
@@ -92,8 +99,8 @@ fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
             // Neither (or, absurdly, both) validated. Collect weak signals for a suggestion only.
             let steam_tail = raw[SAVE_LEN..].iter().all(|&b| b == 0);
             let switch_tail = raw[8 + SAVE_LEN] == 0xFF && raw[9 + SAVE_LEN..].iter().all(|&b| b == 0);
-            d.checks.push(Check { name: "weak: all-zero padding after offset 25,848 (Steam-style)", ok: steam_tail, detail: String::new() });
-            d.checks.push(Check { name: "weak: 0xFF marker at 25,856 then zeros (Switch-style)", ok: switch_tail, detail: String::new() });
+            d.checks.push(Check { name: tr("weak: all-zero padding after offset 25,848 (Steam-style)"), ok: steam_tail, detail: String::new() });
+            d.checks.push(Check { name: tr("weak: 0xFF marker at 25,856 then zeros (Switch-style)"), ok: switch_tail, detail: String::new() });
             // The original editor's heuristic: any zero in the 9 bytes at 25,848 means Switch.
             let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].contains(&0);
             d.guess = Some(if switch_tail || (any_zero && !steam_tail) { Platform::Switch } else { Platform::Steam });
@@ -109,37 +116,37 @@ fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
             };
             if let Some(is_steam) = found {
                 let (format, platform) = if is_steam { (Format::Pc, Platform::Steam) } else { (Format::Switch, Platform::Switch) };
-                d.checks.push(Check { name: "padding, items and equipment", ok: true, detail: format!("as in a {} save", platform.name()) });
+                d.checks.push(Check { name: tr("padding, items and equipment"), ok: true, detail: tr!("as in a {platform} save", platform = platform.name()) });
                 d.format = Some(format);
                 d.platforms = vec![platform];
                 return;
             }
-            d.warnings.push("Steam and Switch saves share a size and neither CRC validated".to_string());
+            d.warnings.push(tr("Steam and Switch saves share a size and neither CRC validated").to_string());
         }
     }
 }
 
 fn detect_ps_decrypted(raw: &[u8], file_name: &str, ext: &str, d: &mut Detection) {
     let status = crc_status(&raw[..SAVE_LEN]);
-    d.checks.push(Check { name: "CRC with save data at offset 0", ok: is_valid(status), detail: describe(status) });
+    d.checks.push(Check { name: tr("CRC with save data at offset 0"), ok: is_valid(status), detail: describe(status) });
 
     let tail_zero = raw[raw.len() - 8..].iter().all(|&b| b == 0);
-    d.checks.push(Check { name: "last 8 bytes are zero (decrypted)", ok: tail_zero, detail: String::new() });
+    d.checks.push(Check { name: tr("last 8 bytes are zero (decrypted)"), ok: tail_zero, detail: String::new() });
     if !tail_zero {
-        d.warnings.push("the file looks encrypted; converting it may corrupt the save".to_string());
+        d.warnings.push(tr("the file looks encrypted; converting it may corrupt the save").to_string());
     } else if matches!(status, CrcStatus::Mismatch { .. }) {
-        d.warnings.push("the CRC doesn't match; the file may be corrupt or edited by another tool".to_string());
+        d.warnings.push(tr("the CRC doesn't match; the file may be corrupt or edited by another tool").to_string());
     }
 
     d.format = Some(Format::PsDecrypted);
     if file_name == "SAVES" {
-        d.checks.push(Check { name: "file name is 'SAVES' (PS3)", ok: true, detail: String::new() });
+        d.checks.push(Check { name: tr("file name is 'SAVES' (PS3)"), ok: true, detail: String::new() });
         d.platforms = vec![Platform::Ps3];
     } else if is_vita_name(file_name) || ext == "bin" {
-        d.checks.push(Check { name: "file name looks like dataNNNN.bin (Vita)", ok: true, detail: String::new() });
+        d.checks.push(Check { name: tr("file name looks like dataNNNN.bin (Vita)"), ok: true, detail: String::new() });
         d.platforms = vec![Platform::Vita];
     } else {
-        d.warnings.push("PS3, PS4 and Vita saves have identical layouts; name the file or pass --from to say which".to_string());
+        d.warnings.push(tr("PS3, PS4 and Vita saves have identical layouts; name the file or pass --from to say which").to_string());
         d.platforms = vec![Platform::Ps3, Platform::Vita];
     }
 }
@@ -148,7 +155,7 @@ fn detect_ps_decrypted(raw: &[u8], file_name: &str, ext: &str, d: &mut Detection
 pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
     let ext = Path::new(file_name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let mut d = Detection { format: None, platforms: vec![], checks: vec![], warnings: vec![], guess: None, suspect: None };
-    d.checks.push(Check { name: "file size", ok: true, detail: format!("{} bytes", raw.len()) });
+    d.checks.push(Check { name: tr("file size"), ok: true, detail: trn!(raw.len(), "{n} byte", "{n} bytes", n = raw.len()) });
 
     match raw.len() {
         SAVE_LEN => {
@@ -159,11 +166,11 @@ pub fn detect(raw: &[u8], file_name: &str) -> Result<Detection, String> {
             d.format = Some(Format::Psu);
             d.platforms = vec![Platform::Ps2];
         }
-        0x840000 => return Err("PS2 memory card images aren't supported yet".into()),
+        0x840000 => return Err(tr("PS2 memory card images aren't supported yet").into()),
         HD_LEN => detect_pc_or_switch(raw, &mut d),
         PS_LEN => detect_ps_decrypted(raw, file_name, &ext, &mut d),
-        n if n > HD_LEN => return Err(format!("{n} bytes is too large to be a Final Fantasy X save")),
-        n => return Err(format!("unrecognised save size ({n} bytes)")),
+        n if n > HD_LEN => return Err(tr!("{n} bytes is too large to be a Final Fantasy X save", n)),
+        n => return Err(tr!("unrecognised save size ({n} bytes)", n)),
     }
     Ok(d)
 }
@@ -192,19 +199,19 @@ impl Detection {
 pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<Opened, String> {
     let mut detection = detect(&raw, file_name)?;
     if detection.format.is_none() && !makes_sense(&raw[..SAVE_LEN]) && !makes_sense(&raw[8..8 + SAVE_LEN]) {
-        return Err(NO_SAVE.into());
+        return Err(tr(NO_SAVE).into());
     }
     let (format, platform) = detection.resolve(forced)?;
     let (container, save) = Container::open(raw, format, platform)?;
     if !makes_sense(&save.buf) {
-        return Err(NO_SAVE.into());
+        return Err(tr(NO_SAVE).into());
     }
     detection.suspect = plausibility(&save, format.has_crc());
     add_edition_checks(&mut detection, &save, platform);
     Ok(Opened { container, save, detection, platform })
 }
 
-const NO_SAVE: &str = "it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game";
+const NO_SAVE: &str = msg!("it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game");
 
 /// How much of the inventory or of the equipment has to be in the game, in percent. Real saves have all of it, and
 /// random data under 1%. In between is room for damage.
@@ -234,16 +241,13 @@ fn makes_sense(data: &[u8]) -> bool {
 fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
     let b = &save.buf;
     match crc_status(b) {
-        CrcStatus::Mismatch { stored, .. } if !has_crc => Some(format!(
-            "The checksum fields of this PS2 save hold {:#06x}/{:#06x}, which don't match its data. \
-             The save may be damaged.",
-            stored.0, stored.1
-        )),
-        CrcStatus::Mismatch { stored, computed } => Some(format!(
-            "The save's checksum doesn't match (stored {:#06x}/{:#06x}, computed {computed:#06x}). \
-             It may be damaged, or was edited by a tool that didn't update the checksum.",
-            stored.0, stored.1
-        )),
+        CrcStatus::Mismatch { stored, .. } if !has_crc => {
+            Some(tr!("The checksum fields of this PS2 save hold {stored}, which don't match its data. The save may be damaged.", stored = both(stored, 0).0))
+        }
+        CrcStatus::Mismatch { stored, computed } => {
+            let (stored, computed) = both(stored, computed);
+            Some(tr!("The save's checksum doesn't match (stored {stored}, computed {computed}). It may be damaged, or was edited by a tool that didn't update the checksum.", stored, computed))
+        }
         _ => None,
     }
 }
@@ -253,18 +257,15 @@ fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
 fn add_edition_checks(d: &mut Detection, save: &Save, platform: Platform) {
     let Ok(e) = crate::sphere::edition(save) else { return };
     d.checks.push(Check {
-        name: "sphere grid",
+        name: tr("sphere grid"),
         ok: true,
-        detail: format!("{} ({} International-only ability nodes)", e.summary, e.international_nodes),
+        detail: trn!(e.international_nodes, "{grid} ({n} International-only ability node)", "{grid} ({n} International-only ability nodes)", grid = e.summary, n = e.international_nodes),
     });
     if let Some(w) = e.warning {
         d.warnings.push(w);
     }
     if !e.grid.is_international() && platform != Platform::Ps2 {
-        d.warnings.push(format!(
-            "This {} save uses the Original sphere grid, which only the first PS2 release has. It may be a converted PS2 save.",
-            platform.name()
-        ));
+        d.warnings.push(tr!("This {platform} save uses the Original sphere grid, which only the first PS2 release has. It may be a converted PS2 save.", platform = platform.name()));
     }
 }
 

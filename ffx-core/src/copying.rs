@@ -20,6 +20,7 @@ use crate::overdrive_modes::{self, Counts};
 use crate::save::Save;
 use crate::tables::{self, Entry};
 use crate::text;
+use crate::translate::{msg, tr};
 
 /// What a line of a comparison is about, to copy it from either save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +40,7 @@ pub enum Source {
     Field(&'static Field),
 }
 
-const CANT_USE: &str = "This character can't use the overdrive mode.";
+const CANT_USE: &str = msg!("This character can't use the overdrive mode.");
 
 /// Give `to` the value `from` has. Nothing changes if it has it already. After an error `to` may be half done, so
 /// run this on a copy.
@@ -61,7 +62,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             let on = edit::character_flag(from, flag, ch)?;
             let on_grid = abilities::with_flag(flag);
             if on && edit::has_fixed_abilities(ch) && on_grid.is_some() {
-                return Err(format!("{} can't learn abilities in the game.", CHARACTERS[ch]));
+                return Err(tr!("{who} can't learn abilities in the game.", who = tr(CHARACTERS[ch])));
             }
             match on_grid {
                 _ if edit::character_flag(to, flag, ch)? == on => Ok(()),
@@ -71,7 +72,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
         }
         Source::LearnedMode(ch, i) => {
             if ch >= FIRST_AEON || i >= edit::PARTY_MODES {
-                return Err(CANT_USE.into());
+                return Err(tr(CANT_USE).into());
             }
             let left = |s: &Save| overdrive_modes::left(s, ch, i);
             let known = |s: &Save| edit::character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch);
@@ -80,14 +81,14 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
         Source::OverdriveMode(ch) => {
             let mode = edit::overdrive_mode(from, ch)?;
             if !edit::can_use_overdrive_mode(ch, mode) {
-                return Err(CANT_USE.into());
+                return Err(tr(CANT_USE).into());
             }
             edit::set_overdrive_mode(to, ch, mode)
         }
         Source::Items { slot, held } => {
             let theirs = edit::inventory_slot(from, slot)?;
             if !theirs.is_empty() && theirs.entry().is_none() {
-                return Err("The other save has an item here that isn't in the game.".into());
+                return Err(tr("The other save has an item here that isn't in the game.").into());
             }
             held.into_iter().flatten().try_for_each(|item| amount(from, to, item))
         }
@@ -108,15 +109,15 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
 fn name(from: &Save, to: &mut Save, ch: usize) -> Result<(), String> {
     let at = misc::name_offset(ch);
     let slot = from.get(at, misc::NAME_SLOT)?;
-    let len = slot.iter().take(misc::NAME_MAX_CHARS + 1).position(|&b| b == 0).ok_or("The name in the other save is too long.")?;
+    let len = slot.iter().take(misc::NAME_MAX_CHARS + 1).position(|&b| b == 0).ok_or(tr("The name in the other save is too long."))?;
     let (text, shown) = (slot[..len].to_vec(), misc::character_name(from, ch)?);
     // Bytes without a character read as "?", which has a byte of its own.
     let question = text::encode("?")[0];
     if shown.chars().zip(&text).any(|(c, &b)| c == '?' && b != question) {
-        return Err("The name in the other save has characters the editor can't show.".into());
+        return Err(tr("The name in the other save has characters the editor can't show.").into());
     }
     if shown.trim().is_empty() {
-        return Err("The other save has no name here.".into());
+        return Err(tr("The other save has no name here.").into());
     }
     if to.get(at, len + 1)? != [&text[..], &[0]].concat() {
         misc::set_character_name(to, ch, &shown)?;
@@ -163,29 +164,29 @@ pub(crate) fn same_piece(a: &Record, b: &Record) -> bool {
 fn wrong(r: &Record) -> Option<&'static str> {
     let known = |table: &'static [Entry], code: &[u8]| tables::find_memory(table, code);
     if !r.occupied() {
-        return Some("The other save has nothing here.");
+        return Some(tr("The other save has nothing here."));
     }
     let Some(name) = r.name_table().and_then(|t| known(t, &r.name_code())) else {
-        return Some("The other save has a name or an owner here that isn't in the game.");
+        return Some(tr("The other save has a name or an owner here that isn't in the game."));
     };
     if r.raw[equipment::KIND] > 1 || equipment::name_entry_is_armor(name).is_some_and(|armor| armor != r.is_armor()) {
-        return Some("The other save has this as both a weapon and armor.");
+        return Some(tr("The other save has this as both a weapon and armor."));
     }
     if known(tables::EQUIPMENT_APPEARANCE, &r.appearance_code()).is_none() || equipment::risky_look(r.appearance_code()) {
-        return Some("The other save has a look here that can crash the game.");
+        return Some(tr("The other save has a look here that can crash the game."));
     }
     if tables::find_id(tables::DAMAGE_FORMULAS, r.raw[equipment::DAMAGE_FORMULA]).is_none() {
-        return Some("The other save has a damage formula here that isn't in the game.");
+        return Some(tr("The other save has a damage formula here that isn't in the game."));
     }
     for i in 0..equipment::AUTO_ABILITY_SLOTS {
         if known(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
-            return Some("The other save has an ability here that isn't in the game.");
+            return Some(tr("The other save has an ability here that isn't in the game."));
         }
         if r.ability_mismatch(i) {
-            return Some("The other save has a weapon ability on armor here, or the reverse.");
+            return Some(tr("The other save has a weapon ability on armor here, or the reverse."));
         }
         if r.ability_repeated(i) {
-            return Some("The other save has the same ability twice here.");
+            return Some(tr("The other save has the same ability twice here."));
         }
     }
     None

@@ -7,6 +7,7 @@
 
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
+use crate::translate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bit {
@@ -92,13 +93,13 @@ impl MultiFlag {
     /// One-line description of the handler's side effect, for tooltips.
     pub fn handler_note(&self) -> Option<&'static str> {
         Some(match self.java_handler? {
-            1 => "Unticking also clears the flags stored next to this one.",
-            2 => "Ticking also clears the flags stored next to this one.",
-            3 => "Also updates two story flags about the sword.",
-            4 => "Also sets or clears a second flag about this fight.",
-            5 => "Also sets or clears a second flag about this race.",
-            6 => "Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held.",
-            7 => "Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held.",
+            1 => tr("Unticking also clears the flags stored next to this one."),
+            2 => tr("Ticking also clears the flags stored next to this one."),
+            3 => tr("Also updates two story flags about the sword."),
+            4 => tr("Also sets or clears a second flag about this fight."),
+            5 => tr("Also sets or clears a second flag about this race."),
+            6 => tr("Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held."),
+            7 => tr("Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."),
             _ => return None,
         })
     }

@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// The buttons that write a file, and those that only open the system's file dialog.
-const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
+pub const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
-const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
-const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
+pub const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
+pub const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
 const CLICKS_PER_VIEW: usize = 200;
 
 /// A folder of saves whose files have an old date, so that writing one shows even if its bytes stay the same.
@@ -60,12 +60,17 @@ impl Drop for Folder {
 
 /// Something on screen that reacts to a click.
 pub struct Target {
-    id: accesskit::NodeId,
+    pub id: accesskit::NodeId,
     pub label: String,
     pub rect: Rect,
 }
 
 pub fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Target> {
+    frame_with_shapes(ctx, app, events).0
+}
+
+/// `frame`, with everything it drew.
+pub fn frame_with_shapes(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> (Vec<Target>, Vec<egui::epaint::ClippedShape>) {
     let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
     let out = ctx.run(input, |ctx| app.frame(ctx));
     let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -74,7 +79,8 @@ pub fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Ve
         let rect = Rect::from_min_max(pos2(b.x0 as f32, b.y0 as f32), pos2(b.x1 as f32, b.y1 as f32));
         Some(Target { id, label: n.label().unwrap_or_default().to_string(), rect })
     };
-    nodes.into_iter().filter_map(target).filter(|t| SCREEN.contains(t.rect.center())).collect()
+    let targets = nodes.into_iter().filter_map(target).filter(|t| SCREEN.contains(t.rect.center())).collect();
+    (targets, out.shapes)
 }
 
 /// Click, and return what is on screen after that.

@@ -1124,6 +1124,8 @@ name = "ffx-core"
 version = "0.2.0"
 dependencies = [
  "miniz_oxide 0.8.9",
+ "proc-macro2",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1134,6 +1136,7 @@ dependencies = [
  "egui_commonmark",
  "ffx-core",
  "rfd",
+ "sys-locale",
  "winit",
 ]
 
@@ -3012,6 +3015,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "sys-locale"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8eab9a99a024a169fe8a903cf9d4a3b3601109bcc13bd9e3c6fff259138626c4"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

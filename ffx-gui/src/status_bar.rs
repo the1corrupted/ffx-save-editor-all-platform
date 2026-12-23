@@ -4,12 +4,13 @@ use crate::widgets::{ACCENT, MUTED, WARN};
 use crate::{characters, App};
 use eframe::egui::{self, RichText};
 use ffx_core::changes::Changes;
+use ffx_core::translate::tr;
 
 impl App {
     /// Draw the bar. A click on the changes opens the full list.
     pub fn status_bar(&mut self, ui: &mut egui::Ui, changes: &Changes) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new("Saving applies the Editor stamp").small().color(MUTED));
+            ui.label(RichText::new(tr("Saving applies the Editor stamp")).small().color(MUTED));
             if !changes.is_empty() && !self.status.is_empty() {
                 // Up to half of the room, so a failed save shows however much has changed.
                 status_line(ui, &self.status, ui.available_width() / 2.0);
@@ -49,7 +50,7 @@ const NAMED_ON_HOVER: usize = 12;
 /// What a save would change, on one line, cut off where the room ends. Returns true when clicked.
 fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Unsaved:").strong().color(WARN));
+        ui.label(RichText::new(tr("Unsaved:")).strong().color(WARN));
         let text = egui::WidgetText::from(changes.text()).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
         let r = ui.add(egui::Label::new(text).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
         r.on_hover_ui(|ui| {
@@ -60,7 +61,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
                     ui.label(RichText::new(names).color(MUTED));
                 });
             }
-            ui.label(RichText::new("Click for the full list.").small().color(ACCENT));
+            ui.label(RichText::new(tr("Click for the full list.")).small().color(ACCENT));
         })
         .clicked()
     })

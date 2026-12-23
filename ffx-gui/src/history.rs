@@ -7,6 +7,7 @@ use ffx_core::changes::{self, Changes, Sign};
 use ffx_core::language::Language;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
+use ffx_core::translate::tr;
 
 /// This many of the latest steps are always kept, however much memory they take.
 pub const MIN_STEPS: usize = 200;
@@ -183,13 +184,13 @@ impl History {
 fn name(before: &Snapshot, after: &Snapshot, named: Option<String>, button: Option<String>) -> Option<Name> {
     let (old, new) = (before.applied(), after.applied());
     let changes = changes::between(&old, &new, &[]).unwrap_or_default();
-    let language = (before.language != after.language).then(|| format!("Language: {}", after.language.map_or("leave as it is", Language::name)));
+    let language = (before.language != after.language).then(|| tr!("Language: {language}", language = after.language.map_or(tr("leave as it is"), Language::name)));
     let mut count = usize::from(language.is_some());
     count += changes.characters.iter().flat_map(|c| &c.areas).chain(&changes.areas).map(|a| a.changes.len()).sum::<usize>();
     let summary = match (language, changes.is_empty()) {
         (None, true) if old.same_content(&new) => return None,
         // Such as the links on the sphere grid, which `changes` leaves out as they go along with the nodes.
-        (None, true) => return Some(Name { title: named.or(button).unwrap_or("Edit".into()), detail: String::new() }),
+        (None, true) => return Some(Name { title: named.or(button).unwrap_or(tr("Edit").into()), detail: String::new() }),
         (Some(l), true) => l,
         (None, false) => summary(&changes, count),
         (Some(l), false) => format!("{l} · {}", summary(&changes, count)),
@@ -212,7 +213,7 @@ fn summary(changes: &Changes, count: usize) -> String {
                 Sign::Other => "",
             };
             // The app's font has no "→".
-            format!("{title}: {mark}{}", lines[0].text.replace('→', "➡"))
+            tr!("{name}: {text}", name = title, text = format!("{mark}{}", lines[0].text.replace('→', "➡")))
         }
         _ => changes.text(),
     }

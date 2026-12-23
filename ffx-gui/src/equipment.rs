@@ -7,6 +7,7 @@ use ffx_core::edit::CHARACTERS;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
+use ffx_core::translate::{msg, tr, tr_in};
 
 pub struct State {
     list: Vec<eq::ListEntry>,
@@ -47,12 +48,12 @@ fn add_row(ui: &mut Ui, clip: Option<&str>, selected: &eq::ListEntry, save: &Sav
     let sel = Record::read(save, selected.record).ok().filter(|r| r.occupied()).map(|r| label(&r));
     let what = clip.map(str::to_owned).or(sel);
     let tip = match &what {
-        Some(n) => format!("Copies {n} into the first free slot. Then edit it.\n(The clipboard item if there is one, otherwise the selected item.)"),
-        None => "Select an item (or Copy one) first.".into(),
+        Some(item) => format!("{}\n{}", tr!("Copies {item} into the first free slot. Then edit it.", item), tr("(The clipboard item if there is one, otherwise the selected item.)")),
+        None => tr("Select an item (or Copy one) first.").into(),
     };
-    let r = ui.add_enabled(free && what.is_some(), egui::Button::new("Add a copy"));
+    let r = ui.add_enabled(free && what.is_some(), egui::Button::new(tr("Add a copy")));
     let r = r.on_hover_text(tip);
-    let r = if free { r } else { r.on_disabled_hover_text("Every equipment slot is in use.") };
+    let r = if free { r } else { r.on_disabled_hover_text(tr("Every equipment slot is in use.")) };
     r.clicked()
 }
 
@@ -69,21 +70,21 @@ pub fn label(r: &Record) -> String {
 }
 
 /// Why "Slot Occupied" can't be changed: see `eq::can_toggle_occupied`.
-const OCCUPIED_LOCKED: &str = "Locked while the item is equipped, or when the save itself marks the slot as in use.";
-static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
+const OCCUPIED_LOCKED: &str = msg!("Locked while the item is equipped, or when the save itself marks the slot as in use.");
+static WEAPON_ARMOR: &[Entry] = &[Entry::new(msg!("Weapon"), &[0]), Entry::new(msg!("Armor"), &[1])];
 /// Java `objectArray`: the 18 characters, without "Nobody".
 fn owners() -> &'static [Entry] {
     &tables::PARTY_MEMBERS[..CHARACTERS.len()]
 }
 
 fn member(id: u8) -> &'static str {
-    tables::find_id(tables::PARTY_MEMBERS, id).map_or("?", |e| e.name)
+    tables::find_id(tables::PARTY_MEMBERS, id).map_or("?", |e| tr(e.name))
 }
 
 /// Why a non-party look is flagged on party gear.
-pub const NOT_PARTY_LOOK: &str = "Not one of the party's normal weapon or armor looks. On a party member's gear this can \
+pub const NOT_PARTY_LOOK: &str = msg!("Not one of the party's normal weapon or armor looks. On a party member's gear this can \
      freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). \
-     Pick a look from the top of the list.";
+     Pick a look from the top of the list.");
 
 /// Width of the equipment list panel, in points.
 pub const LIST_W: f32 = 200.0;
@@ -94,13 +95,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
     // A fixed width: the longest name (Elemental Armguard) plus the slot number fits.
     egui::SidePanel::left("equip_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
-        ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Search equipment…").desired_width(f32::INFINITY));
+        ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Search equipment…")).desired_width(f32::INFINITY));
         let used = st.list.iter().filter(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| r.occupied())).count();
         let party_slots = st.list.iter().filter(|e| !e.fixed).count();
-        ui.checkbox(&mut st.hide_empty, "Hide empty slots");
-        ui.checkbox(&mut st.show_special, "Show special/aeon entries")
-            .on_hover_text("List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots.");
-        ui.label(RichText::new(format!("{used} / {party_slots} slots used")).small().color(MUTED));
+        ui.checkbox(&mut st.hide_empty, tr("Hide empty slots"));
+        ui.checkbox(&mut st.show_special, tr("Show special/aeon entries"))
+            .on_hover_text(tr("List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots."));
+        ui.label(RichText::new(tr!("{used} / {all} slots used", used, all = party_slots)).small().color(MUTED));
         ui.separator();
         let q = st.search.to_lowercase();
         let mut add_copy = false;
@@ -120,9 +121,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                 });
             };
             egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
-                ui.label(RichText::new("Slot").color(MUTED));
+                ui.label(RichText::new(tr("Slot")).color(MUTED));
                 cell(ui, &mut |ui| {
-                    ui.label(RichText::new("Item").color(MUTED));
+                    ui.label(RichText::new(tr("Item")).color(MUTED));
                 });
                 ui.end_row();
                 let mut fixed_header = false;
@@ -138,7 +139,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                         }
                         ui.label("");
                         cell(ui, &mut |ui| {
-                            ui.label(RichText::new("Seymour, aeons & Magus Sisters").small().color(MUTED));
+                            ui.label(RichText::new(tr("Seymour, aeons & Magus Sisters")).small().color(MUTED));
                         });
                         ui.end_row();
                         fixed_header = true;
@@ -146,11 +147,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     if st.hide_empty && !r.occupied() {
                         continue;
                     }
-                    let name = if e.fixed { e.label.clone() } else if r.occupied() { label(&r) } else { "Empty".into() };
+                    let name = if e.fixed { e.label.clone() } else if r.occupied() { label(&r) } else { tr("Empty").into() };
                     if !q.is_empty() && !name.to_lowercase().contains(&q) && !e.label.to_lowercase().contains(&q) {
                         continue;
                     }
-                    let num = if e.fixed { String::new() } else { format!("{:>3}", e.label.trim_start_matches("Slot ")) };
+                    let num = if e.fixed { String::new() } else { format!("{:>3}", e.number) };
                     ui.label(RichText::new(num).monospace().color(MUTED));
                     let mut rt = RichText::new(&name);
                     if !r.occupied() {
@@ -183,7 +184,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     Ok(i) => {
                         st.selected = i;
                         dirty = true;
-                        *status = format!("Added a copy in {}", st.list[i].label);
+                        *status = tr!("Added a copy in {slot}", slot = st.list[i].label);
                     }
                     Err(e) => *status = e,
                 }
@@ -199,23 +200,23 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
         egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 // The slot leads, since that's what is edited: the item in it can change.
-                let slot = if entry.fixed { entry.label.clone() } else { format!("Equipment {}", entry.label.to_lowercase()) };
+                let slot = if entry.fixed { entry.label.clone() } else { tr!("Equipment slot {slot}", slot = entry.number) };
                 ui.heading(RichText::new(slot).strong());
-                let item = if r.occupied() { label(&r) } else { "Empty".into() };
+                let item = if r.occupied() { label(&r) } else { tr("Empty").into() };
                 ui.label(RichText::new(item).size(16.0).color(ACCENT));
-                ui.label(RichText::new(format!("record {rec}")).color(MUTED));
+                ui.label(RichText::new(tr!("record {n}", n = rec)).color(MUTED));
             });
             ui.horizontal(|ui| {
-                if ui.button("Copy").clicked() {
+                if ui.button(tr("Copy")).clicked() {
                     st.clipboard = Some((label(&r), r));
-                    *status = format!("Copied {}", label(&r));
+                    *status = tr!("Copied {item}", item = label(&r));
                 }
                 let paste_label = match &st.clipboard {
-                    Some((n, _)) => format!("Paste \"{n}\""),
-                    None => "Paste".into(),
+                    Some((item, _)) => tr!("Paste \"{item}\"", item),
+                    None => tr("Paste").into(),
                 };
                 if ui.add_enabled(st.clipboard.is_some(), egui::Button::new(paste_label))
-                    .on_hover_text("Keeps who wears the item in this slot. If someone does, its character and type stay too.")
+                    .on_hover_text(tr("Keeps who wears the item in this slot. If someone does, its character and type stay too."))
                     .clicked()
                 {
                     if let Some((_, c)) = &st.clipboard {
@@ -249,7 +250,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                 dirty |= auto_card(ui, st, save, rec, &r, base, w);
             }
             ui.add_space(8.0);
-            ui.collapsing("Raw bytes", |ui| {
+            ui.collapsing(tr("Raw bytes"), |ui| {
                 let hex: Vec<String> = r.raw.iter().map(|b| format!("{b:02X}")).collect();
                 ui.monospace(hex.join(" "));
             });
@@ -265,37 +266,37 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
     // With linking on, party gear lists only names of its own type (Weapon or Armor). The look
     // list stays open: every look is listed, and a party look switches the character and type.
     let (filter, armor) = (linked && r.is_party(), r.is_armor());
-    card(ui, "Item in this slot", |ui| {
+    card(ui, tr("Item in this slot"), |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-            ui.label("Slot Occupied");
+            ui.label(tr("Slot Occupied"));
             let mut occ = r.occupied();
             let can = eq::can_toggle_occupied(r);
             let tip = if can {
-                format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
+                widgets::bit_tip(base + eq::OCCUPIED, 0)
             } else {
-                OCCUPIED_LOCKED.to_string()
+                tr(OCCUPIED_LOCKED).to_string()
             };
-            if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(OCCUPIED_LOCKED).changed() {
+            if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(tr(OCCUPIED_LOCKED)).changed() {
                 dirty |= eq::set_occupied(save, rec, occ).is_ok();
             }
             ui.end_row();
 
-            ui.label("Equip Character");
+            ui.label(tr("Equip Character"));
             if let Some(e) = widgets::table_combo(ui, "owner", owners(), &[r.owner()], 160.0, &mut st.combo_filter, offset_tip(base + eq::OWNER, 1)) {
                 let res = if linked { eq::set_owner_linked(save, rec, e.id()) } else { eq::set_owner(save, rec, e.id()).map(|_| false) };
                 dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
 
-            ui.label("Type");
+            ui.label(tr("Type"));
             if let Some(e) = widgets::table_combo(ui, "kind", WEAPON_ARMOR, &[r.raw[eq::KIND]], 160.0, &mut st.combo_filter, offset_tip(base + eq::KIND, 1)) {
                 let res = if linked { eq::set_armor_linked(save, rec, e.id() == 1) } else { eq::set_armor(save, rec, e.id() == 1).map(|_| false) };
                 dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
 
-            ui.label("Name");
+            ui.label(tr("Name"));
             match r.name_table() {
                 Some(t) => {
                     if let Some(e) = widgets::table_combo_where(ui, ("name", r.owner()), t, &r.name_code(), 220.0, &mut st.combo_filter, offset_tip(base + eq::NAME, 2), |e| !filter || eq::name_entry_is_armor(e).is_none_or(|a| a == armor)) {
@@ -305,12 +306,12 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 }
                 None => {
                     ui.label(RichText::new(r.name()).color(MUTED))
-                        .on_hover_text("Gear for aeons, Seymour and the Magus Sisters is named after its owner");
+                        .on_hover_text(tr("Gear for aeons, Seymour and the Magus Sisters is named after its owner"));
                 }
             }
             ui.end_row();
 
-            ui.label("Appearance");
+            ui.label(tr("Appearance"));
             ui.horizontal(|ui| {
                 let tip = offset_tip(base + eq::APPEARANCE, 2);
                 let look = r.appearance_code();
@@ -318,16 +319,17 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                     // Party gear: this character's looks for this type first, then the other party
                     // looks, then the non-party ones, marked as a risk.
                     let (owner, armor) = (r.owner(), r.is_armor());
-                    let own = format!("{}'s {}", owners()[owner as usize].name, if armor { "armor" } else { "weapons" });
+                    let who = tr(owners()[owner as usize].name);
+                    let own = if armor { tr!("{who}'s armor", who) } else { tr!("{who}'s weapons", who) };
                     let groups = [
                         widgets::Group { title: &own, warn: None },
-                        widgets::Group { title: "Other party looks", warn: None },
-                        widgets::Group { title: "Special looks: can freeze battles", warn: Some(NOT_PARTY_LOOK) },
-                        widgets::Group { title: "No look", warn: None },
+                        widgets::Group { title: tr("Other party looks"), warn: None },
+                        widgets::Group { title: tr("Special looks: can freeze battles"), warn: Some(tr(NOT_PARTY_LOOK)) },
+                        widgets::Group { title: tr("No look"), warn: None },
                     ];
                     let p = widgets::grouped_combo(ui, "look", tables::EQUIPMENT_APPEARANCE, &look, 220.0, &mut st.combo_filter, tip, &groups, |e| eq::look_fit(owner, armor, e) as usize);
                     if eq::risky_look(look) {
-                        widgets::caution(ui, NOT_PARTY_LOOK);
+                        widgets::caution(ui, tr(NOT_PARTY_LOOK));
                     }
                     p
                 } else {
@@ -342,19 +344,19 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
 
             // Only the item's own character or Nobody. If the save has it on someone else, the
             // closed box still says so until it's changed.
-            ui.label("Equipped On");
+            ui.label(tr("Equipped On"));
             if let Some(e) = widgets::table_combo_where(ui, "on", tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, &mut st.combo_filter, offset_tip(base + eq::EQUIPPED_ON, 1), |e| eq::can_equip_on(r, e.id())) {
                 let res = eq::set_equipped_on(save, rec, e.id()).map(|_| false);
                 dirty |= apply(save, r, rec, res, status);
             }
             ui.end_row();
         });
-        ui.checkbox(&mut st.linked, "Keep character, type and look in step").on_hover_text(
-            "Picking a character or Weapon/Armor moves a look or name that doesn't fit to the first one that does.\n\
+        ui.checkbox(&mut st.linked, tr("Keep character, type and look in step")).on_hover_text(
+            tr("Picking a character or Weapon/Armor moves a look or name that doesn't fit to the first one that does.\n\
              Picking a look (Ball, Doll, Shield…) switches to the character and type it belongs to,\n\
              The Name list shows only this item's type (weapons or armor); a celestial or starting\n\
              weapon name brings its own look. The Appearance list shows every look.\n\
-             Only the seven party members; special looks like Rifle are left alone. Untick to edit freely.",
+             Only the seven party members; special looks like Rifle are left alone. Untick to edit freely."),
         );
     });
     dirty
@@ -366,15 +368,18 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
     match res {
         Ok(moved) => {
             if let (true, Ok(n)) = (moved, Record::read(save, rec)) {
-                let who = member(n.owner());
-                let kind = if n.is_armor() { "armor" } else { "weapon" };
+                let (item, who) = (label(&n), member(n.owner()));
                 let look = widgets::entry_label(tables::EQUIPMENT_APPEARANCE, &n.appearance_code());
-                *status = format!("Kept in step: {} is now {who}'s {kind}, look {look}", label(&n));
+                *status = if n.is_armor() {
+                    tr!("Kept in step: {item} is now {who}'s armor, look {look}", item, who, look)
+                } else {
+                    tr!("Kept in step: {item} is now {who}'s weapon, look {look}", item, who, look)
+                };
             }
             if let Ok(n) = Record::read(save, rec) {
                 if n.owner() != was.owner() && n.equipped_on() == eq::NOBODY && was.equipped_on() != eq::NOBODY {
                     let wearer = member(was.equipped_on());
-                    *status = format!("{} was taken off {wearer}: it belongs to another character now", label(&n));
+                    *status = tr!("{item} was taken off {who}: it belongs to another character now", item = label(&n), who = wearer);
                 }
             }
             true
@@ -388,20 +393,20 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
 
 fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
-    card(ui, "Combat", |ui| {
+    card(ui, tr("Combat"), |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("combat").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-            ui.label("Damage Formula");
+            ui.label(tr("Damage Formula"));
             if let Some(e) = widgets::table_combo(ui, "dmg", tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, &mut st.combo_filter, offset_tip(base + eq::DAMAGE_FORMULA, 1)) {
                 dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
             }
             ui.end_row();
-            ui.label("Attack Power");
+            ui.label(tr("Attack Power"));
             if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
                 dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
             }
             ui.end_row();
-            ui.label("Critical Hit +%");
+            ui.label(tr("Critical Hit +%"));
             if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
                 dirty |= eq::set_critical(save, rec, v as u8).is_ok();
             }
@@ -413,55 +418,56 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
 
 /// Why the item's capacity gets a ⚠, if it does.
 pub fn capacity_caution(r: &Record) -> Option<&'static str> {
-    (r.filled_abilities() > r.capacity() as usize).then_some("This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities.")
+    (r.filled_abilities() > r.capacity() as usize).then_some(tr("This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities."))
 }
 
 /// Why the ability in slot `i` gets a ⚠, if it does.
 pub fn ability_caution(r: &Record, i: usize) -> Option<&'static str> {
     if r.ability_mismatch(i) {
-        Some(if r.is_armor() { "This is a weapon ability on armor." } else { "This is an armor ability on a weapon." })
+        Some(if r.is_armor() { tr("This is a weapon ability on armor.") } else { tr("This is an armor ability on a weapon.") })
     } else if tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
-        Some("The code isn't in the ability list.")
+        Some(tr("The code isn't in the ability list."))
     } else {
         None
     }
 }
 
 /// Why an ability that an earlier slot has too gets a ⚠.
-pub const REPEATED: &str = "This ability is already on the item. The game normally doesn't put one on twice.";
+pub const REPEATED: &str = msg!("This ability is already on the item. The game normally doesn't put one on twice.");
 
 /// What there is to say about two strengths of one bonus. Not a warning: the game makes such items itself.
 fn mixed_bonus_note((name, percents): &(&str, Vec<u32>)) -> String {
     let each: Vec<_> = percents.iter().map(|p| format!("+{p}%")).collect();
-    format!("{name} {} are the same kind of bonus. They probably add up to +{}%, but that isn't tested yet.", each.join(" and "), percents.iter().sum::<u32>())
+    let (name, both, sum) = (tr(name), each.join(tr_in("between the strengths of a bonus", " and ")), percents.iter().sum::<u32>());
+    tr!("{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet.", bonus = name, both, sum)
 }
 
 fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
-    card(ui, "Auto-Abilities", |ui| {
+    card(ui, tr("Auto-Abilities"), |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("aa").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             // Capacity is its own byte (Java line 1229, offset 17639): the number of slots the
             // game gives the item, filled or empty. It can't be worked out from the abilities.
             let (cap, filled) = (r.capacity() as usize, r.filled_abilities());
-            ui.label("Capacity");
+            ui.label(tr("Capacity"));
             ui.horizontal(|ui| {
                 if let Some(e) = widgets::table_combo(ui, "cap", tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, &mut st.combo_filter, offset_tip(base + eq::CAPACITY, 1)) {
                     dirty |= eq::set_capacity(save, rec, e.id()).is_ok();
                 }
-                ui.label(RichText::new(format!("{} used, {} empty", filled, cap.saturating_sub(filled))).color(MUTED))
-                    .on_hover_text("Empty slots are the ones the game lets you fill later with Customize.");
+                ui.label(RichText::new(tr!("{used} used, {empty} empty", used = filled, empty = cap.saturating_sub(filled))).color(MUTED))
+                    .on_hover_text(tr("Empty slots are the ones the game lets you fill later with Customize."));
                 if let Some(why) = capacity_caution(r) {
                     widgets::review(ui, why);
                 }
             });
             ui.end_row();
             for i in 0..eq::AUTO_ABILITY_SLOTS {
-                let label = format!("Ability {}", i + 1);
+                let label = tr!("Ability {slot}", slot = i + 1);
                 if i < cap {
                     ui.label(label);
                 } else {
-                    ui.label(RichText::new(label).color(egui::Color32::from_gray(85))).on_hover_text("Past this item's capacity");
+                    ui.label(RichText::new(label).color(egui::Color32::from_gray(85))).on_hover_text(tr("Past this item's capacity"));
                 }
                 let off = base + eq::AUTO_ABILITY + 2 * i;
                 ui.horizontal(|ui| {
@@ -482,14 +488,14 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                         widgets::review(ui, why);
                     }
                     if r.ability_repeated(i) {
-                        widgets::review(ui, REPEATED);
+                        widgets::review(ui, tr(REPEATED));
                     }
                 });
                 ui.end_row();
             }
         });
-        ui.checkbox(&mut st.all_abilities, "Show all abilities")
-            .on_hover_text("List weapon and armor abilities on every item, not just the ones for this item's type.");
+        ui.checkbox(&mut st.all_abilities, tr("Show all abilities"))
+            .on_hover_text(tr("List weapon and armor abilities on every item, not just the ones for this item's type."));
         for bonus in r.mixed_bonuses() {
             ui.add_space(4.0);
             // Its own width, so the card keeps the size its fields give it.

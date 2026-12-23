@@ -17,3 +17,6 @@ path = "src/main.rs"
 [dev-dependencies]
 # Reads the zlib-compressed blocks of the game's own archive (examples/chapter_table).
 miniz_oxide = "0.8"
+# Read the source for its translatable text (src/templates.rs).
+proc-macro2 = "1"
+syn = { version = "2", default-features = false, features = ["parsing"] }
