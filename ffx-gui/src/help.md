@@ -12,7 +12,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Taking changes back
 
 - **Undo** and **Redo** are the two arrows at the top right, or Ctrl+Z and Ctrl+Y. Point at an arrow to see what it will change. While you type in a text box, the keys undo your typing first.
-- One action is one step, even if it changes a lot, such as **Max Stats**. The last 200 steps are kept until you open another save.
+- One action is one step, even if it changes a lot, such as **Max Stats**. At least the last 200 steps are kept, until you open another save.
 - **Revert** drops everything you haven't saved. You can undo that too.
 - **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
 - Undoing something you have already saved doesn't change the file. Save again to make it final.
