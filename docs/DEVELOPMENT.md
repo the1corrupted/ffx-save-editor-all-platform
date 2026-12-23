@@ -19,6 +19,11 @@ cargo run --release -p ffx-core -- info ffx_001
 
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 
+On Wayland, `startup.rs` opens the window through X11 if `DISPLAY` is set, and starts over on Wayland if that fails.
+winit 0.30 has no file drops on Wayland. Listening for them beside winit doesn't work either: KWin 5.27 to at least 6.4
+tells only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. Try Wayland again
+once eframe uses a winit that reports drops there. `FFX_WINDOW_SYSTEM=wayland` skips X11.
+
 ## Finding your way
 
 To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
