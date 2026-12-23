@@ -154,6 +154,12 @@ pub fn one_of_each() -> Vec<Edit> {
             let i = spare(s, false);
             eq::set_auto_ability(s, i, 0, another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0)))
         }),
+        in_save(&["equipment::empty_repeated_abilities"], |s| {
+            let i = spare(s, false);
+            let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            (0..2).try_for_each(|slot| eq::set_auto_ability(s, i, slot, ability))?;
+            eq::empty_repeated_abilities(s, i)
+        }),
         in_save(&["equipment::set_capacity"], |s| {
             let i = spare(s, false);
             eq::set_capacity(s, i, if Record::read(s, i)?.capacity() == 4 { 3 } else { 4 })
