@@ -121,7 +121,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
   HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
-  someone unusual, not enabled or listed twice in the party order, an empty party, a sphere grid from another release, or odd blitzball data.
+  someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
 lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
@@ -144,7 +144,7 @@ before opening it.
   overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the main
-  characters who are enabled and not in another slot; **↔** swaps two neighbors. Tick **Override** for all 18 slots and anyone, including
+  characters who are enabled and not in another slot; **↔** swaps two neighbors, unless one is Nobody, and the first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. Tick **Override** for all 18 slots and anyone, including
   the aeons, who are untested as party members. Anyone unusual already in your party order is kept and marked with a gray ⚠.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the

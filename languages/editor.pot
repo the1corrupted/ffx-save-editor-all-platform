@@ -1763,11 +1763,19 @@ msgid "The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order."
+msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists the main characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled first."
+msgid "Tidus to Rikku: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The party order follows. Disabled and Inactivated leave the first main character in the party as they are, because the party can't be empty."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Lists the main characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1849,12 +1857,20 @@ msgid "Show all 18 slots and let them hold anyone: disabled and inactivated char
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Only two slots that both hold someone can be swapped."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 #, python-brace-format
 msgid "Swap slots {a} and {b}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Lists everyone who isn't in another slot."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The first slot can't be empty, so Nobody isn't listed."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3772,6 +3788,15 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Nobody is in the party"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The game's own saves fill the first three slots from the front. Only later slots can be empty between members."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Party slot {slot} is empty, but a later one isn't"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
