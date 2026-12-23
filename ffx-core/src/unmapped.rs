@@ -329,7 +329,7 @@ pub(crate) static NAMED: &[Named] = &[
 pub(crate) static PER_CHARACTER: &[Named] = &[
     partly(PARTY, 22102, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
     partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
-    partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."),
+    partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."),
 ];
 
 /// Bytes that aren't listed although a bit or more of them belongs to no field. The editor or the game keeps them

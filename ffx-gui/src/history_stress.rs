@@ -71,6 +71,8 @@ pub fn faulty() -> Vec<u8> {
     edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
     edit::set_character_flag(&mut s, abilities::all()[0].flag, YOJIMBO, true).unwrap();
     s.set(blitz::SLOTS + 20, &[5]).unwrap();
+    let member = edit::party_member(&s, 0).unwrap();
+    edit::set_party_member(&mut s, 6, member).unwrap();
     let first = s.get(edit::ITEM_CODES_OFFSET, 2).unwrap().to_vec();
     s.set(edit::ITEM_CODES_OFFSET + 2, &first).unwrap();
     s.set(blitz::TOURNAMENT_STATUS, &[23]).unwrap();
@@ -108,6 +110,8 @@ pub fn one_of_each() -> Vec<Edit> {
             edit::set_party_member(s, 3, 13)?;
             actions::sync_party_header(s)
         }),
+        in_save(&["actions::swap_party_members"], |s| actions::swap_party_members(s, 0, 1)),
+        edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
         in_save(&["aeon::write_bonus"], |s| {
             let own = aeon::OwnStats::read(s);
