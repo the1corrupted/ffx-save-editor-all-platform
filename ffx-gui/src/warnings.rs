@@ -29,6 +29,8 @@ pub enum Fix {
     HpMp,
     Gauges,
     Overdrives,
+    /// Furies of spells Lulu doesn't know.
+    Furies,
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
@@ -126,6 +128,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     hp_mp(save, &mut out);
     gauges(save, &mut out);
     missing_overdrives(save, &mut out);
+    furies(save, &mut out);
     stats(save, &mut out);
     aeons(save, &mut out);
     aeon_abilities(save, &mut out);
@@ -197,6 +200,14 @@ fn missing_overdrives(save: &Save, out: &mut Vec<Warning>) {
     };
     let tip: Vec<_> = missing.iter().map(line).collect();
     out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(missing[0].ch), fix: Some(Fix::Overdrives) });
+}
+
+fn furies(save: &Save, out: &mut Vec<Warning>) {
+    let names: Vec<_> = overdrives::unearned(save).iter().map(|f| tr(f.label)).collect();
+    if !names.is_empty() {
+        let text = if names.len() == 1 { tr("Lulu has a Fury for a spell she doesn't know") } else { tr("Lulu has Furies for spells she doesn't know") }.to_string();
+        out.push(Warning { text, tip: translate::list(&names), soft: true, place: Place::Character(edit::LULU), fix: Some(Fix::Furies) });
+    }
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
@@ -381,6 +392,7 @@ impl Fix {
             Fix::HpMp => tr("Sets their current HP and MP to the maximum, armor included. Saving does this too.").into(),
             Fix::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.").into(),
             Fix::Overdrives => tr("Turns them back on. Saving does this too.").into(),
+            Fix::Furies => tr("Turns them off. To use one, teach Lulu its spell instead.").into(),
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
@@ -503,6 +515,7 @@ impl App {
             Fix::HpMp => (tr("Current HP and MP now match the maximum").to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
             Fix::Gauges => (tr("The overdrive gauges now have values the game uses").to_string(), edit::fix_gauges(save).map(|_| ())),
             Fix::Overdrives => (tr("The missing overdrives are on again").to_string(), overdrives::fix(save).map(|_| ())),
+            Fix::Furies => (tr("Lulu's Furies now match her spells").to_string(), overdrives::remove_unearned(save)),
             Fix::Stat { ch, stat } => {
                 let (who, stat_name) = (tr(CHARACTERS[ch]), stat.short());
                 let result = self.sphere.pending.fix_stat(save, ch, stat);

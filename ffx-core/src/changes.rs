@@ -18,7 +18,7 @@ use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
-use crate::{abilities, aeon, language, monsters};
+use crate::{abilities, aeon, language, monsters, overdrives};
 use crate::translate::{self, msg, thousands, tr, trn};
 
 /// Which way a change goes.
@@ -489,7 +489,8 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
             out.characters.push(Character { ch, areas });
         }
     }
-    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, tr(name), true)).collect();
+    let (furies, matched): (Vec<_>, Vec<_>) = synced.iter().partition(|(_, name)| OVERDRIVES.iter().any(|f| f.label == *name));
+    let mut grid: Vec<Change> = matched.iter().map(|&(ch, name)| on_node(ch, tr(name), true)).collect();
     grid.extend(sphere_grid(d)?);
     out.add(About::SphereGrid, grid);
     out.add(About::Items, items(d)?);
@@ -497,7 +498,7 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
     out.add(About::Blitzball, blitzball(d));
     out.add(About::Equipment, equipment(d)?);
     out.add(About::Party, party(d));
-    out.add(About::Misc, misc_values(d));
+    out.add(About::Misc, furies.iter().map(|(_, name)| Change::has(tr(name), true)).chain(misc_values(d)).collect());
     Ok(())
 }
 
@@ -796,11 +797,11 @@ fn party(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
-/// The rest of the Misc / Flags tab.
+/// The rest of the Misc / Flags tab. A Fury that changed along with its spell isn't listed.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
     let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
-    for f in OVERDRIVES.iter().chain(SPECIAL_ABILITIES) {
-        if d.bit(f.offset, f.bit) {
+    for (i, f) in OVERDRIVES.iter().chain(SPECIAL_ABILITIES).enumerate() {
+        if d.bit(f.offset, f.bit) && !overdrives::changed_with_spell(d.before, d.after, i) {
             changes.push(Change::has(tr(f.label), d.after.bit(f.offset, f.bit) == Ok(true)));
         }
     }

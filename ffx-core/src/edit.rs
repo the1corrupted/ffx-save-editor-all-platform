@@ -5,6 +5,7 @@
 //! checked against two genuine Steam saves (see `tests/fixtures`).
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
+use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
@@ -191,12 +192,14 @@ pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
 }
 
 /// Per-character flag (abilities, overdrive modes): `flag.offset` is Tidus's.
+/// Setting one of Lulu's spells sets its Fury too (see `overdrives`).
 pub fn character_flag(save: &Save, f: &Flag, ch: usize) -> Result<bool, String> {
     save.bit(char_offset(f.offset, ch), f.bit)
 }
 
 pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Result<(), String> {
-    save.set_bit(char_offset(f.offset, ch), f.bit, on)
+    save.set_bit(char_offset(f.offset, ch), f.bit, on)?;
+    if ch == LULU { overdrives::follow_spell(save, f, on) } else { Ok(()) }
 }
 
 /// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody).
