@@ -1294,7 +1294,7 @@ mod tests {
             |s| sphere::activate_all(s, Some(2)),
             sphere::delete_ability_nodes,
             |s| sphere::set_position(s, 1, 40),
-            |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::set_activated(s, 300, 4, true)),
+            |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::change_nodes(s, &BTreeMap::new(), &[((300, 4), true)].into())),
         ];
         let save = fixtures::save(fixtures::LATER);
         let start = save.buf.clone();

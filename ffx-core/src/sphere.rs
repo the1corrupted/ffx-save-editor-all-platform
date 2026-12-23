@@ -16,7 +16,7 @@
 //!
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
-use crate::abilities::{follow_node, grid_edit};
+use crate::abilities::grid_edit;
 use crate::save::Save;
 use std::collections::BTreeMap;
 
@@ -100,15 +100,6 @@ pub fn activated(s: &Save, i: usize, ch: usize) -> Result<bool, String> {
     s.bit(node_offset(i) + 1, ch)
 }
 
-pub fn set_activated(s: &mut Save, i: usize, ch: usize, on: bool) -> Result<(), String> {
-    check_node(i)?;
-    if ch >= PARTY {
-        return Err("only the seven party members have sphere grid bits".into());
-    }
-    write_bit(s, i, ch, on)?;
-    follow_node(s, i, ch)
-}
-
 /// The activation bit alone, for use inside `grid_edit` and by `abilities`.
 pub(crate) fn write_bit(s: &mut Save, i: usize, ch: usize, on: bool) -> Result<(), String> {
     s.set_bit(node_offset(i) + 1, ch, on)
@@ -168,7 +159,7 @@ pub fn set_position(s: &mut Save, ch: usize, node: u32) -> Result<(), String> {
 
 /// Node types that only exist on the International / HD grids (Standard and Expert):
 /// Pilfer Gil, Full Break, Extract Power/Mana/Speed/Ability, Nab Gil, Quick Pockets.
-pub const INTERNATIONAL_ONLY: [u8; 8] = [119, 120, 121, 122, 123, 124, 125, 126];
+const INTERNATIONAL_ONLY: [u8; 8] = [119, 120, 121, 122, 123, 124, 125, 126];
 
 /// Node type of an empty node ("Empty" in the Java node list).
 pub const EMPTY_NODE: u8 = 1;
@@ -452,7 +443,7 @@ pub fn scramble(s: &mut Save, lo: u8, hi: u8, pick: &mut dyn FnMut(usize) -> usi
 /// Small seeded generator for `scramble` (SplitMix64), so the core crate needs no RNG dependency.
 pub struct SplitMix(pub u64);
 impl SplitMix {
-    pub fn next_u64(&mut self) -> u64 {
+    fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -468,7 +459,7 @@ impl SplitMix {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::later;
+    use crate::fixtures::{later, set_activated};
     use crate::tables;
 
 
@@ -510,7 +501,7 @@ mod tests {
             let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12;
             for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
                 if x != y && !known(o) {
-                    assert!(o >= NODES && o < NODES + 2 * NODE_SLOTS && (o - NODES) % 2 == 0, "offset {o} changed");
+                    assert!((NODES..NODES + 2 * NODE_SLOTS).contains(&o) && (o - NODES).is_multiple_of(2), "offset {o} changed");
                     assert!((*x as i8) >= lo as i8 && (*x as i8) <= hi as i8);
                     moved += 1;
                 }
@@ -570,9 +561,8 @@ mod tests {
     fn activation_edits_one_bit() {
         let mut s = later();
         let before = s.buf.clone();
-        set_activated(&mut s, 5, 3, true).unwrap();
+        set_activated(&mut s, 5, 3, true);
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
         assert!(changed.iter().all(|&i| i == node_offset(5) + 1));
-        assert!(set_activated(&mut s, 5, 7, true).is_err());
     }
 }

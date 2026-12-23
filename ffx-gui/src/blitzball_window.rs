@@ -21,7 +21,6 @@ enum Page {
 
 const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
 
-/// Shown next to fields whose place is only known from the Java editor.
 const LEARNED: &str = "Techniques the player has and can equip.";
 const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
 const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";

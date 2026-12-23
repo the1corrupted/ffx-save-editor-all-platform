@@ -25,7 +25,7 @@ pub const TEAMS: [&str; 6] = ["Luca Goers", "Kilika Beasts", "Al Bhed Psyches", 
 pub const AUROCHS: usize = 5;
 pub const ROSTER: usize = 8;
 /// Six players are on the field; places 7 and 8 are the bench.
-pub const ON_FIELD: usize = 6;
+const ON_FIELD: usize = 6;
 pub const POSITIONS: [&str; ROSTER] = ["Left forward", "Right forward", "Midfielder", "Left defense", "Right defense", "Goalkeeper", "Bench 1", "Bench 2"];
 
 pub const TECHS: usize = 60;
@@ -371,7 +371,7 @@ pub fn team_len(s: &Save, team: usize) -> usize {
 }
 
 /// The team and place of a player, or `None` for a free agent.
-pub fn place_of(s: &Save, p: usize) -> Option<(usize, usize)> {
+fn place_of(s: &Save, p: usize) -> Option<(usize, usize)> {
     (0..TEAMS.len()).flat_map(|t| (0..ROSTER).map(move |i| (t, i))).find(|&(t, i)| member(s, t, i) as usize == p)
 }
 

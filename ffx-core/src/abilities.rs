@@ -3,7 +3,7 @@
 //!
 //! For the seven party members, an ability with a node on the save's grid is known exactly when a
 //! node with it is activated. `set` changes both, `sphere` runs every change to the grid through
-//! `grid_edit` or `follow_node`, and `sync` repairs a save that comes in mismatched.
+//! `grid_edit`, and `sync` repairs a save that comes in mismatched.
 //!
 //! Two kinds of ability have nothing to be linked to and stand on their own: those of Seymour and the
 //! aeons, who aren't on the grid, and those with no node on this save's grid (the
@@ -127,17 +127,6 @@ pub fn restore(s: &mut Save, from: &Save, ch: usize, a: &GridAbility) -> Result<
     set_character_flag(s, a.flag, ch, character_flag(from, a.flag, ch)?)
 }
 
-/// After node `i` was switched for `ch`: the character knows its ability if any node with it is on.
-pub(crate) fn follow_node(s: &mut Save, i: usize, ch: usize) -> Result<(), String> {
-    let t = sphere::node_type(s, i)?;
-    if i >= Grid::read(s)?.node_count() {
-        return Ok(());
-    }
-    let Some(a) = all().iter().find(|a| a.node == t) else { return Ok(()) };
-    let on = any_active(s, &nodes(s, a)?, ch)?;
-    set_character_flag(s, a.flag, ch, on)
-}
-
 /// Per ability in `all()`: whether the grid has a node for it, and the characters (as bits) with one on.
 fn on_grid(s: &Save) -> Result<Vec<(bool, u8)>, String> {
     let mut by_type = [(false, 0u8); 256];
@@ -199,8 +188,8 @@ pub fn remove_unexpected(s: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
-    use crate::sphere::{node_type, set_activated, set_node_type, SplitMix, CATEGORIES, EMPTY_NODE};
+    use crate::fixtures::{early, later, save, set_activated, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
+    use crate::sphere::{node_type, set_node_type, SplitMix, CATEGORIES, EMPTY_NODE};
 
     fn ability(name: &str) -> &'static GridAbility {
         all().iter().find(|a| a.flag.label == name).unwrap()
@@ -296,10 +285,10 @@ mod tests {
         let n = node(&s, "Ultima");
         set(&mut s, 5, ability("Ultima"), true).unwrap();
         assert!(sphere::activated(&s, n, 5).unwrap());
-        set_activated(&mut s, n, 5, false).unwrap();
+        set_activated(&mut s, n, 5, false);
         assert!(!knows(&s, 5, "Ultima"));
         assert!(s.buf == before);
-        set_activated(&mut s, n, 5, true).unwrap();
+        set_activated(&mut s, n, 5, true);
         assert!(knows(&s, 5, "Ultima"));
         set(&mut s, 5, ability("Ultima"), false).unwrap();
         assert!(s.buf == before);
@@ -338,15 +327,15 @@ mod tests {
     fn a_changed_node_teaches_its_new_ability() {
         let mut s = early();
         let n = node(&s, "Flee");
-        set_activated(&mut s, n, 0, true).unwrap();
+        set_activated(&mut s, n, 0, true);
         set_node_type(&mut s, n, ability("Holy").node).unwrap();
         assert!(!knows(&s, 0, "Flee") && knows(&s, 0, "Holy"));
         // Holy is on two nodes now: it is known while either is on, and forgetting turns off both.
         let other = nodes(&s, ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
-        set_activated(&mut s, other, 0, true).unwrap();
-        set_activated(&mut s, n, 0, false).unwrap();
+        set_activated(&mut s, other, 0, true);
+        set_activated(&mut s, n, 0, false);
         assert!(knows(&s, 0, "Holy"));
-        set_activated(&mut s, n, 0, true).unwrap();
+        set_activated(&mut s, n, 0, true);
         set(&mut s, 0, ability("Holy"), false).unwrap();
         assert!(!sphere::activated(&s, n, 0).unwrap() && !sphere::activated(&s, other, 0).unwrap());
     }
@@ -415,7 +404,7 @@ mod tests {
                             sphere::set_category(&mut s, on.then_some(ch), lo, hi, rng.below(2) == 1)
                         }
                         3..=9 => set_node_type(&mut s, i, SPHERE_GRID_NODES[rng.below(SPHERE_GRID_NODES.len())].id()),
-                        10..=16 => set_activated(&mut s, i, ch, on),
+                        10..=16 => sphere::change_nodes(&mut s, &Default::default(), &[((i, ch), on)].into()),
                         _ => set(&mut s, rng.below(18), &all()[rng.below(all().len())], on),
                     }
                     .unwrap();

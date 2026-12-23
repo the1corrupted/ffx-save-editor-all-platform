@@ -265,7 +265,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label("Slot Occupied");
             let mut occ = r.occupied();
-            let can = eq::can_toggle_occupied(&r);
+            let can = eq::can_toggle_occupied(r);
             let tip = if can {
                 format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
             } else {

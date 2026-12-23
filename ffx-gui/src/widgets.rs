@@ -485,7 +485,7 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
         tip.push("Mixed: these bits currently disagree. Ticking sets all of them.".into());
     }
     if let Some(note) = f.handler_note() {
-        tip.push(format!("{note}"));
+        tip.push(note.to_string());
     }
     let mut changed = false;
     ui.horizontal(|ui| {

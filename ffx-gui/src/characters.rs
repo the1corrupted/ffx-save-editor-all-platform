@@ -131,10 +131,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
-        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).map_or(false, |a| a != 0));
+        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).is_ok_and(|a| a != 0));
         let usable = move |id: u8| id == 0xFF || active.get(id as usize).copied().unwrap_or(false);
         // Seven slots by default (the main party), plus any later slot that holds someone.
-        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).map_or(false, |m| m != 0xFF)).max();
+        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != 0xFF)).max();
         let shown = if st.party_override { 18 } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {

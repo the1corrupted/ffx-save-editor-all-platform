@@ -189,6 +189,7 @@ pub const FIRST_AEON: usize = 8;
 pub fn has_fixed_abilities(ch: usize) -> bool {
     (14..CHARACTER_COUNT).contains(&ch)
 }
+
 /// The only overdrive mode an aeon has ("Aeons Only"). Every aeon has it and nobody else can.
 pub const AEON_OVERDRIVE_MODE: u8 = 19;
 
@@ -291,7 +292,7 @@ pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), S
 }
 
 /// The first slot (0-based) that holds `item`.
-pub fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
+fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
     Ok(inventory(save)?.iter().position(|s| !s.is_empty() && item.matches_memory(&[s.index, s.kind])))
 }
 

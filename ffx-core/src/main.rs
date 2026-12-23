@@ -51,7 +51,7 @@ fn num(s: &str) -> Result<usize, String> {
 
 fn hex_bytes(parts: &[String]) -> Result<Vec<u8>, String> {
     let joined: String = parts.concat().chars().filter(|c| !c.is_whitespace()).collect();
-    if joined.len() % 2 != 0 || !joined.is_ascii() {
+    if !joined.len().is_multiple_of(2) || !joined.is_ascii() {
         return Err("hex data needs an even number of hex digits".into());
     }
     (0..joined.len())

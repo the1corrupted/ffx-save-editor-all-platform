@@ -125,7 +125,7 @@ pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
 /// bytes 15794..=15800 to 0xFF, and bits 15801.0-2.
-pub fn get_all_overdrives(s: &mut Save) -> R {
+fn get_all_overdrives(s: &mut Save) -> R {
     for f in OVERDRIVES {
         s.set_bit(f.offset, f.bit, true)?;
     }
@@ -199,7 +199,7 @@ pub fn get_all_key_items(s: &mut Save) -> R {
 // ------------------------------------------------------------------ misc
 
 /// Java action 9 ("Get All Prizes", lightning dodging).
-pub fn lightning_prizes(s: &mut Save) -> R {
+fn lightning_prizes(s: &mut Save) -> R {
     byte(s, 1076, 0xFF)?;
     byte(s, 1090, 0)?;
     s.set_bit(1075, 1, true)?;
@@ -208,18 +208,18 @@ pub fn lightning_prizes(s: &mut Save) -> R {
 }
 
 /// Java action 18 ("Unlock Extra Airship Destinations").
-pub fn unlock_airship_destinations(s: &mut Save) -> R {
+fn unlock_airship_destinations(s: &mut Save) -> R {
     byte(s, 3265, 0xFF)?;
     (0..=2).try_for_each(|b| s.set_bit(3266, b, true))
 }
 
 /// Java action 21 ("Capture All Monsters"): bytes 16972..=17075 to 10.
-pub fn capture_all_monsters(s: &mut Save) -> R {
+pub(crate) fn capture_all_monsters(s: &mut Save) -> R {
     s.set(16972, &[10; 17075 - 16972 + 1])
 }
 
 /// Java action 24 ("Reset Omega Ruins Treasure").
-pub fn reset_omega_treasure(s: &mut Save) -> R {
+fn reset_omega_treasure(s: &mut Save) -> R {
     for b in 3..=7 {
         s.set_bit(1022, b, false)?;
     }
@@ -228,7 +228,7 @@ pub fn reset_omega_treasure(s: &mut Save) -> R {
 }
 
 /// Java action 25 ("Get All Luca Theater Spheres").
-pub fn luca_theater_spheres(s: &mut Save) -> R {
+fn luca_theater_spheres(s: &mut Save) -> R {
     byte(s, 895, 71)?;
     byte(s, 896, 50)?;
     byte(s, 906, 71)?;
@@ -236,15 +236,15 @@ pub fn luca_theater_spheres(s: &mut Save) -> R {
 }
 
 /// Java action 56 ("Reset Bikanel Island Sandragoras").
-pub fn reset_sandragoras(s: &mut Save) -> R {
+fn reset_sandragoras(s: &mut Save) -> R {
     byte(s, 766, 0)?;
     s.set_bit(765, 0, false)?;
     s.set_bit(765, 1, false)
 }
 
 /// Java action 57 ("Fix Dark Valefor Glitch"): writes `FFXSaveEditor.aE` forwards at 837.
-pub const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
-pub fn fix_dark_valefor(s: &mut Save) -> R {
+const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
+fn fix_dark_valefor(s: &mut Save) -> R {
     s.set(837, &DARK_VALEFOR_FIX)
 }
 
@@ -420,7 +420,7 @@ mod tests {
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
         assert!(stat_caps::grid_total(&s, "Strength") >= 255);
         for n in 0..10 {
-            sphere::set_activated(&mut s, n, 0, true).unwrap();
+            crate::fixtures::set_activated(&mut s, n, 0, true);
         }
         edit::write_stat(&mut s, strength, 0, 255).unwrap();
         let nodes = stat_caps::sphere_bonus(&s, 0, "Strength");
@@ -533,7 +533,7 @@ mod tests {
                     let base = edit::read_stat(&s, stat, ch).unwrap();
                     assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
                     // Without the armor, only the armor is missing: the nodes reach 9999 and 999 alone.
-                    if edit::BASE_STATS[..2].contains(&stat) {
+                    if edit::BASE_STATS[..2].contains(stat) {
                         assert!(stat_caps::over_now(&s, ch, stat).unwrap().needs_armor());
                     }
                     for other in (0..CHARACTER_COUNT).filter(|&c| c != ch) {

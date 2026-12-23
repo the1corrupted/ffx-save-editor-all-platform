@@ -82,7 +82,7 @@ fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
             d.checks.push(Check { name: "weak: all-zero padding after offset 25,848 (Steam-style)", ok: steam_tail, detail: String::new() });
             d.checks.push(Check { name: "weak: 0xFF marker at 25,856 then zeros (Switch-style)", ok: switch_tail, detail: String::new() });
             // The original editor's heuristic: any zero in the 9 bytes at 25,848 means Switch.
-            let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].iter().any(|&b| b == 0);
+            let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].contains(&0);
             d.guess = Some(if switch_tail || (any_zero && !steam_tail) { Platform::Switch } else { Platform::Steam });
             d.platforms = vec![Platform::Steam, Platform::Switch];
             d.warnings.push("Steam and Switch saves share a size and neither CRC validated".to_string());

@@ -126,7 +126,7 @@ impl Session {
     }
 
     /// A status line naming the empty slots the last `render` cleared, if any.
-    pub fn cleared_note(&self) -> Option<String> {
+    fn cleared_note(&self) -> Option<String> {
         if self.cleared.is_empty() {
             return None;
         }
@@ -141,7 +141,7 @@ impl Session {
         let _ = crate::edit::clear_empty_slot_quantities(&mut save);
         let custom = language::apply(&mut save, self.opened.platform, target, self.language);
         let mut ex = self.opened.container.export(&save, target, None)?;
-        ex.notes.extend(custom.and_then(|_| self.language).map(language::note));
+        ex.notes.extend(custom.and(self.language).map(language::note));
         Ok(ex)
     }
 }

@@ -134,7 +134,7 @@ impl Record {
     /// How many of the four ability slots hold something other than "Empty".
     pub fn filled_abilities(&self) -> usize {
         (0..AUTO_ABILITY_SLOTS)
-            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).map_or(true, |e| e.name != "Empty"))
+            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).is_none_or(|e| e.name != "Empty"))
             .count()
     }
 
@@ -320,7 +320,7 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
 // keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
 
 /// First name index of the armor half of each character's equipment table.
-pub const FIRST_ARMOR_NAME: u8 = 75;
+const FIRST_ARMOR_NAME: u8 = 75;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
 const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); 7] = [
@@ -334,7 +334,7 @@ const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>)
 ];
 
 /// The party member and type (true for armor) a look belongs to, if it is a party look.
-pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
+fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
     let [lo, hi] = code;
     if hi != 0x40 {
         return None;
@@ -352,7 +352,7 @@ pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
 
 /// Look code (low, high) of the Buster Sword model. It sits in Tidus's weapon range, but the game
 /// never gives it out and save-editing guides report crashes with it.
-pub const BUSTER_SWORD: [u8; 2] = [8, 0x40];
+const BUSTER_SWORD: [u8; 2] = [8, 0x40];
 
 /// Whether a look on party gear is a special model rather than one of the party's own weapon or
 /// armor looks, so the game may hang in battle. In-game test on Steam: Tidus's sword with the
@@ -387,12 +387,12 @@ pub fn look_fit(owner: u8, armor: bool, e: &Entry) -> LookFit {
 }
 
 /// The first look in the appearance list for a party member's weapons or armor.
-pub fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
-pub fn name_is_armor(r: &Record) -> Option<bool> {
+fn name_is_armor(r: &Record) -> Option<bool> {
     let t = r.name_table()?;
     if r.raw[NAME + 1] == 0 || r.raw[NAME] as usize >= t.len() {
         return None;
@@ -401,7 +401,7 @@ pub fn name_is_armor(r: &Record) -> Option<bool> {
 }
 
 /// The party member and type a look-table entry belongs to (see `look_owner`).
-pub fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
+fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
     let m = e.memory_bytes();
     (m.len() == 2).then(|| look_owner([m[0], m[1]])).flatten()
 }

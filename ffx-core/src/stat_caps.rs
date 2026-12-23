@@ -14,11 +14,11 @@ use crate::save::Save;
 use crate::sphere;
 
 /// Strength..Accuracy cap.
-pub const STAT_CAP: u32 = 255;
+const STAT_CAP: u32 = 255;
 pub const HP_CAP: u32 = 9999;
-pub const HP_CAP_BREAK: u32 = 99999;
+const HP_CAP_BREAK: u32 = 99999;
 pub const MP_CAP: u32 = 999;
-pub const MP_CAP_BREAK: u32 = 9999;
+const MP_CAP_BREAK: u32 = 9999;
 /// Break HP Limit / Break MP Limit, stored low byte first.
 const BREAK_HP: [u8; 2] = [23, 0x80];
 const BREAK_MP: [u8; 2] = [24, 0x80];

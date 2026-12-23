@@ -31,7 +31,7 @@ impl Format {
         matches!(self, Format::Pc | Format::Switch | Format::PsDecrypted)
     }
 
-    pub fn file_len(self) -> usize {
+    fn file_len(self) -> usize {
         match self {
             Format::Ps2Raw => SAVE_LEN,
             Format::Pc | Format::Switch => 26880,
@@ -135,7 +135,7 @@ impl Container {
 
     /// Bytes for writing the save in another layout (`finalize` for that layout first).
     /// Switch header priority: `switch_header`, then the source's own header, then the default.
-    pub fn render_as(&self, target: Format, save: &Save, switch_header: Option<[u8; 8]>) -> Result<Vec<u8>, String> {
+    fn render_as(&self, target: Format, save: &Save, switch_header: Option<[u8; 8]>) -> Result<Vec<u8>, String> {
         let mut r = Vec::with_capacity(target.file_len());
         match target {
             Format::Ps2Raw => r.extend_from_slice(&save.buf),
