@@ -20,11 +20,11 @@ const AURON: usize = 2;
 const VALEFOR: usize = edit::FIRST_AEON;
 const YOJIMBO: usize = 14;
 
-struct Edit {
-    name: String,
+pub struct Edit {
+    pub name: String,
     /// The functions it calls, as "file::function".
     covers: &'static [&'static str],
-    run: Box<dyn Fn(&mut App)>,
+    pub run: Box<dyn Fn(&mut App)>,
 }
 
 fn edit(name: impl Into<String>, covers: &'static [&'static str], run: impl Fn(&mut App) + 'static) -> Edit {
@@ -41,13 +41,13 @@ fn on_grid(covers: &'static [&'static str], run: impl Fn(&mut crate::sphere_wind
     edit(covers[0], covers, move |a| run(&mut a.sphere.pending, &mut a.session.as_mut().unwrap().opened.save))
 }
 
-fn change<T>(a: &mut App, run: impl Fn(&mut Save) -> Result<T, String>) {
+pub fn change<T>(a: &mut App, run: impl Fn(&mut Save) -> Result<T, String>) {
     let s = a.session.as_mut().unwrap();
     run(&mut s.opened.save).unwrap();
     s.dirty = true;
 }
 
-fn save(a: &App) -> &Save {
+pub fn save(a: &App) -> &Save {
     &a.session.as_ref().unwrap().opened.save
 }
 
@@ -63,7 +63,7 @@ fn spare(s: &Save, armor: bool) -> usize {
 }
 
 /// The later save with something for each button of the warnings menu to fix.
-fn faulty() -> Vec<u8> {
+pub fn faulty() -> Vec<u8> {
     let mut file = fixtures::LATER.to_vec();
     let mut s = fixtures::save(&file);
     edit::write_stat(&mut s, &edit::CHARACTER_STATS[0], YUNA, 1).unwrap();
@@ -89,7 +89,7 @@ fn faulty() -> Vec<u8> {
 }
 
 /// One edit of every kind the editor has.
-fn one_of_each() -> Vec<Edit> {
+pub fn one_of_each() -> Vec<Edit> {
     let strength = edit::BASE_STATS.iter().find(|s| s.label == "Strength").unwrap();
     let mut all = vec![
         // The warnings menu.
@@ -359,7 +359,7 @@ fn nothing_is_left_out() {
 }
 
 /// What differs, for a message. Nothing if the two are the same, byte for byte.
-fn difference(a: &Snapshot, b: &Snapshot) -> Option<String> {
+pub fn difference(a: &Snapshot, b: &Snapshot) -> Option<String> {
     let bytes: Vec<usize> = if a.save.buf == b.save.buf { vec![] } else { (0..SAVE_LEN).filter(|&i| a.save.buf[i] != b.save.buf[i]).collect() };
     let mut out = vec![];
     if !bytes.is_empty() {
@@ -375,7 +375,7 @@ fn difference(a: &Snapshot, b: &Snapshot) -> Option<String> {
     (!out.is_empty()).then(|| out.join(", "))
 }
 
-fn assert_same(a: &Snapshot, b: &Snapshot, when: &str) {
+pub fn assert_same(a: &Snapshot, b: &Snapshot, when: &str) {
     if let Some(d) = difference(a, b) {
         panic!("{when}: {d} differ");
     }
@@ -435,10 +435,20 @@ fn every_kind_of_edit_comes_back_after_revert() {
 
 /// Changes every field, one at a time. `each` runs an edit and is told which bytes belong to the field, as a number
 /// with a limit can't change its highest byte.
-fn every_field(s: &mut Save, mut each: impl FnMut(&mut Save, std::ops::Range<usize>, &dyn Fn(&mut Save))) {
+///
+/// With `all`, every value a field can take gets its turn. For numbers over 255 those are the powers of two, the
+/// numbers beside them, and the limit.
+pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std::ops::Range<usize>, &dyn Fn(&mut Save))) {
     let mut number = |s: &mut Save, off: usize, size: usize, max: u32, write: &dyn Fn(&mut Save, u32)| {
-        let new = if s.uint(off, size) == Ok(max) { max - 1 } else { max };
-        each(s, off..off + size, &|s| write(s, new));
+        let now = s.uint(off, size).unwrap();
+        let values = match all {
+            false => vec![if now == max { max - 1 } else { max }],
+            true if max < 256 => (0..=max).collect(),
+            true => (0..32).map(|b| 1 << b).flat_map(|n: u32| [n - 1, n, n + 1]).filter(|&n| n < max).chain([max]).collect(),
+        };
+        for v in values {
+            each(s, off..off + size, &|s| write(s, v));
+        }
     };
     // The characters' numbers, and what stands for them in the save.
     for ch in 0..edit::CHARACTER_COUNT {
@@ -490,13 +500,16 @@ fn every_field(s: &mut Save, mut each: impl FnMut(&mut Save, std::ops::Range<usi
         number(s, sphere::POSITIONS + 2 * ch, 2, 859, &|s, v| sphere::set_position(s, ch, v).unwrap());
     }
     for v in unmapped::values() {
-        number(s, v.offset, v.size, v.max(), &|s, new| v.write(s, if v.mapped == 0 { new } else { !v.read(s) }).unwrap());
+        number(s, v.offset, v.size, v.max(), &|s, new| v.write(s, if v.mapped == 0 { new } else if all { new & v.max() } else { !v.read(s) }).unwrap());
     }
 
     // Switches.
     let mut switch = |s: &mut Save, off: usize, bit: usize, run: &dyn Fn(&mut Save, bool)| {
         let on = !s.bit(off, bit).unwrap();
         each(s, off..off, &|s| run(s, on));
+        if all {
+            each(s, off..off, &|s| run(s, !on));
+        }
     };
     for ch in 0..edit::CHARACTER_COUNT {
         for f in flags::CHARACTER_ABILITIES.iter().chain(flags::OVERDRIVE_MODE_FLAGS) {
@@ -515,6 +528,9 @@ fn every_field(s: &mut Save, mut each: impl FnMut(&mut Save, std::ops::Range<usi
     for f in misc_flags::KEY_ITEMS.iter().chain(misc::GROUPS.iter().flat_map(|g| g.flags)) {
         let on = !f.java_checked(s).unwrap();
         each(s, 0..0, &|s| drop(f.write(s, on)));
+        if all {
+            each(s, 0..0, &|s| drop(f.write(s, !on)));
+        }
     }
 
     // Lists.
@@ -525,6 +541,9 @@ fn every_field(s: &mut Save, mut each: impl FnMut(&mut Save, std::ops::Range<usi
         let start = eq::record_offset(i);
         for byte in start..start + eq::RECORD_LEN {
             each(s, byte..byte, &|s| s.set_bit(byte, 0, !s.bit(byte, 0).unwrap()).unwrap());
+            for v in (0..=255).filter(|_| all) {
+                each(s, byte..byte, &|s| s.set(byte, &[v]).unwrap());
+            }
         }
     }
     for ch in 0..edit::CHARACTER_COUNT {
@@ -542,6 +561,14 @@ fn every_field(s: &mut Save, mut each: impl FnMut(&mut Save, std::ops::Range<usi
     for n in 0..sphere::NODE_SLOTS {
         let off = sphere::node_offset(n);
         each(s, off..off + 2, &|s| s.set(off, &[s.u8(off).unwrap() % 100 + 2, s.u8(off + 1).unwrap() ^ 0x7F]).unwrap());
+    }
+    for (byte, v) in (0..2 * sphere::NODE_SLOTS).flat_map(|b| (0..=255).map(move |v| (sphere::NODES + b, v))).filter(|_| all) {
+        each(s, byte..byte, &|s| s.set(byte, &[v]).unwrap());
+    }
+    for i in (0..edit::INVENTORY_SLOTS).filter(|_| all) {
+        for e in tables::ITEMS.iter().filter(|e| e.code.len() == 2) {
+            each(s, 0..0, &|s| s.set(edit::ITEM_CODES_OFFSET + 2 * i, &e.memory_bytes()).unwrap());
+        }
     }
     for link in 0..sphere::LINK_COUNT {
         each(s, 0..0, &|s| s.set(sphere::LINKS + link, &[s.u8(sphere::LINKS + link).unwrap() ^ 0x7F]).unwrap());
@@ -578,7 +605,7 @@ fn every_field_comes_back_after_revert() {
     let mut s = start.save.clone();
     let mut touched = vec![false; SAVE_LEN];
     let (mut edits, mut states) = (0, vec![]);
-    every_field(&mut s, |s, field, run| {
+    every_field(&mut s, false, |s, field, run| {
         let before = s.buf.clone();
         run(s);
         assert!(s.buf != before, "an edit at {field:?} did nothing");

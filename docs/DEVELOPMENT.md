@@ -59,6 +59,17 @@ again one step at a time, comparing every byte. It also changes every field (31,
 * A new field belongs in `every_field`, unless it is in a table that is gone through there already. Bytes that are only
   worked out from others belong in `WORKED_OUT`.
 
+`history_endurance.rs` goes on for longer. A short random sequence of edits, Undo, Redo, Revert, Discard, Save and Open
+runs with the other tests. The rest takes minutes, so run it by hand after changing the history (Linux; the one in a real window needs a display):
+
+```
+xvfb-run -a cargo test --release -p ffx-gui endurance -- --ignored --nocapture --test-threads 1
+```
+
+It does every value of every field, random sequences checked against a record of their own, the largest edits until the history
+is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
+sphere grid pending for everyone, and about 250 of those fill the 100 MB.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per

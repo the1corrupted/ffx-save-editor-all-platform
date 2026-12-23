@@ -102,9 +102,9 @@ impl History {
         }
     }
 
-    /// Whether the open save is byte for byte as last recorded. The counts only ever change along with the save.
-    pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>) -> bool {
-        self.now.as_ref().is_some_and(|n| n.save.buf == save.buf && n.pending == *pending && n.language == language)
+    /// Whether the open save is byte for byte as last recorded.
+    pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>, counts: &Counts) -> bool {
+        self.now.as_ref().is_some_and(|n| n.save.buf == save.buf && n.pending == *pending && n.language == language && n.counts == *counts)
     }
 
     /// Note which drag or typing is going on, if any. It makes one step however often it changes the value.

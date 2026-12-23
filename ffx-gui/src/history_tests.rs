@@ -239,6 +239,22 @@ fn a_name_still_being_typed_can_be_undone() {
     assert!(name(&t).contains('X'), "{}", name(&t));
 }
 
+/// An overdrive mode's remembered count can change without the save. That is no step, but undoing the next one keeps it.
+#[test]
+fn a_remembered_count_is_no_step_and_stays() {
+    let mut t = Test::new("undo-counts");
+    let s = &t.app.session.as_ref().unwrap().opened.save;
+    t.app.chars.mode_counts.remember_all(s, 0..7).unwrap();
+    let counts = t.app.chars.mode_counts.clone();
+    assert!(counts != Default::default());
+    t.app.record(Default::default());
+    assert!(t.app.history.next(Move::Undo).is_none());
+    misc::set_character_name(&mut t.app.session.as_mut().unwrap().opened.save, 0, "Jecht").unwrap();
+    t.app.record(Default::default());
+    t.app.go(Move::Undo);
+    assert!(t.app.chars.mode_counts == counts);
+}
+
 /// The Name box still holds the old name when something else writes one. That isn't typing, so Revert and Save leave it.
 #[test]
 fn a_name_changed_elsewhere_stays() {
