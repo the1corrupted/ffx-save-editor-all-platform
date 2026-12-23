@@ -119,7 +119,7 @@ impl App {
         let (save, pending) = with_pending(&s.opened.save, &self.sphere.pending);
         let (st, save) = (&mut self.chapter, &save);
         let mut skip = None;
-        let close = window(ctx, "chapter_skip", tr("Chapter Skip"), [860.0, 640.0], Some([560.0, 360.0]), |ui| {
+        let close = window(ctx, "chapter_skip", tr("Chapter Skip"), [860.0, 660.0], Some([560.0, 440.0]), |ui| {
             if let Some(s) = chapter_window::show(ui, st, save) {
                 skip = Some((s.save, s.build, tr!("Moved to {place} (story {story})", place = s.chapter.place(), story = s.chapter.story())));
             }

@@ -50,7 +50,7 @@ const NAMED_ON_HOVER: usize = 12;
 /// What a save would change, on one line, cut off where the room ends. Returns true when clicked.
 fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(tr("Unsaved:")).strong().color(WARN));
+        ui.label(RichText::new(tr("Unsaved:")).color(WARN));
         let text = egui::WidgetText::from(changes.text()).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
         let r = ui.add(egui::Label::new(text).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
         r.on_hover_ui(|ui| {

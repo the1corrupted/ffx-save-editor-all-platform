@@ -18,6 +18,24 @@ pub const WARN: Color32 = Color32::from_rgb(230, 180, 80);
 pub const REVIEW: Color32 = Color32::from_rgb(170, 175, 185);
 pub const MUTED: Color32 = Color32::from_rgb(130, 136, 148);
 
+/// The editor's three font sizes: 8, 10 and 13 points. egui counts in pixels at 96 dpi, of which a point has 4/3.
+/// `startup::style` gives them to egui's text styles, so `.small()`, `.heading()` or nothing picks one.
+/// Only what is drawn on the sphere grid's map has other sizes, because it grows and shrinks with the zoom.
+pub const SMALL: f32 = 8.0 * 4.0 / 3.0;
+pub const NORMAL: f32 = 10.0 * 4.0 / 3.0;
+pub const BIG: f32 = 13.0 * 4.0 / 3.0;
+
+/// Markdown with its headings in the editor's font sizes. The renderer gives each level below the first a size of its
+/// own, so the second level becomes the first, and deeper ones become bold text.
+pub fn two_headings(md: &str) -> String {
+    let heading = |line: &str| match line.split_once("# ") {
+        Some(("#", title)) => format!("# {title}"),
+        Some((level, title)) if !level.is_empty() && level.chars().all(|c| c == '#') => format!("**{title}**"),
+        _ => line.to_string(),
+    };
+    md.lines().map(heading).collect::<Vec<_>>().join("\n")
+}
+
 pub fn offset_tip(off: usize, len: usize) -> String {
     let hex = format!("0x{off:04X}");
     trn!(len, "offset {offset} ({hex}), {n} byte", "offset {offset} ({hex}), {n} bytes", offset = off, hex, n = len)
@@ -100,7 +118,7 @@ fn card_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, 
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
             ui.vertical(|ui| {
-                let title = RichText::new(title).strong().size(15.0).color(ACCENT);
+                let title = RichText::new(title).color(ACCENT);
                 if note.is_empty() && unsaved.iter().all(|c| c.names.is_empty()) {
                     ui.label(title);
                 } else {
@@ -260,7 +278,7 @@ pub fn grouped_combo(
             if rows.is_empty() {
                 continue;
             }
-            let head = RichText::new(g.title).small().strong();
+            let head = RichText::new(g.title).small();
             ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
             for e in rows {
                 let label = entry_name(table, e);
@@ -552,7 +570,7 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
         let r = ui.add(egui::Checkbox::new(&mut on, tr(f.label)).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
         if let Some(note) = f.handler_note() {
-            ui.label(RichText::new("+").color(ACCENT).strong()).on_hover_text(note);
+            ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
         }
         if r.changed() {
             changed = f.write(save, on).unwrap_or(false);
@@ -599,6 +617,11 @@ pub fn dot(ui: &mut Ui, c: Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn markdown_headings_keep_to_the_font_sizes() {
+        assert_eq!(two_headings("# A\n\n## B\ntext # c\n\n### C\n- d"), "# A\n\n# B\ntext # c\n\n**C**\n- d");
+    }
 
     /// Clicking a list row far from its text, near the right edge of its cell, still selects it.
     #[test]

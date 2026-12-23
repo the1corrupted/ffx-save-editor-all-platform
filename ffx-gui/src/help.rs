@@ -1,7 +1,7 @@
 //! The Help window: how the editor behaves, one topic per tab or window, from `help.md`.
 
 use crate::languages;
-use crate::widgets::ACCENT;
+use crate::widgets::{self, ACCENT};
 use eframe::egui::{self, Color32, RichText, Ui};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
@@ -79,7 +79,7 @@ pub fn show(ui: &mut Ui, st: &mut State) {
     });
     egui::CentralPanel::default().show_inside(ui, |ui| {
         let Some((title, text)) = topics().nth(st.topic) else { return };
-        ui.label(RichText::new(title).strong().size(18.0).color(ACCENT));
+        ui.label(RichText::new(title).heading().color(ACCENT));
         ui.add_space(6.0);
         // One scroll position per topic, so a new topic starts at its top.
         egui::ScrollArea::vertical().id_salt(st.topic).auto_shrink([false; 2]).show(ui, |ui| {
@@ -88,7 +88,7 @@ pub fn show(ui: &mut Ui, st: &mut State) {
             ui.visuals_mut().widgets.noninteractive.fg_stroke.color = Color32::from_gray(200);
             for b in blocks(text) {
                 if !b.bullet {
-                    CommonMarkViewer::new().show(ui, &mut st.cache, &b.md);
+                    CommonMarkViewer::new().show(ui, &mut st.cache, &widgets::two_headings(&b.md));
                     continue;
                 }
                 ui.horizontal_top(|ui| {
@@ -97,7 +97,7 @@ pub fn show(ui: &mut Ui, st: &mut State) {
                         ui.spacing_mut().interact_size.y = 0.0;
                     }
                     ui.label("•");
-                    ui.vertical(|ui| CommonMarkViewer::new().show(ui, &mut st.cache, &b.md));
+                    ui.vertical(|ui| CommonMarkViewer::new().show(ui, &mut st.cache, &widgets::two_headings(&b.md)));
                 });
             }
         });

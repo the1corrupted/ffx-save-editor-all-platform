@@ -171,7 +171,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                                 let text = RichText::new(text);
                                 let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
                                 if is_here && title == "Place" {
-                                    let mark = RichText::new(tr("You are here")).strong().color(if selected { egui::Color32::WHITE } else { OK });
+                                    let mark = RichText::new(tr("You are here")).color(if selected { egui::Color32::WHITE } else { OK });
                                     in_cell(ui, width, |ui| {
                                         ui.add(egui::Label::new(text).selectable(false));
                                         ui.add(egui::Label::new(mark).selectable(false));
