@@ -303,6 +303,7 @@ for saves from every platform.
 * **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
   called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
   name stays. For Korean and Chinese saves their default names aren't known, so the skip leaves them as they are.
+  Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
 character levels, so the editor counts the sphere levels each character has earned, spent or not. Some
@@ -310,7 +311,9 @@ characters start ahead: Auron counts as 12 and Rikku as 25 from the beginning. T
 average of Tidus and Wakka at that point of the playthrough the table was made from, and it is the same for everyone who has joined, so
 the party ends up evenly levelled.
 
-If you skip ahead and anyone is behind, the editor asks how to catch up:
+Below that are the gil, number of battles and healing items to have there, with what you are short of in yellow.
+
+If you skip ahead and are behind in any of this, the editor asks how to catch up:
 
 1. **Do it yourself** skips and adds nothing.
 2. **Add levels and spheres** adds sphere levels for those characters, and spheres in the party inventory, for
@@ -320,6 +323,10 @@ If you skip ahead and anyone is behind, the editor asks how to catch up:
    where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
    you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
    you save. Current HP and MP are filled up to match.
+
+   It also tops up your gil, battles and healing items to what the developers' own save held at that point, and
+   lists what it will add before you choose. If you have more of something, it stays as it is. The aeons grow with the number of
+   battles, so they get stronger too. Elixirs, Megalixirs and Turbo Ethers aren't included, because they are rare.
 
 You can also go back to an earlier point. The story, flags, chests and party go back to how they were
 there, and everything under **Keeps** stays as it is now. Key items and Al Bhed primers you already have

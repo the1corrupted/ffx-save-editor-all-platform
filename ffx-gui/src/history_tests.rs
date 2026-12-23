@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::write_tests::{frame, tap, Folder, Target};
 use crate::{fixtures, widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
-use ffx_core::misc;
+use ffx_core::{chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
@@ -356,6 +356,35 @@ fn the_top_bar_leaves_room_between_its_buttons() {
         assert!(undo.1 - undo.0 >= 36.0);
         assert!(names[8].1 .1 <= width);
     }
+}
+
+/// Auto-build puts nodes in the pending changes and gil, items and battles in the save. Undo takes both back.
+#[test]
+fn a_skip_with_auto_build_is_one_step() {
+    let mut t = Test::new("undo-auto-build");
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    t.set_gil(100);
+    let before = save(&t);
+    t.click("Chapter Skip");
+    // The rows have no label. Rows ahead of the save's own are at the bottom.
+    let rows: Vec<Pos2> = t.frame(vec![]).iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
+    let go = rows.iter().rev().find_map(|&at| {
+        let shown = tap(&t.ctx, &mut t.app, at);
+        shown.into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad"))
+    });
+    tap(&t.ctx, &mut t.app, go.expect("a row for the highroad").rect.center());
+    assert!(save(&t).buf == before.buf, "it asks first");
+    let button = t.frame(vec![]).into_iter().rfind(|t| t.label == "Auto-build").unwrap();
+    tap(&t.ctx, &mut t.app, button.rect.center());
+    t.frame(vec![]);
+    let place = chapter::current_place(&save(&t));
+    assert_eq!(place, "Mi'ihen Highroad");
+    assert!(chapter::all().iter().any(|c| c.place() == place && c.goal.supplies.gil == t.gil()), "{}", t.gil());
+    assert!(!t.app.sphere.pending.is_empty());
+    assert_eq!(t.app.sphere.pending.mismatched(&save(&t)), [], "full HP and MP, the aeons too");
+    assert_eq!(t.title(Move::Undo), Some("Chapter Skip"));
+    t.undo();
+    assert!(save(&t).buf == before.buf && t.app.sphere.pending.is_empty());
 }
 
 /// The name box is on screen while the skip renames that character, and saving must not write its old text back.
