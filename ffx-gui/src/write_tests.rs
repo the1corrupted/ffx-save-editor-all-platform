@@ -2,7 +2,9 @@
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
 use crate::history::Move;
-use crate::{details_window, fixtures, App, CloseChoice, Tab, GENERATE, OPEN_SAVES_FOLDER};
+use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::questions::CloseChoice;
+use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};

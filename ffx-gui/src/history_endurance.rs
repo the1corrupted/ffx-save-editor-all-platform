@@ -609,7 +609,7 @@ fn endurance_in_a_real_window() {
     };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1180.0, 800.0]),
-        renderer: crate::pick_renderer(),
+        renderer: crate::startup::pick_renderer(),
         event_loop_builder: Some(Box::new(|b| {
             b.with_any_thread(true);
         })),
@@ -619,7 +619,7 @@ fn endurance_in_a_real_window() {
         "FFX Save Editor",
         options,
         Box::new(|cc| {
-            crate::style(&cc.egui_ctx);
+            crate::startup::style(&cc.egui_ctx);
             Ok(Box::new(driven))
         }),
     )
