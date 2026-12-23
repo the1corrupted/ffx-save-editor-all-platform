@@ -14,6 +14,7 @@ use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, P
 use crate::language;
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
+use crate::supplies::Shortfall;
 use std::ops::Range;
 
 static TABLE: &str = include_str!("chapters.txt");
@@ -119,6 +120,11 @@ impl Chapter {
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
     pub fn catch_up(&self, save: &Save) -> CatchUp {
         CatchUp::new(save, &self.goal)
+    }
+
+    /// The gil, items and battles `save` lacks here. Auto-build adds them.
+    pub fn shortfall(&self, save: &Save) -> Shortfall {
+        Shortfall::new(save, &self.goal.supplies)
     }
 
     /// How to spend the sphere levels `save` lacks here on its grid.
@@ -429,6 +435,7 @@ mod tests {
         let c = &all[17];
         assert_eq!((c.place(), c.story()), ("Kilika Temple", 333));
         assert_eq!(c.joined(), ["Tidus", "Yuna", "Kimahri", "Wakka", "Lulu", "Valefor"]);
+        assert!(all.windows(2).all(|w| w[0].goal.supplies.battles <= w[1].goal.supplies.battles));
         // Every chapter is recognised after skipping to it, and a later one leaves nothing behind.
         for (i, c) in all.iter().enumerate() {
             let mut s = early();
@@ -583,7 +590,7 @@ mod tests {
     #[test]
     fn a_broken_table_is_an_error() {
         let mix = "mix 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n";
-        let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0\n";
+        let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0 gil 5 battles 3 items 1 2 3 4 5 6 7 8 9 10 11 12 13\n";
         let good = parse(&format!("{mix}{head} 3116 42 0\n 5000 0 7\n2{} 3116 50\n", &head[1..])).unwrap();
         assert_eq!((good[0].story(), good[1].story(), good[1].save.buf[5001]), (42, 50, 7));
         for bad in [" 3116 42", &format!("{mix}{head} 3116 300"), &format!("{mix}{head} 25848 1"), head, &format!("{mix}1 time 5 level 2")] {

@@ -12,7 +12,7 @@
 use crate::edit::{self, char_offset, TIDUS, WAKKA};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
-use crate::tables;
+use crate::supplies::{self, held, Supplies, MAX_HELD};
 
 const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
 const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
@@ -122,6 +122,8 @@ pub struct Goal {
     mix: [[u32; 5]; PARTY],
     /// Key spheres in the inventory, by level.
     pub(crate) keys: [u32; 4],
+    /// Gil, items and battles.
+    pub supplies: Supplies,
 }
 
 impl Goal {
@@ -152,6 +154,7 @@ impl Goal {
                 nodes_per_100: (100 * nodes).checked_div(spent).unwrap_or(100).min(100),
                 mix,
                 keys: KEY_SPHERES.map(|k| held(save, k)),
+                supplies: Supplies::read(save),
             });
         }
         out
@@ -167,7 +170,7 @@ impl Goal {
     /// every chapter and has its own line.
     pub fn line(&self) -> String {
         let joined: String = self.joined.map(|j| if j { '1' } else { '0' }).iter().collect();
-        format!("level {} nodes {} joined {joined} keys {}", self.level, self.nodes_per_100, join(&self.keys))
+        format!("level {} nodes {} joined {joined} keys {} {}", self.level, self.nodes_per_100, join(&self.keys), self.supplies.line())
     }
 
     pub fn mix_line(&self) -> String {
@@ -178,7 +181,8 @@ impl Goal {
         let numbers = |s: &str| s.split_whitespace().map(|n| n.parse().ok()).collect::<Option<Vec<u32>>>();
         let (level, rest) = line.strip_prefix("level ")?.split_once(" nodes ")?;
         let (nodes, rest) = rest.split_once(" joined ")?;
-        let (joined, keys) = rest.split_once(" keys ")?;
+        let (joined, rest) = rest.split_once(" keys ")?;
+        let (keys, supplies) = rest.split_at(rest.find(" gil ")?);
         let joined: Vec<bool> = joined.chars().map(|c| c == '1').collect();
         let mix = numbers(mix)?;
         let mix: Vec<[u32; 5]> = mix.chunks(5).map(|c| c.try_into().ok()).collect::<Option<_>>()?;
@@ -188,6 +192,7 @@ impl Goal {
             nodes_per_100: nodes.parse().ok()?,
             mix: mix.try_into().ok()?,
             keys: numbers(keys)?.try_into().ok()?,
+            supplies: Supplies::parse(supplies.trim_start())?,
         })
     }
 }
@@ -237,24 +242,9 @@ impl CatchUp {
             return out;
         }
         let keys = KEY_SPHERES.into_iter().zip(goal.keys);
-        let mut free = free_slots(mine);
-        for (name, n) in NODE_SPHERES.into_iter().zip(needed).chain(keys) {
-            let held = held(mine, name);
-            // One line of 99 is the most: the game shows a wrong count for a second line of an item, and
-            // deletes it when it sorts.
-            let add = n.min(MAX_HELD).saturating_sub(held);
-            if add > 0 {
-                if held > 0 {
-                    out.spheres.push((name, add));
-                } else if free > 0 {
-                    free -= 1;
-                    out.spheres.push((name, add));
-                } else {
-                    out.no_room.push((name, add));
-                }
-            }
-            out.over_limit |= n > held.max(MAX_HELD);
-        }
+        let wanted: Vec<_> = NODE_SPHERES.into_iter().zip(needed).chain(keys).collect();
+        out.over_limit = wanted.iter().any(|&(name, n)| n > held(mine, name).max(MAX_HELD));
+        (out.spheres, out.no_room) = supplies::fit(mine, wanted);
         out
     }
 
@@ -264,35 +254,18 @@ impl CatchUp {
         for (c, &l) in self.levels.iter().enumerate() {
             change_levels(&mut s, c, 0, l as i32);
         }
-        for &(name, add) in &self.spheres {
-            let item = tables::ITEMS.iter().find(|e| e.name == name).ok_or_else(|| format!("unknown item {name}"))?;
-            if held(&s, name) + add > MAX_HELD {
-                return Err(format!("the inventory has no room for {add} {name}"));
-            }
-            edit::add_item(&mut s, item, add as u8)?;
-        }
+        supplies::add_items(&mut s, &self.spheres)?;
         *save = s;
         Ok(())
     }
-}
-
-/// The most of one item the inventory holds.
-const MAX_HELD: u32 = edit::MAX_QUANTITY as u32;
-
-/// How many of an item the inventory holds, over all its lines.
-fn held(save: &Save, name: &str) -> u32 {
-    let slots = edit::inventory(save).unwrap_or_default();
-    slots.iter().filter(|s| s.entry().is_some_and(|e| e.name == name)).map(|s| s.quantity as u32).sum()
-}
-
-fn free_slots(save: &Save) -> usize {
-    edit::inventory(save).unwrap_or_default().iter().filter(|s| s.is_empty()).count()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::fixtures::{early, later};
+    use crate::supplies::free_slots;
+    use crate::tables;
 
     fn goal(s: &Save) -> Goal {
         Goal::along(&[s]).remove(0)
