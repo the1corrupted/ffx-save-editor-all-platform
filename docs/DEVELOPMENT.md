@@ -622,6 +622,8 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
+  In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
+  in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.

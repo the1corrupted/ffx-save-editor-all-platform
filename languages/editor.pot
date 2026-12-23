@@ -1767,6 +1767,10 @@ msgid "Puts Tidus in the first party slot, empties the rest and inactivates the 
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Lists the main characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled first."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid ""
 "The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\n"
 "The field is what Aeon's Soul has added to this aeon."
@@ -1789,7 +1793,19 @@ msgid "The base plus the bonus, up to the game's limit."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "This character is inactivated."
+msgid "This character is already in an earlier slot. The game never has anyone in the party twice."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "This character is disabled. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "This character is inactivated. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Aeons as party members may work in the game, but this is untested. Keep a copy of your save."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1829,7 +1845,26 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. Without it, only the seven main characters who aren't inactivated are listed."
+msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, only the main characters who are enabled are listed. Whoever is in another slot already is never listed."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Swap slots {a} and {b}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Lists everyone who isn't in another slot."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/main.rs
+#: ffx-core/src/unmapped.rs
+msgid "Characters"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Aeons (untested)"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2677,11 +2712,6 @@ msgstr ""
 #: ffx-gui/src/low_hp_note.rs
 #, python-brace-format
 msgid "{problem}. Saving or exporting this will turn it back on."
-msgstr ""
-
-#: ffx-gui/src/main.rs
-#: ffx-core/src/unmapped.rs
-msgid "Characters"
 msgstr ""
 
 #: ffx-gui/src/main.rs
@@ -3737,7 +3767,20 @@ msgid "{item}: {abilities} more than once"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Every slot of the party order is empty. The game's own saves always have someone in the party."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Nobody is in the party"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Someone unknown"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} is in the party again in slot {slot}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3775,6 +3818,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Keeps the first one and empties the other slots. The slots stay free for another ability."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Keeps each character's first slot and empties the later ones."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3859,6 +3906,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Emptied the slots with a repeated ability"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Everyone is in the party only once now"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
