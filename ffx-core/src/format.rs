@@ -17,6 +17,11 @@
 use crate::platform::Platform;
 use crate::save::{Save, SAVE_LEN};
 
+/// File sizes: Steam and Switch, decrypted PS3 / PS4 / Vita, and a PSU export.
+pub const HD_LEN: usize = 26880;
+pub const PS_LEN: usize = 26872;
+pub const PSU_LEN: usize = 64512;
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Format {
     Ps2Raw,
@@ -31,12 +36,12 @@ impl Format {
         matches!(self, Format::Pc | Format::Switch | Format::PsDecrypted)
     }
 
-    pub fn file_len(self) -> usize {
+    fn file_len(self) -> usize {
         match self {
             Format::Ps2Raw => SAVE_LEN,
-            Format::Pc | Format::Switch => 26880,
-            Format::PsDecrypted => 26872,
-            Format::Psu => 64512,
+            Format::Pc | Format::Switch => HD_LEN,
+            Format::PsDecrypted => PS_LEN,
+            Format::Psu => PSU_LEN,
         }
     }
 }
@@ -112,37 +117,22 @@ impl Container {
 
     /// Bytes for saving back over the file this was read from (`finalize` first).
     pub fn render_in_place(&self, save: &Save) -> Vec<u8> {
-        match self.format {
-            Format::Ps2Raw => save.buf.clone(),
-            Format::Pc => {
-                let mut r = save.buf.clone();
-                r.extend_from_slice(&[0u8; 1032]);
-                r
-            }
-            Format::Switch => {
-                let mut r = self.raw.clone();
-                r[8..8 + SAVE_LEN].copy_from_slice(&save.buf);
-                r[8 + SAVE_LEN] = 0xFF;
-                r
-            }
-            Format::PsDecrypted | Format::Psu => {
-                let mut r = self.raw.clone();
-                r[self.data_off..self.data_off + SAVE_LEN].copy_from_slice(&save.buf);
-                r
-            }
+        // Everything around the save stays as it was in the file, but the padding of a Steam save is all zeros.
+        let mut r = if self.format == Format::Pc { vec![0; self.raw.len()] } else { self.raw.clone() };
+        let end = self.data_off + SAVE_LEN;
+        r[self.data_off..end].copy_from_slice(&save.buf);
+        if self.format == Format::Switch {
+            r[end] = 0xFF;
         }
+        r
     }
 
     /// Bytes for writing the save in another layout (`finalize` for that layout first).
     /// Switch header priority: `switch_header`, then the source's own header, then the default.
-    pub fn render_as(&self, target: Format, save: &Save, switch_header: Option<[u8; 8]>) -> Result<Vec<u8>, String> {
+    fn render_as(&self, target: Format, save: &Save, switch_header: Option<[u8; 8]>) -> Result<Vec<u8>, String> {
         let mut r = Vec::with_capacity(target.file_len());
         match target {
-            Format::Ps2Raw => r.extend_from_slice(&save.buf),
-            Format::Pc => {
-                r.extend_from_slice(&save.buf);
-                r.extend_from_slice(&[0u8; 1032]);
-            }
+            Format::Ps2Raw | Format::Pc => r.extend_from_slice(&save.buf),
             Format::Switch => {
                 let source_header = if self.format == Format::Switch {
                     <[u8; 8]>::try_from(&self.raw[..8]).ok()
@@ -152,19 +142,16 @@ impl Container {
                 r.extend_from_slice(&switch_header.or(source_header).unwrap_or(SWITCH_HEADER_FFXED));
                 r.extend_from_slice(&save.buf);
                 r.push(0xFF);
-                r.extend_from_slice(&[0u8; 1023]);
             }
             Format::PsDecrypted => {
                 r.extend_from_slice(&save.buf);
                 if self.format == Format::PsDecrypted {
                     r.extend_from_slice(&self.raw[SAVE_LEN..SAVE_LEN + 40]);
-                    r.extend_from_slice(&[0u8; 984]);
-                } else {
-                    r.extend_from_slice(&[0u8; 1024]);
                 }
             }
             Format::Psu => return Err("creating PSU files is not supported".into()),
         }
+        r.resize(target.file_len(), 0);
         Ok(r)
     }
 

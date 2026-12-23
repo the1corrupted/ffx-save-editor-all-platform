@@ -13,7 +13,8 @@
 //! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
 //! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
 
-use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON};
+use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
+use crate::misc::BATTLES_FOUGHT;
 use crate::save::Save;
 use crate::stat_caps::{self, MAX_HP, MAX_MP};
 
@@ -29,9 +30,6 @@ pub fn total_stat(stat: &Stat) -> Stat {
     }
 }
 
-const YUNA: usize = 1;
-/// "Battles Fought", 4 bytes.
-const BATTLES: usize = 15700;
 /// The `BASE_STATS` in the tables below, which leave out Luck.
 const IN_TABLES: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 8, 9];
 const LUCK: usize = 7;
@@ -90,13 +88,14 @@ fn from_yuna(yuna: &[u32; 9], shares: &[(u32, u32); 9]) -> [u32; 9] {
 
 /// Yuna's stats with the sphere grid, in the order of `BASE_STATS`.
 fn yuna(save: &Save) -> [u32; 10] {
-    let (hp, mp) = stat_caps::maximum(save, YUNA).unwrap_or_default();
-    std::array::from_fn(|i| match i {
-        0 => hp.min(stat_caps::HP_CAP),
-        1 => mp.min(stat_caps::MP_CAP),
-        _ => {
-            let stat = &BASE_STATS[i];
-            (edit::read_stat(save, stat, YUNA).unwrap_or(0) + stat_caps::sphere_bonus(save, YUNA, stat.label)).min(stat.max)
+    std::array::from_fn(|i| {
+        let stat = &BASE_STATS[i];
+        let base = edit::read_stat(save, stat, YUNA).unwrap_or(0);
+        let value = stat_caps::total(save, YUNA, stat, base).map_or(0, |t| t.value());
+        match i {
+            0 => value.min(stat_caps::HP_CAP),
+            1 => value.min(stat_caps::MP_CAP),
+            _ => value,
         }
     })
 }
@@ -110,7 +109,7 @@ impl OwnStats {
     pub fn read(save: &Save) -> OwnStats {
         let yuna = yuna(save);
         let hers = IN_TABLES.map(|i| yuna[i]);
-        let battles = save.uint(BATTLES, 4).unwrap_or(0);
+        let battles = save.uint(BATTLES_FOUGHT, 4).unwrap_or(0);
         let least = AT_LEAST.iter().rev().find(|(from, _)| battles >= *from).map_or(AT_LEAST[0].1, |r| r.1);
         OwnStats(SHARES.map(|shares| {
             let (a, b) = (from_yuna(&hers, &shares), from_yuna(&least, &shares));
@@ -236,7 +235,7 @@ mod tests {
     #[test]
     fn the_formula_gives_what_the_game_showed() {
         let mut s = early();
-        s.set_uint(BATTLES, 4, 678).unwrap();
+        s.set_uint(BATTLES_FOUGHT, 4, 678).unwrap();
         for (stat, total) in BASE_STATS.iter().zip([9975, 994, 7, 17, 168, 141, 156, 43, 142, 3]) {
             let nodes = stat_caps::sphere_bonus(&s, YUNA, stat.label);
             edit::write_stat(&mut s, stat, YUNA, total - nodes).unwrap();
@@ -317,7 +316,7 @@ mod tests {
         let mut s = early();
         let mut last: Option<OwnStats> = None;
         for battles in (0..=700).chain([999_999_999]) {
-            s.set_uint(BATTLES, 4, battles).unwrap();
+            s.set_uint(BATTLES_FOUGHT, 4, battles).unwrap();
             let own = OwnStats::read(&s);
             if let Some(last) = last {
                 assert!(own.0.iter().flatten().zip(last.0.iter().flatten()).all(|(now, was)| now >= was), "{battles}");

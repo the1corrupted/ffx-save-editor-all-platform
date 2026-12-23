@@ -109,26 +109,25 @@ enum Kind {
 impl Kind {
     /// Kind and glyph for a node type from the save.
     fn of_type(t: u8) -> (Kind, String) {
-        let g = |s: &str| s.to_string();
-        match t {
-            1 => (Kind::Empty, g("")),
-            2..=5 => (Kind::Red, g("St")),
-            10..=13 => (Kind::Red, g("Ma")),
-            6..=9 => (Kind::Blue, g("Df")),
-            14..=17 => (Kind::Blue, g("MD")),
-            18..=21 => (Kind::Yellow, g("Ag")),
-            22..=25 => (Kind::Yellow, g("Lk")),
-            26..=29 => (Kind::Yellow, g("Ev")),
-            30..=33 => (Kind::Yellow, g("Ac")),
-            34 | 35 => (Kind::Green, g("H")),
-            36..=38 => (Kind::Green, g("M")),
-            39 => (Kind::Lock, g("1")),
-            40 => (Kind::Lock, g("2")),
-            0 | 127 | 0x81 => (Kind::Lock, g("3")),
-            41 => (Kind::Lock, g("4")),
-            _ if sphere::is_ability(t) => (Kind::Ability, g("◆")),
-            _ => (Kind::Unknown, g("?")),
+        if let Some(level) = sphere::lock_level(t) {
+            return (Kind::Lock, level.to_string());
         }
+        let (kind, glyph) = match sphere::stat_nodes(t).map(|n| n.stat) {
+            Some("Strength") => (Kind::Red, "St"),
+            Some("Magic") => (Kind::Red, "Ma"),
+            Some("Defense") => (Kind::Blue, "Df"),
+            Some("Magic Defense") => (Kind::Blue, "MD"),
+            Some("Agility") => (Kind::Yellow, "Ag"),
+            Some("Luck") => (Kind::Yellow, "Lk"),
+            Some("Evasion") => (Kind::Yellow, "Ev"),
+            Some("Accuracy") => (Kind::Yellow, "Ac"),
+            Some("Base HP") => (Kind::Green, "H"),
+            Some("Base MP") => (Kind::Green, "M"),
+            _ if t == sphere::EMPTY_NODE => (Kind::Empty, ""),
+            _ if sphere::is_ability(t) => (Kind::Ability, "◆"),
+            _ => (Kind::Unknown, "?"),
+        };
+        (kind, glyph.to_string())
     }
 
     fn fill(self) -> Color32 {
@@ -217,6 +216,14 @@ fn kept_stats() -> impl Iterator<Item = Stat> {
 /// The character whose sphere grid nodes count for `ch`: Yuna for the aeons.
 fn whose_nodes(ch: usize) -> usize {
     if ch >= edit::FIRST_AEON { 1 } else { ch }
+}
+
+/// Copy one character's `kept_stats` from `new`.
+fn copy_stats(save: &mut Save, new: &Save, ch: usize) -> Result<(), String> {
+    for stat in kept_stats() {
+        edit::write_stat(save, &stat, ch, edit::read_stat(new, &stat, ch)?)?;
+    }
+    Ok(())
 }
 
 impl Pending {
@@ -339,9 +346,9 @@ impl Pending {
     /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
     /// applied; node types, activations, positions, newly travelled links and sphere levels that then
     /// differ from the save are staged.
-    /// Anything else it writes is dropped: write that to the save itself.
-    pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
-        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+    /// Anything else it writes is dropped: write that to the save itself. It is in the copy this returns.
+    pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
+        let mut new = self.applied(save)?;
         change(&mut new)?;
         let mut p = Pending::default();
         for n in 0..NODE_SLOTS {
@@ -371,41 +378,27 @@ impl Pending {
         }
         p.stats = std::mem::take(&mut self.stats);
         *self = p;
-        Ok(())
+        Ok(new)
     }
 
     /// Stage an Auto-build. The HP and MP it fills up go into the save, for Discard to take back.
     /// If it fails, nothing changes.
     pub fn build(&mut self, save: &mut Save, build: &Build) -> Result<(), String> {
-        let mut new = None;
-        self.stage(save, |s| {
-            build.apply(s)?;
-            new = Some(s.clone());
-            Ok(())
-        })?;
-        let new = new.ok_or("nothing was built")?;
-        for ch in build.built() {
-            self.keep_stats(save, &new, ch);
-            for stat in kept_stats() {
-                edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
-            }
-        }
-        Ok(())
+        self.stage_with_stats(save, build.built(), |s| build.apply(s))
     }
 
     /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
     /// stat goes into the save, for Discard to take back.
     pub fn fix_stat(&mut self, save: &mut Save, ch: usize, stat: &Stat) -> Result<(), String> {
-        let mut new = None;
-        self.stage(save, |s| {
-            actions::fix_stat(s, ch, stat)?;
-            new = Some(s.clone());
-            Ok(())
-        })?;
-        let new = new.ok_or("nothing was fixed")?;
-        self.keep_stats(save, &new, ch);
-        for stat in kept_stats() {
-            edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
+        self.stage_with_stats(save, [ch], |s| actions::fix_stat(s, ch, stat))
+    }
+
+    /// `stage` a change that also sets stats of `chars`. The stats go into the save.
+    fn stage_with_stats(&mut self, save: &mut Save, chars: impl IntoIterator<Item = usize>, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+        let new = self.stage(save, change)?;
+        for ch in chars {
+            self.keep_stats(save, &new, ch);
+            copy_stats(save, &new, ch)?;
         }
         Ok(())
     }
@@ -440,23 +433,21 @@ impl Pending {
     /// The main window's warnings menu and every save run this. Discard puts the old values back for those
     /// with pending changes.
     pub fn fix_hp_mp(&mut self, save: &mut Save) -> Result<Vec<Mismatch>, String> {
-        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+        let mut new = self.applied(save)?;
         let list = stat_caps::mismatched(&new);
         for ch in list.iter().map(|m| m.ch) {
             stat_caps::fill(&mut new, ch)?;
             if !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == whose_nodes(ch)) {
                 self.remember(save, &new, ch);
             }
-            for stat in kept_stats() {
-                edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
-            }
+            copy_stats(save, &new, ch)?;
         }
         Ok(list)
     }
 
     /// Lower the aeons' bonuses that are over the limit with the pending changes.
     pub fn fix_aeons(&mut self, save: &mut Save) -> Result<(), String> {
-        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+        let mut new = self.applied(save)?;
         for t in aeon::fix(&mut new)? {
             for stat in [*t.stat, aeon::total_stat(t.stat)] {
                 edit::write_stat(save, &stat, t.ch, edit::read_stat(&new, &stat, t.ch)?)?;
@@ -480,10 +471,15 @@ impl Pending {
     }
 
     /// A copy of the save with the pending changes in it.
-    pub fn applied(&self, save: &Save) -> Option<Save> {
+    pub fn applied(&self, save: &Save) -> Result<Save, String> {
         let mut new = save.clone();
-        self.clone().apply(&mut new).ok()?;
-        Some(new)
+        self.clone().apply(&mut new).map_err(|_| "could not apply the pending sphere grid changes")?;
+        Ok(new)
+    }
+
+    /// `applied` for showing: the save as it is if the changes don't fit it.
+    pub fn shown(&self, save: &Save) -> Save {
+        self.applied(save).unwrap_or_else(|_| save.clone())
     }
 
     /// Drop staged types of nodes whose type was just changed in the save itself.
@@ -693,6 +689,21 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     dirty
 }
 
+/// Runs a change to the save from a button with this label and hover text.
+type Run<'a> = dyn FnMut(&mut Ui, &str, &str, &mut dyn FnMut(&mut Save) -> Result<(), String>) + 'a;
+
+fn by_type(ui: &mut Ui, label: &str, ch: Option<usize>, run: &mut Run) {
+    ui.menu_button(label, |ui| {
+        for (name, lo, hi) in CATEGORIES {
+            ui.horizontal(|ui| {
+                ui.label(name);
+                run(ui, "On", "", &mut |s| sphere::set_category(s, ch, lo, hi, true));
+                run(ui, "Off", "", &mut |s| sphere::set_category(s, ch, lo, hi, false));
+            });
+        }
+    });
+}
+
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     let ch = st.ch;
@@ -709,15 +720,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.label(RichText::new(format!("{} only", NAMES[ch])).small().color(MUTED));
     run(ui, "Activate All Nodes", "Every stat and ability node", &mut |s| sphere::activate_all(s, Some(ch)));
     run(ui, "Deactivate All Nodes", "", &mut |s| sphere::deactivate_all(s, Some(ch)));
-    ui.menu_button("Activate / Deactivate by type", |ui| {
-        for (name, lo, hi) in CATEGORIES {
-            ui.horizontal(|ui| {
-                ui.label(name);
-                run(ui, "On", "", &mut |s| sphere::set_category(s, Some(ch), lo, hi, true));
-                run(ui, "Off", "", &mut |s| sphere::set_category(s, Some(ch), lo, hi, false));
-            });
-        }
-    });
+    by_type(ui, "Activate / Deactivate by type", Some(ch), &mut run);
     run(ui, "Activate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), true));
     run(ui, "Deactivate All Links", "", &mut |s| sphere::set_all_links(s, Some(ch), false));
     ui.separator();
@@ -725,15 +728,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     run(ui, "Activate All Nodes (everyone)", "", &mut |s| sphere::activate_all(s, None));
     run(ui, "Deactivate All Nodes (everyone)", "", &mut |s| sphere::deactivate_all(s, None));
     run(ui, "Activate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, true));
-    ui.menu_button("Activate / Deactivate by type (everyone)", |ui| {
-        for (name, lo, hi) in CATEGORIES {
-            ui.horizontal(|ui| {
-                ui.label(name);
-                run(ui, "On", "", &mut |s| sphere::set_category(s, None, lo, hi, true));
-                run(ui, "Off", "", &mut |s| sphere::set_category(s, None, lo, hi, false));
-            });
-        }
-    });
+    by_type(ui, "Activate / Deactivate by type (everyone)", None, &mut run);
     run(ui, "Deactivate All Links (everyone)", "", &mut |s| sphere::set_all_links(s, None, false));
     ui.separator();
     ui.label(RichText::new("Grid contents").small().color(MUTED));
@@ -795,13 +790,13 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         }
         ui.label(RichText::new("Unlocked by (green = saved, teal = will unlock, red = will lock)").small().color(MUTED));
         ui.horizontal_wrapped(|ui| {
-            for c in 0..PARTY {
+            for (c, who) in NAMES.iter().enumerate() {
                 let on = st.pending.active(save, i, c);
                 let u = st.pending.state(save, i, c);
                 let mut v = on;
-                let text = RichText::new(NAMES[c]).color(u.color());
+                let text = RichText::new(*who).color(u.color());
                 let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
-                let tip = format!("{}: {}. {} bit {}", NAMES[c], u.label(), offset_tip(off + 1, 1), c);
+                let tip = format!("{who}: {}. {} bit {}", u.label(), offset_tip(off + 1, 1), c);
                 let can = st.pending.can_set(save, i, c);
                 let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
                 if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
@@ -1302,7 +1297,7 @@ mod tests {
             |s| sphere::activate_all(s, Some(2)),
             sphere::delete_ability_nodes,
             |s| sphere::set_position(s, 1, 40),
-            |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::set_activated(s, 300, 4, true)),
+            |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::change_nodes(s, &BTreeMap::new(), &[((300, 4), true)].into())),
         ];
         let save = fixtures::save(fixtures::LATER);
         let start = save.buf.clone();

@@ -169,7 +169,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 
                     // The "Add item" row: picks an item (type 0x20, the real inventory items) that
                     // isn't in the inventory yet and puts it in the first empty slot.
-                    let free = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).map_or(false, |s| s.is_empty())).count();
+                    let free = (0..INVENTORY_SLOTS).filter(|&i| edit::inventory_slot(save, i).is_ok_and(|s| s.is_empty())).count();
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
                         let tip = "Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.".to_string();

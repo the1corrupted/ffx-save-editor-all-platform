@@ -23,7 +23,7 @@ pub struct Snapshot {
 impl Snapshot {
     /// The save with the pending sphere grid changes in it.
     pub fn applied(&self) -> Save {
-        self.pending.applied(&self.save).unwrap_or_else(|| self.save.clone())
+        self.pending.shown(&self.save)
     }
 }
 

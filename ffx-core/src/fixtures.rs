@@ -24,3 +24,8 @@ pub fn early() -> Save {
 pub fn later() -> Save {
     save(LATER)
 }
+
+/// Switch one node on or off for one character.
+pub fn set_activated(s: &mut Save, node: usize, ch: usize, on: bool) {
+    crate::sphere::change_nodes(s, &Default::default(), &[((node, ch), on)].into()).unwrap();
+}

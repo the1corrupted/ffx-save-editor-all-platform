@@ -8,6 +8,7 @@
 //! What moving costs, as in the game: one sphere level for each new link, and one for up to four links
 //! already travelled. A node can be activated from the node next to it, which costs no level.
 
+use crate::edit::{AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
 use crate::save::Save;
 use crate::sphere::{self, Grid, EMPTY_NODE, PARTY};
 use crate::stat_caps;
@@ -48,12 +49,6 @@ const NEXT: [&[usize]; PARTY] = [
     &[YUNA],
     &[TIDUS, LULU],
 ];
-const TIDUS: usize = 0;
-const YUNA: usize = 1;
-const AURON: usize = 2;
-const KIMAHRI: usize = 3;
-const WAKKA: usize = 4;
-const LULU: usize = 5;
 /// Kimahri's own section teaches little, so he takes these from Rikku's before anything else.
 const KIMAHRI_FIRST: &[&str] = &["Steal", "Use"];
 
@@ -191,18 +186,12 @@ fn worth_it(p: &Path) -> bool {
 
 /// Which Key Sphere opens a lock: 0 for level 1.
 fn key_for(node_type: u8) -> Option<usize> {
-    match node_type {
-        39 => Some(0),
-        40 => Some(1),
-        41 => Some(3),
-        t if sphere::is_lock(t) => Some(2),
-        _ => None,
-    }
+    sphere::lock_level(node_type).map(|level| level - 1)
 }
 
 /// Nodes worth having. Luck is left out: Fortune Spheres are too rare to spend for the player.
 fn wanted(t: u8) -> bool {
-    sphere::is_ability(t) || sphere::is_stat(t) && !(22..=25).contains(&t)
+    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != "Luck")
 }
 
 /// A way to some node: the levels it costs, the new nodes on it, and each step's node and link.
@@ -430,7 +419,7 @@ mod tests {
     fn own_abilities_are_those_of_the_standard_sections() {
         let s = early();
         let links = sphere::links(Grid::Standard);
-        for ch in 0..PARTY {
+        for (ch, own) in OWN.iter().enumerate() {
             let mut seen = BTreeSet::from([sphere::position(&s, ch).unwrap() as usize]);
             loop {
                 let more: Vec<usize> = links
@@ -446,7 +435,7 @@ mod tests {
             }
             let there: BTreeSet<u8> = seen.iter().map(|&n| node_type(&s, n).unwrap()).filter(|&t| sphere::is_ability(t)).collect();
             assert_eq!(goals(ch)[0].iter().copied().collect::<BTreeSet<_>>(), there, "{ch}");
-            assert_eq!(goals(ch)[0].len(), OWN[ch].len());
+            assert_eq!(goals(ch)[0].len(), own.len());
         }
     }
 

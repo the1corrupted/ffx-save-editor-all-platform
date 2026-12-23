@@ -3,6 +3,7 @@
 use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
+use ffx_core::edit::CHARACTERS;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -72,7 +73,11 @@ const OCCUPIED_LOCKED: &str = "Locked while the item is equipped, or when the sa
 static WEAPON_ARMOR: &[Entry] = &[Entry::new("Weapon", &[0]), Entry::new("Armor", &[1])];
 /// Java `objectArray`: the 18 characters, without "Nobody".
 fn owners() -> &'static [Entry] {
-    &tables::PARTY_MEMBERS[..18]
+    &tables::PARTY_MEMBERS[..CHARACTERS.len()]
+}
+
+fn member(id: u8) -> &'static str {
+    tables::find_id(tables::PARTY_MEMBERS, id).map_or("?", |e| e.name)
 }
 
 /// Why a non-party look is flagged on party gear.
@@ -259,13 +264,13 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
     let linked = st.linked;
     // With linking on, party gear lists only names of its own type (Weapon or Armor). The look
     // list stays open: every look is listed, and a party look switches the character and type.
-    let (filter, armor) = (linked && r.owner() < 7, r.is_armor());
+    let (filter, armor) = (linked && r.is_party(), r.is_armor());
     card(ui, "Item in this slot", |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("equip").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label("Slot Occupied");
             let mut occ = r.occupied();
-            let can = eq::can_toggle_occupied(&r);
+            let can = eq::can_toggle_occupied(r);
             let tip = if can {
                 format!("{} bit 0", offset_tip(base + eq::OCCUPIED, 1))
             } else {
@@ -309,7 +314,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.horizontal(|ui| {
                 let tip = offset_tip(base + eq::APPEARANCE, 2);
                 let look = r.appearance_code();
-                let picked = if r.owner() < 7 {
+                let picked = if r.is_party() {
                     // Party gear: this character's looks for this type first, then the other party
                     // looks, then the non-party ones, marked as a risk.
                     let (owner, armor) = (r.owner(), r.is_armor());
@@ -361,14 +366,14 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
     match res {
         Ok(moved) => {
             if let (true, Ok(n)) = (moved, Record::read(save, rec)) {
-                let who = tables::find_id(tables::PARTY_MEMBERS, n.owner()).map_or("?", |e| e.name);
+                let who = member(n.owner());
                 let kind = if n.is_armor() { "armor" } else { "weapon" };
                 let look = widgets::entry_label(tables::EQUIPMENT_APPEARANCE, &n.appearance_code());
                 *status = format!("Kept in step: {} is now {who}'s {kind}, look {look}", label(&n));
             }
             if let Ok(n) = Record::read(save, rec) {
                 if n.owner() != was.owner() && n.equipped_on() == eq::NOBODY && was.equipped_on() != eq::NOBODY {
-                    let wearer = tables::find_id(tables::PARTY_MEMBERS, was.equipped_on()).map_or("?", |e| e.name);
+                    let wearer = member(was.equipped_on());
                     *status = format!("{} was taken off {wearer}: it belongs to another character now", label(&n));
                 }
             }
@@ -454,7 +459,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                     // Lists only abilities for this item's type unless "Show all" is ticked;
                     // Seymour's, the aeons' and the Magus Sisters' gear always lists all.
                     let armor = r.is_armor();
-                    let filter = !st.all_abilities && r.owner() < 7;
+                    let filter = !st.all_abilities && r.is_party();
                     let keep = |e: &Entry| !filter || ability_types::fits(ability_types::kind_of_entry(e), armor);
                     if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &r.auto_ability_code(i), 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
                         dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();

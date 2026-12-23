@@ -71,8 +71,8 @@ pub fn party_caution(save: &Save, id: u8) -> Option<&'static str> {
 
 fn activation_color(v: u8) -> egui::Color32 {
     match v {
-        17 => OK,
-        16 => WARN,
+        edit::ENABLED => OK,
+        edit::DISABLED => WARN,
         _ => MUTED,
     }
 }
@@ -94,9 +94,9 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
             ui.close_menu();
         }
         ui.menu_button("Set Activation", |ui| {
-            for (name, v) in [("Enabled", 17u8), ("Disabled", 16), ("Inactivated", 0)] {
-                if ui.button(name).clicked() {
-                    dirty |= actions::set_activation_everyone(save, v).is_ok();
+            for e in tables::ACTIVATION {
+                if ui.button(e.name).clicked() {
+                    dirty |= actions::set_activation_everyone(save, e.id()).is_ok();
                     ui.close_menu();
                 }
             }
@@ -131,11 +131,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
-        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).map_or(false, |a| a != 0));
+        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).is_ok_and(|a| a != 0));
         let usable = move |id: u8| id == 0xFF || active.get(id as usize).copied().unwrap_or(false);
         // Seven slots by default (the main party), plus any later slot that holds someone.
-        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).map_or(false, |m| m != 0xFF)).max();
-        let shown = if st.party_override { 18 } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
+        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != 0xFF)).max();
+        let shown = if st.party_override { CHARACTER_COUNT } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for slot in 0..shown {
@@ -294,7 +294,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             let beside_w = ui.available_width() - 260.0;
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
-                let shown = with_grid(save, grid);
+                let shown = grid.shown(save);
                 let own = &OwnStats::read(&shown);
                 card(ui, "Stats", |ui| {
                     let mut dividers = vec![];
@@ -367,7 +367,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let base_stat = edit::BASE_STATS.contains(s);
     let bonus = ch >= edit::FIRST_AEON && base_stat;
     let name = ui.allocate_exact_size(egui::vec2(NAME_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
-    in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(s.label.trim_start_matches("Base ")));
+    in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(s.short()));
     // What is added to the field: an aeon's own part, or the sphere grid.
     let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
     if let Some(added) = added {
@@ -421,7 +421,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
                 s.label, o.base, o.bonus, o.total(), o.cap, o.why, o.cap
             ));
         } else if let Some(max) = stat_caps::over_base_max(shown, ch, s) {
-            ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.label.trim_start_matches("Base "), max, s.max));
+            ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.short(), max, s.max));
         }
     });
     ui.end_row();
@@ -435,7 +435,7 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
 
 /// How the total of a party member's stat comes about, for the hover text. HP and MP need it, since armor counts there too.
 fn total_tip(s: &edit::Stat, t: &stat_caps::Total) -> String {
-    let name = s.label.trim_start_matches("Base ");
+    let name = s.short();
     let armor = if t.percent > 0 { format!(", and {}% more from {name} +% armor", t.percent) } else { String::new() };
     let mut tip = format!("Base {} + {} from the sphere grid{armor} = {}", t.base, t.nodes, t.uncut());
     if t.uncut() > t.limit {
@@ -469,21 +469,10 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
     }
 }
 
-/// The save as it will be with the pending grid changes in it.
-fn with_grid(save: &Save, grid: &Pending) -> Save {
-    (!grid.is_empty()).then(|| grid.applied(save)).flatten().unwrap_or_else(|| save.clone())
-}
-
 /// `actions::max_stats` with the stat nodes as pending grid changes. The stats themselves go into the
 /// save, and `grid` remembers the old ones so that Discard takes both back.
 pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
-    let mut maxed = None;
-    let staged = grid.stage(save, |s| {
-        chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))?;
-        maxed = Some(s.clone());
-        Ok(())
-    });
-    let (Ok(()), Some(maxed)) = (staged, maxed) else { return false };
+    let Ok(maxed) = grid.stage(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))) else { return false };
     let mut dirty = false;
     for &ch in chars {
         grid.keep_stats(save, &maxed, ch);
@@ -505,7 +494,7 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
     if grid.stage(save, |s| each().try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).is_err() {
         return false;
     }
-    let Some(new) = grid.applied(save) else { return false };
+    let Ok(new) = grid.applied(save) else { return false };
     let mut dirty = false;
     for (ch, a) in each() {
         if edit::character_flag(&new, a.flag, ch) != Ok(on) {
@@ -517,13 +506,11 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
 
 /// Put what one character knows back to how it was last opened or saved. Returns whether the save itself changed.
 fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
-    let mut want = None;
-    let staged = grid.stage(save, |s| {
-        abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect::<Vec<_>>().into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))?;
-        want = Some(s.clone());
-        Ok(())
+    let want = grid.stage(save, |s| {
+        let list: Vec<_> = abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect();
+        list.into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))
     });
-    let (Ok(()), Some(want), Some(new)) = (staged, want, grid.applied(save)) else { return false };
+    let (Ok(want), Ok(new)) = (want, grid.applied(save)) else { return false };
     let mut dirty = false;
     for a in abilities::all() {
         let on = edit::character_flag(&want, a.flag, ch);
@@ -579,7 +566,7 @@ fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: u
 
 /// What the character knows, once the pending grid changes are saved: a list of what is there, and a picker with the rest.
 fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
-    let shown = with_grid(save, grid);
+    let shown = grid.shown(save);
     let knows = |a: &abilities::GridAbility| edit::character_flag(&shown, a.flag, ch).unwrap_or(false);
     let saved = |a: &abilities::GridAbility| edit::character_flag(on_disk, a.flag, ch).unwrap_or(false);
     // Seymour and the aeons aren't on the grid.

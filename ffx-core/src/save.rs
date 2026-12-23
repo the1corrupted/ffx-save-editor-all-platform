@@ -71,7 +71,7 @@ impl Save {
     }
 
     fn check(&self, off: usize, len: usize) -> Result<(), String> {
-        if off.checked_add(len).map_or(true, |e| e > self.buf.len()) {
+        if off.checked_add(len).is_none_or(|e| e > self.buf.len()) {
             Err(format!("range {off}+{len} is outside the save ({} bytes)", self.buf.len()))
         } else {
             Ok(())

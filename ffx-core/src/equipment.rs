@@ -31,6 +31,7 @@
 //! alternate in the aeon block, and every auto-ability pair is either 0xFF00 or 0x80xx.
 
 use crate::save::Save;
+use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 
 pub const BASE: usize = 17628;
@@ -108,6 +109,10 @@ impl Record {
     pub fn owner(&self) -> u8 {
         self.raw[OWNER]
     }
+    /// Whether it belongs to one of the seven party members.
+    pub fn is_party(&self) -> bool {
+        (self.owner() as usize) < PARTY
+    }
     pub fn is_armor(&self) -> bool {
         self.raw[KIND] != 0
     }
@@ -134,7 +139,7 @@ impl Record {
     /// How many of the four ability slots hold something other than "Empty".
     pub fn filled_abilities(&self) -> usize {
         (0..AUTO_ABILITY_SLOTS)
-            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).map_or(true, |e| e.name != "Empty"))
+            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).is_none_or(|e| e.name != "Empty"))
             .count()
     }
 
@@ -142,7 +147,7 @@ impl Record {
     /// armor or the reverse). Gear of Seymour, the aeons and the Magus Sisters (owner 7 and up)
     /// is never flagged, since it doesn't follow the party's rules.
     pub fn ability_mismatch(&self, i: usize) -> bool {
-        self.owner() < 7 && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
+        self.is_party() && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
     }
 
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
@@ -320,10 +325,10 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
 // keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
 
 /// First name index of the armor half of each character's equipment table.
-pub const FIRST_ARMOR_NAME: u8 = 75;
+const FIRST_ARMOR_NAME: u8 = 75;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
-const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); 7] = [
+const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); PARTY] = [
     (1..=8, 66..=70),   // Tidus: longswords (and Buster Sword), shields
     (11..=16, 71..=75), // Yuna: staffs, rings
     (21..=25, 76..=79), // Auron: katanas, bracers
@@ -334,7 +339,7 @@ const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>)
 ];
 
 /// The party member and type (true for armor) a look belongs to, if it is a party look.
-pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
+fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
     let [lo, hi] = code;
     if hi != 0x40 {
         return None;
@@ -352,7 +357,7 @@ pub fn look_owner(code: [u8; 2]) -> Option<(u8, bool)> {
 
 /// Look code (low, high) of the Buster Sword model. It sits in Tidus's weapon range, but the game
 /// never gives it out and save-editing guides report crashes with it.
-pub const BUSTER_SWORD: [u8; 2] = [8, 0x40];
+const BUSTER_SWORD: [u8; 2] = [8, 0x40];
 
 /// Whether a look on party gear is a special model rather than one of the party's own weapon or
 /// armor looks, so the game may hang in battle. In-game test on Steam: Tidus's sword with the
@@ -387,12 +392,12 @@ pub fn look_fit(owner: u8, armor: bool, e: &Entry) -> LookFit {
 }
 
 /// The first look in the appearance list for a party member's weapons or armor.
-pub fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
-pub fn name_is_armor(r: &Record) -> Option<bool> {
+fn name_is_armor(r: &Record) -> Option<bool> {
     let t = r.name_table()?;
     if r.raw[NAME + 1] == 0 || r.raw[NAME] as usize >= t.len() {
         return None;
@@ -401,7 +406,7 @@ pub fn name_is_armor(r: &Record) -> Option<bool> {
 }
 
 /// The party member and type a look-table entry belongs to (see `look_owner`).
-pub fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
+fn look_entry_owner(e: &Entry) -> Option<(u8, bool)> {
     let m = e.memory_bytes();
     (m.len() == 2).then(|| look_owner([m[0], m[1]])).flatten()
 }
@@ -420,7 +425,7 @@ pub fn name_entry_is_armor(e: &Entry) -> Option<bool> {
 fn fix_look_and_name(save: &mut Save, record: usize) -> Result<bool, String> {
     let r = Record::read(save, record)?;
     let (owner, armor) = (r.owner(), r.is_armor());
-    if owner >= 7 {
+    if owner as usize >= PARTY {
         return Ok(false);
     }
     let mut changed = false;
@@ -453,11 +458,11 @@ pub fn set_armor_linked(save: &mut Save, record: usize, armor: bool) -> Result<b
 /// Set the look. A party look on party gear also sets the character and type it belongs to
 /// (and the name moves to the right half of the table if it has to).
 pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     let r = Record::read(save, record)?;
-    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.owner() < 7 && l != (r.owner(), r.is_armor())) else {
+    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.is_party() && l != (r.owner(), r.is_armor())) else {
         set_appearance(save, record, e)?;
         return Ok(false);
     };
@@ -490,12 +495,12 @@ fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
 /// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
 /// follows; a celestial or starting weapon gets its own look (see `look_for_name`).
 pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     set_name(save, record, e)?;
     let r = Record::read(save, record)?;
-    if r.owner() >= 7 {
+    if !r.is_party() {
         return Ok(false);
     }
     let mut moved = false;
@@ -682,7 +687,8 @@ mod tests {
         let start = later();
         let armor = start.u8(worn_offset(0, true)).unwrap() as usize;
         let weapon = start.u8(worn_offset(0, false)).unwrap() as usize;
-        let edits: [fn(&mut Save, usize, &Entry) -> Result<(), String>; 3] = [
+        type Edit = fn(&mut Save, usize, &Entry) -> Result<(), String>;
+        let edits: [Edit; 3] = [
             |s, rec, _| set_owner(s, rec, 4),
             |s, rec, _| set_owner_linked(s, rec, 4).map(|_| ()),
             |s, rec, look| set_appearance_linked(s, rec, look).map(|_| ()),
@@ -746,7 +752,7 @@ mod tests {
         for s in [later(), early()] {
             for rec in 0..RECORDS {
                 let r = Record::read(&s, rec).unwrap();
-                if !r.occupied() || r.owner() >= 7 {
+                if !r.occupied() || !r.is_party() {
                     continue;
                 }
                 assert_eq!(look_owner(r.appearance_code()), Some((r.owner(), r.is_armor())), "record {rec}: {:?}", r.raw);
@@ -981,7 +987,7 @@ mod tests {
         let s = later();
         for rec in 0..RECORDS {
             let r = Record::read(&s, rec).unwrap();
-            assert!(!r.occupied() || r.owner() >= 7 || !risky_look(r.appearance_code()), "record {rec}");
+            assert!(!r.occupied() || !r.is_party() || !risky_look(r.appearance_code()), "record {rec}");
         }
     }
 
