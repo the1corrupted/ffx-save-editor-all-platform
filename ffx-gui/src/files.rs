@@ -6,6 +6,7 @@ use crate::{characters, items, widgets, App};
 use ffx_core::edit;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
+use ffx_core::translate::tr;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -25,7 +26,7 @@ impl App {
 
     /// Ask for a file to open. The dialog starts in `folder`, or wherever the system likes.
     pub fn pick_file(&mut self, folder: Option<&Path>) {
-        if let Some(p) = widgets::file_dialog("Open FFX save", folder).pick_file() {
+        if let Some(p) = widgets::file_dialog(tr("Open FFX save"), folder).pick_file() {
             self.request_open(p);
         }
     }
@@ -34,12 +35,12 @@ impl App {
         match Session::open(p, None) {
             Ok(s) => match s.opened.detection.suspect.clone() {
                 Some(why) => {
-                    self.status = format!("{} may be damaged", p.display());
+                    self.status = tr!("{path} may be damaged", path = p.display());
                     self.suspect = Some((s, why));
                 }
                 None => self.show_session(s),
             },
-            Err(e) => self.status = format!("Could not open {}: {e}", p.display()),
+            Err(e) => self.status = tr!("Could not open {path}: {why}", path = p.display(), why = e),
         }
     }
 
@@ -72,7 +73,7 @@ impl App {
                 let history = std::mem::take(&mut self.history);
                 self.show_session(s);
                 self.history = history;
-                self.edit_name = Some("Revert".into());
+                self.edit_name = Some(tr("Revert").into());
                 self.record(history::Input::default());
             }
             _ => self.open(&path),
@@ -89,7 +90,7 @@ impl App {
         let Some(s) = self.session.as_mut() else { return Ok(()) };
         match self.sphere.pending.apply(&mut s.opened.save) {
             Ok(changed) => s.dirty |= changed,
-            Err(e) => return Err(format!("could not apply the pending sphere grid changes: {e}")),
+            Err(e) => return Err(tr!("could not apply the pending sphere grid changes: {why}", why = e)),
         }
         s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
         s.dirty |= !edit::fix_gauges(&mut s.opened.save)?.is_empty();
@@ -103,20 +104,20 @@ impl App {
     /// Put the staged edits into the save and write it.
     fn write(&mut self, to: impl FnOnce(&mut Session) -> Result<Vec<String>, String>) {
         if let Err(e) = self.commit_staged() {
-            self.status = format!("Save failed, nothing written: {e}");
+            self.status = tr!("Save failed, nothing written: {why}", why = e);
             return;
         }
         let Some(s) = self.session.as_mut() else { return };
         self.status = match to(s) {
             Ok(m) => m.join(" · "),
-            Err(e) => format!("Save failed: {e}"),
+            Err(e) => tr!("Save failed: {why}", why = e),
         };
         self.after_save();
     }
 
     pub fn save_as(&mut self) {
         let Some(s) = self.session.as_ref() else { return };
-        let mut d = widgets::file_dialog("Save as", s.path.parent());
+        let mut d = widgets::file_dialog(tr("Save as"), s.path.parent());
         if let Some(name) = s.path.file_name().and_then(|n| n.to_str()) {
             // The next number up. If that file exists, the system's dialog asks before replacing it.
             d = d.set_file_name(session::next_slot(name).unwrap_or_else(|| name.to_string()));
@@ -141,48 +142,48 @@ impl App {
     pub fn export(&mut self, target: Platform) {
         let Some(s) = self.session.as_ref() else { return };
         if target == s.opened.platform {
-            self.status = "That is the platform this save is already in. Use Save instead.".into();
+            self.status = tr("That is the platform this save is already in. Use Save instead.").into();
             return;
         }
         // Only for the file name to suggest.
         let name = match s.export(target) {
             Ok(ex) => ex.file_name,
             Err(e) => {
-                self.status = format!("Export failed: {e}");
+                self.status = tr!("Export failed: {why}", why = e);
                 return;
             }
         };
-        let d = widgets::file_dialog(format!("Export for {}", target.name()), s.path.parent()).set_file_name(name);
+        let d = widgets::file_dialog(tr!("Export for {platform}", platform = target.name()), s.path.parent()).set_file_name(name);
         let Some(out) = d.save_file() else { return };
         if out == s.path {
-            self.status = "Refusing to overwrite the open file with an export.".into();
+            self.status = tr("Refusing to overwrite the open file with an export.").into();
             return;
         }
         // As in `save_as`, not before there is a file to write.
         if let Err(e) = self.commit_staged() {
-            self.status = format!("Export failed, nothing written: {e}");
+            self.status = tr!("Export failed, nothing written: {why}", why = e);
             return;
         }
         let Some(s) = self.session.as_mut() else { return };
         // Apply the Java stamp first so the export carries the current edits (same as Save).
         let _ = s.render();
         self.chars.reload_name();
-        self.edit_name = Some("Corrections made by Export".into());
+        self.edit_name = Some(tr("Corrections made by Export").into());
         let ex = match s.export(target) {
             Ok(ex) => ex,
             Err(e) => {
-                self.status = format!("Export failed: {e}");
+                self.status = tr!("Export failed: {why}", why = e);
                 return;
             }
         };
         match std::fs::write(&out, &ex.bytes) {
             Ok(()) => {
-                self.status = format!("Exported for {} to {}", target.name(), out.display());
+                self.status = tr!("Exported for {platform} to {path}", platform = target.name(), path = out.display());
                 let mut notes = ex.notes.clone();
                 notes.push(ex.instructions.to_string());
                 self.export_result = Some(ExportResult { path: out.display().to_string(), notes });
             }
-            Err(e) => self.status = format!("Export failed: {e}"),
+            Err(e) => self.status = tr!("Export failed: {why}", why = e),
         }
     }
 }

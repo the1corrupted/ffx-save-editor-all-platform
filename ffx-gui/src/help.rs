@@ -1,35 +1,39 @@
 //! The Help window: how the editor behaves, one topic per tab or window, from `help.md`.
 
+use crate::languages;
 use crate::widgets::ACCENT;
 use eframe::egui::{self, Color32, RichText, Ui};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 
-/// The topic shown when no save is open.
+/// The topic shown when no save is open, by its title in the English help.
 pub const FILES: &str = "Files and saving";
 
 pub struct State {
     pub open: bool,
-    topic: &'static str,
+    topic: usize,
     cache: CommonMarkCache,
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { open: false, topic: FILES, cache: Default::default() }
+        State { open: false, topic: 0, cache: Default::default() }
     }
 }
 
 impl State {
-    /// Open the window at `topic`, or close it if it's open.
-    pub fn toggle(&mut self, topic: &'static str) {
+    /// Open the window at `topic`, or close it if it's open. Topics go by their titles in the English help.
+    pub fn toggle(&mut self, topic: &str) {
         self.open = !self.open;
-        self.topic = topic;
+        self.topic = split_topics(ENGLISH).position(|(title, _)| title == topic).unwrap_or(0);
     }
 }
 
-/// Each `# ` heading in `help.md` with the text under it. Deeper headings stay in the text.
+pub const ENGLISH: &str = include_str!("help.md");
+
+/// Each `# ` heading of the help with the text under it. Deeper headings stay in the text. Every language has the same
+/// topics in the same order.
 fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
-    split_topics(include_str!("help.md"))
+    split_topics(languages::help())
 }
 
 fn split_topics(md: &str) -> impl Iterator<Item = (&str, &str)> {
@@ -73,17 +77,17 @@ pub fn show(ui: &mut Ui, st: &mut State) {
     egui::SidePanel::left("help_topics").resizable(false).exact_width(150.0).show_inside(ui, |ui| {
         ui.add_space(4.0);
         ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
-            for (title, _) in topics() {
-                ui.selectable_value(&mut st.topic, title, title);
+            for (i, (title, _)) in topics().enumerate() {
+                ui.selectable_value(&mut st.topic, i, title);
             }
         });
     });
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        let Some((title, text)) = topics().find(|(t, _)| *t == st.topic) else { return };
+        let Some((title, text)) = topics().nth(st.topic) else { return };
         ui.label(RichText::new(title).strong().size(18.0).color(ACCENT));
         ui.add_space(6.0);
         // One scroll position per topic, so a new topic starts at its top.
-        egui::ScrollArea::vertical().id_salt(title).auto_shrink([false; 2]).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt(st.topic).auto_shrink([false; 2]).show(ui, |ui| {
             ui.set_max_width(ui.available_width() - 12.0);
             // Brighter than the default grey.
             ui.visuals_mut().widgets.noninteractive.fg_stroke.color = Color32::from_gray(200);

@@ -18,6 +18,7 @@
 
 use crate::abilities::grid_edit;
 use crate::save::Save;
+use crate::translate::{tr, trn};
 use std::collections::BTreeMap;
 
 pub const NODES: usize = 8748;
@@ -62,9 +63,9 @@ impl Grid {
 
     pub fn name(self) -> &'static str {
         match self {
-            Grid::Original => "Original",
-            Grid::Standard => "Standard",
-            Grid::Expert => "Expert",
+            Grid::Original => tr("Original"),
+            Grid::Standard => tr("Standard"),
+            Grid::Expert => tr("Expert"),
         }
     }
 
@@ -306,17 +307,12 @@ pub fn edition(s: &Save) -> Result<Edition, String> {
         }
     }
     let summary = match grid {
-        Grid::Original => "Original sphere grid: the first PS2 release (NA/JP). HD Remaster saves never use it.".to_string(),
-        g => format!("{} sphere grid: International release or HD Remaster.", g.name()),
+        Grid::Original => tr("Original sphere grid: the first PS2 release (NA/JP). HD Remaster saves never use it.").to_string(),
+        g => tr!("{grid} sphere grid: International release or HD Remaster.", grid = g.name()),
     };
     let warning = match (grid.is_international(), international_nodes) {
-        (false, n) if n > 0 => Some(format!(
-            "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong."
-        )),
-        (true, 0) => Some(format!(
-            "The grid flag says {}, but none of the International-only ability nodes are present. The nodes may have been edited.",
-            grid.name()
-        )),
+        (false, n) if n > 0 => Some(trn!(n, "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong.", "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong.", n)),
+        (true, 0) => Some(tr!("The grid flag says {grid}, but none of the International-only ability nodes are present. The nodes may have been edited.", grid = grid.name())),
         _ => None,
     };
     Ok(Edition { grid, international_nodes, summary, warning })

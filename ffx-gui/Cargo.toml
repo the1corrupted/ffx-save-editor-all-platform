@@ -14,6 +14,7 @@ ffx-core = { path = "../ffx-core" }
 eframe = { version = "0.31", features = ["wgpu"] }
 rfd = "0.15"
 egui_commonmark = { version = "0.20", default-features = false }
+sys-locale = "0.3"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # Lets a test open the app's window.

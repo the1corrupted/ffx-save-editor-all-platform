@@ -9,6 +9,7 @@ use ffx_core::flags::{Flag, OVERDRIVES, SPECIAL_ABILITIES};
 use ffx_core::misc::{Field, Group, Kind, GAME_TIME, GROUPS};
 use ffx_core::monsters::ARENA;
 use ffx_core::save::Save;
+use ffx_core::translate::tr;
 
 /// Space between cards.
 const GAP: f32 = 10.0;
@@ -37,7 +38,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
     egui::Grid::new(id).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         for f in fs {
             let Ok(v) = f.read(save) else { continue };
-            ui.label(f.label);
+            ui.label(tr(f.label));
             match f.kind {
                 Kind::Number { size } => {
                     ui.horizontal(|ui| {
@@ -45,7 +46,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
                             dirty |= f.write(save, n).is_ok();
                         }
                         if f.offset == GAME_TIME {
-                            ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text("Hours:minutes:seconds");
+                            ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
                         }
                     });
                 }
@@ -69,7 +70,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
 
 fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
     let mut dirty = false;
-    card_fill(ui, g.title, |ui| {
+    card_fill(ui, tr(g.title), |ui| {
         if !g.fields.is_empty() {
             dirty |= fields(ui, st, save, g.title, g.fields);
         }
@@ -83,10 +84,10 @@ fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
 /// How many of each fiend were captured, one section for each area.
 fn arena(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
-    card_fill(ui, "Monster Arena Captures", |ui| {
+    card_fill(ui, tr("Monster Arena Captures"), |ui| {
         for area in ARENA {
             let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
-            egui::CollapsingHeader::new(format!("{} ({done} of {})", area.title, area.fields.len())).id_salt(area.title).show(ui, |ui| {
+            egui::CollapsingHeader::new(tr!("{place} ({done} of {n})", place = tr(area.title), done, n = area.fields.len())).id_salt(area.title).show(ui, |ui| {
                 dirty |= fields(ui, st, save, area.title, area.fields);
             });
         }
@@ -99,7 +100,7 @@ fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usiz
     let min_col = ui.spacing().interact_size.x;
     widgets::columns_grid(ui, id, list, cols, min_col, |ui, f| {
         if let Ok(on) = save.bit(f.offset, f.bit) {
-            if let Some(v) = widgets::bit_checkbox(ui, f.label, on, f.offset, f.bit) {
+            if let Some(v) = widgets::bit_checkbox(ui, tr(f.label), on, f.offset, f.bit) {
                 dirty |= save.set_bit(f.offset, f.bit, v).is_ok();
             }
         }
@@ -118,16 +119,16 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     if let Some(i) = st.confirm {
         let a = &MISC_ACTIONS[i];
-        widgets::dialog(ui.ctx(), a.label, |ui| {
+        widgets::dialog(ui.ctx(), tr(a.label), |ui| {
             ui.set_max_width(420.0);
-            ui.label(a.confirm.unwrap_or(""));
+            ui.label(tr(a.confirm.unwrap_or("")));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if ui.button(a.label).clicked() {
+                if ui.button(tr(a.label)).clicked() {
                     dirty |= run_action(save, i);
                     st.confirm = None;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     st.confirm = None;
                 }
             });
@@ -138,10 +139,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let full = ui.available_width() - 12.0;
         ui.set_max_width(full);
         ui.add_space(6.0);
-        card_fill(ui, "Actions", |ui| {
+        card_fill(ui, tr("Actions"), |ui| {
             ui.horizontal_wrapped(|ui| {
                 for (i, a) in MISC_ACTIONS.iter().enumerate() {
-                    if ui.button(a.label).clicked() {
+                    if ui.button(tr(a.label)).clicked() {
                         if a.confirm.is_some() {
                             st.confirm = Some(i);
                         } else {
@@ -191,12 +192,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         dirty |= match GROUPS.get(i) {
                             Some(g) => group(ui, st, save, g),
                             None if i == arena_card => arena(ui, st, save),
-                            None if i == GROUPS.len() => card_fill(ui, "Overdrives (all characters)", |ui| {
-                                ui.label(RichText::new("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.").small().color(MUTED));
+                            None if i == GROUPS.len() => card_fill(ui, tr("Overdrives (all characters)"), |ui| {
+                                ui.label(RichText::new(tr("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.")).small().color(MUTED));
                                 single_bits(ui, save, "ods", OVERDRIVES, bit_cols)
                             }),
-                            None => card_fill(ui, "Special Abilities (all characters)", |ui| {
-                                ui.label(RichText::new("Aeon and Yojimbo commands; unverified like the overdrives above.").small().color(MUTED));
+                            None => card_fill(ui, tr("Special Abilities (all characters)"), |ui| {
+                                ui.label(RichText::new(tr("Aeon and Yojimbo commands; unverified like the overdrives above.")).small().color(MUTED));
                                 single_bits(ui, save, "specials", SPECIAL_ABILITIES, bit_cols)
                             }),
                         };

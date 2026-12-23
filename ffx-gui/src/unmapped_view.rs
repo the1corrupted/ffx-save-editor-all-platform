@@ -4,6 +4,7 @@
 use crate::widgets::{self, list_row, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Ui};
 use ffx_core::save::Save;
+use ffx_core::translate::{msg, tr};
 use ffx_core::unmapped::{self, Sure, Value, GROUPS};
 
 #[derive(Default, PartialEq)]
@@ -37,9 +38,9 @@ impl State {
 
 /// The section at the bottom of the Misc / Flags tab, and the note its button brings up.
 pub fn advanced(ui: &mut Ui, st: &mut State) {
-    let section = egui::CollapsingHeader::new("Advanced").show(ui, |ui| {
-        ui.label(RichText::new("Raw values from the save that have no field of their own yet.").color(MUTED));
-        if ui.button("Unmapped values…").clicked() {
+    let section = egui::CollapsingHeader::new(tr("Advanced")).show(ui, |ui| {
+        ui.label(RichText::new(tr("Raw values from the save that have no field of their own yet.")).color(MUTED));
+        if ui.button(tr("Unmapped values…")).clicked() {
             st.step = Step::Asking;
         }
     });
@@ -50,19 +51,19 @@ pub fn advanced(ui: &mut Ui, st: &mut State) {
     if st.step != Step::Asking {
         return;
     }
-    widgets::dialog(ui.ctx(), "We only kind of know what these do", |ui| {
+    widgets::dialog(ui.ctx(), tr("We only kind of know what these do"), |ui| {
         ui.set_max_width(440.0);
         ui.label(
-            "These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n\n\
+            tr("These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n\n\
              A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy.\n\n\
-             Nothing is written until you save. Until then, Revert undoes everything since the last save.",
+             Nothing is written until you save. Until then, Revert undoes everything since the last save."),
         );
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("I understand, show them").clicked() {
+            if ui.button(tr("I understand, show them")).clicked() {
                 *st = State { step: Step::Open, ..Default::default() };
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button(tr("Cancel")).clicked() {
                 st.step = Step::Closed;
             }
         });
@@ -81,11 +82,11 @@ fn color(s: Sure) -> Color32 {
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.button("⏴ Back").on_hover_text("Back to Misc / Flags").clicked() {
+        if ui.button(tr("⏴ Back")).on_hover_text(tr("Back to Misc / Flags")).clicked() {
             st.step = Step::Closed;
         }
-        ui.label(RichText::new("Unmapped values").strong().size(15.0).color(ACCENT));
-        ui.label(RichText::new("We only kind of know what these do.").color(WARN));
+        ui.label(RichText::new(tr("Unmapped values")).strong().size(15.0).color(ACCENT));
+        ui.label(RichText::new(tr("We only kind of know what these do.")).color(WARN));
     });
     ui.add_space(6.0);
     egui::SidePanel::left("unmapped_groups").resizable(false).exact_width(220.0).show_inside(ui, |ui| {
@@ -94,7 +95,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     egui::CentralPanel::default().show_inside(ui, |ui| match st.group {
         Some(g) => table(ui, st, g, save),
         None => {
-            ui.label(RichText::new("Pick a group on the left.").color(MUTED));
+            ui.label(RichText::new(tr("Pick a group on the left.")).color(MUTED));
             false
         }
     })
@@ -102,17 +103,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 }
 
 /// The two kinds of values. Details › Compare sorts them the same way.
-pub const HAS_IDEA: &str = "Someone has an idea";
-pub const NOBODY_KNOWS: &str = "Nobody knows";
+pub const HAS_IDEA: &str = msg!("Someone has an idea");
+pub const NOBODY_KNOWS: &str = msg!("Nobody knows");
 
 fn groups(ui: &mut Ui, st: &mut State) {
-    for (title, unknown) in [(HAS_IDEA, false), (NOBODY_KNOWS, true)] {
-        ui.label(RichText::new(title).small().strong().color(MUTED));
+    for (title, unknown) in [(tr(HAS_IDEA), false), (tr(NOBODY_KNOWS), true)] {
+        ui.label(RichText::new(tr(title)).small().strong().color(MUTED));
         for (i, g) in GROUPS.iter().enumerate().filter(|(_, g)| g.is_unknown() == unknown) {
             let count = unmapped::values().iter().filter(|v| v.group == i).count();
             ui.push_id(i, |ui| {
                 ui.set_max_height(ui.spacing().interact_size.y);
-                if list_row(ui, st.group == Some(i), format!("{} ({count})", g.title)).clicked() {
+                if list_row(ui, st.group == Some(i), format!("{} ({count})", tr(g.title))).clicked() {
                     st.group = Some(i);
                 }
             });
@@ -148,20 +149,20 @@ fn cell<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 fn table(ui: &mut Ui, st: &mut State, group: usize, save: &mut Save) -> bool {
     ui.horizontal(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut st.search).hint_text("Search every group: name, 697 or 0x2B9").desired_width(270.0));
-        ui.checkbox(&mut st.hide_zeros, "Hide values that are 0");
+        ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Search every group: name, 697 or 0x2B9")).desired_width(270.0));
+        ui.checkbox(&mut st.hide_zeros, tr("Hide values that are 0"));
     });
     let in_view = |v: &Value| if st.search.trim().is_empty() { v.group == group } else { matches(v, &st.search) };
     let rows: Vec<&Value> = unmapped::values().iter().filter(|v| in_view(v) && !(st.hide_zeros && v.read(save) == 0)).collect();
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        for (width, title) in [(ADDRESS, "Address"), (NUMBER, "Decimal"), (NUMBER, "Hex"), (8.0 * BIT, "Bits 7 to 0"), (SURE, "How sure"), (0.0, "What we think it is")] {
+        for (width, title) in [(ADDRESS, tr("Address")), (NUMBER, tr("Decimal")), (NUMBER, tr("Hex")), (8.0 * BIT, tr("Bits 7 to 0")), (SURE, tr("How sure")), (0.0, tr("What we think it is"))] {
             cell(ui, width, |ui| ui.label(RichText::new(title).small().strong().color(MUTED)));
         }
     });
     ui.separator();
     if rows.is_empty() {
-        ui.label(RichText::new("Nothing here fits.").color(MUTED));
+        ui.label(RichText::new(tr("Nothing here fits.")).color(MUTED));
         return false;
     }
     let mut dirty = false;
@@ -174,7 +175,7 @@ fn table(ui: &mut Ui, st: &mut State, group: usize, save: &mut Save) -> bool {
     dirty
 }
 
-const SHARED: &str = "Some of its bits have a field elsewhere in the editor, so only the other bits can be changed here.";
+const SHARED: &str = msg!("Some of its bits have a field elsewhere in the editor, so only the other bits can be changed here.");
 
 fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
     let old = v.read(save);
@@ -185,19 +186,19 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
         let width = 2 * v.size;
         cell(ui, NUMBER, |ui| {
             if v.mapped != 0 {
-                ui.label(old.to_string()).on_hover_text(SHARED);
+                ui.label(old.to_string()).on_hover_text(tr(SHARED));
             } else if v.float {
                 let mut f = f32::from_bits(old);
                 if ui.add(DragValue::new(&mut f).speed(0.1)).on_hover_text(&tip).changed() {
                     new = f.to_bits();
                 }
-            } else if ui.add(DragValue::new(&mut new).range(0..=v.max())).on_hover_text(format!("{tip}\nmax {}", v.max())).changed() {
+            } else if ui.add(DragValue::new(&mut new).range(0..=v.max())).on_hover_text(format!("{tip}\n{}", tr!("max {max}", max = v.max()))).changed() {
                 new = new.min(v.max());
             }
         });
         cell(ui, NUMBER, |ui| {
             if v.mapped != 0 {
-                ui.label(format!("0x{old:0width$X}")).on_hover_text(SHARED);
+                ui.label(format!("0x{old:0width$X}")).on_hover_text(tr(SHARED));
             } else {
                 let mut hex = new;
                 if ui.add(DragValue::new(&mut hex).range(0..=v.max()).hexadecimal(width, false, true).prefix("0x")).on_hover_text(&tip).changed() {
@@ -215,7 +216,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
                     let mut on = old >> bit & 1 == 1;
                     let mapped = v.mapped >> bit & 1 == 1;
                     let r = ui.add_enabled(!mapped, egui::Checkbox::without_text(&mut on));
-                    let r = r.on_hover_text(format!("{tip} bit {bit}")).on_disabled_hover_text("This bit has a field elsewhere in the editor.");
+                    let r = r.on_hover_text(widgets::bit_tip(v.offset, bit)).on_disabled_hover_text(tr("This bit has a field elsewhere in the editor."));
                     if r.changed() {
                         new ^= 1 << bit;
                     }
@@ -224,7 +225,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) -> bool {
         });
         cell(ui, SURE, |ui| ui.label(RichText::new(v.sure.name()).color(color(v.sure))));
         let text = match (v.name.is_empty(), v.note.is_empty()) {
-            (true, true) => RichText::new("No idea").color(MUTED),
+            (true, true) => RichText::new(tr("No idea")).color(MUTED),
             (true, false) => RichText::new(&v.note).color(MUTED),
             (false, _) => RichText::new(&v.name),
         };

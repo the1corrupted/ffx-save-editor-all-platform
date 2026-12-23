@@ -13,6 +13,7 @@ use crate::edit::{self, char_offset, TIDUS, WAKKA};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
 use crate::supplies::{self, held, Supplies, MAX_HELD};
+use crate::translate::msg;
 
 const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
 const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
@@ -215,7 +216,7 @@ pub struct CatchUp {
 }
 
 /// Shown when `over_limit` is set.
-pub const LIMIT_WARNING: &str = "Maximum number of a single item in the game is 99. Please consider modifying the sphere grid for the party before skipping to this chapter";
+pub const LIMIT_WARNING: &str = msg!("Maximum number of a single item in the game is 99. Please consider modifying the sphere grid for the party before skipping to this chapter");
 
 impl CatchUp {
     pub fn is_empty(&self) -> bool {

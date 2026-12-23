@@ -6,6 +6,7 @@ use eframe::egui::{self, RichText};
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::save::Save;
 use ffx_core::stat_caps::{self, Mismatch};
+use ffx_core::translate::tr;
 
 /// A note under the ⚠ button, shown once when a save is opened with someone's HP or MP over
 /// or under the maximum, or with a wrong overdrive gauge. It goes away by itself, or when it or the button is clicked.
@@ -24,11 +25,11 @@ impl Bubble {
     }
 
     fn text(off: &[Mismatch]) -> Option<String> {
-        Some(format!("{}. Saving or exporting this will restore them to their maximum values.", warnings::hp_mp_text(off)?))
+        Some(tr!("{problem}. Saving or exporting this will restore them to their maximum values.", problem = warnings::hp_mp_text(off)?))
     }
 
     fn gauges(wrong: &[WrongGauge]) -> Option<String> {
-        Some(format!("{}. Saving or exporting this will correct them to known safe values.", warnings::gauge_text(wrong)?))
+        Some(tr!("{problem}. Saving or exporting this will correct them to known safe values.", problem = warnings::gauge_text(wrong)?))
     }
 
     /// Draw it with its tip on `target`. Returns true once it is over.

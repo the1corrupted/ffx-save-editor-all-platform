@@ -16,6 +16,7 @@ use ffx_core::misc;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
 use ffx_core::session::Session;
+use ffx_core::translate::{msg, tr};
 use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -90,9 +91,9 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
         // The same page tabs as in the Blitzball window.
         let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, RichText::new(name).size(15.0));
         let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
-        page(Tab::File, "File".into());
-        page(Tab::Unsaved, format!("Unsaved changes ({count})"));
-        page(Tab::Compare, "Compare".into());
+        page(Tab::File, tr("File").into());
+        page(Tab::Unsaved, tr!("Unsaved changes ({n})", n = count));
+        page(Tab::Compare, tr("Compare").into());
     });
     ui.separator();
     if st.tab == Tab::Compare {
@@ -102,7 +103,7 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
     egui::ScrollArea::vertical().id_salt(st.tab as usize).auto_shrink([false; 2]).show(ui, |ui| match st.tab {
         Tab::File => file(ui, s),
         Tab::Unsaved if unsaved.is_empty() => {
-            ui.label(RichText::new("Nothing to save.").color(MUTED));
+            ui.label(RichText::new(tr("Nothing to save.")).color(MUTED));
         }
         Tab::Unsaved => changes_list(ui, unsaved, true, |_, _| {}),
         Tab::Compare => st.compare.list(ui, open, &mut st.wanted),
@@ -112,18 +113,18 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
 /// What the file is, and how that was found out.
 fn file(ui: &mut Ui, s: &Session) {
     let o = &s.opened;
-    ui.label(format!("Platform: {}", o.platform.name()));
-    ui.label(format!("Layout: {:?}", o.container.format));
+    ui.label(tr!("Platform: {platform}", platform = o.platform.name()));
+    ui.label(tr!("Layout: {layout}", layout = format!("{:?}", o.container.format)));
     if !o.platform.verified() {
         ui.colored_label(WARN, o.platform.verification_note());
     }
     ui.separator();
-    ui.label(RichText::new("Detection checks").strong());
+    ui.label(RichText::new(tr("Detection checks")).strong());
     for c in &o.detection.checks {
         let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
         ui.horizontal_wrapped(|ui| {
             ui.colored_label(col, m);
-            ui.label(format!("{}: {}", c.name, c.detail));
+            ui.label(tr!("{name}: {detail}", name = c.name, detail = c.detail));
         });
     }
     for w in &o.detection.warnings {
@@ -176,8 +177,8 @@ fn line(ui: &mut Ui, l: &Line) {
 
 // ------------------------------------------------------------------ comparing two files
 
-pub const CHOOSE: &str = "Choose a save…";
-pub const CLONE: &str = "Clone";
+pub const CHOOSE: &str = msg!("Choose a save…");
+pub const CLONE: &str = msg!("Clone");
 /// The room for the button, and clear of the scroll bar.
 const CLONE_WIDTH: f32 = 64.0;
 
@@ -191,19 +192,19 @@ fn clone_button(ui: &mut Ui, what: Source, from: &Save, open: &Open, wanted: &mu
         let mut new = open.save.clone();
         let copied = copying::copy(what, from, &mut new, &mut open.counts.clone());
         if copied.is_ok() && new.buf == open.save.buf {
-            ui.label(RichText::new("✔").color(MUTED)).on_hover_text("The open save has the other save's value.");
+            ui.label(RichText::new("✔").color(MUTED)).on_hover_text(tr("The open save has the other save's value."));
             return;
         }
         let id = ui.next_auto_id();
         if !ui.rect_contains_pointer(row) && !ui.memory(|m| m.has_focus(id)) {
             ui.set_opacity(0.0);
         }
-        let r = ui.add_enabled(copied.is_ok(), egui::Button::new(CLONE).small());
+        let r = ui.add_enabled(copied.is_ok(), egui::Button::new(tr(CLONE)).small());
         if r.gained_focus() {
             r.scroll_to_me(None);
         }
         let r = r.on_disabled_hover_text(copied.err().unwrap_or_default()).on_hover_ui(|ui| {
-            ui.label("Take the other save's value, as an unsaved change:");
+            ui.label(tr("Take the other save's value, as an unsaved change:"));
             for (title, lines) in changes::between(&open.save, &new, &[]).unwrap_or_default().groups() {
                 ui.label(RichText::new(title).strong());
                 lines.iter().for_each(|l| line(ui, l));
@@ -240,12 +241,12 @@ impl Side<'_> {
 
     fn name(&self) -> String {
         let name = self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        if self.open { format!("{name} (open)") } else { name }
+        if self.open { tr!("{name} (open)", name) } else { name }
     }
 
     fn label(&self, ui: &mut Ui) {
         ui.label(RichText::new(self.name()).strong()).on_hover_text(self.path.display().to_string());
-        ui.label(RichText::new(clock(self.seconds())).color(MUTED)).on_hover_text("Game time");
+        ui.label(RichText::new(clock(self.seconds())).color(MUTED)).on_hover_text(tr("Game time"));
     }
 }
 
@@ -272,14 +273,14 @@ impl Compare {
         let read = std::fs::read(path).map_err(|e| e.to_string()).and_then(|raw| detect::open(raw, name, None));
         match read {
             Ok(o) => *self = Compare { other: Some(Other { path: path.to_path_buf(), save: o.save, suspect: o.detection.suspect }), ..Default::default() },
-            Err(e) => self.error = Some(format!("Could not read {}: {e}", path.display())),
+            Err(e) => self.error = Some(tr!("Could not read {path}: {why}", path = path.display(), why = e)),
         }
     }
 
     fn choose_button(&mut self, ui: &mut Ui, s: &Session) {
-        if ui.button(CHOOSE).on_hover_text("It is only read, never changed.").clicked() {
+        if ui.button(tr(CHOOSE)).on_hover_text(tr("It is only read, never changed.")).clicked() {
             let beside = self.other.as_ref().map_or(&s.path, |o| &o.path);
-            if let Some(p) = file_dialog("Compare with", beside.parent()).pick_file() {
+            if let Some(p) = file_dialog(tr("Compare with"), beside.parent()).pick_file() {
                 self.choose(&p);
             }
         }
@@ -288,8 +289,8 @@ impl Compare {
     /// Which files are compared, and the buttons.
     fn header(&mut self, ui: &mut Ui, s: &Session, unsaved: bool) {
         if self.other.is_none() {
-            ui.label("See what differs between the open file and another save.");
-            ui.label(RichText::new("To find out what a value does: save in the game, do one thing, save in another slot, and compare the two.").color(MUTED));
+            ui.label(tr("See what differs between the open file and another save."));
+            ui.label(RichText::new(tr("To find out what a value does: save in the game, do one thing, save in another slot, and compare the two.")).color(MUTED));
         }
         let mut swap = false;
         if let Some(other) = &self.other {
@@ -309,9 +310,9 @@ impl Compare {
             }
             // One line either way, so that the list doesn't move under the pointer after the first Clone.
             let hint = match (self.can_clone(), unsaved) {
-                (true, false) => "Point at a stat, an item, a name and the like to clone it into the open save.",
-                (true, true) => "This compares the files. ✔ marks what the open save has by now with your unsaved changes.",
-                (false, true) => "This compares the files, so your unsaved changes aren't in it.",
+                (true, false) => tr("Point at a stat, an item, a name and the like to clone it into the open save."),
+                (true, true) => tr("This compares the files. ✔ marks what the open save has by now with your unsaved changes."),
+                (false, true) => tr("This compares the files, so your unsaved changes aren't in it."),
                 (false, false) => "",
             };
             if !hint.is_empty() {
@@ -321,8 +322,8 @@ impl Compare {
         ui.horizontal_wrapped(|ui| {
             self.choose_button(ui, s);
             if let Some(Made { result: Ok(c), .. }) = &self.made {
-                swap = ui.button("Swap").on_hover_text("Compare in the other direction").clicked();
-                if ui.add_enabled(!c.is_empty(), egui::Button::new("Copy list")).on_hover_text("Copy every difference as text").clicked() {
+                swap = ui.button(tr("Swap")).on_hover_text(tr("Compare in the other direction")).clicked();
+                if ui.add_enabled(!c.is_empty(), egui::Button::new(tr("Copy list"))).on_hover_text(tr("Copy every difference as text")).clicked() {
                     ui.ctx().copy_text(c.text());
                 }
             }
@@ -350,13 +351,13 @@ impl Compare {
             Some(Ok(c)) => c,
         };
         if c.is_empty() {
-            ui.label("These two saves are the same.");
+            ui.label(tr("These two saves are the same."));
             return;
         }
         let lines: usize = c.changes.groups().iter().map(|(_, lines)| lines.len()).sum();
         let unfolded = lines + c.unmapped.len() <= MOST_UNFOLDED;
         if !c.changes.is_empty() {
-            card_fill_with_note(ui, "Differences", &[], "", |ui| {
+            card_fill_with_note(ui, tr("Differences"), &[], "", |ui| {
                 changes_list(ui, &c.changes, unfolded, |ui, l| {
                     if let (Some(what), Some(other), Some(open)) = (l.source, &self.other, open) {
                         clone_button(ui, what, &other.save, open, wanted);
@@ -365,9 +366,9 @@ impl Compare {
             });
         }
         if !c.unmapped.is_empty() {
-            card_fill_with_note(ui, "Unmapped values", &[], "What the editor has no field for", |ui| {
+            card_fill_with_note(ui, tr("Unmapped values"), &[], tr("What the editor has no field for"), |ui| {
                 let (named, unknown): (Vec<_>, Vec<_>) = c.unmapped.iter().partition(|r| !r.name().is_empty());
-                for (title, rows) in [(unmapped_view::HAS_IDEA, named), (unmapped_view::NOBODY_KNOWS, unknown)] {
+                for (title, rows) in [(tr(unmapped_view::HAS_IDEA), named), (tr(unmapped_view::NOBODY_KNOWS), unknown)] {
                     if !rows.is_empty() {
                         raw_list(ui, title, &rows, unfolded);
                     }
@@ -406,7 +407,7 @@ fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
 }
 
 fn raw_tip(ui: &mut Ui, r: &RawChange) {
-    let name = if r.name().is_empty() { "Unknown value" } else { r.name() };
+    let name = if r.name().is_empty() { tr("Unknown value") } else { r.name() };
     ui.label(RichText::new(name).strong());
     ui.label(crate::widgets::offset_tip(r.offset, r.size));
     ui.label(format!("{} ➡ {}", r.text(r.old), r.text(r.new)));

@@ -9,6 +9,7 @@ use ffx_core::edit::CHARACTERS;
 use ffx_core::save::Save;
 use ffx_core::strength::{self, CatchUp};
 use ffx_core::supplies::{Shortfall, Supplies, ITEMS};
+use ffx_core::translate::{self, msg, tr, trn};
 
 #[derive(Default)]
 pub struct State {
@@ -58,12 +59,12 @@ impl State {
         let build = match build {
             Ok(b) => b,
             Err(e) => {
-                self.error = Some(format!("Nothing was changed: {e}"));
+                self.error = Some(tr!("Nothing was changed: {why}", why = e));
                 return None;
             }
         };
         self.error = None;
-        let mut done = String::from(if build.is_some() { DONE_BUILT } else { DONE });
+        let mut done = String::from(if build.is_some() { tr(DONE_BUILT) } else { tr(DONE) });
         if let Some(note) = c.missing_names(&moved) {
             done = format!("{done} {note}");
         }
@@ -86,10 +87,10 @@ impl State {
     }
 }
 
-const DONE: &str = "Moved. Use Save As with an unused slot, so your original save stays as it is.";
-const DONE_BUILT: &str = "Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is.";
+const DONE: &str = msg!("Moved. Use Save As with an unused slot, so your original save stays as it is.");
+const DONE_BUILT: &str = msg!("Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is.");
 
-const COLUMNS: [(&str, f32); 7] = [("", 30.0), ("Place", 260.0), ("Story", 50.0), ("Time", 50.0), ("Gil", 60.0), ("Battles", 50.0), ("Joined", 0.0)];
+const COLUMNS: [(&str, f32); 7] = [("", 30.0), (msg!("Place"), 260.0), (msg!("Story"), 50.0), (msg!("Time"), 50.0), (msg!("Gil"), 60.0), (msg!("Battles"), 50.0), (msg!("Joined"), 0.0)];
 
 /// Draws the window. Returns the save moved to a chapter once the user has asked for it and answered
 /// whether to add resources.
@@ -99,10 +100,10 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     }
     let here = chapter::closest(&st.chapters, save);
     ui.horizontal(|ui| {
-        ui.label(format!("This save is at: {} (story {})", chapter::current_place(save), chapter::story(save)));
+        ui.label(tr!("This save is at: {place} (story {story})", place = chapter::current_place(save), story = chapter::story(save)));
         if let Some(i) = here {
-            ui.colored_label(OK, format!("Closest chapter: {}", st.chapters[i].number))
-                .on_hover_text("A guess from the save's story progress, room and flags: the last chapter it has reached.");
+            ui.colored_label(OK, tr!("Closest chapter: {number}", number = st.chapters[i].number))
+                .on_hover_text(tr("A guess from the save's story progress, room and flags: the last chapter it has reached."));
         }
     });
     ui.add_space(4.0);
@@ -121,8 +122,8 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     let mut go = false;
     egui::TopBottomPanel::bottom("chapter_actions").show_inside(ui, |ui| {
         ui.add_space(6.0);
-        ui.label(RichText::new("Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added.").small());
-        ui.label(RichText::new("Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.").small());
+        ui.label(RichText::new(tr("Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added.")).small());
+        ui.label(RichText::new(tr("Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.")).small());
         if let Some(i) = st.selected {
             ui.add_space(4.0);
             compare(ui, &st.chapters[i], save);
@@ -133,7 +134,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
         }
         ui.horizontal_wrapped(|ui| {
             let c = st.selected.map(|i| &st.chapters[i]);
-            let label = c.map_or("Pick a chapter".to_string(), |c| format!("Chapter skip to {}: {}", c.number, c.place()));
+            let label = c.map_or(tr("Pick a chapter").to_string(), |c| tr!("Chapter skip to {number}: {place}", number = c.number, place = c.place()));
             go = ui.add_enabled(c.is_some() && st.done.is_none(), egui::Button::new(label)).clicked();
             if let Some(d) = &st.done {
                 ui.colored_label(ACCENT, d);
@@ -141,17 +142,17 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
         });
     });
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Filter by place or character…").desired_width(220.0));
+        ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text(tr("Filter by place or character…")).desired_width(220.0));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             for (title, width) in COLUMNS {
-                cell(ui, width, RichText::new(title).small().color(MUTED));
+                cell(ui, width, RichText::new(tr(title)).small().color(MUTED));
             }
         });
         let filter = st.filter.trim().to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).scroll_bar_visibility(ScrollBarVisibility::AlwaysVisible).show(ui, |ui| {
             for (i, c) in st.chapters.iter().enumerate() {
-                let joined = c.joined().join(", ");
+                let joined = translate::list(&c.joined());
                 if !filter.is_empty() && !c.place().to_lowercase().contains(&filter) && !joined.to_lowercase().contains(&filter) {
                     continue;
                 }
@@ -167,7 +168,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                                 let text = RichText::new(text);
                                 let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
                                 if is_here && title == "Place" {
-                                    let mark = RichText::new("You are here").strong().color(if selected { egui::Color32::WHITE } else { OK });
+                                    let mark = RichText::new(tr("You are here")).strong().color(if selected { egui::Color32::WHITE } else { OK });
                                     in_cell(ui, width, |ui| {
                                         ui.add(egui::Label::new(text).selectable(false));
                                         ui.add(egui::Label::new(mark).selectable(false));
@@ -202,7 +203,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     if ahead && !(catch_up.is_empty() && short.is_empty()) {
         match st.chapters[i].auto_build(save) {
             Ok(build) => st.asking = Some(Behind { catch_up, build, short }),
-            Err(e) => st.error = Some(format!("Nothing was changed: {e}")),
+            Err(e) => st.error = Some(tr!("Nothing was changed: {why}", why = e)),
         }
         return None;
     }
@@ -212,23 +213,23 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
 /// The level to have at a chapter next to the user's party, so a gap shows before skipping.
 fn compare(ui: &mut Ui, c: &Chapter, save: &Save) {
     let mine = strength::player(save);
-    ui.label(RichText::new("Sphere levels earned, spent or not. Auron, Kimahri and Rikku start with some already counted.").small().color(MUTED));
+    ui.label(RichText::new(tr("Sphere levels earned, spent or not. Auron, Kimahri and Rikku start with some already counted.")).small().color(MUTED));
     egui::Grid::new("strength").num_columns(8).spacing([18.0, 2.0]).show(ui, |ui| {
         ui.label("");
         for name in &CHARACTERS[..mine.len()] {
-            ui.label(RichText::new(*name).small().color(MUTED));
+            ui.label(RichText::new(tr(name)).small().color(MUTED));
         }
         ui.end_row();
-        ui.label("Expected here");
+        ui.label(tr("Expected here"));
         for joined in c.goal.joined {
             if joined {
                 ui.label(c.goal.level.to_string());
             } else {
-                ui.label(RichText::new("not yet").color(MUTED));
+                ui.label(RichText::new(tr("not yet")).color(MUTED));
             }
         }
         ui.end_row();
-        ui.label("Your party");
+        ui.label(tr("Your party"));
         for (m, joined) in mine.iter().zip(c.goal.joined) {
             let text = RichText::new(m.level().to_string());
             ui.label(if joined && m.level() < c.goal.level { text.color(WARN) } else { text });
@@ -242,14 +243,13 @@ fn compare(ui: &mut Ui, c: &Chapter, save: &Save) {
 fn compare_supplies(ui: &mut Ui, goal: &Supplies, mine: &Supplies) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 14.0;
-        ui.label("Auto-build tops up to").on_hover_text("What the developers' own save held at this point. Whatever you have more of stays.");
-        let numbers = [("gil", goal.gil, mine.gil), ("battles", goal.battles, mine.battles)];
-        let items = ITEMS.iter().zip(goal.items).zip(mine.items).map(|((name, n), have)| (*name, n, have));
-        for (name, n, have) in numbers.into_iter().chain(items).filter(|(_, n, _)| *n > 0) {
-            let text = RichText::new(format!("{} {name}", thousands(n)));
+        ui.label(tr("Auto-build tops up to")).on_hover_text(tr("What the developers' own save held at this point. Whatever you have more of stays."));
+        let numbers = [(tr!("{n} gil", n = thousands(goal.gil)), goal.gil, mine.gil), (tr!("{n} battles", n = thousands(goal.battles)), goal.battles, mine.battles)];
+        let items = ITEMS.iter().zip(goal.items).zip(mine.items).map(|((name, n), have)| (tr!("{n} {item}", n = thousands(n), item = tr(name)), n, have));
+        for (text, n, have) in numbers.into_iter().chain(items).filter(|(_, n, _)| *n > 0) {
             // Goes to the next line whole.
-            let label = egui::Label::new(if have < n { text.color(WARN) } else { text }).extend();
-            ui.add(label).on_hover_text(format!("You have {}", thousands(have)));
+            let label = egui::Label::new(if have < n { RichText::new(text).color(WARN) } else { RichText::new(text) }).extend();
+            ui.add(label).on_hover_text(tr!("You have {n}", n = thousands(have)));
         }
     });
 }
@@ -284,43 +284,43 @@ enum Answer {
 /// "Do you want to add resources?", shown in place of the list when the party is behind.
 fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer> {
     let Behind { catch_up, build, short } = behind;
-    ui.heading(format!("Chapter skip to {}: {}", c.number, c.place()));
+    ui.heading(tr!("Chapter skip to {number}: {place}", number = c.number, place = c.place()));
     ui.add_space(4.0);
-    let behind = if catch_up.is_empty() { "Your party has the levels for this chapter, but fewer supplies." } else { "Your party is under-leveled for this chapter." };
-    ui.label(format!("{behind} How do you want to catch up?"));
+    let behind = if catch_up.is_empty() { tr("Your party has the levels for this chapter, but fewer supplies. How do you want to catch up?") } else { tr("Your party is under-leveled for this chapter. How do you want to catch up?") };
+    ui.label(behind);
     ui.add_space(8.0);
     let mut answer = None;
     egui::ScrollArea::both().max_height((ui.available_height() - 120.0).max(80.0)).show(ui, |ui| {
         ui.horizontal_top(|ui| {
             egui::Grid::new("levels").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
-                ui.strong("Sphere levels");
+                ui.strong(tr("Sphere levels"));
                 ui.label("");
-                ui.strong("Auto-build");
+                ui.strong(tr("Auto-build"));
                 ui.end_row();
                 for ((name, n), route) in CHARACTERS.iter().zip(catch_up.levels).zip(&build.routes).filter(|((_, n), r)| n + r.used + r.left > 0) {
-                    ui.label(*name);
+                    ui.label(tr(name));
                     ui.label(format!("+{n}"));
-                    ui.label(format!("{} levels on {} nodes", route.used, route.nodes.len()));
+                    ui.label(trn!(route.nodes.len(), "{used} levels on {n} nodes", "{used} levels on {n} nodes", used = route.used, n = route.nodes.len()));
                     if route.left > 0 {
-                        ui.colored_label(WARN, format!("{} left: no node within reach", route.left));
+                        ui.colored_label(WARN, tr!("{left} left: no node within reach", left = route.left));
                     }
                     ui.end_row();
                 }
             });
             ui.add_space(30.0);
             egui::Grid::new("spheres").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
-                ui.strong("Spheres").on_hover_text("Only with \"Add levels and spheres\".");
+                ui.strong(tr("Spheres")).on_hover_text(tr("Only with \"Add levels and spheres\"."));
                 ui.end_row();
                 for (name, n) in &catch_up.spheres {
-                    ui.label(*name);
+                    ui.label(tr(name));
                     ui.label(format!("+{n}"));
                     ui.end_row();
                 }
                 if catch_up.spheres.is_empty() && !catch_up.no_room.is_empty() {
-                    ui.label("Nothing can be added.");
+                    ui.label(tr("Nothing can be added."));
                     ui.end_row();
                 } else if catch_up.spheres.is_empty() {
-                    ui.label("You already have enough spheres.");
+                    ui.label(tr("You already have enough spheres."));
                     ui.end_row();
                 }
             });
@@ -330,30 +330,29 @@ fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer>
     });
     ui.add_space(6.0);
     if !catch_up.no_room.is_empty() {
-        ui.colored_label(WARN, format!("Not enough inventory space for: {}. To include them, cancel and empty some slots in the Items tab.", amounts(&catch_up.no_room)));
+        ui.colored_label(WARN, tr!("Not enough inventory space for: {amounts}. To include them, cancel and empty some slots in the Items tab.", amounts = amounts(&catch_up.no_room)));
     }
     if !short.no_room.is_empty() {
-        ui.colored_label(WARN, format!("Auto-build has no inventory space for: {}.", amounts(&short.no_room)));
+        ui.colored_label(WARN, tr!("Auto-build has no inventory space for: {amounts}.", amounts = amounts(&short.no_room)));
     }
     if catch_up.over_limit {
-        ui.colored_label(WARN, strength::LIMIT_WARNING);
+        ui.colored_label(WARN, tr(strength::LIMIT_WARNING));
     }
     ui.add_space(4.0);
-    let locks = match build.locks.len() {
-        0 => String::new(),
-        1 => " Opens 1 lock.".into(),
-        n => format!(" Opens {n} locks."),
+    let build_tip = match build.locks.len() {
+        0 => tr("Skips and spends these levels, and any saved up, along each character's usual path. Takes none of your spheres. Also adds the gil, battles and items listed.").to_string(),
+        n => trn!(n, "Skips and spends these levels, and any saved up, along each character's usual path. Opens {n} lock. Takes none of your spheres. Also adds the gil, battles and items listed.", "Skips and spends these levels, and any saved up, along each character's usual path. Opens {n} locks. Takes none of your spheres. Also adds the gil, battles and items listed.", n),
     };
     let choices = [
-        ("Do it yourself", Answer::Skip, "Skips and adds nothing.".to_string()),
-        ("Add levels and spheres", Answer::Add, "Skips and gives you the sphere levels and spheres listed, to spend on the sphere grid in the game.".into()),
-        ("Auto-build", Answer::Build, format!("Skips and spends these levels, and any saved up, along each character's usual path.{locks} Takes none of your spheres. Also adds the gil, battles and items listed.")),
+        (tr("Do it yourself"), Answer::Skip, tr("Skips and adds nothing.").to_string()),
+        (tr("Add levels and spheres"), Answer::Add, tr("Skips and gives you the sphere levels and spheres listed, to spend on the sphere grid in the game.").into()),
+        (tr("Auto-build"), Answer::Build, build_tip),
     ];
     ui.horizontal_wrapped(|ui| {
         for (label, a, what) in choices {
             let (on, why_not) = match a {
-                Answer::Build => (!(build.is_empty() && short.is_empty()), "No node on the grid is within reach, and you have enough supplies."),
-                Answer::Add => (!catch_up.is_empty(), "Your party already has the levels for this chapter."),
+                Answer::Build => (!(build.is_empty() && short.is_empty()), tr("No node on the grid is within reach, and you have enough supplies.")),
+                Answer::Add => (!catch_up.is_empty(), tr("Your party already has the levels for this chapter.")),
                 _ => (true, ""),
             };
             let r = ui.add_enabled(on, egui::Button::new(label)).on_hover_text(what);
@@ -361,7 +360,7 @@ fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer>
                 answer = Some(a);
             }
         }
-        if ui.button("Cancel").clicked() {
+        if ui.button(tr("Cancel")).clicked() {
             answer = Some(Answer::Cancel);
         }
     });
@@ -371,23 +370,23 @@ fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer>
 /// What Auto-build adds besides levels, and what the save has with it.
 fn supplies(ui: &mut Ui, mine: &Supplies, short: &Shortfall) {
     egui::Grid::new("supplies").striped(true).spacing([24.0, 4.0]).show(ui, |ui| {
-        ui.strong("Supplies").on_hover_text("Only with \"Auto-build\".");
-        ui.strong("Auto-build");
-        ui.strong("Total");
+        ui.strong(tr("Supplies")).on_hover_text(tr("Only with \"Auto-build\"."));
+        ui.strong(tr("Auto-build"));
+        ui.strong(tr("Total"));
         ui.end_row();
         let have = |name: &str| ITEMS.iter().position(|i| *i == name).map_or(0, |i| mine.items[i]);
-        let numbers = [("Gil", short.gil, mine.gil), ("Battles", short.battles, mine.battles)];
-        for (name, n, had) in numbers.into_iter().chain(short.items.iter().map(|&(name, n)| (name, n, have(name)))).filter(|(_, n, _)| *n > 0) {
+        let numbers = [(tr("Gil"), short.gil, mine.gil, ""), (tr("Battles"), short.battles, mine.battles, tr("The aeons grow with the number of battles."))];
+        for (name, n, had, tip) in numbers.into_iter().chain(short.items.iter().map(|&(name, n)| (tr(name), n, have(name), ""))).filter(|(_, n, ..)| *n > 0) {
             let r = ui.label(name);
-            if name == "Battles" {
-                r.on_hover_text("The aeons grow with the number of battles.");
+            if !tip.is_empty() {
+                r.on_hover_text(tip);
             }
             ui.label(format!("+{}", thousands(n)));
             ui.label(thousands(had.saturating_add(n)));
             ui.end_row();
         }
         if short.is_empty() {
-            ui.label(if short.no_room.is_empty() { "You already have enough." } else { "Nothing can be added." });
+            ui.label(if short.no_room.is_empty() { tr("You already have enough.") } else { tr("Nothing can be added.") });
             ui.end_row();
         }
     });
@@ -395,7 +394,7 @@ fn supplies(ui: &mut Ui, mine: &Supplies, short: &Shortfall) {
 
 /// "3 Ether, 1 Elixir"
 fn amounts(items: &[(&str, u32)]) -> String {
-    items.iter().map(|(name, n)| format!("{n} {name}")).collect::<Vec<_>>().join(", ")
+    translate::list(&items.iter().map(|(name, n)| tr!("{n} {item}", n, item = tr(name))).collect::<Vec<_>>())
 }
 
 /// One table cell of a fixed width, or the rest of the row if `width` is 0. Long text is cut off.

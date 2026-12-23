@@ -5,6 +5,7 @@
 //! exactly one layout, but a layout can belong to several platforms.
 
 use crate::format::Format;
+use crate::translate::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Platform {
@@ -19,12 +20,12 @@ pub enum Platform {
 impl Platform {
     pub fn name(self) -> &'static str {
         match self {
-            Platform::Ps2 => "PS2",
-            Platform::Steam => "Steam (PC/Linux/Mac)",
-            Platform::Switch => "Nintendo Switch",
-            Platform::Ps3 => "PS3 (decrypted)",
-            Platform::Ps4 => "PS4 (decrypted)",
-            Platform::Vita => "PS Vita (decrypted)",
+            Platform::Ps2 => tr("PS2"),
+            Platform::Steam => tr("Steam (PC/Linux/Mac)"),
+            Platform::Switch => tr("Nintendo Switch"),
+            Platform::Ps3 => tr("PS3 (decrypted)"),
+            Platform::Ps4 => tr("PS4 (decrypted)"),
+            Platform::Vita => tr("PS Vita (decrypted)"),
         }
     }
 
@@ -50,9 +51,9 @@ impl Platform {
 
     pub fn verification_note(self) -> &'static str {
         match self {
-            Platform::Ps2 => "Layout and CRC checked against the developers' PS2 saves in the HD Remaster; exports have not been tested on a PS2",
-            _ if self.verified() => "Layout and CRC checked against real game-written saves",
-            _ => "UNVERIFIED: layout and CRC rules are carried over from the original Java editor / converter script",
+            Platform::Ps2 => tr("Layout and CRC checked against the developers' PS2 saves in the HD Remaster; exports have not been tested on a PS2"),
+            _ if self.verified() => tr("Layout and CRC checked against real game-written saves"),
+            _ => tr("UNVERIFIED: layout and CRC rules are carried over from the original Java editor / converter script"),
         }
     }
 
@@ -80,24 +81,24 @@ impl Platform {
     pub fn instructions(self) -> &'static str {
         match self {
             Platform::Switch => {
-                "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, \
-                 load it in-game, then save at a save point to clean it up."
+                tr("Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, \
+                 load it in-game, then save at a save point to clean it up.")
             }
             Platform::Steam => {
-                "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save \
-                 folder (see PCGamingWiki), load it, then save at a save point."
+                tr("Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save \
+                 folder (see PCGamingWiki), load it, then save at a save point.")
             }
             Platform::Ps3 => {
-                "Re-encrypt 'SAVES' with a tool such as Bruteforce Save Data, copy the folder back to the \
-                 console, load it, then save at a save point."
+                tr("Re-encrypt 'SAVES' with a tool such as Bruteforce Save Data, copy the folder back to the \
+                 console, load it, then save at a save point.")
             }
             Platform::Vita => {
-                "Rename to dataNNNN.bin (0000 to 0999) matching an EXISTING slot, since it must replace one. \
+                tr("Rename to dataNNNN.bin (0000 to 0999) matching an EXISTING slot, since it must replace one. \
                  Copy it to the Vita, use VitaShell to copy it, open PCSE00293 under ux0:user/00/savedata as \
-                 'decrypted', paste, launch the game, then save at a save point."
+                 'decrypted', paste, launch the game, then save at a save point.")
             }
-            Platform::Ps2 => "Import the raw save with your usual PS2 save tool (for example mymc).",
-            Platform::Ps4 => "Not supported as an export target yet.",
+            Platform::Ps2 => tr("Import the raw save with your usual PS2 save tool (for example mymc)."),
+            Platform::Ps4 => tr("Not supported as an export target yet."),
         }
     }
 }

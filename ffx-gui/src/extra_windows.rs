@@ -8,6 +8,7 @@ use eframe::egui;
 use ffx_core::changes::Changes;
 use ffx_core::save::Save;
 use ffx_core::sphere::Grid;
+use ffx_core::translate::tr;
 
 /// Draw one of these windows, each an OS window of its own. `min` is its smallest size.
 /// Returns true when the user closes it.
@@ -50,11 +51,11 @@ impl App {
         if self.show_about {
             // The Windows release is a single .exe, so the licence texts travel inside it.
             let about = &mut self.about;
-            self.show_about = !window(ctx, "about", "About FFX Save Editor", [680.0, 560.0], Some([400.0, 300.0]), |ui| about::show(ui, about));
+            self.show_about = !window(ctx, "about", tr("About FFX Save Editor"), [680.0, 560.0], Some([400.0, 300.0]), |ui| about::show(ui, about));
         }
         if self.help.open {
             let help = &mut self.help;
-            let close = window(ctx, "help", "FFX Save Editor Help", [720.0, 480.0], Some([460.0, 300.0]), |ui| help::show(ui, help));
+            let close = window(ctx, "help", tr("FFX Save Editor Help"), [720.0, 480.0], Some([460.0, 300.0]), |ui| help::show(ui, help));
             help.open &= !close;
         }
         if self.details.open {
@@ -75,7 +76,7 @@ impl App {
             let grid = Grid::of(&s.opened.save);
             let st = &mut self.sphere;
             st.save_all.unsaved = unsaved;
-            let close = window(ctx, "sphere_grid", &format!("Sphere Grid ({})", grid.name()), [1300.0, 900.0], None, |ui| {
+            let close = window(ctx, "sphere_grid", &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
                 s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
             });
             st.open &= !close;
@@ -90,7 +91,7 @@ impl App {
         if let Some(s) = self.session.as_mut() {
             let st = &mut self.blitz;
             st.save_all.unsaved = unsaved;
-            let close = window(ctx, "blitzball", "Blitzball", [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
+            let close = window(ctx, "blitzball", tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
                 s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
             });
             st.open &= !close;
@@ -118,9 +119,9 @@ impl App {
         let (save, pending) = with_pending(&s.opened.save, &self.sphere.pending);
         let (st, save) = (&mut self.chapter, &save);
         let mut skip = None;
-        let close = window(ctx, "chapter_skip", "Chapter Skip", [860.0, 640.0], Some([560.0, 360.0]), |ui| {
+        let close = window(ctx, "chapter_skip", tr("Chapter Skip"), [860.0, 640.0], Some([560.0, 360.0]), |ui| {
             if let Some(s) = chapter_window::show(ui, st, save) {
-                skip = Some((s.save, s.build, format!("Moved to {} (story {})", s.chapter.place(), s.chapter.story())));
+                skip = Some((s.save, s.build, tr!("Moved to {place} (story {story})", place = s.chapter.place(), story = s.chapter.story())));
             }
         });
         if let (Some((moved, build, mut status)), Some(s)) = (skip, self.session.as_mut()) {
@@ -131,12 +132,12 @@ impl App {
                 // The aeons grow with Yuna's new nodes.
                 self.sphere.pending.fix_hp_mp(&mut moved)
             }) {
-                status.push_str(&format!(", but Auto-build failed: {e}"));
+                status = tr!("{status}, but Auto-build failed: {why}", status, why = e);
             }
             s.opened.save = moved;
             s.dirty = true;
             self.status = status;
-            self.edit_name = Some("Chapter Skip".into());
+            self.edit_name = Some(tr("Chapter Skip").into());
         }
         if close {
             self.chapter.open = false;
@@ -151,7 +152,7 @@ impl App {
         });
         if let Some(s) = self.session.as_ref() {
             let st = &mut self.details;
-            let close = window(ctx, "details", "File details", [640.0, 620.0], Some([420.0, 240.0]), |ui| details_window::show(ui, st, s, changes, open.as_ref()));
+            let close = window(ctx, "details", tr("File details"), [640.0, 620.0], Some([420.0, 240.0]), |ui| details_window::show(ui, st, s, changes, open.as_ref()));
             st.open &= !close;
         } else {
             self.details.open = false;

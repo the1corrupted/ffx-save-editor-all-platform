@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
+use ffx_core::translate::{self, msg, tr, trn};
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -16,11 +17,8 @@ pub const REVIEW: Color32 = Color32::from_rgb(170, 175, 185);
 pub const MUTED: Color32 = Color32::from_rgb(130, 136, 148);
 
 pub fn offset_tip(off: usize, len: usize) -> String {
-    if len == 1 {
-        format!("offset {off} (0x{off:04X}), 1 byte")
-    } else {
-        format!("offset {off} (0x{off:04X}), {len} bytes")
-    }
+    let hex = format!("0x{off:04X}");
+    trn!(len, "offset {offset} ({hex}), {n} byte", "offset {offset} ({hex}), {n} bytes", offset = off, hex, n = len)
 }
 
 /// The "Save all" button of an extra window. It only asks: the main window runs its own Save.
@@ -39,8 +37,8 @@ pub struct SaveAll {
 impl SaveAll {
     pub fn button(&mut self, ui: &mut Ui) {
         let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
-        let tip = "Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.";
-        if ui.add_enabled(self.unsaved, egui::Button::new(RichText::new("Save all").strong())).on_hover_text(tip).clicked() || ctrl_s && self.unsaved {
+        let tip = tr("Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.");
+        if ui.add_enabled(self.unsaved, egui::Button::new(RichText::new(tr("Save all")).strong())).on_hover_text(tip).clicked() || ctrl_s && self.unsaved {
             self.requested = true;
         }
     }
@@ -56,7 +54,7 @@ impl SaveAll {
     /// Note how the save went. The status bar has the details of one that worked.
     pub fn report(&mut self, unsaved: bool, status: &str) {
         self.failed = unsaved;
-        self.msg = if unsaved { status.into() } else { "Saved".into() };
+        self.msg = if unsaved { status.into() } else { tr("Saved").into() };
     }
 }
 
@@ -159,9 +157,10 @@ pub fn file_dialog(title: impl Into<String>, folder: Option<&Path>) -> rfd::File
 pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Option<u32> {
     let mut v = value;
     let over = value > max;
-    let mut tip = format!("{}\nmax {max}", offset_tip(off, len));
+    let mut tip = format!("{}\n{}", offset_tip(off, len), tr!("max {max}", max));
     if over {
-        tip.push_str("\nThe stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it.");
+        tip.push('\n');
+        tip.push_str(tr("The stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it."));
     }
     let dv = egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0);
     let r = if over {
@@ -182,17 +181,17 @@ pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Opti
 /// first, so the two can be told apart: "Buckler (0x5050)".
 pub fn entry_name(table: &[Entry], e: &Entry) -> String {
     if table.iter().filter(|o| o.name == e.name).nth(1).is_none() {
-        return e.name.to_string();
+        return tr(e.name).to_string();
     }
     let hex: String = e.code.iter().map(|b| format!("{b:02X}")).collect();
-    format!("{} (0x{hex})", e.name)
+    format!("{} (0x{hex})", tr(e.name))
 }
 
 /// Label for a code that may not be in the table.
 pub fn entry_label(table: &'static [Entry], mem: &[u8]) -> String {
     match tables::find_memory(table, mem) {
         Some(e) => entry_name(table, e),
-        None => format!("Unknown ({})", mem.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")),
+        None => tr!("Unknown ({code})", code = mem.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")),
     }
 }
 
@@ -352,7 +351,7 @@ fn search_combo(
         .selected_text(current)
         .show_ui(ui, |ui| {
             if search {
-                let te = ui.add(egui::TextEdit::singleline(filter).hint_text("Search…").desired_width(width));
+                let te = ui.add(egui::TextEdit::singleline(filter).hint_text(tr("Search…")).desired_width(width));
                 // Focus the search box once each time the list opens, so typing filters right away.
                 if !ui.data(|d| d.get_temp::<bool>(focused).unwrap_or(false)) {
                     te.request_focus();
@@ -383,26 +382,27 @@ fn search_combo(
 /// The tabs over an `add_list`: everything, and each kind, with how many `count` finds of it.
 pub fn kind_tabs<K: Copy + PartialEq>(ui: &mut Ui, picked: &mut Option<K>, kinds: &[K], name: impl Fn(K) -> &'static str, count: impl Fn(Option<K>) -> usize) {
     for kind in std::iter::once(None).chain(kinds.iter().copied().map(Some)) {
-        ui.selectable_value(picked, kind, format!("{} ({})", kind.map_or("All", &name), count(kind)));
+        ui.selectable_value(picked, kind, format!("{} ({})", kind.map_or(tr("All"), &name), count(kind)));
     }
 }
 
 /// How many entries of an `add_list` changed since the last save, for the title of its card.
 pub struct Unsaved {
+    /// In the user's language.
     pub names: Vec<&'static str>,
-    /// What follows the number, such as "to add".
-    pub what: &'static str,
+    /// Says how many there are, such as "3 to add".
+    pub what: fn(usize) -> String,
     pub state: Unlock,
 }
 
 fn unsaved_counts(ui: &mut Ui, counts: &[Unsaved]) {
     for c in counts.iter().filter(|c| !c.names.is_empty()) {
-        let text = RichText::new(format!("{} {}", c.names.len(), c.what)).color(c.state.color());
-        ui.label(text).on_hover_text(format!("{}\n\n{NOT_SAVED}", c.names.join(", ")));
+        let text = RichText::new((c.what)(c.names.len())).color(c.state.color());
+        ui.label(text).on_hover_text(format!("{}\n\n{}", translate::list(&c.names), tr(NOT_SAVED)));
     }
 }
 
-const NOT_SAVED: &str = "Not saved yet.";
+const NOT_SAVED: &str = msg!("Not saved yet.");
 
 /// The words of an `add_list`.
 pub struct ListText<'a> {
@@ -458,13 +458,13 @@ pub fn add_list(
         if ui.add_enabled(any, egui::Button::new(text.all)).on_hover_text(text.all_tip).clicked() {
             edit = Some(ListEdit::All);
         }
-        if ui.add_enabled(unsaved, egui::Button::new("Discard")).on_hover_text(text.discard_tip).clicked() {
+        if ui.add_enabled(unsaved, egui::Button::new(tr("Discard"))).on_hover_text(text.discard_tip).clicked() {
             edit = Some(ListEdit::Discard);
         }
     });
     ui.add_space(4.0);
     if list.is_empty() {
-        ui.label(RichText::new("None").color(MUTED));
+        ui.label(RichText::new(tr("None")).color(MUTED));
     }
     let rows: Vec<_> = list.iter().enumerate().collect();
     columns_grid_fill(ui, id, &rows, 150.0, |ui, (i, l)| {
@@ -474,7 +474,7 @@ pub fn add_list(
             }
             let name = RichText::new(l.name);
             if l.added {
-                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(format!("{NOT_SAVED}\n{}", l.tip));
+                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(format!("{}\n{}", tr(NOT_SAVED), l.tip));
             } else {
                 ui.label(name).on_hover_text(&l.tip);
             }
@@ -491,7 +491,8 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
 /// Small yellow warning triangle for a value the save holds that isn't what the game expects.
 /// The value itself is left as it is.
 pub fn caution(ui: &mut Ui, why: &str) {
-    ui.label(RichText::new("⚠").color(WARN)).on_hover_text(format!("This is not an expected value. {why}"));
+    let text = tr!("This is not an expected value. {why}", why);
+    ui.label(RichText::new("⚠").color(WARN)).on_hover_text(text);
 }
 
 /// The grey version of `caution`, for something that won't break anything as it is.
@@ -499,11 +500,16 @@ pub fn review(ui: &mut Ui, why: &str) {
     ui.label(RichText::new("⚠").color(REVIEW)).on_hover_text(why);
 }
 
+/// Where a single bit is.
+pub fn bit_tip(byte: usize, bit: usize) -> String {
+    tr!("{offset} bit {bit}", offset = offset_tip(byte, 1), bit)
+}
+
 /// Checkbox for a single bit. Returns the new state when toggled.
 pub fn bit_checkbox(ui: &mut Ui, label: &str, on: bool, off: usize, bit: usize) -> Option<bool> {
     let mut v = on;
     let byte = off + bit / 8;
-    let r = ui.checkbox(&mut v, label).on_hover_text(format!("{} bit {}", offset_tip(byte, 1), bit % 8));
+    let r = ui.checkbox(&mut v, label).on_hover_text(bit_tip(byte, bit % 8));
     (r.changed()).then_some(v)
 }
 
@@ -515,17 +521,20 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
     let mut tip: Vec<String> = f
         .bits
         .iter()
-        .map(|b| format!("{} bit {}{}", offset_tip(b.offset, 1), b.bit, if b.set_when_on { "" } else { " (ticked when 0)" }))
+        .map(|b| {
+            let offset = offset_tip(b.offset, 1);
+            if b.set_when_on { tr!("{offset} bit {bit}", offset, bit = b.bit) } else { tr!("{offset} bit {bit} (ticked when 0)", offset, bit = b.bit) }
+        })
         .collect();
     if state == FlagState::Mixed {
-        tip.push("Mixed: these bits currently disagree. Ticking sets all of them.".into());
+        tip.push(tr("Mixed: these bits currently disagree. Ticking sets all of them.").into());
     }
     if let Some(note) = f.handler_note() {
         tip.push(note.to_string());
     }
     let mut changed = false;
     ui.horizontal(|ui| {
-        let r = ui.add(egui::Checkbox::new(&mut on, f.label).indeterminate(state == FlagState::Mixed));
+        let r = ui.add(egui::Checkbox::new(&mut on, tr(f.label)).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
         if let Some(note) = f.handler_note() {
             ui.label(RichText::new("+").color(ACCENT).strong()).on_hover_text(note);
