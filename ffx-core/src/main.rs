@@ -35,7 +35,7 @@ options:
                            english, french, german, italian, spanish, japanese, chinese, korean
   -o <path>                output file (edits write in place with a .bak unless given)
   --force                  let export overwrite an existing file, and let edits and exports
-                           write a file that doesn't look like a Final Fantasy X save
+                           write a save whose checksum doesn't match
   --switch-header <h>      Switch header for export: ffxed, converter, or 16 hex digits
 
 platforms: ps2, steam (pc), switch, ps3, vita, ps4 (source only)

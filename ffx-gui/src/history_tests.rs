@@ -9,15 +9,20 @@ use ffx_core::misc;
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
-struct Test {
-    folder: Folder,
-    ctx: egui::Context,
-    app: App,
+pub struct Test {
+    pub folder: Folder,
+    pub ctx: egui::Context,
+    pub app: App,
 }
 
 impl Test {
-    fn new(name: &str) -> Test {
-        let folder = Folder::new(name, &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY)]);
+    pub fn new(name: &str) -> Test {
+        Test::with(name, fixtures::LATER)
+    }
+
+    /// Open `file` as `ffx_012`, beside another save.
+    pub fn with(name: &str, file: &[u8]) -> Test {
+        let folder = Folder::new(name, &[("ffx_012", file), ("ffx_000", fixtures::EARLY)]);
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut app = App::empty();
@@ -27,7 +32,7 @@ impl Test {
         t
     }
 
-    fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
+    pub fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
         frame(&self.ctx, &mut self.app, events)
     }
 
@@ -35,7 +40,7 @@ impl Test {
         self.frame(vec![]).iter().find(|t| t.label == label).map(|t| t.rect)
     }
 
-    fn click(&mut self, label: &str) {
+    pub fn click(&mut self, label: &str) {
         let at = self.at(label).unwrap_or_else(|| panic!("no {label}"));
         tap(&self.ctx, &mut self.app, at.center());
         self.frame(vec![]);
@@ -50,11 +55,11 @@ impl Test {
         self.frame(vec![]);
     }
 
-    fn undo(&mut self) {
+    pub fn undo(&mut self) {
         self.press(Modifiers::COMMAND, Key::Z);
     }
 
-    fn redo(&mut self) {
+    pub fn redo(&mut self) {
         self.press(Modifiers::COMMAND, Key::Y);
     }
 
@@ -234,6 +239,43 @@ fn a_name_still_being_typed_can_be_undone() {
     assert!(name(&t).contains('X'), "{}", name(&t));
 }
 
+/// An overdrive mode's remembered count can change without the save. That is no step, but undoing the next one keeps it.
+#[test]
+fn a_remembered_count_is_no_step_and_stays() {
+    let mut t = Test::new("undo-counts");
+    let s = &t.app.session.as_ref().unwrap().opened.save;
+    t.app.chars.mode_counts.remember_all(s, 0..7).unwrap();
+    let counts = t.app.chars.mode_counts.clone();
+    assert!(counts != Default::default());
+    t.app.record(Default::default());
+    assert!(t.app.history.next(Move::Undo).is_none());
+    misc::set_character_name(&mut t.app.session.as_mut().unwrap().opened.save, 0, "Jecht").unwrap();
+    t.app.record(Default::default());
+    t.app.go(Move::Undo);
+    assert!(t.app.chars.mode_counts == counts);
+}
+
+/// The Name box still holds the old name when something else writes one. That isn't typing, so Revert and Save leave it.
+#[test]
+fn a_name_changed_elsewhere_stays() {
+    let mut t = Test::new("undo-name-elsewhere");
+    let name = |t: &Test| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, 0).unwrap();
+    let old = name(&t);
+    let s = t.app.session.as_mut().unwrap();
+    misc::set_character_name(&mut s.opened.save, 0, "Shuyin").unwrap();
+    s.dirty = true;
+    t.app.revert();
+    assert_eq!(name(&t), old);
+    t.app.go(Move::Undo);
+    assert_eq!(name(&t), "Shuyin");
+    t.frame(vec![]);
+    let s = t.app.session.as_mut().unwrap();
+    misc::set_character_name(&mut s.opened.save, 0, "Jecht").unwrap();
+    s.dirty = true;
+    t.app.save();
+    assert_eq!(name(&t), "Jecht");
+}
+
 #[test]
 fn revert_can_be_undone() {
     let mut t = Test::new("undo-revert");
@@ -313,5 +355,43 @@ fn the_top_bar_leaves_room_between_its_buttons() {
         let undo = names[4].1;
         assert!(undo.1 - undo.0 >= 36.0);
         assert!(names[8].1 .1 <= width);
+    }
+}
+
+/// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in
+/// the smallest window and with the longest text.
+#[test]
+fn the_play_time_follows_edits_and_undo() {
+    let mut t = Test::new("undo-play-time");
+    let shown = |t: &mut Test, width: f32| {
+        let mut texts = vec![];
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
+            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
+            texts = nodes.iter().filter_map(|(_, n)| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
+        }
+        let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
+        let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));
+        assert!(at.x0 > details.x1 && at.y0 < details.y1 && at.y1 > details.y0, "{width}: beside Details");
+        assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
+        time
+    };
+    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
+    let old = shown(&mut t, 1180.0);
+    assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
+    for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
+        let s = t.app.session.as_mut().unwrap();
+        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
+        s.dirty = true;
+        t.frame(vec![]);
+        for width in [900.0, 1180.0] {
+            assert_eq!(shown(&mut t, width), text);
+        }
+        t.undo();
+        assert_eq!(shown(&mut t, 1180.0), old);
+        t.redo();
+        assert_eq!(shown(&mut t, 1180.0), text);
+        t.undo();
     }
 }
