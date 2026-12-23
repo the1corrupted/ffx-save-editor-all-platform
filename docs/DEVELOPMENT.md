@@ -450,8 +450,11 @@ exporting one of them.
 |------|----------|--------|
 | 0  | Japanese | real save written by the Steam version in Japanese |
 | 1  | English  | real Steam saves (tests/fixtures) |
-| 2, 3, 4, 5 | French, Spanish, German, Italian | unverified: Fahrenheit and ffx-rust |
-| 9, 10 | Korean, Traditional Chinese | unverified: Fahrenheit and ffx-rust |
+| 2, 3, 4, 5 | French, Spanish, German, Italian | one save each, written by the Steam version in that language |
+| 9, 10 | Korean, Traditional Chinese | the same |
+
+These saves also have the value in all 18 name slots (see below), with every name marked as default. Saves that the
+editor wrote in French, Spanish, German, Italian, Korean or Traditional Chinese haven't been loaded in the game yet.
 
 6 to 8 are unused. Fahrenheit also lists 11 (debug, reused for Simplified Chinese in newer
 releases), which the Steam launcher doesn't offer. Unknown values are shown as a number and left
@@ -462,6 +465,19 @@ default one (+19). According to ffx-rust, the game rewrites names marked as defa
 resets all names if byte 12 isn't the language it runs in. So a rename clears +19, and changing the
 language writes byte 12 and both name bytes, and clears two copies of an "English" option (byte 31
 and byte 15,694 bit 0), which the Steam version sets to 0 when it saves.
+
+The default names in those saves are in `language.rs`. Italian has the English ones. These differ:
+
+| Language | Default names that aren't the English ones | No name yet |
+|----------|--------------------------------------------|-------------|
+| French | Valefore, Maria, Samanta, Anabella | `???` |
+| German | Seymor, Valfaris, Yojinbo, Mug, Dug, Rug | `?????` |
+| Spanish | Ánima | `????` |
+| Japanese, Korean, Traditional Chinese | all, each in its own character set, which the editor can't show | `????` |
+
+Shiva wasn't named yet in the French, German, Italian, Spanish, Korean and Chinese saves. The European versions are assumed
+to call her Shiva; her Korean and Chinese names aren't known. Changing the language also puts the new language's default
+names in place of the old ones where they are known, so the save is right even before the game rewrites them.
 
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
 names with the known defaults instead. Every save and export keeps the detected language unless
@@ -506,9 +522,9 @@ items, such as the upgrades to Tidus's Brotherhood, are not added.
 Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
 name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
 names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
-default name or back, and leaves any other name alone. The default is the English name for the English and European
-versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
-so those stay and the user is told.
+default name or back, and leaves any other name alone. Both are the ones of the save's language (see Save language), except
+that a save marked Japanese with English names keeps English ones. Shiva's name in Korean and Chinese isn't known,
+so hers stays as it is and the user is told.
 
 Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
 Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.

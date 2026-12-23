@@ -253,13 +253,9 @@ fn play_time(save: &Save) -> String {
     tr!("Play time: {game_time}", game_time = misc_tab::clock(misc::game_time(save)))
 }
 
-fn language_label(l: Language) -> String {
-    if l.verified() { l.name().to_string() } else { tr!("{language} (unverified)", language = l.name()) }
-}
-
 /// What the language picker shows: the detected language, and the choice in the box.
 fn language_texts(s: &Session) -> (String, String) {
-    let current = s.language.map_or(tr("Leave as it is").to_string(), language_label);
+    let current = s.language.map_or(tr("Leave as it is"), Language::name);
     let choice = if s.opened.platform == Platform::Ps2 { tr!("Export as: {language}", language = current) } else { tr!("Save as: {language}", language = current) };
     (tr!("Detected language: {language}", language = language::stored_name(&s.opened.save)), choice)
 }
@@ -282,7 +278,7 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
         .on_hover_text(widgets::offset_tip(language::LANGUAGE_OFFSET, 1));
     let r = egui::ComboBox::from_id_salt("save_language").selected_text(choice).width(130.0).height(300.0).show_ui(ui, |ui| {
         for l in Language::ALL {
-            ui.selectable_value(&mut s.language, Some(l), language_label(l));
+            ui.selectable_value(&mut s.language, Some(l), l.name());
         }
     });
     let mut tip = tr("Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in.").to_string();

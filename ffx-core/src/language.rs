@@ -85,12 +85,6 @@ impl Language {
         }
         Language::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(s))
     }
-
-    /// True once the value has been seen in a save the game wrote in that language. The other
-    /// values come from the Fahrenheit and ffx-rust projects' notes on the game's code.
-    pub fn verified(self) -> bool {
-        matches!(self, Language::English | Language::Japanese)
-    }
 }
 
 /// The language byte stored in the save.
@@ -126,14 +120,19 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
     save.buf[ENGLISH_OPTION_BIT] &= !1;
 
     let mut custom = vec![];
-    for (ch, who) in CHARACTERS.iter().enumerate() {
+    for ch in 0..CHARACTER_COUNT {
         let slot = name_offset(ch);
         let marks = name_marks(save, ch).filter(|_| !from_ps2);
-        if lang == Language::English && has_japanese_name(save, ch) {
-            // The game does this too, but until then the name would be unreadable.
-            let _ = save.set_text(slot, who);
+        let known = is_default_name(save, ch);
+        let is_default = marks.is_some_and(|(_, default)| default) || known;
+        if known && !name_bytes(save, ch).is_empty() {
+            // The game is said to do this too when it loads the save, but until then the name would be the other
+            // language's, or unreadable.
+            let name = if is_unnamed(save, ch) { Some(unknown_name(Some(lang)).to_vec()) } else { name_in(lang, ch) };
+            if let Some(name) = name.filter(|n| n != name_bytes(save, ch)) {
+                put_name(save, ch, &name);
+            }
         }
-        let is_default = marks.is_some_and(|(_, default)| default) || is_default_name(save, ch);
         // A custom name keeps its own language if it has one: the game converts names between
         // the English and the Korean/Chinese character sets by it.
         if is_default || marks.is_none() {
@@ -149,11 +148,7 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
 
 /// What to tell the user after writing a save in another language.
 pub fn note(lang: Language) -> String {
-    if lang.verified() {
-        tr!("written as {language} save data; set the game to the same language, or it resets the characters' names", language = lang.name())
-    } else {
-        tr!("written as {language} save data; set the game to the same language, or it resets the characters' names (this language's value hasn't been checked against a real save)", language = lang.name())
-    }
+    tr!("written as {language} save data; set the game to the same language, or it resets the characters' names", language = lang.name())
 }
 
 /// Japanese default names as the game stores them, from a save it wrote in Japanese. Slots that
@@ -179,8 +174,79 @@ const JAPANESE_NAMES: [&[u8]; CHARACTER_COUNT] = [
     &[0xf7, 0xbe],
 ];
 
-/// "????", shown until a character's name is known.
-const UNKNOWN_NAME: [u8; 4] = [0x4f; 4];
+/// Korean and Chinese default names, also from saves the game wrote. Shiva wasn't named yet in them.
+const KOREAN_NAMES: [&[u8]; CHARACTER_COUNT] = [
+    &[0x2c, 0xea, 0x8f],
+    &[0x2c, 0x76, 0xcd, 0x9e],
+    &[0x94, 0x2d, 0x36],
+    &[0x2c, 0x5d, 0xaf, 0xa4],
+    &[0xe9, 0x2c, 0x4e],
+    &[0x2c, 0xa2, 0x2c, 0xa2],
+    &[0x2d, 0xa0, 0x2c, 0xd4],
+    &[0xa2, 0xc4, 0x92],
+    &[0x2c, 0x86, 0x2c, 0x31, 0x2c, 0xef],
+    &[0x8e, 0x2c, 0xe3, 0xa4, 0xe1],
+    &[0x2d, 0xaa, 0xa2, 0x2c, 0xed],
+    &[],
+    &[0xfb, 0x95, 0xb5, 0xe1],
+    &[0x94, 0x98, 0xaf],
+    &[0xbd, 0x2e, 0x45, 0xbb],
+    &[0xaf, 0x9b],
+    &[0x9a, 0x9b],
+    &[0xa9, 0x9b],
+];
+const CHINESE_NAMES: [&[u8]; CHARACTER_COUNT] = [
+    &[0x2c, 0xc9, 0x2c, 0xfe],
+    &[0x2e, 0x44, 0x2d, 0xa7],
+    &[0x2e, 0xb6, 0x2d, 0x71],
+    &[0x2c, 0x9a, 0x2c, 0x9f, 0x2c, 0x35],
+    &[0x2c, 0xd0, 0xd3],
+    &[0x2d, 0x57, 0x2d, 0x57],
+    &[0x2f, 0xda, 0x2c, 0x84],
+    &[0x2c, 0xbf, 0x2d, 0xb6, 0xad],
+    &[0x2c, 0xd0, 0xad, 0x91, 0xb5],
+    &[0x2d, 0xf0, 0x2f, 0x33, 0x2c, 0x35, 0xd4],
+    &[0x2d, 0xf0, 0x2c, 0x84, 0x2e, 0x73, 0x2f, 0x69],
+    &[],
+    &[0x2c, 0xa6, 0x2e, 0x91, 0x2d, 0x67, 0xd4],
+    &[0x2c, 0xec, 0x2d, 0x5f],
+    &[0x2d, 0x81, 0x2f, 0xba],
+    &[0x2d, 0xfe, 0x2c, 0x89],
+    &[0x2c, 0x75, 0x2c, 0x89],
+    &[0x2c, 0x38, 0x2c, 0x89],
+];
+
+/// Default names that differ from the English ones. Seen in saves the game wrote; Italian has none.
+const FRENCH_NAMES: [(usize, &str); 4] = [(8, "Valefore"), (15, "Maria"), (16, "Samanta"), (17, "Anabella")];
+const GERMAN_NAMES: [(usize, &str); 6] = [(7, "Seymor"), (8, "Valfaris"), (14, "Yojinbo"), (15, "Mug"), (16, "Dug"), (17, "Rug")];
+const SPANISH_NAMES: [(usize, &str); 1] = [(13, "Ánima")];
+
+/// The question mark. A character without a name yet is called "????", in French "???" and in German "?????".
+const QUESTION_MARK: u8 = 0x4f;
+
+fn unknown_name(lang: Option<Language>) -> &'static [u8] {
+    const MARKS: [u8; 5] = [QUESTION_MARK; 5];
+    match lang {
+        Some(Language::French) => &MARKS[..3],
+        Some(Language::German) => &MARKS,
+        _ => &MARKS[..4],
+    }
+}
+
+/// The game's own name for a character in this language, or `None` if it isn't known.
+fn name_in(lang: Language, ch: usize) -> Option<Vec<u8>> {
+    let european = |own: &[(usize, &str)]| Some(crate::text::encode(own.iter().find(|n| n.0 == ch).map_or(CHARACTERS[ch], |n| n.1)));
+    let stored = |names: [&[u8]; CHARACTER_COUNT]| Some(names[ch].to_vec()).filter(|n| !n.is_empty());
+    match lang {
+        Language::English | Language::Italian => european(&[]),
+        Language::French => european(&FRENCH_NAMES),
+        Language::German => european(&GERMAN_NAMES),
+        Language::Spanish => european(&SPANISH_NAMES),
+        Language::Japanese => stored(JAPANESE_NAMES),
+        Language::Korean => stored(KOREAN_NAMES),
+        Language::TraditionalChinese => stored(CHINESE_NAMES),
+    }
+}
 
 /// A character's name as it is stored.
 fn name_bytes(save: &Save, ch: usize) -> &[u8] {
@@ -202,25 +268,30 @@ fn has_japanese_name(save: &Save, ch: usize) -> bool {
 }
 
 /// Whether the name is one the game gives, in any language it is known in, or none at all.
-pub(crate) fn is_default_name(save: &Save, ch: usize) -> bool {
+pub fn is_default_name(save: &Save, ch: usize) -> bool {
     let name = name_bytes(save, ch);
-    name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(CHARACTERS[ch])
+    name.is_empty() || is_unnamed(save, ch) || Language::ALL.into_iter().any(|l| name_in(l, ch).is_some_and(|n| n == name))
 }
 
-/// The game's own name for a character as this save would store it, or `None` if it isn't known: no
-/// Korean or Chinese save has been seen. The European versions use the English names.
+/// The game's own name for a character as this save would store it, or `None` if it isn't known.
 fn default_name(save: &Save, ch: usize) -> Option<Vec<u8>> {
     match Language::from_byte(stored(save))? {
-        Language::Korean | Language::TraditionalChinese => None,
         // PS2-size saves can say Japanese next to English names, so the names decide.
-        Language::Japanese if (0..CHARACTER_COUNT).any(|c| has_japanese_name(save, c)) => Some(JAPANESE_NAMES[ch].to_vec()).filter(|n| !n.is_empty()),
-        _ => Some(crate::text::encode(CHARACTERS[ch])),
+        Language::Japanese if !(0..CHARACTER_COUNT).any(|c| has_japanese_name(save, c)) => name_in(Language::English, ch),
+        lang => name_in(lang, ch),
     }
 }
 
-/// True while the character is called "????".
-pub(crate) fn is_unnamed(save: &Save, ch: usize) -> bool {
-    name_bytes(save, ch) == UNKNOWN_NAME
+/// True while the character is called "????", in any language.
+pub fn is_unnamed(save: &Save, ch: usize) -> bool {
+    let name = name_bytes(save, ch);
+    (3..=5).contains(&name.len()) && name.iter().all(|&b| b == QUESTION_MARK)
+}
+
+fn put_name(save: &mut Save, ch: usize, name: &[u8]) {
+    let slot = name_offset(ch);
+    save.buf[slot..slot + name.len()].copy_from_slice(name);
+    save.buf[slot + name.len()] = 0;
 }
 
 /// Turn "????" into the character's default name, or with `named` false the other way around. A name
@@ -231,9 +302,8 @@ pub(crate) fn set_named(save: &mut Save, ch: usize, named: bool) {
     if named != is_unnamed(save, ch) || !is_default_name(save, ch) {
         return;
     }
-    let name = if named { &default[..] } else { &UNKNOWN_NAME };
-    save.buf[slot..slot + name.len()].copy_from_slice(name);
-    save.buf[slot + name.len()] = 0;
+    let unknown = unknown_name(Language::from_byte(stored(save)));
+    put_name(save, ch, if named { &default } else { unknown });
     if name_marks(save, ch).is_some() {
         save.buf[slot + NAME_IS_DEFAULT] = 1;
     }
@@ -242,6 +312,7 @@ pub(crate) fn set_named(save: &mut Save, ch: usize, named: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::SHIVA;
     use crate::fixtures::{early, later};
     use crate::misc::set_character_name;
 
@@ -317,6 +388,53 @@ mod tests {
         for (ch, name) in CHARACTERS.iter().enumerate() {
             assert_eq!(crate::misc::character_name(&s, ch).unwrap(), *name);
             assert_eq!(marks(&s, ch), [1, 1]);
+        }
+    }
+
+    /// The names of a save in `lang`, as the game stores them. Shiva has none yet.
+    fn in_language(lang: Language) -> Save {
+        let mut s = later();
+        s.buf[LANGUAGE_OFFSET] = lang.byte();
+        for ch in 0..CHARACTER_COUNT {
+            let name = name_in(lang, ch).filter(|_| ch != SHIVA).unwrap_or(unknown_name(Some(lang)).to_vec());
+            put_name(&mut s, ch, &name);
+            s.buf[name_offset(ch) + NAME_LANGUAGE] = lang.byte();
+        }
+        s
+    }
+
+    #[test]
+    fn default_names_follow_the_language() {
+        let name = |s: &Save, ch: usize| crate::misc::character_name(s, ch).unwrap();
+        for (lang, valefor, anima, mindy, shiva) in [
+            (Language::French, "Valefore", "Anima", "Anabella", "???"),
+            (Language::German, "Valfaris", "Anima", "Rug", "?????"),
+            (Language::Spanish, "Valefor", "Ánima", "Mindy", "????"),
+            (Language::Italian, "Valefor", "Anima", "Mindy", "????"),
+        ] {
+            let mut s = in_language(Language::English);
+            apply(&mut s, Platform::Steam, Platform::Steam, Some(lang)).unwrap();
+            assert_eq!([8, 13, 17, SHIVA].map(|ch| name(&s, ch)), [valefor, anima, mindy, shiva]);
+        }
+        // Between any two languages with all names known, no default name is taken for a custom one.
+        let known = Language::ALL.into_iter().filter(|&l| l != Language::Japanese);
+        for from in known.clone() {
+            for to in known.clone().filter(|&to| to != from) {
+                let mut s = in_language(from);
+                assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(to)), Some(vec![]), "{from:?} {to:?}");
+                for ch in 0..CHARACTER_COUNT {
+                    assert_eq!(name_bytes(&s, ch), name_bytes(&in_language(to), ch), "{from:?} {to:?} {ch}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn unnamed_is_only_question_marks() {
+        for (name, unnamed) in [("???", true), ("????", true), ("?????", true), ("?", false), ("???a", false), ("Shiva", false)] {
+            let mut s = later();
+            set_character_name(&mut s, SHIVA, name).unwrap();
+            assert_eq!(is_unnamed(&s, SHIVA), unnamed, "{name}");
         }
     }
 

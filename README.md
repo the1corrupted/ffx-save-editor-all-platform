@@ -84,7 +84,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
    opens the same dialog there. With several, it takes the one with the latest save.
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
-   grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
+   grid, at Baaj Temple with only Tidus. It is in English. It goes into the same folder under the first free number from `ffx_001`, and never
    replaces a file. Without a detected folder it asks where to put it.
    The game doesn't list saves above `ffx_199`, so the editor stops there. If every number is
    taken, it warns that the saves directory is full.
@@ -375,8 +375,8 @@ the characters' names will be reset because the save is from a different languag
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
 that. Saving and exporting keep the detected language unless you pick another one.
 
-English and Japanese have been checked against real saves. The other languages are marked
-"(unverified)" until a real save in that language confirms them.
+The values for all eight languages have been checked against saves the Steam version wrote in them. A save that
+the editor changed to French, German, Italian, Spanish, Traditional Chinese or Korean hasn't been tried in the game yet.
 
 ## Command-line tool
 
