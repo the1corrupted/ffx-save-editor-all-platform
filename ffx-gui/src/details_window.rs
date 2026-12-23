@@ -53,6 +53,13 @@ impl State {
         self.wanted = None;
     }
 
+    /// Compare with a save that isn't in a file.
+    #[cfg(test)]
+    pub fn set_other(&mut self, save: Save) {
+        self.tab = Tab::Compare;
+        self.compare.other = Some(Other { path: PathBuf::new(), save, suspect: None });
+    }
+
     /// The save the open one is being compared with.
     pub fn other(&self) -> Option<&Save> {
         self.compare.other.as_ref().filter(|_| self.tab == Tab::Compare).map(|o| &o.save)

@@ -362,39 +362,33 @@ fn the_top_bar_leaves_room_between_its_buttons() {
     }
 }
 
-/// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in
-/// the smallest window and with the longest text.
+/// Auto-build puts nodes in the pending changes and gil, items and battles in the save. Undo takes both back.
 #[test]
-fn the_play_time_follows_edits_and_undo() {
-    let mut t = Test::new("undo-play-time");
-    let shown = |t: &mut Test, width: f32| {
-        let mut texts = vec![];
-        for _ in 0..3 {
-            texts = t.nodes(width).iter().filter_map(|n| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
-        }
-        let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
-        let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));
-        assert!(at.x0 > details.x1 && at.y0 < details.y1 && at.y1 > details.y0, "{width}: beside Details");
-        assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
-        time
-    };
-    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
-    let old = shown(&mut t, 1180.0);
-    assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
-    for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
-        let s = t.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
-        s.dirty = true;
-        t.frame(vec![]);
-        for width in [900.0, 1180.0] {
-            assert_eq!(shown(&mut t, width), text);
-        }
-        t.undo();
-        assert_eq!(shown(&mut t, 1180.0), old);
-        t.redo();
-        assert_eq!(shown(&mut t, 1180.0), text);
-        t.undo();
-    }
+fn a_skip_with_auto_build_is_one_step() {
+    let mut t = Test::new("undo-auto-build");
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    t.set_gil(100);
+    let before = save(&t);
+    t.click("Chapter Skip");
+    // The rows have no label. Rows ahead of the save's own are at the bottom.
+    let rows: Vec<Pos2> = t.frame(vec![]).iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
+    let go = rows.iter().rev().find_map(|&at| {
+        let shown = tap(&t.ctx, &mut t.app, at);
+        shown.into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad"))
+    });
+    tap(&t.ctx, &mut t.app, go.expect("a row for the highroad").rect.center());
+    assert!(save(&t).buf == before.buf, "it asks first");
+    let button = t.frame(vec![]).into_iter().rfind(|t| t.label == "Auto-build").unwrap();
+    tap(&t.ctx, &mut t.app, button.rect.center());
+    t.frame(vec![]);
+    let place = chapter::current_place(&save(&t));
+    assert_eq!(place, "Mi'ihen Highroad");
+    assert!(chapter::all().iter().any(|c| c.place() == place && c.goal.supplies.gil == t.gil()), "{}", t.gil());
+    assert!(!t.app.sphere.pending.is_empty());
+    assert_eq!(t.app.sphere.pending.mismatched(&save(&t)), [], "full HP and MP, the aeons too");
+    assert_eq!(t.title(Move::Undo), Some("Chapter Skip"));
+    t.undo();
+    assert!(save(&t).buf == before.buf && t.app.sphere.pending.is_empty());
 }
 
 /// The name box is on screen while the skip renames that character, and saving must not write its old text back.
@@ -435,31 +429,37 @@ fn a_skip_renames_the_character_who_is_open() {
     assert_eq!(name(&t, 6), "????");
 }
 
-/// Auto-build puts nodes in the pending changes and gil, items and battles in the save. Undo takes both back.
+/// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in
+/// the smallest window and with the longest text.
 #[test]
-fn a_skip_with_auto_build_is_one_step() {
-    let mut t = Test::new("undo-auto-build");
-    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
-    t.set_gil(100);
-    let before = save(&t);
-    t.click("Chapter Skip");
-    // The rows have no label. Rows ahead of the save's own are at the bottom.
-    let rows: Vec<Pos2> = t.frame(vec![]).iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
-    let go = rows.iter().rev().find_map(|&at| {
-        let shown = tap(&t.ctx, &mut t.app, at);
-        shown.into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad"))
-    });
-    tap(&t.ctx, &mut t.app, go.expect("a row for the highroad").rect.center());
-    assert!(save(&t).buf == before.buf, "it asks first");
-    let button = t.frame(vec![]).into_iter().rfind(|t| t.label == "Auto-build").unwrap();
-    tap(&t.ctx, &mut t.app, button.rect.center());
-    t.frame(vec![]);
-    let place = chapter::current_place(&save(&t));
-    assert_eq!(place, "Mi'ihen Highroad");
-    assert!(chapter::all().iter().any(|c| c.place() == place && c.goal.supplies.gil == t.gil()), "{}", t.gil());
-    assert!(!t.app.sphere.pending.is_empty());
-    assert_eq!(t.app.sphere.pending.mismatched(&save(&t)), [], "full HP and MP, the aeons too");
-    assert_eq!(t.title(Move::Undo), Some("Chapter Skip"));
-    t.undo();
-    assert!(save(&t).buf == before.buf && t.app.sphere.pending.is_empty());
+fn the_play_time_follows_edits_and_undo() {
+    let mut t = Test::new("undo-play-time");
+    let shown = |t: &mut Test, width: f32| {
+        let mut texts = vec![];
+        for _ in 0..3 {
+            texts = t.nodes(width).iter().filter_map(|n| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
+        }
+        let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
+        let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));
+        assert!(at.x0 > details.x1 && at.y0 < details.y1 && at.y1 > details.y0, "{width}: beside Details");
+        assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
+        time
+    };
+    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
+    let old = shown(&mut t, 1180.0);
+    assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
+    for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
+        let s = t.app.session.as_mut().unwrap();
+        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
+        s.dirty = true;
+        t.frame(vec![]);
+        for width in [900.0, 1180.0] {
+            assert_eq!(shown(&mut t, width), text);
+        }
+        t.undo();
+        assert_eq!(shown(&mut t, 1180.0), old);
+        t.redo();
+        assert_eq!(shown(&mut t, 1180.0), text);
+        t.undo();
+    }
 }

@@ -7,12 +7,11 @@ use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
 use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
-use ffx_core::copying::{self, Source};
+use ffx_core::copying::Source;
 use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
-use ffx_core::supplies::{Shortfall, Supplies};
 use ffx_core::tables::{self, Entry};
 use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, sphere, unmapped};
 use std::collections::BTreeSet;
@@ -127,17 +126,6 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("An aeon's ability", &["edit::set_character_flag"], |a| abilities_of(a, VALEFOR, 3)),
         in_save(&["actions::only_tidus_in_party"], actions::only_tidus_in_party),
         in_save(&["actions::set_activation_everyone"], |s| actions::set_activation_everyone(s, 17)),
-        // Compare and Chapter Skip.
-        edit("Clone a value", &["copying::copy"], |a| {
-            let mut other = save(a).clone();
-            edit::set_affection(&mut other, AURON, 88).unwrap();
-            copying::copy(Source::Affection(AURON), &other, &mut a.session.as_mut().unwrap().opened.save, &mut a.chars.mode_counts).unwrap();
-        }),
-        in_save(&["supplies::give"], |s| {
-            let mut goal = Supplies::read(s);
-            goal.gil += 1000;
-            Shortfall::new(s, &goal).give(s)
-        }),
         // Items.
         in_save(&["edit::add_item"], |s| edit::add_item(s, tables::ITEMS.iter().find(|e| e.code[0] == 0x20 && edit::inventory(s).unwrap().iter().all(|i| !e.matches_memory(&[i.index, i.kind]))).unwrap(), 5)),
         in_save(&["edit::set_slot_quantity"], |s| {
@@ -161,6 +149,12 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_auto_ability"], |s| {
             let i = spare(s, false);
             eq::set_auto_ability(s, i, 0, another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0)))
+        }),
+        in_save(&["equipment::empty_repeated_abilities"], |s| {
+            let i = spare(s, false);
+            let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            (0..2).try_for_each(|slot| eq::set_auto_ability(s, i, slot, ability))?;
+            eq::empty_repeated_abilities(s, i)
         }),
         in_save(&["equipment::set_capacity"], |s| {
             let i = spare(s, false);
@@ -200,12 +194,6 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor_linked"], |s| eq::set_armor_linked(s, spare(s, true), false)),
         in_save(&["equipment::add_copy"], |s| eq::add_copy(s, &Record::read(s, spare(s, false))?)),
         in_save(&["equipment::paste"], |s| eq::paste(s, spare(s, false), &Record::read(s, spare(s, true))?)),
-        in_save(&["equipment::empty_repeated_abilities"], |s| {
-            let i = spare(s, false);
-            let same = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
-            (0..2).try_for_each(|slot| eq::set_auto_ability(s, i, slot, same))?;
-            eq::empty_repeated_abilities(s, i)
-        }),
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Misc / Flags.
@@ -278,6 +266,7 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         // Chapter skip.
         edit("Catch up", &["strength::give", "strength::change_levels"], |a| change(a, |s| chapter::all().pop().unwrap().catch_up(s).give(s))),
+        edit("Supplies", &["supplies::give"], |a| change(a, |s| chapter::all().pop().unwrap().shortfall(s).give(s))),
         edit("Chapter Skip", &["chapter::apply"], |a| change(a, |s| { chapter::all()[60].apply(s); Ok(()) })),
         in_save(&["chapter::new_game_plus"], chapter::new_game_plus),
         // The sphere grid's Actions menu, which changes the save at once.
@@ -305,11 +294,38 @@ pub fn one_of_each() -> Vec<Edit> {
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
         Edit { name: "Move someone".into(), ..on_grid(&["pending::set_position"], |p, s| p.set_position(s, YUNA, 21)) },
     ];
+    // Details › Compare.
+    type Kind = fn(Source) -> bool;
+    let clones: [(&str, Kind); 7] = [
+        ("Clone a stat", |w| matches!(w, Source::Stat(..))),
+        ("Clone a name", |w| matches!(w, Source::Name(_))),
+        ("Clone an ability", |w| matches!(w, Source::Ability(..))),
+        ("Clone an overdrive mode", |w| matches!(w, Source::LearnedMode(..))),
+        ("Clone an item", |w| matches!(w, Source::Items { .. })),
+        ("Clone a key item", |w| matches!(w, Source::KeyItem(_))),
+        ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
+    ];
+    all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
     for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }
     all
+}
+
+/// Clone the first value of a kind that isn't the same in the early save, with the button's own code.
+fn clone_one(a: &mut App, kind: fn(Source) -> bool) {
+    let other = fixtures::save(fixtures::EARLY);
+    let now = a.snapshot().unwrap().applied();
+    let found = ffx_core::changes::compare(&other, &now).unwrap().changes;
+    let differs = |&what: &Source| {
+        let mut new = now.clone();
+        ffx_core::copying::copy(what, &other, &mut new, &mut a.chars.mode_counts.clone()).is_ok() && new.buf != now.buf
+    };
+    let what = found.groups().iter().flat_map(|(_, lines)| lines.iter()).filter_map(|l| l.source).filter(|&w| kind(w)).find(differs);
+    a.details.set_other(other);
+    a.clone_value(what.unwrap());
+    a.details.unload();
 }
 
 /// A stat node this character hasn't activated.

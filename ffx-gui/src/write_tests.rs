@@ -1,8 +1,8 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
-use crate::history::Move;
 use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::history::Move;
 use crate::questions::CloseChoice;
 use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
@@ -284,53 +284,6 @@ fn comparing_two_saves_writes_nothing() {
     assert!(folder.untouched());
 }
 
-/// The first screen offers the saves folder only if there is one, and never once a save is open.
-#[test]
-fn the_saves_folder_is_offered_when_there_is_one() {
-    let folder = Folder::new("first-screen", &[("ffx_012", fixtures::LATER)]);
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let mut app = App::empty();
-    let offered = |app: &mut App| {
-        frame(&ctx, app, vec![]);
-        frame(&ctx, app, vec![]).iter().any(|t| t.label == OPEN_SAVES_FOLDER)
-    };
-    assert!(!offered(&mut app));
-    app.saves_folder = Some(folder.dir.clone());
-    assert!(offered(&mut app));
-    app.open(&folder.dir.join("ffx_012"));
-    assert!(!offered(&mut app));
-    assert!(folder.untouched());
-}
-
-/// Generating a save takes two clicks, adds one file and leaves the others alone. The new save opens without edits
-/// or warnings.
-#[test]
-fn generating_a_save_adds_one_file() {
-    let folder = Folder::new("generate", &[("ffx_000", fixtures::EARLY), ("ffx_001", fixtures::LATER)]);
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let mut app = App::empty();
-    app.saves_folder = Some(folder.dir.clone());
-    frame(&ctx, &mut app, vec![]);
-    let mut shown = frame(&ctx, &mut app, vec![]);
-    for label in [GENERATE, "Expert"] {
-        assert!(folder.untouched() && app.session.is_none());
-        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
-        tap(&ctx, &mut app, at);
-        shown = frame(&ctx, &mut app, vec![]);
-    }
-    let s = app.session.as_ref().expect("the new save is open");
-    let path = folder.dir.join("ffx_002");
-    assert_eq!(s.path, path);
-    assert_eq!(ffx_core::sphere::Grid::read(&s.opened.save).unwrap(), ffx_core::sphere::Grid::Expert);
-    assert!(crate::warnings::list(&s.opened.save).is_empty() && app.low_hp.is_none());
-    assert!(!app.unsaved() && app.status.starts_with("Created"), "{}", app.status);
-    assert!(!folder.untouched());
-    std::fs::remove_file(path).unwrap();
-    assert!(folder.untouched(), "the other files");
-}
-
 /// Closing Details drops the other save, whichever way it is closed. Its tabs keep it.
 #[test]
 fn closing_details_unloads_the_other_save() {
@@ -512,6 +465,53 @@ fn random_data_is_refused() {
     app.open(&folder.dir.join("damaged"));
     assert!(app.suspect.is_some());
     assert!(folder.untouched());
+}
+
+/// The first screen offers the saves folder only if there is one, and never once a save is open.
+#[test]
+fn the_saves_folder_is_offered_when_there_is_one() {
+    let folder = Folder::new("first-screen", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let offered = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![]).iter().any(|t| t.label == OPEN_SAVES_FOLDER)
+    };
+    assert!(!offered(&mut app));
+    app.saves_folder = Some(folder.dir.clone());
+    assert!(offered(&mut app));
+    app.open(&folder.dir.join("ffx_012"));
+    assert!(!offered(&mut app));
+    assert!(folder.untouched());
+}
+
+/// Generating a save takes two clicks, adds one file and leaves the others alone. The new save opens without edits
+/// or warnings.
+#[test]
+fn generating_a_save_adds_one_file() {
+    let folder = Folder::new("generate", &[("ffx_000", fixtures::EARLY), ("ffx_001", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    frame(&ctx, &mut app, vec![]);
+    let mut shown = frame(&ctx, &mut app, vec![]);
+    for label in [GENERATE, "Expert"] {
+        assert!(folder.untouched() && app.session.is_none());
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, &mut app, at);
+        shown = frame(&ctx, &mut app, vec![]);
+    }
+    let s = app.session.as_ref().expect("the new save is open");
+    let path = folder.dir.join("ffx_002");
+    assert_eq!(s.path, path);
+    assert_eq!(ffx_core::sphere::Grid::read(&s.opened.save).unwrap(), ffx_core::sphere::Grid::Expert);
+    assert!(crate::warnings::list(&s.opened.save).is_empty() && app.low_hp.is_none());
+    assert!(!app.unsaved() && app.status.starts_with("Created"), "{}", app.status);
+    assert!(!folder.untouched());
+    std::fs::remove_file(path).unwrap();
+    assert!(folder.untouched(), "the other files");
 }
 
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting

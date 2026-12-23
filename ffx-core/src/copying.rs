@@ -177,16 +177,14 @@ fn wrong(r: &Record) -> Option<&'static str> {
     if tables::find_id(tables::DAMAGE_FORMULAS, r.raw[equipment::DAMAGE_FORMULA]).is_none() {
         return Some("The other save has a damage formula here that isn't in the game.");
     }
-    let abilities: Vec<[u8; 2]> = (0..equipment::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).collect();
-    for (i, code) in abilities.iter().enumerate() {
-        let Some(ability) = known(tables::AUTO_ABILITIES, code) else {
+    for i in 0..equipment::AUTO_ABILITY_SLOTS {
+        if known(tables::AUTO_ABILITIES, &r.auto_ability_code(i)).is_none() {
             return Some("The other save has an ability here that isn't in the game.");
-        };
+        }
         if r.ability_mismatch(i) {
             return Some("The other save has a weapon ability on armor here, or the reverse.");
         }
-        // Anything but an empty slot.
-        if ability.name != "Empty" && abilities[..i].contains(code) {
+        if r.ability_repeated(i) {
             return Some("The other save has the same ability twice here.");
         }
     }

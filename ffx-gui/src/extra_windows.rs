@@ -135,7 +135,6 @@ impl App {
             }
             s.opened.save = moved;
             s.dirty = true;
-            self.chars.reload_name();
             self.status = status;
             self.edit_name = Some("Chapter Skip".into());
         }
