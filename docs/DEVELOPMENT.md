@@ -584,6 +584,8 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
   Energy Blast is optional: off at first, on from the tenth developer save (story 214) and off in the later test save (story 583).
   So a command, and the last overdrive someone has, can't be unticked (`overdrives::must_stay`).
+  Yojimbo has no overdrive in the list. His card has `misc::YOJIMBO` instead: compatibility (15844) and its mode (15848). The mode
+  is stored as 2 in every save checked, also before he is hired, so it isn't confirmed which answer to him each number stands for.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a

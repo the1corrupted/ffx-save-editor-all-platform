@@ -1,5 +1,6 @@
 //! Characters tab: per-character stats, name, activation, abilities, overdrives and their modes, plus party order.
 
+use crate::misc_tab;
 use crate::sphere_window::{Pending, Unlock};
 use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, Align, Layout, RichText, Ui};
@@ -338,7 +339,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
                 if beside {
                     ui.vertical(|ui| {
-                        dirty |= overdrives_card(ui, save, ch);
+                        dirty |= overdrives_card(ui, &mut st.combo_filter, save, ch);
                         dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                         dirty |= abilities_card(ui, st, save, saved, grid, ch);
                     });
@@ -347,7 +348,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(10.0);
 
             if !beside {
-                dirty |= overdrives_card(ui, save, ch);
+                dirty |= overdrives_card(ui, &mut st.combo_filter, save, ch);
                 dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                 dirty |= abilities_card(ui, st, save, saved, grid, ch);
                 ui.add_space(10.0);
@@ -528,16 +529,21 @@ pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch
     dirty
 }
 
-/// The character's overdrives, with the space below the card. Nothing for Yojimbo, who has none in the list.
-fn overdrives_card(ui: &mut Ui, save: &mut Save, ch: usize) -> bool {
-    let list: Vec<usize> = overdrives::of(ch).collect();
-    if list.is_empty() {
-        return false;
-    }
+/// The character's overdrives, with the space below the card. Yojimbo has none in the list, but his compatibility.
+fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, ch: usize) -> bool {
     let mut dirty = false;
-    card_fill(ui, "Overdrives", |ui| {
-        widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
-    });
+    if ch == edit::YOJIMBO {
+        card_fill(ui, "Compatibility", |ui| {
+            ui.label(RichText::new("Helps decide what he does in battle. It starts at 128. Also under Misc / Flags.").small().color(MUTED));
+            ui.add_space(2.0);
+            dirty |= misc_tab::fields(ui, filter, save, "yojimbo", &misc::YOJIMBO);
+        });
+    } else {
+        let list: Vec<usize> = overdrives::of(ch).collect();
+        card_fill(ui, "Overdrives", |ui| {
+            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
+        });
+    }
     ui.add_space(2.0);
     dirty
 }

@@ -32,7 +32,8 @@ pub struct State {
     pub unmapped: unmapped_view::State,
 }
 
-fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) -> bool {
+/// Rows of a name and its value. `filter` is what was typed to search in an open list.
+pub fn fields(ui: &mut Ui, filter: &mut String, save: &mut Save, id: &str, fs: &[Field]) -> bool {
     let mut dirty = false;
     egui::Grid::new(id).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         for f in fs {
@@ -56,7 +57,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
                     }
                 }
                 Kind::Choice(t) => {
-                    if let Some(e) = widgets::table_combo(ui, (id, f.offset), t, &[v as u8], 140.0, &mut st.combo_filter, offset_tip(f.offset, 1)) {
+                    if let Some(e) = widgets::table_combo(ui, (id, f.offset), t, &[v as u8], 140.0, filter, offset_tip(f.offset, 1)) {
                         dirty |= f.write(save, e.id() as u32).is_ok();
                     }
                 }
@@ -71,7 +72,7 @@ fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
     let mut dirty = false;
     card_fill(ui, g.title, |ui| {
         if !g.fields.is_empty() {
-            dirty |= fields(ui, st, save, g.title, g.fields);
+            dirty |= fields(ui, &mut st.combo_filter, save, g.title, g.fields);
         }
         for f in g.flags {
             dirty |= widgets::multi_flag(ui, save, f);
@@ -87,7 +88,7 @@ fn arena(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for area in ARENA {
             let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
             egui::CollapsingHeader::new(format!("{} ({done} of {})", area.title, area.fields.len())).id_salt(area.title).show(ui, |ui| {
-                dirty |= fields(ui, st, save, area.title, area.fields);
+                dirty |= fields(ui, &mut st.combo_filter, save, area.title, area.fields);
             });
         }
     });

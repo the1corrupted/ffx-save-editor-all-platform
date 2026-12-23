@@ -147,7 +147,7 @@ before opening it.
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
   For Yojimbo, Cindy, Sandy and Mindy a gray ⚠ says that the game normally doesn't let their abilities be changed.
   Each character's own overdrives have a check box. The last one can't be unticked, because in the game nobody is ever
-  without one. Yojimbo has no list, as what he does depends on his pay.
+  without one. Yojimbo has his compatibility instead, as what he does depends on that and his pay.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
