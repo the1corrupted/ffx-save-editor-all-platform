@@ -4,7 +4,7 @@
 use crate::widgets::{REVIEW, WARN};
 use crate::{characters, equipment, items, App, Tab};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
-use ffx_core::abilities;
+use ffx_core::{abilities, actions};
 use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
@@ -36,6 +36,8 @@ pub enum Fix {
     AeonAbilities,
     /// The same ability twice on one item, by equipment record.
     RepeatedAbilities(usize),
+    /// The same character twice in the party order.
+    RepeatedMembers,
 }
 
 /// Where a line's text leads when clicked.
@@ -364,15 +366,24 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
 }
 
 fn party(save: &Save, out: &mut Vec<Warning>) {
+    if (0..CHARACTERS.len()).all(|slot| edit::party_member(save, slot) == Ok(edit::NOBODY)) {
+        let tip = tr("Every slot of the party order is empty. The game's own saves always have someone in the party.").into();
+        out.push(Warning { text: tr("Nobody is in the party").into(), tip, soft: true, place: Place::Character(0), fix: None });
+    }
     for slot in 0..CHARACTERS.len() {
-        let Some((id, why)) = edit::party_member(save, slot).ok().and_then(|id| Some((id, characters::party_caution(save, id)?))) else { continue };
+        let Some((id, why)) = edit::party_member(save, slot).ok().zip(characters::party_caution(save, slot)) else { continue };
+        let repeated = edit::party_member_repeated(save, slot);
         let who = CHARACTERS.get(id as usize).map_or(tr("Someone unknown"), |who| tr(who));
         out.push(Warning {
-            text: tr!("{who} is in party slot {slot}", who, slot = slot + 1),
+            text: if repeated {
+                tr!("{who} is in the party again in slot {slot}", who, slot = slot + 1)
+            } else {
+                tr!("{who} is in party slot {slot}", who, slot = slot + 1)
+            },
             tip: why.into(),
             soft: true,
             place: Place::Character((id as usize).min(CHARACTERS.len() - 1)),
-            fix: None,
+            fix: repeated.then_some(Fix::RepeatedMembers),
         });
     }
 }
@@ -391,6 +402,7 @@ impl Fix {
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
+            Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
             Fix::Stat { ch, stat } => {
@@ -527,6 +539,7 @@ impl App {
             Fix::RepeatedAbilities(record) => {
                 (tr("Emptied the slots with a repeated ability").to_string(), eq::empty_repeated_abilities(save, record))
             }
+            Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::Combine => (tr("Combined the duplicate inventory lines").to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

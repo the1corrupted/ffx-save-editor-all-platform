@@ -30,6 +30,8 @@ You can still change their abilities here, but whether they work in the game is 
 const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.");
 
+const PARTY_LIST_TIP: &str = msg!("Lists the main characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled first.");
+
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too.");
@@ -52,7 +54,7 @@ pub struct State {
     name_was: String,
     name_for: Option<usize>,
     combo_filter: String,
-    party_override: bool,
+    pub party_override: bool,
     /// The counters of overdrive modes marked as learned here.
     pub mode_counts: Counts,
 }
@@ -64,11 +66,22 @@ impl State {
     }
 }
 
-/// Why someone in the party order gets a ⚠, if they do.
-pub fn party_caution(save: &Save, id: u8) -> Option<&'static str> {
+/// Why a party-order slot gets a ⚠, if it does.
+pub fn party_caution(save: &Save, slot: usize) -> Option<&'static str> {
+    let id = edit::party_member(save, slot).ok()?;
+    if edit::party_member_repeated(save, slot) {
+        return Some(tr("This character is already in an earlier slot. The game never has anyone in the party twice."));
+    }
     match id {
-        0xFF => None,
-        0..=6 => (edit::activation(save, id as usize).unwrap_or(0) == 0).then_some(tr("This character is inactivated.")),
+        edit::NOBODY => None,
+        0..=6 => match edit::activation(save, id as usize) {
+            Ok(edit::ENABLED) => None,
+            Ok(edit::DISABLED) => Some(tr("This character is disabled. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order.")),
+            _ => Some(tr("This character is inactivated. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order.")),
+        },
+        _ if (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize)) => {
+            Some(tr("Aeons as party members may work in the game, but this is untested. Keep a copy of your save."))
+        }
         _ => Some(tr("Only the seven main characters normally fill the party.")),
     }
 }
@@ -128,33 +141,55 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.label(RichText::new(tr("PARTY ORDER")).small().color(MUTED));
             ui.add_space(12.0);
             ui.checkbox(&mut st.party_override, RichText::new(tr("Override")).small()).on_hover_text(
-                tr("Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. \
-                 Without it, only the seven main characters who aren't inactivated are listed."),
+                tr("Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. \
+                 Without it, only the main characters who are enabled are listed. Whoever is in another slot already is never listed."),
             );
             ui.add_space(12.0);
             dirty |= all_characters_menu(ui, &mut st.mode_counts, save, grid);
         });
         // Party ids 0..=6 are the main characters; 7 is Seymour, 8..=14 the aeons, 15..=17 the
         // Magus Sisters, 0xFF nobody.
-        let active: [bool; 7] = std::array::from_fn(|c| edit::activation(save, c).is_ok_and(|a| a != 0));
-        let usable = move |id: u8| id == 0xFF || active.get(id as usize).copied().unwrap_or(false);
         // Seven slots by default (the main party), plus any later slot that holds someone.
-        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != 0xFF)).max();
+        let last_filled = (0..18).filter(|&i| edit::party_member(save, i).is_ok_and(|m| m != edit::NOBODY)).max();
         let shown = if st.party_override { CHARACTER_COUNT } else { last_filled.map_or(7, |l| (l + 1).max(7)) };
         egui::ScrollArea::horizontal().id_salt("party_scroll").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for slot in 0..shown {
                     let Ok(cur) = edit::party_member(save, slot) else { continue };
+                    if slot > 0 {
+                        // Whoever is in another slot isn't listed, so this is how two of them change places.
+                        let differ = edit::party_member(save, slot - 1) != Ok(cur);
+                        let swap = ui.add_enabled(differ, egui::Button::new(RichText::new("↔").color(MUTED)).frame(false));
+                        if swap.on_hover_text(tr!("Swap slots {a} and {b}", a = slot, b = slot + 1)).clicked() {
+                            dirty |= actions::swap_party_members(save, slot - 1, slot).is_ok();
+                        }
+                    }
+                    let Ok(cur) = edit::party_member(save, slot) else { continue };
                     ui.label(RichText::new(format!("{}", slot + 1)).color(MUTED));
                     let off = edit::PARTY_ORDER_OFFSET + slot;
-                    let filter = !st.party_override;
-                    let keep = |e: &Entry| !filter || usable(e.id());
-                    if let Some(e) = widgets::table_combo_where(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
+                    let anyone = st.party_override;
+                    let offered: Vec<u8> = tables::PARTY_MEMBERS
+                        .iter()
+                        .map(Entry::id)
+                        .filter(|&id| id == edit::NOBODY || id == cur || if anyone { !edit::in_other_party_slot(save, slot, id) } else { edit::can_join_party(save, slot, id) })
+                        .collect();
+                    let tip = format!("{}\n{}", offset_tip(off, 1), if anyone { tr("Lists everyone who isn't in another slot.") } else { tr(PARTY_LIST_TIP) });
+                    let keep = |e: &Entry| offered.contains(&e.id());
+                    let picked = if anyone {
+                        let groups = [tr("Characters"), tr("Aeons (untested)")].map(|title| widgets::Group { title, warn: None });
+                        let is_aeon = |e: &Entry| (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(e.id() as usize));
+                        // An entry in no group isn't listed.
+                        let group = |e: &Entry| if keep(e) { is_aeon(e) as usize } else { usize::MAX };
+                        widgets::grouped_combo(ui, ("party_any", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, &groups, group)
+                    } else {
+                        widgets::table_combo_where(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, keep)
+                    };
+                    if let Some(e) = picked {
                         // The Java Character dialog's Apply also refreshes the party bytes 5-11.
                         dirty |= edit::set_party_member(save, slot, e.id()).and_then(|_| actions::sync_party_header(save)).is_ok();
                     }
                     // The save is kept as it is; flag someone who wouldn't normally be here.
-                    if let Some(why) = party_caution(save, cur) {
+                    if let Some(why) = party_caution(save, slot) {
                         widgets::review(ui, why);
                     }
                     ui.add_space(6.0);
