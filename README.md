@@ -238,6 +238,8 @@ from your save.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
 
+## Details and comparing saves
+
 **Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
 what a save would change. **Compare** lists what differs between the open file and another save, from the one with
 less game time to the one with more. It has every value, also those the editor has no field for, with their
