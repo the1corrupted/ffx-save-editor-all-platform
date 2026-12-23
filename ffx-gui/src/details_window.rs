@@ -89,7 +89,7 @@ pub fn clone_value(what: Source, from: &Save, save: &mut Save, grid: &mut Pendin
 pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: Option<&Open>) {
     ui.horizontal(|ui| {
         // The same page tabs as in the Blitzball window.
-        let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, RichText::new(name).size(15.0));
+        let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, name);
         let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
         page(Tab::File, tr("File").into());
         page(Tab::Unsaved, tr!("Unsaved changes ({n})", n = count));
@@ -390,7 +390,7 @@ fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
             ui.horizontal(|ui| {
                 ui.allocate_ui(egui::vec2(unmapped_view::ADDRESS, height), |ui| {
                     ui.set_min_width(unmapped_view::ADDRESS);
-                    ui.label(RichText::new(r.address()).monospace().size(12.0));
+                    ui.label(RichText::new(r.address()).monospace());
                 });
                 ui.label(RichText::new(format!("{:>width$} ➡ {}", number(r, r.old), number(r, r.new))).monospace().color(cat::TEXT));
                 // One bit alone is most likely a switch.

@@ -63,6 +63,14 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 * `Platform::verified` marks the platforms whose layout and CRC were checked against real saves
   (Steam and PS2 so far). Flip it when a real save from another platform checks out.
 
+## Text sizes and emphasis
+
+Text has three sizes, set in `startup.rs` from the constants in `widgets.rs`: small (8 pt), normal (10 pt) and big (13 pt).
+Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the sphere grid has other sizes, as its text follows the zoom.
+
+One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
+`.strong()` is only brighter. `text_tests.rs` checks the sizes and that no colored text is italic.
+
 ## Languages
 
 The editor is in English, and ready to be in other languages. All its text is looked up by the English text
@@ -555,7 +563,8 @@ save in the ruins (rooms 258 and 271).
 The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
 level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
 nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
-is chosen too. Equipment isn't part of Auto-build. Not tested in the game yet.
+is chosen too. Equipment isn't part of Auto-build. Confirmed in the game: a save
+moved there loads and can leave to the airship.
 
 #### Supplies
 
@@ -715,9 +724,13 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
-  in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
+  in it twice, it is never empty, and Seymour and the aeons are never in it. So a filled slot offers the enabled main characters who aren't in another slot. An empty one offers whoever of the main characters and Seymour isn't in the party, and enables them.
   Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
-  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation.
+  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation, and
+  `actions::change_party_slot` the other way around. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
+  12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
+  Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
+  The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.

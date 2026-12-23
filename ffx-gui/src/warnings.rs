@@ -478,7 +478,7 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(eg
                     });
                     if let Some(fix) = w.fix {
                         // Menus draw buttons without a background; these should stand out from the text.
-                        let b = egui::Button::new(RichText::new(fix.label()).strong().color(Color32::BLACK)).fill(level(w.soft)).min_size(egui::vec2(FIX_W, 0.0));
+                        let b = egui::Button::new(RichText::new(fix.label()).color(Color32::BLACK)).fill(level(w.soft)).min_size(egui::vec2(FIX_W, 0.0));
                         if ui.add(b).on_hover_text(fix.tip(save)).clicked() {
                             action = Some(Action::Fix(fix));
                         }

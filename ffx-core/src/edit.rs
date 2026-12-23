@@ -218,10 +218,20 @@ pub fn party_member_repeated(save: &Save, slot: usize) -> bool {
     party_member(save, slot).is_ok_and(|id| id != NOBODY && (0..slot).any(|i| party_member(save, i) == Ok(id)))
 }
 
-/// Whether the party order lists this character for a slot without Override: a main character who is enabled and in
-/// no other slot. In the real saves, the main characters in the party are exactly the enabled ones.
+/// Whether the party order lists this character for a slot without Override. An empty slot takes the main characters and
+/// Seymour, who are enabled when they are picked. A filled one only takes main characters who are enabled already.
 pub fn can_join_party(save: &Save, slot: usize, id: u8) -> bool {
-    (id as usize) < SEYMOUR && activation(save, id as usize) == Ok(ENABLED) && !in_other_party_slot(save, slot, id)
+    let ch = id as usize;
+    let fits = if party_member(save, slot) == Ok(NOBODY) { ch <= SEYMOUR } else { ch < SEYMOUR && activation(save, ch) == Ok(ENABLED) };
+    fits && !in_other_party_slot(save, slot, id)
+}
+
+/// How many party-order slots to show without Override: up to the last one that holds someone, and an empty one after it
+/// as long as a main character or Seymour isn't in the party.
+pub fn party_slots_shown(save: &Save) -> usize {
+    let used = (0..CHARACTER_COUNT).rev().find(|&i| party_member(save, i) != Ok(NOBODY)).map_or(0, |last| last + 1);
+    let missing = (0..=SEYMOUR).any(|ch| (0..CHARACTER_COUNT).all(|i| party_member(save, i) != Ok(ch as u8)));
+    (used + missing as usize).min(CHARACTER_COUNT)
 }
 
 /// Whether the party order lists Nobody for a slot. The first slot is never empty in a real save.
@@ -683,6 +693,19 @@ mod tests {
                 set_party_member(&mut s, slot, id).unwrap();
             }
             assert_eq!(party_gap(&s), gap, "{order}");
+        }
+    }
+
+    #[test]
+    fn the_party_order_shows_one_empty_slot_at_the_end() {
+        const NO: u8 = NOBODY;
+        let mut s = early();
+        // The third has an empty slot in between, as in some real saves. With all eight in, there is nobody to add.
+        for (order, slots) in [(&[][..], 1), (&[0], 2), (&[0, 1, 2, NO, 4], 6), (&[0, 1, 2, 3, 4, 5, 6], 8), (&[0, 1, 2, 3, 4, 5, 6, 7], 8), (&[0, 1, 2, 3, 4, 5, 7, NO, 6], 9), (&[8; 18], 18)] {
+            for slot in 0..CHARACTER_COUNT {
+                set_party_member(&mut s, slot, *order.get(slot).unwrap_or(&NO)).unwrap();
+            }
+            assert_eq!(party_slots_shown(&s), slots, "{order:?}");
         }
     }
 
