@@ -94,7 +94,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (page, name) in PAGES {
-            ui.selectable_value(&mut st.page, page, RichText::new(tr(name)).size(15.0));
+            ui.selectable_value(&mut st.page, page, tr(name));
         }
         ui.separator();
         widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions(ui, st, save));
@@ -242,7 +242,7 @@ fn player(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     let mut dirty = false;
     let team = blitz::team_of(save, p);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(blitz::player_name(p)).size(18.0).strong());
+        ui.label(RichText::new(blitz::player_name(p)).heading().strong());
         ui.label(RichText::new(team_name(team)).color(MUTED));
     });
     if ui.available_width() < 600.0 {

@@ -1,9 +1,9 @@
 //! Opening the app's window, and saying what went wrong if that fails.
 
 use crate::languages;
-use crate::widgets::ACCENT;
+use crate::widgets::{ACCENT, BIG, NORMAL, SMALL};
 use crate::App;
-use eframe::egui::{self, Color32};
+use eframe::egui::{self, Color32, TextStyle};
 use std::path::PathBuf;
 
 pub fn run() {
@@ -87,6 +87,13 @@ pub fn style(ctx: &egui::Context) {
     v.window_corner_radius = 10.0.into();
     ctx.set_visuals(v);
     ctx.style_mut(|s| {
+        for (style, font) in &mut s.text_styles {
+            font.size = match style {
+                TextStyle::Small => SMALL,
+                TextStyle::Heading => BIG,
+                _ => NORMAL,
+            };
+        }
         s.spacing.item_spacing = egui::vec2(8.0, 6.0);
         s.spacing.button_padding = egui::vec2(10.0, 5.0);
         s.spacing.interact_size.y = 24.0;

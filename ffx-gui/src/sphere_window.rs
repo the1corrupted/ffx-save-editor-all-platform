@@ -609,7 +609,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 
     egui::TopBottomPanel::top("sg_top").show_inside(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr!("{grid} grid", grid = grid.name())).strong().size(16.0).color(ACCENT));
+            ui.label(RichText::new(tr!("{grid} grid", grid = grid.name())).heading().color(ACCENT));
             ui.label(RichText::new(trn!(grid.node_count(), "{n} node", "{n} nodes", n = grid.node_count())).color(MUTED));
             ui.separator();
             ui.label(tr("Character"));
@@ -660,13 +660,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 let off = st.pending.act.len() - on;
                 ui.label(RichText::new(trn!(n, "{n} pending:", "{n} pending:", n)).color(cat::YELLOW));
                 if on > 0 {
-                    ui.label(RichText::new(trn!(on, "{n} will unlock", "{n} will unlock", n = on)).color(Unlock::TurningOn.color()).strong());
+                    ui.label(RichText::new(trn!(on, "{n} will unlock", "{n} will unlock", n = on)).color(Unlock::TurningOn.color()));
                 }
                 if off > 0 {
-                    ui.label(RichText::new(trn!(off, "{n} will lock", "{n} will lock", n = off)).color(Unlock::TurningOff.color()).strong());
+                    ui.label(RichText::new(trn!(off, "{n} will lock", "{n} will lock", n = off)).color(Unlock::TurningOff.color()));
                 }
                 if !st.pending.types.is_empty() {
-                    ui.label(RichText::new(trn!(st.pending.types.len(), "{n} will change", "{n} will change", n = st.pending.types.len())).color(cat::YELLOW).strong());
+                    ui.label(RichText::new(trn!(st.pending.types.len(), "{n} will change", "{n} will change", n = st.pending.types.len())).color(cat::YELLOW));
                 }
                 for (&c, &n) in &st.pending.pos {
                     ui.label(RichText::new(tr!("{who} moves to node {n}", who = tr(NAMES[c]), n)).color(cat::PEACH));
@@ -872,12 +872,11 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                     rt = rt.color(cat::YELLOW);
                 } else if u != Unlock::Off {
                     rt = rt.color(u.color());
+                } else if !placed {
+                    rt = rt.italics();
                 }
                 if u == Unlock::TurningOff {
                     rt = rt.strikethrough();
-                }
-                if !placed {
-                    rt = rt.italics();
                 }
                 ui.horizontal(|ui| {
                     // Light switch for the selected character: works on every node, with no check of
@@ -1125,7 +1124,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
                 p.text(pc, egui::Align2::CENTER_CENTER, initial, FontId::proportional(pr * 1.3), cat::CRUST);
                 if ch == st.ch {
                     p.circle_stroke(c, NODE_R * z + 6.0, Stroke::new(3.5_f32, CHAR_COLORS[ch]));
-                    let tag = p.layout_no_wrap(tr!("{who} is here", who = tr(NAMES[ch])), FontId::proportional(13.0), cat::CRUST);
+                    let tag = p.layout_no_wrap(tr!("{who} is here", who = tr(NAMES[ch])), FontId::proportional(widgets::NORMAL), cat::CRUST);
                     let at = c + Vec2::new(NODE_R * z + 10.0, -tag.size().y / 2.0);
                     p.rect_filled(egui::Rect::from_min_size(at - Vec2::new(4.0, 2.0), tag.size() + Vec2::new(8.0, 4.0)), 4.0, CHAR_COLORS[ch]);
                     p.galley(at, tag, cat::CRUST);
@@ -1139,10 +1138,11 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             let name = st.pending.new_type(n).map_or(name.clone(), |new| format!("{name} ➡ {}", node_name(new)));
             let sub = tr!("{name}  ·  map node {n}", name, n);
             let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
-            let g1 = painter.layout_no_wrap(title, FontId::proportional(15.0), cat::TEXT);
-            let g2 = painter.layout_no_wrap(sub, FontId::proportional(11.5), cat::OVERLAY0.gamma_multiply(1.6));
+            let g1 = painter.layout_no_wrap(title, FontId::proportional(widgets::NORMAL), cat::TEXT);
+            let g2 = painter.layout_no_wrap(sub, FontId::proportional(widgets::SMALL), cat::OVERLAY0.gamma_multiply(1.6));
             let w = g1.size().x.max(g2.size().x) + 16.0;
-            let hgt = g1.size().y + g2.size().y + 12.0;
+            let title_h = g1.size().y;
+            let hgt = title_h + g2.size().y + 12.0;
             let mut at = h + Vec2::new(16.0, 14.0);
             if at.x + w > view.max.x {
                 at.x = h.x - 16.0 - w;
@@ -1153,7 +1153,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             let bx = egui::Rect::from_min_size(at, Vec2::new(w, hgt));
             painter.rect(bx, 6.0, cat::CRUST, Stroke::new(1.0_f32, cat::SURFACE2), egui::StrokeKind::Inside);
             painter.galley(at + Vec2::new(8.0, 6.0), g1, cat::TEXT);
-            painter.galley(at + Vec2::new(8.0, 6.0 + 15.0 * 1.25), g2, cat::TEXT);
+            painter.galley(at + Vec2::new(8.0, 6.0 + title_h), g2, cat::TEXT);
         }
         if let Some(n) = hovered.filter(|_| resp.clicked()) {
             st.node = n;

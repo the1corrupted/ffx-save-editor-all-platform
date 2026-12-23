@@ -40,11 +40,11 @@ const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the 
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
-const STATS_WIDTH: f32 = 232.0;
+const STATS_WIDTH: f32 = 246.0;
 /// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
-const NAME_WIDTH: f32 = 114.0;
-const FIELD_WIDTH: f32 = 48.0;
-const TOTAL_WIDTH: f32 = 38.0;
+const NAME_WIDTH: f32 = 121.0;
+const FIELD_WIDTH: f32 = 51.0;
+const TOTAL_WIDTH: f32 = 41.0;
 
 #[derive(Default)]
 pub struct State {
@@ -337,9 +337,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats take about 260 px; the other cards fit beside them when at least two
+            // Stats take about 274 px; the other cards fit beside them when at least two
             // ability columns do. Overdrives and their modes come first: abilities can be a long list.
-            let beside_w = ui.available_width() - 260.0;
+            let beside_w = ui.available_width() - 274.0;
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = grid.shown(save);
@@ -610,7 +610,7 @@ fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: u
                 let sp = ui.spacing_mut();
                 (sp.item_spacing.x, sp.icon_spacing) = (0.0, OD_GAP);
                 // Wide enough for any counter but a stored 65535.
-                sp.interact_size.x = 48.0;
+                sp.interact_size.x = FIELD_WIDTH;
                 let count_at = ui.cursor().left() + ui.spacing().icon_width + OD_GAP + name_w + OD_GAP;
                 if let Ok(on) = edit::character_flag(save, f, ch) {
                     let off = f.offset + CHARACTER_STRIDE * ch;
