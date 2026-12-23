@@ -510,14 +510,10 @@ default name or back, and leaves any other name alone. The default is the Englis
 versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
 so those stay and the user is told.
 
-Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
-Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
-
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
 stay. The story keeps its own record of picking up the ones it uses (940 and 941 for the Withered Bouquet
 and Flint, 3192 for the Celestial Mirror), and that does go back, so the game can hand them out again.
-That it copes with an item it already gave out has not been tested in the game.
 
 `chapter::closest` guesses which chapter a save is at: the highest story progress it has reached. 13
 values are shared by several developer saves, so the same room comes next, then the fewest differing
@@ -537,14 +533,14 @@ The spheres offered cover the levels still to spend, at the developers' rate of 
 save, plus key spheres up to what the developers held. What has no
 stack or empty slot to go to is reported (`no_room`), not added.
 
-A kind never goes past 99 or onto a second line; `over_limit` says that more was needed. Tested in the
-Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
+A kind never goes past 99 or onto a second line; `over_limit` says that more was needed. With two
+lines of one kind, 30 and 99 Power Spheres for example, the game's item menu lists both, its sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
 #### Omega Ruins
 
 Number 111 isn't in the table. `chapter::omega_ruins` makes it from point 105 (airship, story 2970), whose list of
-destinations already has the ruins (3265 bit 2, confirmed in the game), and the values in `OMEGA_RUINS`: room 258,
+destinations already has the ruins (3265 bit 2), and the values in `OMEGA_RUINS`: room 258,
 entrance 2, map 590 and what else changed on arrival. They come from comparing a save at point 105 with one the game
 wrote after flying there from it. What the walk and a battle had changed is left out: position (220-233), affection, explored map,
 battles, gil, AP and fiends met. The meaning of 76, 82, 244, 246, 268, 1166, 3136 and 3471-3477 isn't known.
@@ -555,8 +551,7 @@ save in the ruins (rooms 258 and 271).
 The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
 level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
 nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
-is chosen too. Equipment isn't part of Auto-build. Confirmed in the game: a save
-moved there loads and can leave to the airship.
+is chosen too. Equipment isn't part of Auto-build.
 
 #### Supplies
 
@@ -579,7 +574,7 @@ Potions drop to 0 at save 91. The battle count (15700) only rises, from 3 to 692
 
 The aeons follow the battle count: `aeon::AT_LEAST` has a step at 60 battles and then every 30 up to 600. In the
 developer saves two more values rise with every battle: each character's own battles (22108) and enemies defeated
-(22112). Both are left alone, as nothing is known to depend on them. Not tested in the game yet: a save with a raised battle count.
+(22112). Both are left alone, as nothing is known to depend on them.
 
 #### New Game+
 
@@ -634,10 +629,6 @@ The load screen of the Steam version lists `ffx_199` but not `ffx_200` (checked 
 `ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It
 starts from where they stand, their activated nodes and the links they have travelled.
 
-Tested in the game: `ffx_012` skipped from Luca to Lake Macalania (chapter 56) with Auto-build loads and can be
-played, and a battle works from start to finish. It is also the longest skip tested so far. Moving on the grid
-afterwards with a newly earned level is not tested yet.
-
 * **Cost.** One level for a new link, one for up to four links already travelled in a row. A node next to the
   character can be activated without moving. In the developer saves the levels spent are the links travelled
   plus a few for walking back (Tidus at save 57: 57 levels, 55 links).
@@ -679,8 +670,7 @@ chapter's level. "Match" is the share of Auto-build's new nodes that the develop
 | 110 | 84% | 68 of 77 |
 
 From save 85 to 110 alone, the match without Kimahri is 29%: by then the usual paths are done, and the developers
-went elsewhere than the guides suggest. Original and Standard have no saves to compare with. Not yet tested in the
-game.
+went elsewhere than the guides suggest. Original and Standard have no saves to compare with.
 
 The room and flag research is based on yutamago/ffx-atel-sharp (MIT), Karifean/FFXDataParser (MIT)
 and finalpantasy/ffx-rust (MIT or Apache-2.0).
