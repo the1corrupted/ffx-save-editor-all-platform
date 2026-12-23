@@ -25,6 +25,7 @@ pub mod save;
 pub mod tables;
 pub mod strength;
 pub mod text;
+pub mod unmapped;
 
 #[cfg(test)]
 mod fixtures;

@@ -12,10 +12,11 @@ use crate::equipment::{self, Record};
 use crate::flags::{Flag, CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS, SPECIAL_ABILITIES};
 use crate::misc::{self, Kind};
 use crate::misc_flags::KEY_ITEMS;
-use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET};
+use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
-use crate::{abilities, aeon};
+use crate::unmapped::{self, Value};
+use crate::{abilities, aeon, language};
 
 /// Which way a change goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +27,16 @@ pub enum Sign {
     Down,
     /// Neither, such as a new name.
     Other,
+}
+
+impl Sign {
+    pub fn mark(self) -> &'static str {
+        match self {
+            Sign::Up => "+",
+            Sign::Down => "−",
+            Sign::Other => "~",
+        }
+    }
 }
 
 /// One line of the list of changes, such as "Strength 15 → 83".
@@ -276,28 +287,139 @@ pub fn between(before: &Save, after: &Save, synced: &[(usize, &'static str)]) ->
         return Ok(out);
     }
     let mut d = Diff { before, after, seen: vec![0; before.buf.len()] };
-    ignore_derived(&mut d);
-    let on_grid = grid_abilities(before, after)?;
-    for ch in 0..CHARACTER_COUNT {
-        let areas = character(&mut d, ch, &on_grid);
-        if !areas.is_empty() {
-            out.characters.push(Character { ch, areas });
-        }
-    }
-    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, name, true)).collect();
-    grid.extend(sphere_grid(&mut d)?);
-    out.add("sphere grid", "sphere grid", grid);
-    out.add("item", "items", items(&mut d)?);
-    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| d.multi(f)).collect());
-    out.add("blitzball", "blitzball", blitzball(&mut d));
-    out.add("equipment", "equipment", equipment(&mut d)?);
-    out.add("party change", "party changes", party(&mut d));
-    out.add("misc", "misc", misc_values(&mut d));
+    fields(&mut d, synced, &mut out)?;
+    let unmapped = unmapped_values(&mut d);
+    out.add("unmapped value", "unmapped values", unmapped);
     if d.rest() {
         let line = Line::new(Sign::Other, "Values the editor has no name for");
         out.areas.push(Area { one: "other changes", many: "", counted: false, changes: vec![Change::new("", line)] });
     }
     Ok(out)
+}
+
+/// A difference in bytes the editor has no field for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawChange {
+    pub offset: usize,
+    /// In bytes.
+    pub size: usize,
+    pub old: u32,
+    pub new: u32,
+    /// The bits that differ, apart from those a field of the editor covers.
+    pub bits: u32,
+    /// What is known about the value. `None` for a byte the editor or the game keeps in step with something else.
+    pub value: Option<&'static Value>,
+}
+
+impl RawChange {
+    /// What it seems to be. Empty if nobody knows.
+    pub fn name(&self) -> &'static str {
+        self.value.map_or("Kept in step by the game or the editor", |v| v.name.as_str())
+    }
+
+    /// "bit 3 on, bit 5 off"
+    pub fn switches(&self) -> String {
+        let bits = (0..8 * self.size).filter(|b| self.bits >> b & 1 == 1);
+        bits.map(|b| format!("bit {b} {}", if self.new >> b & 1 == 1 { "on" } else { "off" })).collect::<Vec<_>>().join(", ")
+    }
+
+    /// A number as this value shows it: "8 (0x08)"
+    pub fn text(&self, v: u32) -> String {
+        self.value.map_or_else(|| format!("{v} (0x{v:02X})"), |known| known.text(v))
+    }
+}
+
+/// Everything that differs between two files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comparison {
+    /// What the editor has a field for.
+    pub changes: Changes,
+    /// All the rest, in order of address.
+    pub unmapped: Vec<RawChange>,
+}
+
+impl Comparison {
+    pub fn is_empty(&self) -> bool {
+        self.changes.is_empty() && self.unmapped.is_empty()
+    }
+
+    /// The whole list as plain text, to keep or pass on.
+    pub fn text(&self) -> String {
+        let mut out = String::new();
+        for (title, lines) in self.changes.groups() {
+            out.push_str(&format!("{title}:\n"));
+            for l in lines {
+                out.push_str(&format!("{} {}\n", l.sign.mark(), l.text));
+            }
+        }
+        if !self.unmapped.is_empty() {
+            out.push_str("Unmapped values:\n");
+        }
+        for r in &self.unmapped {
+            let name = if r.name().is_empty() { "Unknown" } else { r.name() };
+            out.push_str(&format!("{} (0x{:04X}): {} → {}, {}; {name}\n", r.offset, r.offset, r.text(r.old), r.text(r.new), r.switches()));
+        }
+        out
+    }
+}
+
+/// Everything that differs between two files, however much it is. Unlike `between`, it goes through the unmapped
+/// values one by one even when there are many. The checksum, the editor stamp and values that only follow from
+/// another one are left out.
+pub fn compare(before: &Save, after: &Save) -> Result<Comparison, String> {
+    let mut d = Diff { before, after, seen: vec![0; before.buf.len()] };
+    let mut changes = Changes::default();
+    fields(&mut d, &[], &mut changes)?;
+    if d.bytes(language::LANGUAGE_OFFSET, 1) {
+        let line = Change::other("Text language", &language::stored_name(before), &language::stored_name(after));
+        changes.areas.push(Area { one: "language", many: "", counted: false, changes: vec![line] });
+    }
+    let mut unmapped: Vec<RawChange> = vec![];
+    for i in 0..before.buf.len() {
+        let bits = (before.buf[i] ^ after.buf[i]) & !d.seen[i];
+        if bits == 0 {
+            continue;
+        }
+        let value = unmapped::at(i);
+        let (offset, size) = value.map_or((i, 1), |v| (v.offset, v.size));
+        let bits = u32::from(bits) << (8 * (i - offset));
+        match unmapped.last_mut() {
+            Some(last) if last.offset == offset => last.bits |= bits,
+            _ => unmapped.push(RawChange { offset, size, old: before.uint(offset, size)?, new: after.uint(offset, size)?, bits, value }),
+        }
+    }
+    Ok(Comparison { changes, unmapped })
+}
+
+/// The bits of a save that a field in the editor covers, one mask for each byte. `unmapped` lists the others.
+pub(crate) fn mapped_bits() -> Vec<u8> {
+    let blank = Save { buf: vec![0; SAVE_LEN] };
+    let mut d = Diff { before: &blank, after: &blank, seen: vec![0; SAVE_LEN] };
+    fields(&mut d, &[], &mut Changes::default()).expect("a blank save has every field");
+    d.seen
+}
+
+/// The changes to everything the editor has a field for.
+fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> Result<(), String> {
+    let (before, after) = (d.before, d.after);
+    ignore_derived(d);
+    let on_grid = grid_abilities(before, after)?;
+    for ch in 0..CHARACTER_COUNT {
+        let areas = character(d, ch, &on_grid);
+        if !areas.is_empty() {
+            out.characters.push(Character { ch, areas });
+        }
+    }
+    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, name, true)).collect();
+    grid.extend(sphere_grid(d)?);
+    out.add("sphere grid", "sphere grid", grid);
+    out.add("item", "items", items(d)?);
+    out.add("key item", "key items", KEY_ITEMS.iter().filter_map(|f| d.multi(f)).collect());
+    out.add("blitzball", "blitzball", blitzball(d));
+    out.add("equipment", "equipment", equipment(d)?);
+    out.add("party change", "party changes", party(d));
+    out.add("misc", "misc", misc_values(d));
+    Ok(())
 }
 
 /// Bytes that are written along with something else.
@@ -595,6 +717,25 @@ fn misc_values(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
+/// More unmapped values than this at once come from a chapter skip or a bulk action, not from someone who typed them.
+/// A list of them all would say nothing, so they are "other changes".
+const MOST_UNMAPPED: usize = 50;
+
+/// The values under Misc / Flags › Advanced.
+fn unmapped_values(d: &mut Diff) -> Vec<Change> {
+    let differs = |i: usize| (d.before.buf[i] ^ d.after.buf[i]) & !d.seen[i] != 0;
+    let changed: Vec<&Value> = unmapped::values().iter().filter(|v| (v.offset..v.offset + v.size).any(differs)).collect();
+    if changed.len() > MOST_UNMAPPED {
+        return vec![];
+    }
+    let change = |v: &&Value| {
+        d.bytes(v.offset, v.size);
+        let (old, new) = (v.read(d.before), v.read(d.after));
+        Change::other(v.title(), &v.text(old), &v.text(new))
+    };
+    changed.iter().map(change).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -665,14 +806,9 @@ mod tests {
         assert_eq!(c.names(12)[0], ("Tidus: 1 stat".into(), "Luck".into()));
     }
 
-    /// The list for the Details window: "+" for up or gained, "-" for down or lost, "~" for neither.
+    /// The list for the Details window: "+" for up or gained, "−" for down or lost, "~" for neither.
     fn list(before: &Save, after: &Save) -> String {
-        let mark = |l: &Line| match l.sign {
-            Sign::Up => "+",
-            Sign::Down => "-",
-            Sign::Other => "~",
-        };
-        let group = |(title, lines): (String, Vec<&Line>)| format!("{title}:\n") + &lines.iter().map(|l| format!("{} {}\n", mark(l), l.text)).collect::<String>();
+        let group = |(title, lines): (String, Vec<&Line>)| format!("{title}:\n") + &lines.iter().map(|l| format!("{} {}\n", l.sign.mark(), l.text)).collect::<String>();
         between(before, after, &[]).unwrap().groups().into_iter().map(group).collect()
     }
 
@@ -691,7 +827,7 @@ mod tests {
         let quantity = edit::inventory_slot(&before, 0).unwrap();
         let gear = Record::read(&before, 0).unwrap();
         let want = format!(
-            "Tidus:\n+ Strength 15 → 83\n- Luck 18 → 1\n~ Name: Tidus → Ace\n+ Ultima\n- Cheer\nItems:\n+ {} {} → 99\nEquipment:\n+ {} ability slots {} → 4\n",
+            "Tidus:\n+ Strength 15 → 83\n− Luck 18 → 1\n~ Name: Tidus → Ace\n+ Ultima\n− Cheer\nItems:\n+ {} {} → 99\nEquipment:\n+ {} ability slots {} → 4\n",
             quantity.name(), quantity.quantity, gear.name(), gear.capacity()
         );
         let lines = |t: &str| {
@@ -700,7 +836,7 @@ mod tests {
             v
         };
         assert_eq!(lines(&list(&before, &s)), lines(&want));
-        assert!(list(&s, &before).contains("- Strength 83 → 15") && list(&s, &before).contains("+ Cheer"));
+        assert!(list(&s, &before).contains("− Strength 83 → 15") && list(&s, &before).contains("+ Cheer"));
     }
 
     #[test]
@@ -714,6 +850,65 @@ mod tests {
     fn a_change_without_an_area_is_not_left_out() {
         assert_eq!(text(actions::capture_all_monsters), "other changes");
         assert!(text(|s| { chapter::all()[3].apply(s); Ok(()) }).ends_with("other changes"));
+    }
+
+    #[test]
+    fn unmapped_values_are_listed_one_by_one() {
+        let before = later();
+        let mut s = before.clone();
+        s.set(697, &[before.buf[697] ^ 1]).unwrap();
+        s.set(3300, &[before.buf[3300] ^ 0x10]).unwrap();
+        // The Ultima Weapon's bit shares its byte with the Omega Ruins, which stay as they are.
+        s.set_bit(1022, 1, !before.bit(1022, 1).unwrap()).unwrap();
+        let c = between(&before, &s, &[]).unwrap();
+        assert_eq!(c.text(), "1 misc, 2 unmapped values");
+        assert_eq!(c.names(9)[1].1, "Calm Lands quests at 697 (0x02B9), Unknown value at 3300 (0x0CE4)");
+        let lines = list(&before, &s);
+        assert!(lines.contains("Unmapped values:\n~ Calm Lands quests at 697 (0x02B9): "), "{lines}");
+    }
+
+    #[test]
+    fn a_comparison_accounts_for_every_byte() {
+        let before = later();
+        let mut after = before.clone();
+        edit::write_stat(&mut after, stat("Strength"), 0, 83).unwrap();
+        after.set(697, &[before.buf[697] ^ 0b1000]).unwrap();
+        // Two bytes of one value make one line.
+        after.set(5196, &[before.buf[5196] ^ 1, before.buf[5197] ^ 1]).unwrap();
+        // The Ultima Weapon's bit has a checkbox, bit 3 doesn't.
+        after.set(1022, &[before.buf[1022] ^ 0b1010]).unwrap();
+        after.set(language::LANGUAGE_OFFSET, &[3]).unwrap();
+        // A copy of the option that goes with the language.
+        after.set(language::ENGLISH_OPTION_BYTE, &[before.buf[language::ENGLISH_OPTION_BYTE] ^ 1]).unwrap();
+        after.finalize(true);
+        let c = compare(&before, &after).unwrap();
+        assert_eq!(c.changes.text(), "Tidus: 1 stat · 1 misc, language");
+        let raw: Vec<_> = c.unmapped.iter().map(|r| (r.offset, r.size, r.bits)).collect();
+        assert_eq!(raw, [(language::ENGLISH_OPTION_BYTE, 1, 1), (697, 1, 0b1000), (1022, 1, 0b1000), (5196, 4, 0x101)]);
+        assert!(c.unmapped[0].value.is_none());
+        assert!(c.text().starts_with("Tidus:\n+ Strength 15 → 83\n"), "{}", c.text());
+        assert!(c.text().contains("697 (0x02B9): ") && c.text().contains("; Calm Lands quests\n"));
+        assert!(compare(&after, &after).unwrap().is_empty());
+    }
+
+    /// Two saves from far apart in the game differ in more than `MOST_UNMAPPED` values. All of them are listed.
+    #[test]
+    fn a_comparison_has_no_limit() {
+        let (a, b) = (early(), later());
+        let c = compare(&a, &b).unwrap();
+        assert!(c.unmapped.len() > MOST_UNMAPPED);
+        let back = compare(&b, &a).unwrap();
+        let offsets = |c: &Comparison| c.unmapped.iter().map(|r| r.offset).collect::<Vec<_>>();
+        assert_eq!(offsets(&c), offsets(&back));
+        assert!(c.unmapped.iter().zip(&back.unmapped).all(|(x, y)| (x.old, x.new, x.bits) == (y.new, y.old, y.bits)));
+    }
+
+    /// The same save before and after one Key Sphere was used in the game.
+    #[test]
+    fn one_step_in_the_game_is_a_short_list() {
+        let save = |b: &[u8]| Save::from_bytes(&b[..SAVE_LEN]).unwrap();
+        let c = compare(&save(crate::fixtures::KEYSPHERE_BEFORE), &save(crate::fixtures::KEYSPHERE_AFTER)).unwrap();
+        assert!(!c.changes.is_empty() && c.unmapped.len() < 20, "{}", c.text());
     }
 
     /// Checkboxes that also set other flags are one change each.

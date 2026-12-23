@@ -9,7 +9,7 @@
 //! aeons, who aren't on the grid, and those with no node on this save's grid (the
 //! International-only ones on the Original grid, for example).
 
-use crate::edit::{character_flag, set_character_flag};
+use crate::edit::{character_flag, has_fixed_abilities, set_character_flag, CHARACTER_COUNT};
 use crate::flags::{Flag, CHARACTER_ABILITIES};
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
@@ -179,6 +179,23 @@ pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
     Ok(fixed)
 }
 
+/// What Yojimbo and the Magus Sisters know but can't have from the game, for each of them who does.
+///
+/// None of the abilities in `all()` is ever set for them, not even in the developers' save with every aeon.
+/// The spells the sisters cast by themselves aren't among these bits.
+pub fn unexpected(s: &Save) -> Vec<(usize, Vec<&'static GridAbility>)> {
+    let known = |ch| all().iter().filter(|a| character_flag(s, a.flag, ch) == Ok(true)).collect::<Vec<_>>();
+    (0..CHARACTER_COUNT).filter(|&ch| has_fixed_abilities(ch)).map(|ch| (ch, known(ch))).filter(|(_, a)| !a.is_empty()).collect()
+}
+
+/// Take away everything `unexpected` finds.
+pub fn remove_unexpected(s: &mut Save) -> Result<(), String> {
+    for (ch, list) in unexpected(s) {
+        list.iter().try_for_each(|a| set(s, ch, a, false))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +208,24 @@ mod tests {
 
     fn knows(s: &Save, ch: usize, name: &str) -> bool {
         character_flag(s, ability(name).flag, ch).unwrap()
+    }
+
+    /// Only the added abilities go: Shield, Boost and Dismiss, and what the other aeons know, stay.
+    #[test]
+    fn unexpected_abilities_are_taken_away() {
+        for file in [early(), later()] {
+            assert!(unexpected(&file).is_empty());
+            let mut s = file.clone();
+            for (ch, name) in [(13, "Ultima"), (14, "Ultima"), (14, "Cure"), (17, "Steal")] {
+                set(&mut s, ch, ability(name), true).unwrap();
+            }
+            let mut want = file.clone();
+            set(&mut want, 13, ability("Ultima"), true).unwrap();
+            let found: Vec<_> = unexpected(&s).into_iter().map(|(ch, l)| (ch, l.iter().map(|a| a.flag.label).collect::<Vec<_>>())).collect();
+            assert_eq!(found, [(14, vec!["Cure", "Ultima"]), (17, vec!["Steal"])]);
+            remove_unexpected(&mut s).unwrap();
+            assert!(s.buf == want.buf);
+        }
     }
 
     /// The node that teaches an ability in an unedited grid.

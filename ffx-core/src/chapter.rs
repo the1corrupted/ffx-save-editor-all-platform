@@ -177,6 +177,17 @@ pub fn all() -> Vec<Chapter> {
     parse(TABLE).expect("the built-in chapter table is valid")
 }
 
+/// For each byte of a save, the first chapter where the table changes it: its number and place. `None` if it stays
+/// 0 or the table doesn't cover it.
+pub(crate) fn first_changes() -> Vec<Option<(usize, &'static str)>> {
+    let chapters = all();
+    let mut first = vec![None; SAVE_LEN];
+    for i in covered() {
+        first[i] = chapters.iter().find(|c| c.save.buf[i] != 0).map(|c| (c.number, c.place()));
+    }
+    first
+}
+
 /// The start of a new game, before the first chapter.
 fn opening() -> Result<Chapter, String> {
     let mut start = all().into_iter().next().ok_or("the chapter table is empty")?;
