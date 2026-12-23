@@ -5613,5 +5613,5 @@ msgid "Effects of worn abilities, part 3"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."
+msgid "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."
 msgstr ""
