@@ -5,17 +5,18 @@
 //! save node i.
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
-use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
+use eframe::egui::{self, Color32, FontId, PointerButton, Pos2, RichText, Stroke, Ui, Vec2};
 use ffx_core::{abilities, actions, aeon};
 use ffx_core::auto_build::Build;
 use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
-use ffx_core::sphere::{self, Grid, CATEGORIES, NODE_SLOTS, PARTY};
+use ffx_core::sphere::{self, Grid, Walked, CATEGORIES, NODE_SLOTS, PARTY};
 use ffx_core::stat_caps::{self, Mismatch};
 use ffx_core::strength;
 use ffx_core::tables;
-use ffx_core::translate::{tr, tr_in, trn};
-use std::collections::{BTreeMap, BTreeSet};
+use ffx_core::translate::{self, msg, tr, tr_in, trn};
+use std::collections::BTreeMap;
+use std::f32::consts::{PI, TAU};
 
 /// The party members, who are the only ones on the grid.
 const NAMES: &[&str] = CHARACTERS.split_at(PARTY).0;
@@ -83,6 +84,11 @@ impl Unlock {
 /// Shared look for every map (Catppuccin Mocha crust and surface).
 const MAP_BG: Color32 = cat::CRUST;
 const LINK: Color32 = cat::SURFACE2;
+/// How far the mouse can move with the button down and still click, in points: the same on every display and at
+/// every zoom. Beyond it the map pans.
+const CLICK_ROOM: f32 = 12.0;
+/// A click this near to a node's middle is always enough, however small the node is.
+const NODE_REACH: f32 = 8.0;
 const MIN_ZOOM: f32 = 0.25;
 const MAX_ZOOM: f32 = 4.0;
 
@@ -159,10 +165,14 @@ struct Map {
     size: Vec2,
     /// By save node number; `None` for a slot the grid doesn't use.
     nodes: Vec<Option<Pos2>>,
-    /// Straight links: the two nodes.
-    links: Vec<(usize, usize)>,
-    /// Curved links: (a, b, centre node). The link is an arc of the circle around the centre node.
-    arcs: Vec<(usize, usize, usize)>,
+    /// By their number in the save.
+    links: Vec<Link>,
+}
+
+/// A link between two nodes. A curved one is an arc of the circle around a third node, the centre.
+struct Link {
+    ends: (usize, usize),
+    centre: Option<usize>,
 }
 
 impl Map {
@@ -176,8 +186,8 @@ impl Map {
                 Some("size") => m.size = Vec2::new(f(1), f(2)),
                 Some("node") => m.nodes.push(Some(Pos2::new(f(1), f(2)))),
                 Some("unused") => m.nodes.push(None),
-                Some("link") => m.links.push((n(1), n(2))),
-                Some("arc") => m.arcs.push((n(1), n(2), n(3))),
+                Some("link") => m.links.push(Link { ends: (n(1), n(2)), centre: None }),
+                Some("arc") => m.links.push(Link { ends: (n(1), n(2)), centre: Some(n(3)) }),
                 _ => {}
             }
         }
@@ -187,6 +197,28 @@ impl Map {
     /// Where a node is, if this grid uses it.
     fn at(&self, node: usize) -> Option<Pos2> {
         self.nodes.get(node).copied().flatten()
+    }
+
+    /// The line of a link, `aside` map units to the side of it, for a map drawn at this zoom.
+    fn line(&self, link: &Link, aside: f32, zoom: f32) -> Option<Vec<Pos2>> {
+        let (a, b) = (self.at(link.ends.0)?, self.at(link.ends.1)?);
+        let Some(centre) = link.centre else {
+            let shift = (b - a).normalized().rot90() * aside;
+            return Some(vec![a + shift, b + shift]);
+        };
+        let c = self.at(centre)?;
+        let (va, vb) = (a - c, b - c);
+        let radius = (va.length() + vb.length()) / 2.0 + aside;
+        // The short way round.
+        let turn = (vb.angle() - va.angle() + PI).rem_euclid(TAU) - PI;
+        let steps = ((turn.abs() * radius * zoom / 6.0).ceil() as usize).clamp(2, 64);
+        Some((0..=steps).map(|k| c + Vec2::angled(va.angle() + turn * k as f32 / steps as f32) * radius).collect())
+    }
+
+    /// The node nearest to a place on the map, no farther away than `reach`.
+    fn nearest(&self, at: Pos2, reach: f32) -> Option<usize> {
+        let near = self.nodes.iter().enumerate().filter_map(|(n, p)| Some((n, p.as_ref()?.distance(at)))).filter(|n| n.1 <= reach);
+        near.min_by(|a, b| a.1.total_cmp(&b.1)).map(|n| n.0)
     }
 }
 
@@ -200,8 +232,9 @@ pub struct Pending {
     pos: BTreeMap<usize, u32>,
     /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
-    /// (link, character) for links they will have walked along
-    links: BTreeSet<(usize, usize)>,
+    /// What Auto-build walked. Its nodes and locks are also in `act` and `types`. The trails of all other nodes aren't
+    /// kept: they follow from the nodes (`ffx_core::trails`).
+    walked: Walked,
     /// character -> sphere levels to count as spent, and the change to their unspent ones
     levels: BTreeMap<usize, (u32, i32)>,
     /// character -> stats Max Stats or Auto-build changed in the save because of nodes that are still pending:
@@ -229,7 +262,7 @@ fn copy_stats(save: &mut Save, new: &Save, ch: usize) -> Result<(), String> {
 
 impl Pending {
     pub fn is_empty(&self) -> bool {
-        self.len() == 0 && self.links.is_empty() && self.levels.is_empty()
+        self.len() == 0 && self.walked == Walked::default() && self.levels.is_empty()
     }
 
     /// Changes to count for the user. Auto-build's links and spent levels go along with its nodes.
@@ -243,7 +276,7 @@ impl Pending {
             n * size_of::<T>() * 3 / 2
         }
         let stats: usize = self.stats.values().map(|v| size_of_val(&v[..])).sum();
-        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.links.len()) + entries::<(usize, u8)>(self.types.len()) + stats
+        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.walked.links.len() + self.walked.nodes.len()) + entries::<(usize, u8)>(self.types.len()) + stats
     }
 
     /// Node type as it will be after saving.
@@ -261,12 +294,52 @@ impl Pending {
         self.types.get(&node) == Some(&sphere::EMPTY_NODE)
     }
 
+    /// Stage new contents for a node, as a sphere that fills or clears one does in the game. Emptying it locks it for
+    /// everyone, because there is nothing left to have.
+    pub fn set_contents(&mut self, save: &Save, node: usize, t: u8) {
+        self.put_back(save, node);
+        if sphere::node_type(save, node) == Ok(t) {
+            return;
+        }
+        self.types.insert(node, t);
+        if t == sphere::EMPTY_NODE {
+            (0..PARTY).for_each(|ch| self.set_active(save, node, ch, false));
+        }
+    }
+
+    /// Forget everything staged for a node.
+    pub fn put_back(&mut self, save: &Save, node: usize) {
+        self.types.remove(&node);
+        (0..PARTY).for_each(|ch| self.drop_act(save, node, ch));
+        if self.walked.locks.remove(&node) {
+            self.drop_walked_links(save, node, |_| true);
+        }
+    }
+
+    /// Forget a staged change to who has a node. If Auto-build made it, the trail it walked there goes too.
+    fn drop_act(&mut self, save: &Save, node: usize, ch: usize) {
+        self.act.remove(&(node, ch));
+        if self.walked.nodes.remove(&(node, ch)) {
+            let last = !self.walked.nodes.iter().any(|n| n.1 == ch);
+            self.drop_walked_links(save, node, |c| c == ch);
+            self.walked.links.retain(|l| l.1 != ch || !last);
+        }
+    }
+
+    fn drop_walked_links(&mut self, save: &Save, node: usize, whose: impl Fn(usize) -> bool) {
+        let links = sphere::links(Grid::of(save));
+        self.walked.links.retain(|&(l, c)| !whose(c) || links.get(l).is_none_or(|&(a, b)| a != node && b != node));
+    }
+
     /// A Key Sphere on a lock node: in the game the lock is removed and an empty node is left in
     /// its place. Only the node type changes; the activation bits are left as saved. Calling it
     /// again on a staged node puts the lock back.
     pub fn toggle_lock(&mut self, save: &Save, node: usize) -> bool {
-        if self.unlocking(node) {
+        if self.unlocking(node) && sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
             self.types.remove(&node);
+            if self.walked.locks.remove(&node) {
+                self.drop_walked_links(save, node, |_| true);
+            }
             return true;
         }
         if self.node_type(save, node).is_some_and(sphere::is_lock) {
@@ -311,7 +384,7 @@ impl Pending {
             return;
         }
         if sphere::activated(save, node, ch).ok() == Some(on) {
-            self.act.remove(&(node, ch));
+            self.drop_act(save, node, ch);
         } else {
             self.act.insert((node, ch), on);
         }
@@ -354,8 +427,8 @@ impl Pending {
 
     /// Stage a change to the grid made by any `sphere` or `abilities` function, so it shows as pending
     /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
-    /// applied; node types, activations, positions, newly travelled links and sphere levels that then
-    /// differ from the save are staged.
+    /// applied; node types, activations, positions and sphere levels that then differ from the save are
+    /// staged. Trails follow from those.
     /// Anything else it writes is dropped: write that to the save itself. It is in the copy this returns.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
         let mut new = self.applied(save)?;
@@ -375,11 +448,6 @@ impl Pending {
         }
         for c in 0..PARTY {
             p.set_position(save, c, sphere::position(&new, c)?);
-            for l in 0..sphere::LINK_COUNT {
-                if sphere::travelled(&new, l, c)? && !sphere::travelled(save, l, c)? {
-                    p.links.insert((l, c));
-                }
-            }
             let spent = strength::spent(&new, c).saturating_sub(strength::spent(save, c));
             let unspent = strength::unspent(&new, c) as i32 - strength::unspent(save, c) as i32;
             if (spent, unspent) != (0, 0) {
@@ -387,6 +455,10 @@ impl Pending {
             }
         }
         p.stats = std::mem::take(&mut self.stats);
+        p.walked = std::mem::take(&mut self.walked);
+        let gone: Vec<_> = p.walked.nodes.iter().copied().filter(|n| p.act.get(n) != Some(&true)).collect();
+        gone.into_iter().for_each(|(n, c)| p.drop_act(save, n, c));
+        p.walked.locks.retain(|n| p.types.get(n) == Some(&sphere::EMPTY_NODE));
         *self = p;
         Ok(new)
     }
@@ -394,7 +466,12 @@ impl Pending {
     /// Stage an Auto-build. The HP and MP it fills up go into the save, for Discard to take back.
     /// If it fails, nothing changes.
     pub fn build(&mut self, save: &mut Save, build: &Build) -> Result<(), String> {
-        self.stage_with_stats(save, build.built(), |s| build.apply(s))
+        self.stage_with_stats(save, build.built(), |s| build.apply(s))?;
+        let new = build.walked();
+        self.walked.nodes.extend(new.nodes);
+        self.walked.links.extend(new.links);
+        self.walked.locks.extend(new.locks);
+        Ok(())
     }
 
     /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
@@ -502,7 +579,9 @@ impl Pending {
         self.act.retain(|&(n, c), v| sphere::activated(save, n, c).ok() != Some(*v));
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
-        self.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false));
+        self.walked.nodes.retain(|n| self.act.get(n) == Some(&true));
+        self.walked.locks.retain(|n| self.types.contains_key(n));
+        self.walked.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false));
         // There is nothing to take back once the save holds every stat node and none is being turned off.
         let act = &self.act;
         self.stats.retain(|&c, _| act.keys().any(|&(n, k)| k == c && sphere::node_type(save, n).is_ok_and(sphere::is_stat)) || (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
@@ -511,14 +590,13 @@ impl Pending {
     /// Write everything to the save. Returns true if anything changed.
     pub fn apply(&mut self, save: &mut Save) -> Result<bool, String> {
         let any = !self.is_empty();
-        if !self.types.is_empty() || !self.act.is_empty() {
+        if any {
+            // First what Auto-build walked: the trails of the rest can join its own.
+            sphere::walk(save, &self.walked)?;
             sphere::change_nodes(save, &self.types, &self.act)?;
         }
         for (&c, &n) in &self.pos {
             sphere::set_position(save, c, n)?;
-        }
-        for &(l, c) in &self.links {
-            sphere::set_travelled(save, l, c)?;
         }
         for (&c, &(spent, unspent)) in &self.levels {
             strength::change_levels(save, c, spent, unspent);
@@ -528,6 +606,23 @@ impl Pending {
     }
 }
 
+/// A mouse button held down on the map: a click so far, until the mouse has moved `CLICK_ROOM` away.
+struct Press {
+    button: PointerButton,
+    /// What a click would act on. Empty once it is a drag, and moving back doesn't pick the node up again.
+    node: Option<usize>,
+    from: Pos2,
+    /// Up to where the map was panned. `None` as long as it is a click.
+    panned: Option<Pos2>,
+}
+
+struct Menu {
+    node: usize,
+    at: Pos2,
+    /// Where it was drawn. A click anywhere else closes it.
+    rect: Option<egui::Rect>,
+}
+
 pub struct State {
     pub open: bool,
     ch: usize,
@@ -535,6 +630,8 @@ pub struct State {
     filter: String,
     combo_filter: String,
     zoom: f32,
+    /// The part of the window that shows the map.
+    view: egui::Rect,
     /// Where the map's top-left corner sits inside the view (screen points).
     pan: Vec2,
     pub pending: Pending,
@@ -542,6 +639,12 @@ pub struct State {
     loaded: Option<Grid>,
     grid_map: Map,
     msg: String,
+    /// The mouse button held down on the map.
+    press: Option<Press>,
+    /// The right-click menu of a node.
+    menu: Option<Menu>,
+    /// Let the Type list make any node an ability, and change those that are.
+    any_type: bool,
     /// Save node to pan the map to on the next frame (set when a character, or a name in the node list, is picked).
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
@@ -558,11 +661,15 @@ impl Default for State {
             filter: String::new(),
             combo_filter: String::new(),
             zoom: 0.75,
+            view: egui::Rect::NOTHING,
             pan: Vec2::new(8.0, 8.0),
             pending: Pending::default(),
             loaded: None,
             grid_map: Map::default(),
             msg: String::new(),
+            press: None,
+            menu: None,
+            any_type: false,
             wheel_events: 0,
             center_on: None,
             save_all: Default::default(),
@@ -583,6 +690,7 @@ impl State {
         }
         self.pan = Vec2::new(8.0, 8.0);
         self.msg.clear();
+        self.menu = None;
         self.node = self.node.min(grid.node_count() - 1);
         self.grid_map = Map::parse(sphere::map_text(grid));
     }
@@ -781,10 +889,16 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
         let off = sphere::node_offset(i);
         ui.horizontal(|ui| {
             ui.label(tr("Type"));
-            if let Some(e) = widgets::table_combo(ui, ("sg_type", i), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1)) {
-                dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
-                st.pending.types.remove(&i);
-            }
+            let any = st.any_type;
+            ui.add_enabled_ui(any || !sphere::is_ability(t), |ui| {
+                let keep = |e: &tables::Entry| any || !sphere::is_ability(e.id());
+                if let Some(e) = widgets::table_combo_where(ui, ("sg_type", i, any), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
+                    dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
+                    st.pending.types.remove(&i);
+                }
+            });
+            let tip = tr("Abilities stay on their nodes, because the game has each of them in one place. Tick this to change them anyway.");
+            ui.checkbox(&mut st.any_type, RichText::new(tr("Override")).small()).on_hover_text(tip);
         });
         if sphere::is_lock(t) || st.pending.unlocking(i) {
             ui.horizontal(|ui| {
@@ -929,10 +1043,11 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         if ui.button(tr("Fit")).on_hover_text(tr("Fit the whole grid in the view")).clicked() {
             st.zoom = 0.0; // fitted below, once the view size is known
         }
-        let hint = tr("Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan.");
+        let hint = tr("Click a node to unlock / lock it for the selected character. Right-click it for more. Drag: pan. Wheel: zoom.");
         ui.label(RichText::new(hint).small().color(MUTED));
     });
 
+    let shown = st.pending.shown(save);
     // The view: a fixed area the map is panned and zoomed inside.
     let (view, resp) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
     let size = st.grid_map.size;
@@ -944,10 +1059,11 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         let mid = view.size() / 2.0;
         st.pan = mid - (mid - st.pan) * (st.zoom / before);
     }
-    // Pan with the right or middle button held down.
-    if resp.dragged_by(egui::PointerButton::Secondary) || resp.dragged_by(egui::PointerButton::Middle) {
+    if resp.dragged_by(PointerButton::Middle) {
         st.pan += resp.drag_delta();
     }
+    st.view = view;
+    let clicked = mouse_buttons(ui, st);
     // Wheel: zoom toward the cursor. Read the raw wheel events instead of egui's smoothed scroll
     // delta: they arrive whatever the platform sends (lines from a wheel on X11/Wayland/Windows,
     // points from a touchpad), with no smoothing that needs extra repaints, and Shift or Ctrl
@@ -1011,37 +1127,14 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         p.rect_filled(rect, 6.0, MAP_BG);
         let to_screen = |q: Pos2| rect.min + q.to_vec2() * z;
         let m = &st.grid_map;
-        let link_stroke = Stroke::new((2.2 * z).max(1.0), LINK);
-        for &(a, b) in &m.links {
-            let (Some(pa), Some(pb)) = (m.at(a), m.at(b)) else { continue };
-            p.line_segment([to_screen(pa), to_screen(pb)], link_stroke);
-        }
-        // Arcs: part of the circle around the centre node, the short way round.
-        for &(a, b, c) in &m.arcs {
-            let (Some(pa), Some(pb), Some(pc)) = (m.at(a), m.at(b), m.at(c)) else { continue };
-            let (va, vb) = (pa - pc, pb - pc);
-            let radius = (va.length() + vb.length()) / 2.0;
-            let a0 = va.y.atan2(va.x);
-            let mut sweep = vb.y.atan2(vb.x) - a0;
-            while sweep > std::f32::consts::PI {
-                sweep -= std::f32::consts::TAU;
-            }
-            while sweep < -std::f32::consts::PI {
-                sweep += std::f32::consts::TAU;
-            }
-            let steps = ((sweep.abs() * radius * z / 6.0).ceil() as usize).clamp(2, 64);
-            let pts: Vec<Pos2> = (0..=steps)
-                .map(|k| {
-                    let t = a0 + sweep * k as f32 / steps as f32;
-                    to_screen(pc + Vec2::new(t.cos(), t.sin()) * radius)
-                })
-                .collect();
-            p.add(egui::Shape::line(pts, link_stroke));
-        }
-
+        draw_links(&p, st, save, &shown, &to_screen);
         // Nodes, all at one size and in one style.
         let hover = resp.hover_pos();
-        let mut hovered: Option<usize> = None;
+        // With a button down, only what it would click.
+        let hovered = match &st.press {
+            Some(press) => press.node,
+            None => hover.filter(|_| st.menu.is_none()).and_then(|h| st.node_at(h)),
+        };
         let r = NODE_R * z;
         let show_glyph = r >= 6.0;
         for (n, pos) in m.nodes.iter().enumerate() {
@@ -1049,9 +1142,6 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             let c = to_screen(pos);
             if !view.expand(r * 3.0).contains(c) {
                 continue;
-            }
-            if hover.is_some_and(|h| h.distance(c) <= r + 2.0) {
-                hovered = Some(n);
             }
             let t = st.pending.node_type(save, n).unwrap_or(sphere::EMPTY_NODE);
             let (kind, glyph) = Kind::of_type(t);
@@ -1075,10 +1165,13 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             match u {
                 Unlock::Off => {}
                 Unlock::On => {
-                    p.circle_stroke(c, r + 4.5 * z, Stroke::new((3.0 * z).max(1.5), u.color().linear_multiply(0.3)));
+                    light(&p, c, r, z, CHAR_COLORS[st.ch]);
                     ring(&p, c, r + 2.4 * z, w, u.color(), false);
                 }
                 Unlock::TurningOn | Unlock::TurningOff => {
+                    if u == Unlock::TurningOn && !st.pending.unlocking(n) {
+                        light(&p, c, r, z, CHAR_COLORS[st.ch]);
+                    }
                     ring(&p, c, r + 2.8 * z, w, u.color(), true);
                     let b = c + Vec2::new(r * 0.85, -r * 0.85);
                     let br = (4.5 * z).max(3.5);
@@ -1100,6 +1193,10 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             }
             if st.node == n {
                 p.circle_stroke(c, r + 5.0 * z, Stroke::new(2.0_f32, ACCENT));
+            }
+            if hovered == Some(n) {
+                let held = st.press.is_some();
+                p.circle(c, r + 2.0, Color32::from_white_alpha(if held { 60 } else { 0 }), Stroke::new(if held { 3.0_f32 } else { 1.5 }, Color32::WHITE));
             }
         }
         // Character markers: a pin with the character's initial above the node they stand on
@@ -1155,7 +1252,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             painter.galley(at + Vec2::new(8.0, 6.0), g1, cat::TEXT);
             painter.galley(at + Vec2::new(8.0, 6.0 + title_h), g2, cat::TEXT);
         }
-        if let Some(n) = hovered.filter(|_| resp.clicked()) {
+        if let Some(n) = clicked {
             st.node = n;
             if st.pending.toggle_lock(save, n) {
                 st.msg = if st.pending.unlocking(n) { tr("Lock removed (like a Key Sphere): it becomes an empty node.") } else { tr("Lock put back.") }.into();
@@ -1164,6 +1261,201 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             } else {
                 st.msg = no_toggle_why(st.pending.node_type(save, n).unwrap_or(sphere::EMPTY_NODE)).into();
             }
+        }
+    }
+    node_menu(ui, st, save);
+}
+
+impl State {
+    /// The node at a place on the screen, with some room around it.
+    fn node_at(&self, at: Pos2) -> Option<usize> {
+        let on_map = (at - self.view.min - self.pan) / self.zoom;
+        self.grid_map.nearest(on_map.to_pos2(), (NODE_R * self.zoom + 2.0).max(NODE_REACH) / self.zoom)
+    }
+}
+
+/// Tell clicks on the map from drags, by how far the mouse goes and never by how long it takes (egui has limits for
+/// both). A left drag pans. Returns the node that was clicked; a right click opens its menu.
+///
+/// It goes through the events one by one, because a quick click can begin and end within one frame.
+fn mouse_buttons(ui: &Ui, st: &mut State) -> Option<usize> {
+    let mut clicked = None;
+    let on_top = |at: Pos2| ui.ctx().layer_id_at(at).is_none_or(|l| l == ui.layer_id() || l.order == egui::Order::Background);
+    for e in ui.input(|i| i.events.clone()) {
+        match e {
+            egui::Event::PointerButton { pos, button, pressed: true, .. } => {
+                // Clicking away from a menu only closes it.
+                let closed = st.menu.take_if(|m| m.rect.is_some_and(|r| !r.contains(pos))).is_some();
+                let ours = [PointerButton::Primary, PointerButton::Secondary].contains(&button);
+                if ours && st.press.is_none() && st.menu.is_none() && st.view.contains(pos) && on_top(pos) {
+                    let node = st.node_at(pos).filter(|_| !closed || button == PointerButton::Secondary);
+                    st.press = Some(Press { button, node, from: pos, panned: None });
+                }
+            }
+            egui::Event::PointerMoved(pos) => st.drag(pos),
+            egui::Event::PointerButton { pos, button, pressed: false, .. } if st.press.as_ref().is_some_and(|p| p.button == button) => {
+                st.drag(pos);
+                let Some(node) = st.press.take().and_then(|p| p.node) else { continue };
+                if button == PointerButton::Primary {
+                    clicked = Some(node);
+                } else {
+                    st.node = node;
+                    st.menu = Some(Menu { node, at: pos, rect: None });
+                }
+            }
+            _ => {}
+        }
+    }
+    // Let go where the window didn't see it.
+    st.press.take_if(|p| !ui.input(|i| i.pointer.button_down(p.button)));
+    clicked
+}
+
+impl State {
+    /// The mouse moved with a button down.
+    fn drag(&mut self, to: Pos2) {
+        let Some(p) = self.press.as_mut() else { return };
+        let way = to - p.from;
+        if p.panned.is_none() && way.length() > CLICK_ROOM {
+            p.node = None;
+            // The map starts moving from here, without a jump.
+            p.panned = Some(p.from + way.normalized() * CLICK_ROOM);
+        }
+        if let (Some(at), PointerButton::Primary) = (p.panned.as_mut(), p.button) {
+            self.pan += to - *at;
+            *at = to;
+        }
+    }
+}
+
+/// Everything that can be done with one node.
+fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
+    let Some((node, at)) = st.menu.as_ref().map(|m| (m.node, m.at)) else { return };
+    let mut close = ui.input(|i| i.key_pressed(egui::Key::Escape));
+    let t = st.pending.node_type(save, node).unwrap_or(sphere::EMPTY_NODE);
+    let area = egui::Area::new(ui.id().with("sg_menu")).order(egui::Order::Foreground).fixed_pos(at + Vec2::new(18.0, 0.0)).constrain_to(ui.ctx().screen_rect());
+    let r = area.show(ui.ctx(), |ui| {
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.set_width(MENU_W);
+            ui.label(RichText::new(tr!("Node {n}", n = node)).color(ACCENT).strong());
+            ui.label(node_name(t));
+            ui.separator();
+            let who = tr(NAMES[st.ch]);
+            let here = st.pending.position(save, st.ch) == Some(node as u32);
+            let why = if here { tr!("{who} is here", who) } else { tr("Nobody can stand on a lock.").into() };
+            if ui.add_enabled(!here && !sphere::is_lock(t), egui::Button::new(tr!("Move {who} here", who))).on_disabled_hover_text(why).clicked() {
+                st.pending.set_position(save, st.ch, node as u32);
+                close = true;
+            }
+            if sphere::is_stat(t) || sphere::is_ability(t) {
+                ui.separator();
+                ui.label(tr("Unlock for:"));
+                for (c, who) in NAMES.iter().enumerate() {
+                    let mut on = st.pending.active(save, node, c);
+                    if ui.checkbox(&mut on, RichText::new(tr(who)).color(CHAR_COLORS[c])).changed() {
+                        st.pending.set_active(save, node, c, on);
+                    }
+                }
+            }
+            close |= contents_menu(ui, st, save, node, t);
+        });
+    });
+    if let Some(m) = st.menu.as_mut() {
+        if m.rect.is_none() {
+            // Its size, and so where it fits, is known from the second frame on.
+            ui.ctx().request_repaint();
+        }
+        m.rect = Some(r.response.rect);
+    }
+    if close {
+        st.menu = None;
+    }
+}
+
+const MENU_W: f32 = 250.0;
+
+/// The part of the menu that changes what is in the node, the way the game's spheres can. Abilities stay as they are.
+/// Returns whether something was picked.
+fn contents_menu(ui: &mut Ui, st: &mut State, save: &Save, node: usize, t: u8) -> bool {
+    let staged = st.pending.new_type(node).is_some();
+    if sphere::is_ability(t) && !staged {
+        return false;
+    }
+    ui.separator();
+    let mut done = false;
+    if staged {
+        let old = node_name(sphere::node_type(save, node).unwrap_or(sphere::EMPTY_NODE));
+        if ui.button(tr!("Change back to {node}", node = old)).clicked() {
+            st.pending.put_back(save, node);
+            done = true;
+        }
+    }
+    if sphere::is_lock(t) && ui.button(tr("Open lock")).on_hover_text(tr("Like using a Key Sphere in the game: the lock becomes an empty node.")).clicked() {
+        st.pending.toggle_lock(save, node);
+        done = true;
+    }
+    if sphere::is_stat(t) {
+        let have: Vec<_> = (0..PARTY).filter(|&c| st.pending.active(save, node, c)).map(|c| tr(NAMES[c])).collect();
+        let mut tip = tr("Like a Clear Sphere in the game: the node becomes empty for the whole party.").to_string();
+        if !have.is_empty() {
+            tip = format!("{tip}\n{}", tr!("Loses it: {names}", names = translate::list(&have)));
+        }
+        if ui.button(tr("Clear node")).on_hover_text(tip).clicked() {
+            st.pending.set_contents(save, node, sphere::EMPTY_NODE);
+            done = true;
+        }
+    }
+    if t == sphere::EMPTY_NODE {
+        ui.label(tr("Fill with:")).on_hover_text(tr(FILL_TIP));
+        egui::Grid::new("sg_fill").num_columns(2).show(ui, |ui| {
+            for (i, stat) in edit::BASE_STATS.iter().enumerate() {
+                let Some(new) = sphere::nodes_for(stat.label).map(sphere::StatNodes::strongest) else { continue };
+                if ui.add_sized([MENU_W / 2.0 - 6.0, 24.0], egui::Button::new(node_name(new))).on_hover_text(tr(FILL_TIP)).clicked() {
+                    st.pending.set_contents(save, node, new);
+                    done = true;
+                }
+                if i % 2 == 1 {
+                    ui.end_row();
+                }
+            }
+        });
+    }
+    done
+}
+
+const FILL_TIP: &str = msg!("Like the game's spheres: the node changes for the whole party, and each character still has to unlock it.");
+
+/// The light around a node the selected character has.
+fn light(p: &egui::Painter, c: Pos2, r: f32, z: f32, color: Color32) {
+    p.circle_stroke(c, r + 5.0 * z, Stroke::new((4.0 * z).max(2.0), color.linear_multiply(0.45)));
+}
+
+/// The links, and over them the trails of those who walked along them, each in their own color. The selected character's
+/// is the wide one, dashed while it waits for a save.
+fn draw_links(p: &egui::Painter, st: &State, save: &Save, shown: &Save, to_screen: &impl Fn(Pos2) -> Pos2) {
+    let z = st.zoom;
+    let line = |link: &Link, aside: f32| st.grid_map.line(link, aside, z).map(|l| l.into_iter().map(to_screen).collect::<Vec<_>>());
+    let has = |s: &Save, l: usize, ch: usize| sphere::travelled(s, l, ch) == Ok(true);
+    for (l, link) in st.grid_map.links.iter().enumerate() {
+        let Some(middle) = line(link, 0.0) else { continue };
+        if !p.clip_rect().expand(20.0).intersects(egui::Rect::from_points(&middle)) {
+            continue;
+        }
+        p.add(egui::Shape::line(middle.clone(), Stroke::new((2.2 * z).max(1.0), LINK)));
+        if z >= 0.6 {
+            // The others side by side along the link, always in the same place.
+            for ch in (0..PARTY).filter(|&ch| ch != st.ch && has(shown, l, ch)) {
+                let aside = [-7.0, -5.4, -3.8, 3.8, 5.4, 7.0][if ch > st.ch { ch - 1 } else { ch }];
+                p.extend(line(link, aside).map(|l| egui::Shape::line(l, Stroke::new(1.1 * z, CHAR_COLORS[ch].gamma_multiply(0.7)))));
+            }
+        }
+        let wide = Stroke::new((4.2 * z).max(2.0), CHAR_COLORS[st.ch]);
+        let dash = (6.0 * z).max(3.0);
+        match (has(save, l, st.ch), has(shown, l, st.ch)) {
+            (true, true) => _ = p.add(egui::Shape::line(middle, wide)),
+            (false, true) => p.extend(egui::Shape::dashed_line(&middle, wide, dash, dash * 0.7)),
+            (true, false) => p.extend(egui::Shape::dashed_line(&middle, Stroke::new((2.2 * z).max(1.0), Unlock::TurningOff.color()), dash, dash)),
+            (false, false) => {}
         }
     }
 }
@@ -1191,9 +1483,9 @@ mod tests {
         for (g, rows, links, used) in [(Grid::Original, 828, 848, 828), (Grid::Standard, 860, 881, 860), (Grid::Expert, 828, 834, 805)] {
             let m = Map::parse(sphere::map_text(g));
             assert_eq!(m.nodes.len(), rows, "{g:?}");
-            assert_eq!(m.links.len() + m.arcs.len(), links, "{g:?}");
-            assert!(m.links.iter().all(|&(a, b)| m.at(a).is_some() && m.at(b).is_some()));
-            assert!(m.arcs.iter().all(|&(a, b, c)| m.at(a).is_some() && m.at(b).is_some() && m.at(c).is_some()));
+            assert_eq!(m.links.len(), links, "{g:?}");
+            assert!(m.links.iter().all(|l| m.line(l, 0.0, 1.0).is_some()));
+            assert_eq!(m.links.iter().map(|l| l.ends).collect::<Vec<_>>(), sphere::links(g), "in the save's order");
             let pts: Vec<Pos2> = m.nodes.iter().copied().flatten().collect();
             assert_eq!(pts.len(), used, "{g:?}");
             assert!(pts.iter().all(|p| p.x > 0.0 && p.y > 0.0 && p.x < m.size.x && p.y < m.size.y));
@@ -1265,6 +1557,236 @@ mod tests {
         assert!(save.buf == before);
     }
 
+    /// The window with a save in it, on a screen of its own.
+    struct Screen {
+        ctx: egui::Context,
+        st: State,
+        save: Save,
+        scale: f32,
+        time: f64,
+        shapes: Vec<egui::epaint::ClippedShape>,
+    }
+
+    fn button(pos: Pos2, button: PointerButton, pressed: bool) -> egui::Event {
+        egui::Event::PointerButton { pos, button, pressed, modifiers: Default::default() }
+    }
+
+    impl Screen {
+        /// With the map centered on a node at this zoom, on a display with this scale.
+        fn new(node: usize, zoom: f32, scale: f32) -> Screen {
+            let mut s = Screen { ctx: Default::default(), st: State::default(), save: fixtures::save(fixtures::LATER), scale, time: 0.0, shapes: vec![] };
+            s.frame(vec![]);
+            s.st.zoom = zoom;
+            s.st.pan = s.st.view.size() / 2.0 - s.st.grid_map.at(node).unwrap().to_vec2() * zoom;
+            s.frame(vec![]);
+            s
+        }
+
+        fn frame(&mut self, events: Vec<egui::Event>) {
+            self.time += 0.02;
+            let rect = egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(1400.0, 1000.0));
+            let mut input = egui::RawInput { screen_rect: Some(rect), events, time: Some(self.time), ..Default::default() };
+            input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().native_pixels_per_point = Some(self.scale);
+            let (st, save) = (&mut self.st, &mut self.save);
+            self.shapes = self.ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| assert!(!show(ui, st, save)));
+            }).shapes;
+        }
+
+        fn at(&self, node: usize) -> Pos2 {
+            self.st.view.min + self.st.pan + self.st.grid_map.at(node).unwrap().to_vec2() * self.st.zoom
+        }
+
+        /// Press, go through these places and let go at the last, a frame each.
+        fn drag(&mut self, b: PointerButton, from: Pos2, through: &[Pos2]) {
+            self.frame(vec![egui::Event::PointerMoved(from), button(from, b, true)]);
+            through.iter().for_each(|&p| self.frame(vec![egui::Event::PointerMoved(p)]));
+            self.frame(vec![button(*through.last().unwrap_or(&from), b, false)]);
+            self.frame(vec![]);
+        }
+
+        /// Where a text is, if it is on screen.
+        fn text(&self, text: &str) -> Option<Pos2> {
+            let found = |s: &egui::Shape| matches!(s, egui::Shape::Text(t) if t.galley.text() == text).then(|| s.visual_bounding_rect().center());
+            // The menu is drawn last.
+            self.shapes.iter().rev().find_map(|s| found(&s.shape))
+        }
+
+        fn click_text(&mut self, text: &str) {
+            let at = self.text(text).unwrap_or_else(|| panic!("no {text:?} on screen"));
+            self.drag(PointerButton::Primary, at, &[]);
+        }
+    }
+
+    /// A stat node that nobody has, with neither the map's edge nor a character near it.
+    fn free_node(save: &Save) -> usize {
+        (200..NODE_SLOTS).find(|&n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && (0..PARTY).all(|c| !sphere::activated(save, n, c).unwrap())).unwrap()
+    }
+
+    const SHAKE: [Vec2; 3] = [Vec2::new(6.0, -5.0), Vec2::new(-8.0, 8.0), Vec2::new(11.5, 0.0)];
+
+    /// However shaky, slow or fast, at any zoom and display scale: a click is a click.
+    #[test]
+    fn a_shaky_click_still_counts() {
+        let n = free_node(&fixtures::save(fixtures::LATER));
+        for (zoom, scale) in [MIN_ZOOM, 1.0, MAX_ZOOM].into_iter().flat_map(|z| [1.0, 1.25, 1.5, 2.0].map(|s| (z, s))) {
+            let mut s = Screen::new(n, zoom, scale);
+            let (at, pan) = (s.at(n), s.st.pan);
+            let on = |s: &Screen| s.st.pending.active(&s.save, n, 0);
+            s.drag(PointerButton::Primary, at, &SHAKE.map(|v| at + v));
+            assert!(on(&s), "shaky at zoom {zoom}, scale {scale}");
+            // Slow: held for five seconds.
+            s.frame(vec![egui::Event::PointerMoved(at), button(at, PointerButton::Primary, true)]);
+            s.time += 5.0;
+            s.frame(vec![]);
+            assert!(on(&s), "nothing happens before the button is up");
+            s.frame(vec![button(at, PointerButton::Primary, false)]);
+            assert!(!on(&s), "slow at zoom {zoom}, scale {scale}");
+            // Fast: everything within one frame.
+            s.frame(vec![egui::Event::PointerMoved(at), button(at, PointerButton::Primary, true), button(at, PointerButton::Primary, false)]);
+            assert!(on(&s), "fast at zoom {zoom}, scale {scale}");
+            assert_eq!(s.st.pan, pan, "the map stays where it is");
+            assert_eq!(s.st.pending.len(), 1);
+        }
+    }
+
+    /// Farther than that it is a drag, which activates nothing, also after moving back or on a node drawn large.
+    #[test]
+    fn a_drag_pans_and_activates_nothing() {
+        let n = free_node(&fixtures::save(fixtures::LATER));
+        for zoom in [MIN_ZOOM, 1.0, MAX_ZOOM] {
+            let mut s = Screen::new(n, zoom, 1.0);
+            let (at, pan) = (s.at(n), s.st.pan);
+            let right = |x: f32| at + Vec2::new(x, 0.0);
+            s.frame(vec![egui::Event::PointerMoved(at), button(at, PointerButton::Primary, true)]);
+            s.frame(vec![egui::Event::PointerMoved(right(CLICK_ROOM))]);
+            assert_eq!(s.st.pan, pan, "not yet");
+            s.frame(vec![egui::Event::PointerMoved(right(CLICK_ROOM + 1.0))]);
+            assert!((s.st.pan - pan - Vec2::new(1.0, 0.0)).length() < 0.01, "no jump at the start: {:?}", s.st.pan - pan);
+            s.frame(vec![egui::Event::PointerMoved(right(40.0))]);
+            assert!((s.st.pan - pan - Vec2::new(40.0 - CLICK_ROOM, 0.0)).length() < 0.01);
+            s.frame(vec![egui::Event::PointerMoved(at)]);
+            s.frame(vec![button(at, PointerButton::Primary, false)]);
+            s.frame(vec![]);
+            assert!(s.st.pending.is_empty() && s.st.press.is_none());
+            // The right button neither pans nor opens a menu then.
+            let (at, pan) = (s.at(n), s.st.pan);
+            s.drag(PointerButton::Secondary, at, &[at + Vec2::new(60.0, 0.0), at]);
+            assert!(s.st.menu.is_none() && s.st.pan == pan);
+        }
+    }
+
+    /// The menu opens on a node only, stays open while characters are ticked, and a click beside it just closes it.
+    #[test]
+    fn the_right_click_menu() {
+        let n = free_node(&fixtures::save(fixtures::LATER));
+        let mut s = Screen::new(n, 1.0, 1.0);
+        let at = s.at(n);
+        let beside = (1..60).map(|i| at - Vec2::new(4.0 * i as f32, 0.0)).find(|&p| s.st.node_at(p).is_none()).unwrap();
+        s.drag(PointerButton::Secondary, beside, &[]);
+        assert!(s.st.menu.is_none(), "not beside a node");
+        s.drag(PointerButton::Secondary, at, &SHAKE.map(|v| at + v));
+        assert_eq!(s.st.menu.as_ref().map(|m| m.node), Some(n));
+        assert!(s.st.pending.is_empty());
+        for (i, who) in [(1, "Yuna"), (5, "Lulu")] {
+            s.click_text(who);
+            assert!(s.st.menu.is_some() && s.st.pending.active(&s.save, n, i), "{who}");
+        }
+        assert_eq!(s.st.pending.len(), 2);
+        s.click_text("Clear node");
+        assert!(s.st.menu.is_none() && s.st.pending.len() == 1, "empty, and with that locked for both");
+        let at = s.at(n);
+        s.drag(PointerButton::Secondary, at, &[]);
+        s.click_text(&node_name(35));
+        assert_eq!(s.st.pending.new_type(n), Some(35));
+
+        s.drag(PointerButton::Secondary, at, &[]);
+        s.click_text("Move Tidus here");
+        assert_eq!(s.st.pending.position(&s.save, 0), Some(n as u32));
+        s.drag(PointerButton::Secondary, at, &[]);
+        let old = node_name(sphere::node_type(&s.save, n).unwrap());
+        s.click_text(&format!("Change back to {old}"));
+        assert_eq!(s.st.pending.new_type(n), None);
+
+        // Another node, away from the menu.
+        let staged = s.st.pending.clone();
+        s.drag(PointerButton::Secondary, at, &[]);
+        let menu = s.st.menu.as_ref().unwrap().rect.unwrap();
+        let other = (0..NODE_SLOTS).filter(|&o| s.st.grid_map.at(o).is_some()).map(|o| s.at(o)).find(|&p| s.st.view.shrink(30.0).contains(p) && !menu.expand(20.0).contains(p) && p.distance(at) > 60.0).unwrap();
+        s.drag(PointerButton::Primary, other, &[]);
+        assert!(s.st.menu.is_none() && s.st.pending == staged);
+        s.drag(PointerButton::Secondary, other, &[]);
+        s.drag(PointerButton::Secondary, at, &[]);
+        assert_eq!(s.st.menu.as_ref().map(|m| m.node), Some(n), "a right click on another node opens its menu");
+        s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+        assert!(s.st.menu.is_none());
+        assert!(s.save.buf == fixtures::save(fixtures::LATER).buf, "everything waits for a save");
+    }
+
+    /// The menu never places, moves or clears an ability.
+    #[test]
+    fn the_menu_leaves_abilities_alone() {
+        let save = fixtures::save(fixtures::LATER);
+        let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_ability)).unwrap();
+        let mut s = Screen::new(n, 1.0, 1.0);
+        let at = s.at(n);
+        s.drag(PointerButton::Secondary, at, &[]);
+        assert!(s.text("Unlock for:").is_some());
+        assert!(s.text("Clear node").is_none() && s.text("Fill with:").is_none());
+    }
+
+    /// The same as in the game: an MP Sphere on empty node 69 changes its type and nothing else.
+    #[test]
+    fn filling_and_clearing_a_node() {
+        let save = fixtures::save(fixtures::LATER);
+        let mut p = Pending::default();
+        let empty = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(sphere::EMPTY_NODE)).unwrap();
+        p.set_contents(&save, empty, 36);
+        let new = p.applied(&save).unwrap();
+        assert_eq!((0..save.buf.len()).filter(|&i| save.buf[i] != new.buf[i]).collect::<Vec<_>>(), [sphere::node_offset(empty)]);
+        p.toggle(&save, empty, 4);
+        assert!(p.active(&save, empty, 4), "a filled node can be unlocked");
+        p.put_back(&save, empty);
+        assert!(p.is_empty());
+
+        // Clearing a node locks it for everyone who has it, and changing it back gives it to them again.
+        let had = |n: usize| (0..PARTY).filter(|&c| sphere::activated(&save, n, c).unwrap()).count();
+        let n = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_stat) && had(n) > 0).unwrap();
+        p.set_contents(&save, n, sphere::EMPTY_NODE);
+        let new = p.applied(&save).unwrap();
+        assert_eq!(new.buf[sphere::node_offset(n)..][..2], [sphere::EMPTY_NODE, 0]);
+        p.put_back(&save, n);
+        assert!(p.is_empty());
+    }
+
+    fn p_can(save: &Save, n: usize, ch: usize) -> bool {
+        Pending::default().can_set(save, n, ch)
+    }
+
+    /// Trails follow what is pending, so taking a change back takes its trails along, to the byte.
+    #[test]
+    fn taking_a_change_back_leaves_no_trail() {
+        let save = fixtures::save(fixtures::LATER);
+        let trails = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
+        let mut p = Pending::default();
+        let (mut drawn, mut erased) = (0, 0);
+        for (n, ch) in (0..NODE_SLOTS).flat_map(|n| (0..PARTY).map(move |ch| (n, ch))).filter(|&(n, ch)| p_can(&save, n, ch)) {
+            let on = sphere::activated(&save, n, ch).unwrap();
+            // Every node they have, and some of the others.
+            if !on && n % 9 != 0 {
+                continue;
+            }
+            p.toggle(&save, n, ch);
+            let count = |s: &Save| trails(s).iter().map(|b| b.count_ones()).sum::<u32>();
+            let (before, after) = (count(&save), count(&p.applied(&save).unwrap()));
+            *(if on { &mut erased } else { &mut drawn }) += usize::from(before != after);
+            assert!(if on { after <= before } else { after >= before });
+            p.toggle(&save, n, ch);
+            assert!(p.is_empty() && p.applied(&save).unwrap().buf == save.buf);
+        }
+        assert!(drawn > 0 && erased > 50, "{drawn} {erased}");
+    }
+
     #[test]
     fn pending_changes_wait_for_save() {
         let mut save = fixtures::save(fixtures::LATER);
@@ -1317,7 +1839,11 @@ mod tests {
             op(&mut direct).unwrap();
             p.prune(&save);
             assert!(save.buf == start);
-            assert!(p.applied(&save).unwrap().buf == direct.buf);
+            // Which way trails go through empty nodes depends on what was unlocked first.
+            let mut staged = p.applied(&save).unwrap();
+            let links = sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT;
+            staged.buf[links.clone()].copy_from_slice(&direct.buf[links]);
+            assert!(staged.buf == direct.buf);
             assert_eq!(abilities::sync(&mut direct.clone()).unwrap(), []);
         }
         // Staging the way back leaves nothing pending.

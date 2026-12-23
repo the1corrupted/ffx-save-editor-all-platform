@@ -734,7 +734,9 @@ mod tests {
             chars.iter().for_each(|&ch| actions::max_stats(&mut want, ch).unwrap());
             let (mut saved, mut g) = (save.clone(), grid.clone());
             g.apply(&mut saved).unwrap();
-            assert!(saved.buf == want.buf);
+            // Which way trails go through empty nodes depends on what was unlocked first.
+            let links = sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT;
+            assert!(saved.buf[..links.start] == want.buf[..links.start] && saved.buf[links.end..] == want.buf[links.end..]);
 
             // A second click, and an ability queued after it, don't lose the old stats.
             max_stats(&mut save, &mut grid, chars);

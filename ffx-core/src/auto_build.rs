@@ -10,12 +10,12 @@
 
 use crate::edit::{AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
 use crate::save::Save;
-use crate::sphere::{self, Grid, EMPTY_NODE, PARTY};
+use crate::sphere::{self, Grid, Walked, EMPTY_NODE, PARTY};
 use crate::stat_caps;
 use crate::strength::{self, Goal};
 use crate::tables::SPHERE_GRID_NODES;
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::collections::{BTreeSet, BinaryHeap};
 
 /// The abilities in each character's own section of the Standard grid: the part they can walk to
 /// without opening a lock. The Expert grid has no such sections, so there these mark the usual path.
@@ -136,15 +136,17 @@ impl Build {
         self.routes.iter().enumerate().filter(|(_, r)| !r.nodes.is_empty()).map(|(ch, _)| ch)
     }
 
+    /// The nodes, links and locks of everyone together.
+    pub fn walked(&self) -> Walked {
+        let all = |of: fn(&Route) -> &BTreeSet<usize>| self.routes.iter().enumerate().flat_map(|(ch, r)| of(r).iter().map(move |&n| (n, ch))).collect();
+        Walked { nodes: all(|r| &r.nodes), links: all(|r| &r.links), locks: self.locks.clone() }
+    }
+
     /// Write nodes, locks, links, where everyone stands and their levels, spent and left. Current HP and
     /// MP then go to the new maximum: the game raises the maximum when it loads the save, but not these.
     pub fn apply(&self, save: &mut Save) -> Result<(), String> {
-        let act: BTreeMap<_, _> = self.routes.iter().enumerate().flat_map(|(ch, r)| r.nodes.iter().map(move |&n| ((n, ch), true))).collect();
-        sphere::change_nodes(save, &self.locks.iter().map(|&n| (n, EMPTY_NODE)).collect(), &act)?;
+        sphere::walk(save, &self.walked())?;
         for (ch, r) in self.routes.iter().enumerate().filter(|(_, r)| r.used + r.left > 0) {
-            for &l in &r.links {
-                sphere::set_travelled(save, l, ch)?;
-            }
             sphere::set_position(save, ch, r.end as u32)?;
             let had = strength::unspent(save, ch) as i32;
             strength::change_levels(save, ch, r.used, r.left as i32 - had);

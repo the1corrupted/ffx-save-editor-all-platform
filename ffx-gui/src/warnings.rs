@@ -38,6 +38,8 @@ pub enum Fix {
     RepeatedAbilities(usize),
     /// The same character twice in the party order.
     RepeatedMembers,
+    /// Abilities on the wrong nodes of the sphere grid.
+    MisplacedAbilities,
 }
 
 /// Where a line's text leads when clicked.
@@ -146,6 +148,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
         });
     }
     party(save, &mut out);
+    grid_abilities(save, &mut out);
     if let Some(w) = sphere::edition(save).ok().and_then(|e| e.warning) {
         out.push(Warning { text: tr("The sphere grid looks converted from another release").into(), tip: w, soft: true, place: Place::SphereGrid, fix: None });
     }
@@ -306,6 +309,36 @@ fn aeon_abilities(save: &Save, out: &mut Vec<Warning>) {
     });
 }
 
+/// Abilities on several nodes of the sphere grid, on the wrong one, or gone from it.
+fn grid_abilities(save: &Save, out: &mut Vec<Warning>) {
+    let list = abilities::misplaced(save);
+    if list.is_empty() {
+        return;
+    }
+    let line = |m: &abilities::Misplaced| {
+        let (ability, home) = (tr(m.ability.flag.label), m.home);
+        let nodes = translate::list(&m.nodes.iter().map(usize::to_string).collect::<Vec<_>>());
+        match m.nodes.len() {
+            0 => tr!("{ability}: missing, belongs on node {home}", ability, home),
+            1 => tr!("{ability}: on node {nodes}, belongs on node {home}", ability, nodes, home),
+            _ => tr!("{ability}: on nodes {nodes}, belongs only on node {home}", ability, nodes, home),
+        }
+    };
+    const SHOWN: usize = 12;
+    let mut lines: Vec<_> = list.iter().take(SHOWN).map(line).collect();
+    if list.len() > SHOWN {
+        lines.push(tr!("and {n} more", n = list.len() - SHOWN));
+    }
+    let names: Vec<_> = list.iter().map(|m| tr(m.ability.flag.label)).collect();
+    out.push(Warning {
+        text: tr!("Sphere grid: {abilities} not where the game has it", abilities = name_list(&names)),
+        tip: format!("{}\n\n{}", lines.join("\n"), tr("The game has each ability on one node and never moves it. How it handles anything else is untested.")),
+        soft: false,
+        place: Place::SphereGrid,
+        fix: Some(Fix::MisplacedAbilities),
+    });
+}
+
 fn recommended(max: u32) -> String {
     tr!("{max} is the recommended maximum. See Help.", max)
 }
@@ -385,6 +418,7 @@ impl Fix {
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
+            Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
             Fix::Stat { ch, stat } => {
@@ -524,6 +558,7 @@ impl App {
                 (tr("Emptied the slots with a repeated ability").to_string(), eq::empty_repeated_abilities(save, record))
             }
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
+            Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),
             Fix::Combine => (tr("Combined the duplicate inventory lines").to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

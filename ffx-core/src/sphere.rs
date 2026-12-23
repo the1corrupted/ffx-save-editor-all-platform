@@ -8,7 +8,7 @@
 //!   The Java editor always walks 8748..=10466, i.e. 860 slots, whatever the grid.
 //! * the grid in use: byte 15693, bit 6 = Standard, bit 7 = Expert, neither = Original.
 //! * links: 881 bytes from 11308 with the same per-character bits, set for links that character has
-//!   walked along (Java "Activate All Links").
+//!   walked along (Java "Activate All Links"). `trails` keeps them in step with the nodes.
 //! * where each party member stands: 7 little-endian u16 node numbers from 12588.
 //!
 //! Every change made here keeps what the characters know in step with their activated ability nodes
@@ -16,10 +16,11 @@
 //!
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
-use crate::abilities::grid_edit;
+use crate::abilities::{grid_edit, grid_edit_alone};
 use crate::save::Save;
 use crate::translate::{tr, trn};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 pub const NODES: usize = 8748;
 pub const NODE_SLOTS: usize = 860;
@@ -97,6 +98,27 @@ pub fn change_nodes(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(u
     })
 }
 
+/// What someone does on the grid as they walk, the way Auto-build plans it: their trails come from their steps, and
+/// not from the nodes they unlock.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Walked {
+    /// (node, character) for each node unlocked on the way.
+    pub nodes: BTreeSet<(usize, usize)>,
+    /// (link, character)
+    pub links: BTreeSet<(usize, usize)>,
+    /// Locks opened, which empties the node for everyone.
+    pub locks: BTreeSet<usize>,
+}
+
+pub fn walk(s: &mut Save, w: &Walked) -> Result<(), String> {
+    w.nodes.iter().map(|(i, _)| i).chain(&w.locks).try_for_each(|&i| check_node(i))?;
+    grid_edit_alone(s, |s| {
+        w.locks.iter().try_for_each(|&i| write_type(s, i, EMPTY_NODE))?;
+        w.nodes.iter().try_for_each(|&(i, ch)| write_bit(s, i, ch, true))
+    })?;
+    w.links.iter().try_for_each(|&(link, ch)| set_travelled(s, link, ch, true))
+}
+
 /// The type byte alone, for use inside `grid_edit`.
 fn write_type(s: &mut Save, i: usize, t: u8) -> Result<(), String> {
     s.set(node_offset(i), &[t])
@@ -128,6 +150,20 @@ pub fn map_text(grid: Grid) -> &'static str {
     }
 }
 
+/// The type of every node in a new game, from the game's own layout data. Slots the grid doesn't use have 0xFF.
+pub fn new_game_types(grid: Grid) -> &'static [u8] {
+    static ALL: [OnceLock<Vec<u8>>; 3] = [const { OnceLock::new() }; 3];
+    ALL[grid as usize].get_or_init(|| {
+        // One hex number per line.
+        let list = match grid {
+            Grid::Original => include_str!("../../ffx-gui/assets/source/game_layout/dat09.csv"),
+            Grid::Standard => include_str!("../../ffx-gui/assets/source/game_layout/dat10.csv"),
+            Grid::Expert => include_str!("../../ffx-gui/assets/source/game_layout/dat11.csv"),
+        };
+        list.split_whitespace().map(|n| u8::from_str_radix(n, 16).expect("a hex number")).collect()
+    })
+}
+
 /// The two nodes of every link, in the save's order.
 pub fn links(grid: Grid) -> Vec<(usize, usize)> {
     let link = |l: &str| {
@@ -143,11 +179,11 @@ pub fn travelled(s: &Save, link: usize, ch: usize) -> Result<bool, String> {
     s.bit(LINKS + link, ch)
 }
 
-pub fn set_travelled(s: &mut Save, link: usize, ch: usize) -> Result<(), String> {
+pub fn set_travelled(s: &mut Save, link: usize, ch: usize, on: bool) -> Result<(), String> {
     if link >= LINK_COUNT || ch >= PARTY {
         return Err(format!("link {link} of character {ch} is out of range"));
     }
-    s.set_bit(LINKS + link, ch, true)
+    s.set_bit(LINKS + link, ch, on)
 }
 
 pub fn position(s: &Save, ch: usize) -> Result<u32, String> {
@@ -226,7 +262,8 @@ impl StatNodes {
         self.bonus.is_sorted()
     }
 
-    fn strongest(&self) -> u8 {
+    /// The type that raises it most: what the game's spheres make of an empty node.
+    pub fn strongest(&self) -> u8 {
         if self.counts_up() { self.last() } else { self.first }
     }
 
