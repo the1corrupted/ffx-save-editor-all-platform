@@ -317,6 +317,11 @@ impl RawChange {
         self.value.map_or("Kept in step by the game or the editor", |v| v.name.as_str())
     }
 
+    /// "697 (0x02B9)", as `Value::address` writes it.
+    pub fn address(&self) -> String {
+        format!("{} (0x{:04X})", self.offset, self.offset)
+    }
+
     /// "bit 3 on, bit 5 off"
     pub fn switches(&self) -> String {
         let bits = (0..8 * self.size).filter(|b| self.bits >> b & 1 == 1);
@@ -357,7 +362,7 @@ impl Comparison {
         }
         for r in &self.unmapped {
             let name = if r.name().is_empty() { "Unknown" } else { r.name() };
-            out.push_str(&format!("{} (0x{:04X}): {} → {}, {}; {name}\n", r.offset, r.offset, r.text(r.old), r.text(r.new), r.switches()));
+            out.push_str(&format!("{}: {} → {}, {}; {name}\n", r.address(), r.text(r.old), r.text(r.new), r.switches()));
         }
         out
     }
