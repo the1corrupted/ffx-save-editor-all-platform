@@ -85,7 +85,7 @@ pub fn party_caution(save: &Save, slot: usize) -> Option<&'static str> {
             _ => Some(tr("This character is inactivated. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order.")),
         },
         _ if (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize)) => {
-            Some(tr("Aeons as party members may work in the game, but this is untested. Keep a copy of your save."))
+            Some(tr("Aeon in the party: use at own risk."))
         }
         _ => Some(tr("Only the seven main characters normally fill the party.")),
     }
@@ -188,7 +188,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     let tip = if swaps.is_empty() { tip } else { format!("{tip}\n{}", tr(PARTY_SWAP_TIP)) };
                     let tip = if edit::can_empty_party_slot(slot) { tip } else { format!("{tip}\n{}", tr("The first slot can't be empty, so Nobody isn't listed.")) };
                     // Without Override, a line sets the rest of the party apart.
-                    let titles = if anyone { [tr("Characters"), tr("Swap with"), tr("Aeons (untested)")] } else { [""; 3] };
+                    let titles = if anyone { [tr("Characters"), tr("Swap with"), tr("Aeons (use at own risk)")] } else { [""; 3] };
                     let groups = titles.map(|title| widgets::Group { title, warn: None });
                     let is_aeon = |id: u8| (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize));
                     let group = |e: &Entry| match e.id() {

@@ -732,6 +732,9 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
   Picking someone who is in another slot swaps the two (`actions::pick_for_party_slot`), which changes no activation.
+  An aeon in the party is at the user's own risk. In a test with Bahamut enabled in slot 1, he appeared and attacked in a random battle, but
+  seemed to get no turn after his first. A scripted story battle set its own party instead: saves before and after it (story 311 and 315) have him in slot 1, and
+  then nowhere in the order, though still enabled. The Magus Sisters have not been tested.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
