@@ -690,6 +690,9 @@ impl App {
             warnings::Fix::AeonAbilities => {
                 ("Removed the abilities the game normally doesn't give".to_string(), ffx_core::abilities::remove_unexpected(save))
             }
+            warnings::Fix::RepeatedAbilities(record) => {
+                ("Emptied the slots with a repeated ability".to_string(), ffx_core::equipment::empty_repeated_abilities(save, record))
+            }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {

@@ -12,6 +12,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow};
+use ffx_core::tables;
 
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
@@ -30,6 +31,8 @@ pub enum Fix {
     BlitzSlots,
     AeonBonus,
     AeonAbilities,
+    /// The same ability twice on one item, by equipment record.
+    RepeatedAbilities(usize),
 }
 
 /// Where a line's text leads when clicked.
@@ -296,14 +299,21 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
             continue;
         }
         let item = if e.fixed { e.label } else { format!("{} in equipment {}", equipment::label(&r), e.label.to_lowercase()) };
-        let mut add = |text: String, tip: String, soft: bool| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix: None });
+        let mut add = |text: String, tip: String, soft: bool, fix: Option<Fix>| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix });
         if r.is_party() && eq::risky_look(r.appearance_code()) {
-            add(format!("{item}: this look can freeze a battle"), equipment::NOT_PARTY_LOOK.into(), false);
+            add(format!("{item}: this look can freeze a battle"), equipment::NOT_PARTY_LOOK.into(), false, None);
         }
         let mut why: Vec<_> = (0..eq::AUTO_ABILITY_SLOTS).filter_map(|i| Some(format!("Ability {}: {}", i + 1, equipment::ability_caution(&r, i)?))).collect();
         why.extend(equipment::capacity_caution(&r).map(String::from));
         if !why.is_empty() {
-            add(format!("{item}: abilities that don't fit"), why.join("\n"), true);
+            add(format!("{item}: abilities that don't fit"), why.join("\n"), true, None);
+        }
+        let repeated: Vec<_> = (0..eq::AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)).collect();
+        if !repeated.is_empty() {
+            let mut names: Vec<_> = repeated.iter().filter_map(|&i| Some(tables::find_memory(tables::AUTO_ABILITIES, &r.auto_ability_code(i))?.name)).collect();
+            names.dedup();
+            let slots: Vec<_> = repeated.iter().map(|i| format!("Ability {}: {}", i + 1, equipment::REPEATED)).collect();
+            add(format!("{item}: {} more than once", name_list(&names)), slots.join("\n"), true, Some(Fix::RepeatedAbilities(e.record)));
         }
     }
 }
@@ -334,6 +344,7 @@ impl Fix {
             Fix::Gauges => "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.".into(),
             Fix::AeonBonus => "Lowers each bonus to the highest that still counts.".into(),
             Fix::AeonAbilities => "Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.".into(),
+            Fix::RepeatedAbilities(_) => "Keeps the first one and empties the other slots. The slots stay free for another ability.".into(),
             Fix::Combine => items::COMBINE_TIP.into(),
             Fix::BlitzSlots => "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.".into(),
             Fix::Stat { ch, stat } => {
