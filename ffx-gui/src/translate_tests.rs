@@ -235,10 +235,16 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     c.frame(vec![]);
     c.frame(vec![]);
     c.app.confirm_close = false;
-    c.app.pending_open = Some(path("ffx_012"));
-    c.frame(vec![]);
-    c.frame(vec![]);
+    for next in [crate::ToOpen::File(path("ffx_012")), crate::ToOpen::New(crate::NewSave::Game(ffx_core::sphere::Grid::Standard))] {
+        c.app.pending_open = Some(next);
+        c.frame(vec![]);
+        c.frame(vec![]);
+    }
     c.app.pending_open = None;
+    c.app.plus_note = Some(crate::NewSave::Plus(path("ffx_012"), ffx_core::platform::Platform::Steam));
+    c.frame(vec![]);
+    c.frame(vec![]);
+    c.app.plus_note = None;
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());

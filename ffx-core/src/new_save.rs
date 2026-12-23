@@ -1,6 +1,6 @@
-//! A new save, at the first point of Chapter Skip, for "Generate me a save" on the first screen.
+//! New saves: one at the first point of Chapter Skip, for "Generate me a save", and a New Game+ from another save.
 //!
-//! Nothing here is read from a save. Chapter Skip supplies the story, and this file what each character, the
+//! Nothing in the first kind is read from a save. Chapter Skip supplies the story, and this file what each character, the
 //! inventory, the equipment and the sphere grid start the game with. docs/DEVELOPMENT.md says where the values
 //! come from. What a player would have done by then, such as battles, starts at 0.
 
@@ -16,7 +16,7 @@ use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
 use crate::overdrive_modes;
 use crate::save::{Save, SAVE_LEN};
-use crate::session::{slot_name, LAST_SLOT};
+use crate::session::{slot_name, Session, LAST_SLOT};
 use crate::sphere::{self, Grid};
 use crate::stat_caps;
 use crate::tables;
@@ -335,6 +335,12 @@ pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
     Ok(file)
 }
 
+/// The save that `from` read from its file, moved to the start of the story, as a file for the same platform.
+pub fn plus_file(mut from: Session) -> Result<Vec<u8>, String> {
+    chapter::new_game_plus(&mut from.opened.save)?;
+    Ok(from.render())
+}
+
 /// The lowest number no save in `dir` has, as a file name. Starts at 1, because `ffx_000` is the game's autosave.
 pub fn free_name(dir: &Path) -> Option<String> {
     (1..=LAST_SLOT).map(slot_name).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
@@ -346,19 +352,18 @@ pub fn full_note() -> String {
 }
 
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
-pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
+pub fn create_in(dir: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     let name = free_name(dir).ok_or_else(full_note)?;
     let path = dir.join(name);
-    create(&path, grid)?;
+    create(&path, bytes)?;
     Ok(path)
 }
 
 /// Write a new save to `path`, which must not exist yet.
-pub fn create(path: &Path, grid: Grid) -> Result<(), String> {
-    let bytes = steam_file(grid)?;
+pub fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let failed = |e: std::io::Error| format!("{}: {e}", path.display());
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(failed)?;
-    file.write_all(&bytes).and_then(|_| file.sync_all()).map_err(|e| {
+    file.write_all(bytes).and_then(|_| file.sync_all()).map_err(|e| {
         // Ours, and only half written.
         let _ = std::fs::remove_file(path);
         failed(e)
@@ -444,14 +449,40 @@ mod tests {
         for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
             std::fs::write(dir.join(name), name).unwrap();
         }
-        let made: Vec<_> = (0..2).map(|_| create_in(&dir, Grid::Standard).unwrap()).collect();
+        let new = steam_file(Grid::Standard).unwrap();
+        let made: Vec<_> = (0..2).map(|_| create_in(&dir, &new).unwrap()).collect();
         assert_eq!(made, ["ffx_003", "ffx_005"].map(|n| dir.join(n)));
-        assert_eq!(std::fs::read(&made[0]).unwrap(), steam_file(Grid::Standard).unwrap());
-        assert!(create(&dir.join("ffx_001"), Grid::Standard).is_err());
+        assert_eq!(std::fs::read(&made[0]).unwrap(), new);
+        assert!(create(&dir.join("ffx_001"), &new).is_err());
         for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
-        assert!(create_in(&dir.join("missing"), Grid::Standard).is_err());
+        assert!(create_in(&dir.join("missing"), &new).is_err());
+    }
+
+    /// A New Game+ keeps the platform and what the player has, and the save it is from stays as it is.
+    #[test]
+    fn new_game_plus_makes_a_copy() {
+        let dir = Folder::new("new-game-plus");
+        let steam = crate::fixtures::LATER.to_vec();
+        std::fs::write(dir.join("ffx_012"), &steam).unwrap();
+        let switch = Session::open(&dir.join("ffx_012"), None).unwrap().export(Platform::Switch).unwrap().bytes;
+        for (raw, platform) in [(steam.clone(), Platform::Steam), (switch, Platform::Switch), (steam[..SAVE_LEN].to_vec(), Platform::Ps2)] {
+            let path = dir.join("ffx_001");
+            std::fs::write(&path, &raw).unwrap();
+            let from = Session::open(&path, None).unwrap();
+            let old = from.opened.save.clone();
+            let bytes = plus_file(from).unwrap();
+            assert_eq!(bytes.len(), raw.len());
+            assert_eq!(std::fs::read(&path).unwrap(), raw);
+            let new = detect::open(bytes, "ffx_002", None).unwrap();
+            assert!(new.platform == platform && new.detection.suspect.is_none());
+            assert_eq!(chapter::story(&new.save), 0);
+            // What the note in the app says stays: gil, battles, items, and stats with levels. Primers have a test in `chapter`.
+            for (off, len) in [(misc::GIL, 4), (misc::BATTLES_FOUGHT, 4), (edit::ITEM_CODES_OFFSET, 224), (edit::ITEM_QUANTITIES_OFFSET, 112), (22028, 62)] {
+                assert_eq!(new.save.buf[off..off + len], old.buf[off..off + len], "{off}");
+            }
+        }
     }
 
     /// The game doesn't list a save with a higher number, so making one would look like nothing happened.
@@ -461,8 +492,8 @@ mod tests {
         for n in 0..LAST_SLOT {
             std::fs::write(dir.join(slot_name(n)), "").unwrap();
         }
-        assert_eq!(create_in(&dir, Grid::Expert).unwrap(), dir.join(slot_name(LAST_SLOT)));
-        assert!(create_in(&dir, Grid::Expert).unwrap_err().contains("ffx_001 to ffx_199"));
+        assert_eq!(create_in(&dir, b"save").unwrap(), dir.join(slot_name(LAST_SLOT)));
+        assert!(create_in(&dir, b"save").unwrap_err().contains("ffx_001 to ffx_199"));
         assert!(!dir.join(slot_name(LAST_SLOT + 1)).exists());
     }
 }

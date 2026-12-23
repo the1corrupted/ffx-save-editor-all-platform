@@ -2496,6 +2496,7 @@ msgid "{path} may be damaged"
 msgstr ""
 
 #: ffx-gui/src/files.rs
+#: ffx-gui/src/first_screen.rs
 #, python-brace-format
 msgid "Could not open {path}: {why}"
 msgstr ""
@@ -2561,11 +2562,28 @@ msgid "Generate me a save"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
+msgid "From a save…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "From another save…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#: ffx-core/src/actions.rs
+msgid "New Game+"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "A new Steam save at the first point of Chapter Skip, Baaj Temple, or a New Game+ from a save you have. No file is replaced."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
 msgid "Drop a Final Fantasy X save here, or use Open…"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
-msgid "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced."
+msgid "New game"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
@@ -2579,6 +2597,16 @@ msgstr ""
 
 #: ffx-gui/src/first_screen.rs
 msgid "The save will be in English."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "From {name}, the open save"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "{path} may be damaged. Open it first to see what is wrong."
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
@@ -2882,12 +2910,49 @@ msgid "Combined the duplicate inventory lines"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
+msgid "A copy of this save will be converted to a new game. Chapter markers and story markers will be reset."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Side quests, opened chests, the party, blitzball and key items go back to the start too."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You will retain Al Bhed Primers, gil, battles, stats, levels and items."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
 #, python-brace-format
-msgid "Discard your edits and open {path}?"
+msgid "The copy is a new file. {name} stays as it is."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Create New Game+"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+#, python-brace-format
+msgid "You have edits that aren't saved. Save them before opening {path}?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Save and open"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Discard and open"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You have edits that aren't saved. Save them before making a new save?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Save and continue"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Discard and continue"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3303,6 +3368,10 @@ msgstr ""
 
 #: ffx-gui/src/top_bar.rs
 msgid "Open…"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "New"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs
@@ -4721,10 +4790,6 @@ msgstr ""
 
 #: ffx-core/src/actions.rs
 msgid "Get All Overdrives"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "New Game+"
 msgstr ""
 
 #: ffx-core/src/actions.rs
