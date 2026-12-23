@@ -22,7 +22,7 @@ const START: [[u32; PARTY_MODES]; 7] = [
 ];
 
 /// The counter of mode `i` in a new game. Seymour joins with every mode learned, so his are 0.
-fn start(ch: usize, i: usize) -> u32 {
+pub(crate) fn start(ch: usize, i: usize) -> u32 {
     START.get(ch).and_then(|modes| modes.get(i)).copied().unwrap_or(0)
 }
 
