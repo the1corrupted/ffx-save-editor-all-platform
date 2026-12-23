@@ -49,11 +49,34 @@ have none, as every save sets them to the maximum.
 ## Undo and redo
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
-of the last 200 steps. `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered
-without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
+step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
+(`MIN_STEPS`). A step is about 26 KB, or up to 420 KB with the whole sphere grid pending for everyone.
+`App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
-isn't a step. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
+writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
 `click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+
+`history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
+again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:
+
+* A new public function that takes `&mut Save`, or a new one of `Pending` that takes `&mut self`, belongs in `one_of_each`, or in `NO_EDIT` with the reason.
+* A new field belongs in `every_field`, unless it is in a table that is gone through there already. Bytes that are only
+  worked out from others belong in `WORKED_OUT`.
+
+`history_endurance.rs` goes on for longer. A short random sequence of edits, Undo, Redo, Revert, Discard, Save and Open
+runs with the other tests. The rest takes minutes, so run it by hand after changing the history (Linux; the one in a real window needs a display):
+
+```
+xvfb-run -a cargo test --release -p ffx-gui endurance -- --ignored --nocapture --test-threads 1
+```
+
+It does every value of every field, random sequences checked against a record of their own, the largest edits until the history
+is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
+sphere grid pending for everyone, and about 250 of those fill the 100 MB.
+
+`memory_tests.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
+Anything new that is kept for the open save belongs in `App::show_session`, which resets it.
 
 ## Lookup tables and generators
 

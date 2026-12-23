@@ -16,6 +16,12 @@ mod fixtures;
 mod help;
 mod history;
 #[cfg(test)]
+mod history_endurance;
+#[cfg(test)]
+mod memory_tests;
+#[cfg(test)]
+mod history_stress;
+#[cfg(test)]
 mod history_tests;
 mod items;
 mod misc_tab;
@@ -259,7 +265,7 @@ impl App {
     fn record(&mut self, input: history::Input) {
         let named = self.edit_name.take();
         let Some(s) = self.session.as_ref() else { return };
-        if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language) {
+        if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
             self.history.follow(input.gesture);
         } else if let Some(now) = self.snapshot() {
             self.history.record(now, input.gesture, named, input.button);

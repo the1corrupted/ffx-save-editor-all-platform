@@ -1134,6 +1134,7 @@ dependencies = [
  "egui_commonmark",
  "ffx-core",
  "rfd",
+ "winit",
 ]
 
 [[package]]
