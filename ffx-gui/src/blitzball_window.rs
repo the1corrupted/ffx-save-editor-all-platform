@@ -8,6 +8,7 @@ use ffx_core::blitzball::{self as blitz, Match, Stat, TechKind};
 use ffx_core::misc_flags;
 use ffx_core::save::Save;
 use ffx_core::tables;
+use ffx_core::translate::{msg, tr, trn};
 use std::path::PathBuf;
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -19,14 +20,14 @@ enum Page {
     Tournament,
 }
 
-const PAGES: [(Page, &str); 4] = [(Page::Players, "Players"), (Page::Teams, "Teams"), (Page::League, "League & Prizes"), (Page::Tournament, "Tournament")];
+const PAGES: [(Page, &str); 4] = [(Page::Players, msg!("Players")), (Page::Teams, msg!("Teams")), (Page::League, msg!("League & Prizes")), (Page::Tournament, msg!("Tournament"))];
 
-const LEARNED: &str = "Techniques the player has and can equip.";
-const TECH_FIND: &str = "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.";
-const LEARN_ALL: &str = "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)";
-const DISCARD: &str = "Forget the unsaved changes to this player's techniques and Tech Finds. Other edits are kept.";
-const UNTESTED: &str = "No save checked so far had a Tech Find, so try it on a copy first.";
-const FIND_ALL: &str = "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.";
+const LEARNED: &str = msg!("Techniques the player has and can equip.");
+const TECH_FIND: &str = msg!("A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match.");
+const LEARN_ALL: &str = msg!("All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)");
+const DISCARD: &str = msg!("Forget the unsaved changes to this player's techniques and Tech Finds. Other edits are kept.");
+const UNTESTED: &str = msg!("No save checked so far had a Tech Find, so try it on a copy first.");
+const FIND_ALL: &str = msg!("Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match.");
 
 #[derive(Default)]
 pub struct State {
@@ -93,20 +94,23 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     let mut dirty = false;
     ui.horizontal_wrapped(|ui| {
         for (page, name) in PAGES {
-            ui.selectable_value(&mut st.page, page, RichText::new(name).size(15.0));
+            ui.selectable_value(&mut st.page, page, RichText::new(tr(name)).size(15.0));
         }
         ui.separator();
-        widgets::drop_menu(ui, "Actions", |ui| dirty |= actions(ui, st, save));
+        widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions(ui, st, save));
         if let Some(m) = &st.message {
             ui.colored_label(if m.bad { WARN } else { ACCENT }, &m.text);
         }
     });
     if blitz::before_story_tournament(save) {
-        ui.colored_label(WARN, "The story's Luca tournament isn't over yet. It uses these teams, so changes to the Aurochs may affect it.");
+        ui.colored_label(WARN, tr("The story's Luca tournament isn't over yet. It uses these teams, so changes to the Aurochs may affect it."));
     }
     let problems = blitz::problems(save);
     if !problems.is_empty() {
-        let text = if problems.len() == 1 { problems[0].clone() } else { format!("{} things here don't look like a normal save. Hover for the list.", problems.len()) };
+        let text = match problems.len() {
+            1 => problems[0].clone(),
+            n => trn!(n, "{n} thing here doesn't look like a normal save. Hover for the list.", "{n} things here don't look like a normal save. Hover for the list.", n),
+        };
         ui.colored_label(widgets::REVIEW, format!("⚠ {text}")).on_hover_text(problems.join("\n"));
     }
     ui.separator();
@@ -117,7 +121,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
         Page::Tournament => scroll(ui, "tournament", |ui| tournament(ui, st, save)),
     };
     if let Some(path) = st.import.take() {
-        let done = format!("Imported the players and teams from {}.", path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default());
+        let done = tr!("Imported the players and teams from {file}.", file = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default());
         let r = import(&path, save);
         dirty |= st.did(r, &done);
     }
@@ -127,7 +131,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
 fn import(path: &std::path::Path, save: &mut Save) -> Result<(), String> {
     let from = ffx_core::session::Session::open(path, None)?;
     if from.opened.detection.suspect.is_some() {
-        return Err("Nothing imported: that save's checksum doesn't match, so it may be damaged.".into());
+        return Err(tr("Nothing imported: that save's checksum doesn't match, so it may be damaged.").into());
     }
     blitz::import_players(save, &from.opened.save)
 }
@@ -136,10 +140,10 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     type Run = fn(&mut Save) -> Result<(), String>;
     const ALL: std::ops::Range<usize> = 0..blitz::PLAYERS;
     let list: [(&str, &str, &str, Run); 4] = [
-        ("Max All Levels", "Level 99, 9,999 experience and five technique slots for all 60 players", "Every player is at level 99.", |s| blitz::max_levels(s, ALL)),
-        ("Learn All Techniques (everyone)", "The Jecht Shots stay Tidus's and Aurochs Spirit stays Wakka's", "Every player learned their techniques.", |s| blitz::learn_all(s, ALL)),
-        ("Get All Tech Finds (everyone)", FIND_ALL, "Every player has every Tech Find.", |s| blitz::find_all(s, ALL)),
-        ("Reset Tournament", "Back to round 1 with the same teams, no winners and no tournament goals", "The tournament is back at round 1.", blitz::reset_tournament),
+        (tr("Max All Levels"), tr("Level 99, 9,999 experience and five technique slots for all 60 players"), tr("Every player is at level 99."), |s| blitz::max_levels(s, ALL)),
+        (tr("Learn All Techniques (everyone)"), tr("The Jecht Shots stay Tidus's and Aurochs Spirit stays Wakka's"), tr("Every player learned their techniques."), |s| blitz::learn_all(s, ALL)),
+        (tr("Get All Tech Finds (everyone)"), tr(FIND_ALL), tr("Every player has every Tech Find."), |s| blitz::find_all(s, ALL)),
+        (tr("Reset Tournament"), tr("Back to round 1 with the same teams, no winners and no tournament goals"), tr("The tournament is back at round 1."), blitz::reset_tournament),
     ];
     let mut dirty = false;
     for (label, tip, done, run) in list {
@@ -149,8 +153,8 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         }
     }
     ui.separator();
-    if ui.button("Import players from another save…").on_hover_text("Replaces every player and roster. Standings, bracket, prizes and total wins stay.").clicked() {
-        st.import = widgets::file_dialog("Import blitzball players from", None).pick_file();
+    if ui.button(tr("Import players from another save…")).on_hover_text(tr("Replaces every player and roster. Standings, bracket, prizes and total wins stay.")).clicked() {
+        st.import = widgets::file_dialog(tr("Import blitzball players from"), None).pick_file();
         ui.close_menu();
     }
     dirty
@@ -170,7 +174,7 @@ fn stat(ui: &mut Ui, save: &Save, f: &Stat, i: usize) -> Option<u32> {
 }
 
 fn team_name(t: Option<usize>) -> &'static str {
-    t.map_or("Free agent", |t| blitz::TEAMS[t])
+    t.map_or(tr("Free agent"), |t| tr(blitz::TEAMS[t]))
 }
 
 // ------------------------------------------------------------------ players
@@ -179,9 +183,9 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
     // A striped list like those of the Characters and Equipment tabs.
     egui::SidePanel::left("blitz_players").resizable(false).exact_width(290.0).show_inside(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text("Search players…").desired_width(ui.available_width() - 154.0));
-            egui::ComboBox::from_id_salt("team_filter").width(130.0).selected_text(st.team.map_or("All players", |t| team_name((t < 6).then_some(t)))).show_ui(ui, |ui| {
-                ui.selectable_value(&mut st.team, None, "All players");
+            ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text(tr("Search players…")).desired_width(ui.available_width() - 154.0));
+            egui::ComboBox::from_id_salt("team_filter").width(130.0).selected_text(st.team.map_or(tr("All players"), |t| team_name((t < 6).then_some(t)))).show_ui(ui, |ui| {
+                ui.selectable_value(&mut st.team, None, tr("All players"));
                 for t in 0..=6 {
                     ui.selectable_value(&mut st.team, Some(t), team_name((t < 6).then_some(t)));
                 }
@@ -201,7 +205,7 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
                 });
             };
             egui::Grid::new("player_list").num_columns(3).striped(true).spacing([gap, 4.0]).show(ui, |ui| {
-                for (title, width, indent) in [("Player", name_w, 6.0), ("Level", level_w, 0.0), ("Team", team_w, 0.0)] {
+                for (title, width, indent) in [(tr("Player"), name_w, 6.0), (tr("Level"), level_w, 0.0), (tr("Team"), team_w, 0.0)] {
                     cell(ui, width, &mut |ui| {
                         ui.add_space(indent);
                         ui.label(RichText::new(title).color(MUTED));
@@ -242,20 +246,20 @@ fn player(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
         ui.label(RichText::new(team_name(team)).color(MUTED));
     });
     if ui.available_width() < 600.0 {
-        dirty |= card_fill(ui, "Stats", |ui| stats(ui, st, save, p, team));
+        dirty |= card_fill(ui, tr("Stats"), |ui| stats(ui, st, save, p, team));
         ui.add_space(10.0);
-        dirty |= card_fill(ui, "Equipped techniques", |ui| equipped(ui, st, save, p));
+        dirty |= card_fill(ui, tr("Equipped techniques"), |ui| equipped(ui, st, save, p));
     } else {
         let half = (ui.available_width() - 10.0) / 2.0;
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
-            column(ui, half, |ui| dirty |= card_fill(ui, "Stats", |ui| stats(ui, st, save, p, team)));
-            column(ui, half, |ui| dirty |= card_fill(ui, "Equipped techniques", |ui| equipped(ui, st, save, p)));
+            column(ui, half, |ui| dirty |= card_fill(ui, tr("Stats"), |ui| stats(ui, st, save, p, team)));
+            column(ui, half, |ui| dirty |= card_fill(ui, tr("Equipped techniques"), |ui| equipped(ui, st, save, p)));
         });
     }
     ui.add_space(10.0);
     let counts = unsaved_techs(save, saved, p);
-    dirty |= widgets::card_fill_with_note(ui, "Techniques", &counts, "", |ui| techniques(ui, st, save, saved, p));
+    dirty |= widgets::card_fill_with_note(ui, tr("Techniques"), &counts, "", |ui| techniques(ui, st, save, saved, p));
     dirty
 }
 
@@ -269,31 +273,31 @@ fn column(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
 fn stats(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize, team: Option<usize>) -> bool {
     let mut dirty = false;
     egui::Grid::new("stats").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
-        ui.label(blitz::LEVEL.label);
+        ui.label(tr(blitz::LEVEL.label));
         if let Some(v) = stat(ui, save, &blitz::LEVEL, p) {
             dirty |= st.did(blitz::set_level(save, p, v), "");
         }
         ui.end_row();
         for f in [blitz::EXPERIENCE, blitz::CONTRACT, blitz::SALARY, blitz::LEAGUE_GOALS, blitz::TOURNAMENT_GOALS] {
-            ui.label(f.label);
+            ui.label(tr(f.label));
             ui.horizontal(|ui| {
                 if f == blitz::CONTRACT && team.is_none() && !blitz::unlimited(save, p) {
-                    ui.label(RichText::new("No team").color(MUTED)).on_hover_text("Sign them on the Teams page to give them a contract.");
+                    ui.label(RichText::new(tr("No team")).color(MUTED)).on_hover_text(tr("Sign them on the Teams page to give them a contract."));
                     return;
                 }
                 if let Some(v) = stat(ui, save, &f, p) {
                     dirty |= st.did(f.write(save, p, v), "");
                 }
                 if f == blitz::EXPERIENCE {
-                    ui.label(RichText::new("doesn't follow the level").small().color(MUTED)).on_hover_text("The experience each level needs isn't known, so the two are set separately.");
+                    ui.label(RichText::new(tr("doesn't follow the level")).small().color(MUTED)).on_hover_text(tr("The experience each level needs isn't known, so the two are set separately."));
                 } else if f == blitz::CONTRACT && f.read(save, p) == blitz::NO_LIMIT as u32 {
-                    ui.label(RichText::new("no limit").small().color(MUTED));
+                    ui.label(RichText::new(tr("no limit")).small().color(MUTED));
                 }
             });
             ui.end_row();
         }
     });
-    if ui.button("Max level").on_hover_text("Level 99, 9,999 experience and five technique slots").clicked() {
+    if ui.button(tr("Max level")).on_hover_text(tr("Level 99, 9,999 experience and five technique slots")).clicked() {
         dirty |= st.did(blitz::max_levels(save, p..p + 1), "");
     }
     dirty
@@ -303,21 +307,21 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
     let mut dirty = false;
     let open = blitz::slots(save, p);
     egui::Grid::new("equipped").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
-        ui.label("Open slots");
+        ui.label(tr("Open slots"));
         ui.horizontal(|ui| {
             ui.label(open.to_string()).on_hover_text(offset_tip(blitz::SLOTS + p, 1));
             let level = blitz::LEVEL.read(save, p);
             let right = blitz::slots_at(level);
             if open != right {
-                ui.label(RichText::new(format!("level {level} opens {right}")).small().color(widgets::REVIEW)).on_hover_text("Changing the level sets the slots. So does Fix in the ⚠ list.");
+                ui.label(RichText::new(tr!("level {level} opens {n}", level, n = right)).small().color(widgets::REVIEW)).on_hover_text(tr("Changing the level sets the slots. So does Fix in the ⚠ list."));
             }
         });
         ui.end_row();
         for slot in 0..blitz::TECH_SLOTS {
-            ui.label(format!("Slot {}", slot + 1));
+            ui.label(tr!("Slot {slot}", slot = slot + 1));
             let now = blitz::equipped(save, p, slot);
             if slot >= open {
-                let text = if now == 0 { format!("Opens at level {}", blitz::SLOT_LEVELS[slot]) } else { format!("{}, opens at level {}", blitz::tech_name(now as usize), blitz::SLOT_LEVELS[slot]) };
+                let text = if now == 0 { tr!("Opens at level {level}", level = blitz::SLOT_LEVELS[slot]) } else { tr!("{technique}, opens at level {level}", technique = blitz::tech_name(now as usize), level = blitz::SLOT_LEVELS[slot]) };
                 ui.label(RichText::new(text).color(MUTED)).on_hover_text(offset_tip(blitz::equipped_offset(p, slot), 1));
             } else {
                 let tip = offset_tip(blitz::equipped_offset(p, slot), 1);
@@ -332,7 +336,7 @@ fn equipped(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize) -> bool {
             ui.end_row();
         }
     });
-    ui.checkbox(&mut st.all_techs, "Offer techniques they haven't learned").on_hover_text("Picking one also teaches it.");
+    ui.checkbox(&mut st.all_techs, tr("Offer techniques they haven't learned")).on_hover_text(tr("Picking one also teaches it."));
     dirty
 }
 
@@ -341,9 +345,9 @@ fn unsaved_techs(save: &Save, saved: &Save, p: usize) -> [Unsaved; 3] {
     let changed = |has: fn(&Save, usize, usize) -> bool, on: bool| (1..=blitz::TECHS).filter(|&t| has(save, p, t) == on && has(saved, p, t) != on).map(blitz::tech_name).collect::<Vec<_>>();
     let removed = [changed(blitz::knows, false), changed(blitz::found, false)].concat();
     [
-        Unsaved { names: changed(blitz::knows, true), what: "to learn", state: Unlock::TurningOn },
-        Unsaved { names: changed(blitz::found, true), what: "to tech", state: Unlock::TurningOn },
-        Unsaved { names: removed, what: "to remove", state: Unlock::TurningOff },
+        Unsaved { names: changed(blitz::knows, true), what: |n| trn!(n, "{n} to learn", "{n} to learn", n), state: Unlock::TurningOn },
+        Unsaved { names: changed(blitz::found, true), what: |n| trn!(n, "{n} to tech", "{n} to tech", n), state: Unlock::TurningOn },
+        Unsaved { names: removed, what: |n| trn!(n, "{n} to remove", "{n} to remove", n), state: Unlock::TurningOff },
     ]
 }
 
@@ -351,12 +355,12 @@ fn unsaved_techs(save: &Save, saved: &Save, p: usize) -> [Unsaved; 3] {
 fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, p: usize) -> bool {
     let has = |save: &Save, t: usize, found: bool| if found { blitz::found(save, p, t) } else { blitz::knows(save, p, t) };
     ui.horizontal_wrapped(|ui| {
-        for (found, name, tip) in [(false, "Learned", LEARNED), (true, "Tech Find", TECH_FIND)] {
+        for (found, name, tip) in [(false, tr("Learned"), tr(LEARNED)), (true, tr("Tech Find"), tr(TECH_FIND))] {
             let n = (1..=blitz::TECHS).filter(|&t| has(save, t, found)).count();
             ui.selectable_value(&mut st.finds, found, format!("{name} ({n})")).on_hover_text(tip);
         }
         if st.finds {
-            ui.label(RichText::new("untested").small().color(WARN)).on_hover_text(UNTESTED);
+            ui.label(RichText::new(tr("untested")).small().color(WARN)).on_hover_text(tr(UNTESTED));
         }
     });
     let found = st.finds;
@@ -372,13 +376,13 @@ fn techniques(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, p: usi
     let known: Vec<usize> = (1..=blitz::TECHS).filter(|&t| has(save, t, found) && kind(t, shown)).collect();
     let line = |&t: &usize| {
         let (o, b) = blitz::tech_flag(p, t, found);
-        widgets::Listed { name: blitz::tech_name(t), tip: format!("{} bit {}", offset_tip(o + b / 8, 1), b % 8), added: !has(saved, t, found) }
+        widgets::Listed { name: blitz::tech_name(t), tip: widgets::bit_tip(o + b / 8, b % 8), added: !has(saved, t, found) }
     };
     let list: Vec<_> = known.iter().map(line).collect();
-    let (add, all, all_tip) = if found { ("Add Tech Find…", "Get all", FIND_ALL) } else { ("Add technique…", "Learn all", LEARN_ALL) };
-    let all_tip = shown.map_or(all_tip.to_string(), |k| format!("Everything under {}. {all_tip}", k.name()));
-    let text = widgets::ListText { add, none: "No match. Techniques on the\nlist aren't offered.", all, all_tip: &all_tip, discard_tip: DISCARD };
-    let remove_tip = if found { "Remove" } else { "Remove. If it is equipped, it comes off." };
+    let (add, all, all_tip) = if found { (tr("Add Tech Find…"), tr("Get all"), tr(FIND_ALL)) } else { (tr("Add technique…"), tr("Learn all"), tr(LEARN_ALL)) };
+    let all_tip = shown.map_or(all_tip.to_string(), |k| tr!("Everything under {kind}. {tip}", kind = k.name(), tip = all_tip));
+    let text = widgets::ListText { add, none: tr("No match. Techniques on the\nlist aren't offered."), all, all_tip: &all_tip, discard_tip: tr(DISCARD) };
+    let remove_tip = if found { tr("Remove") } else { tr("Remove. If it is equipped, it comes off.") };
     let offered = |e: &tables::Entry| free(save, e.id() as usize);
     let r = match widgets::add_list(ui, "techs", tables::BLITZ_TECHNIQUES, &text, &mut st.combo_filter, &list, remove_tip, blitz::techs_differ(save, saved, p), offered) {
         Some(ListEdit::Add(e)) => set(save, e.id() as usize, true),
@@ -398,14 +402,14 @@ const TEAM_ORDER: [usize; 6] = [blitz::AUROCHS, 0, 1, 2, 3, 4];
 
 fn teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
-    ui.label(RichText::new("Picking a player from another team swaps the two. A free agent gets a 10-game contract, and whoever they replace becomes a free agent.").small().color(MUTED));
+    ui.label(RichText::new(tr("Picking a player from another team swaps the two. A free agent gets a 10-game contract, and whoever they replace becomes a free agent.")).small().color(MUTED));
     let cols = if ui.available_width() > 900.0 { 3 } else { 2 };
     let w = (ui.available_width() - 10.0 * (cols as f32 - 1.0)) / cols as f32;
     for row in TEAM_ORDER.chunks(cols) {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             for &t in row {
-                column(ui, w, |ui| dirty |= card_fill(ui, blitz::TEAMS[t], |ui| team(ui, st, save, t)));
+                column(ui, w, |ui| dirty |= card_fill(ui, tr(blitz::TEAMS[t]), |ui| team(ui, st, save, t)));
             }
         });
         ui.add_space(10.0);
@@ -418,11 +422,11 @@ fn team(ui: &mut Ui, st: &mut State, save: &mut Save, t: usize) -> bool {
     let len = blitz::team_len(save, t);
     egui::Grid::new(("roster", t)).num_columns(3).spacing([8.0, 6.0]).show(ui, |ui| {
         for place in 0..blitz::ROSTER {
-            let label = ui.label(RichText::new(blitz::POSITIONS[place]).small().color(MUTED));
+            let label = ui.label(RichText::new(tr(blitz::POSITIONS[place])).small().color(MUTED));
             if place > len {
                 // Only the next free place can be filled.
-                label.on_hover_text("Fill the place above first.");
-                ui.label(RichText::new("Empty").color(MUTED));
+                label.on_hover_text(tr("Fill the place above first."));
+                ui.label(RichText::new(tr("Empty")).color(MUTED));
                 ui.end_row();
                 continue;
             }
@@ -433,14 +437,14 @@ fn team(ui: &mut Ui, st: &mut State, save: &mut Save, t: usize) -> bool {
             let pick = if place < len {
                 widgets::table_combo_where(ui, ("member", t, place), tables::BLITZ_PLAYERS, &[now], width, &mut st.combo_filter, tip, keep)
             } else {
-                widgets::table_picker(ui, ("member", t, place), tables::BLITZ_PLAYERS, "Empty", width, &mut st.combo_filter, tip, "Nobody is free", keep)
+                widgets::table_picker(ui, ("member", t, place), tables::BLITZ_PLAYERS, tr("Empty"), width, &mut st.combo_filter, tip, tr("Nobody is free"), keep)
             };
             if let Some(e) = pick {
                 dirty |= st.did(blitz::sign(save, t, place, e.id() as usize), "");
             }
             if place < len {
                 let why = blitz::release_blocked(save, t, place);
-                if ui.add_enabled(why.is_none(), egui::Button::new("×").small()).on_hover_text("Release").on_disabled_hover_text(why.unwrap_or_default()).clicked() {
+                if ui.add_enabled(why.is_none(), egui::Button::new("×").small()).on_hover_text(tr("Release")).on_disabled_hover_text(why.unwrap_or_default()).clicked() {
                     dirty |= st.did(blitz::release(save, t, place), "");
                 }
             }
@@ -458,11 +462,11 @@ fn league(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         column(ui, half, |ui| {
-            dirty |= card_fill(ui, "League", |ui| standings(ui, st, save));
+            dirty |= card_fill(ui, tr("League"), |ui| standings(ui, st, save));
             ui.add_space(10.0);
-            dirty |= card_fill(ui, "Records", |ui| records(ui, st, save));
+            dirty |= card_fill(ui, tr("Records"), |ui| records(ui, st, save));
         });
-        column(ui, half, |ui| dirty |= card_fill(ui, "Prizes", |ui| prizes(ui, st, save)));
+        column(ui, half, |ui| dirty |= card_fill(ui, tr("Prizes"), |ui| prizes(ui, st, save)));
     });
     dirty
 }
@@ -471,7 +475,7 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     let started = blitz::league_started(save);
     ui.horizontal(|ui| {
-        ui.label("Round");
+        ui.label(tr("Round"));
         let now = [save.u8(blitz::LEAGUE_ROUND).unwrap_or(0)];
         // Without a line-up only going back to the start makes sense.
         let any = started || st.any_round;
@@ -481,20 +485,20 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         }
     });
     if started {
-        ui.label(RichText::new("The round's match-ups are stored separately and aren't changed. How the game picks them isn't known, so the next match may not be the one you expect.").small().color(WARN));
+        ui.label(RichText::new(tr("The round's match-ups are stored separately and aren't changed. How the game picks them isn't known, so the next match may not be the one you expect.")).small().color(WARN));
     } else {
-        ui.label(RichText::new("No league line-up was found in this save, so later rounds would have no matches.").small().color(WARN));
-        ui.checkbox(&mut st.any_round, "Allow any round");
+        ui.label(RichText::new(tr("No league line-up was found in this save, so later rounds would have no matches.")).small().color(WARN));
+        ui.checkbox(&mut st.any_round, tr("Allow any round"));
     }
     ui.add_space(4.0);
     egui::Grid::new("standings").num_columns(3).striped(true).spacing([18.0, 6.0]).show(ui, |ui| {
         ui.label("");
         for f in [blitz::WINS, blitz::LOSSES] {
-            ui.label(RichText::new(f.label).small().color(MUTED));
+            ui.label(RichText::new(tr(f.label)).small().color(MUTED));
         }
         ui.end_row();
         for t in TEAM_ORDER {
-            ui.label(blitz::TEAMS[t]);
+            ui.label(tr(blitz::TEAMS[t]));
             for f in [blitz::WINS, blitz::LOSSES] {
                 if let Some(v) = stat(ui, save, &f, t) {
                     dirty |= st.did(f.write(save, t, v), "");
@@ -509,7 +513,7 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 fn records(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.horizontal(|ui| {
-        ui.label("Total games won");
+        ui.label(tr("Total games won"));
         if let Some(v) = number(ui, blitz::games_won(save), 65535, blitz::GAMES_WON, 2) {
             dirty |= st.did(blitz::set_games_won(save, v), "");
         }
@@ -524,7 +528,7 @@ fn prizes(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     egui::Grid::new("prizes").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         for (label, off) in blitz::PRIZES {
-            ui.label(label);
+            ui.label(tr(label));
             let now = save.get(off, 2).map(<[u8]>::to_vec).unwrap_or_default();
             let keep = |e: &tables::Entry| blitz::is_prize(u16::from_be_bytes([e.code[0], e.code[1]]));
             let width = (ui.available_width() - 20.0).clamp(120.0, 210.0);
@@ -534,7 +538,7 @@ fn prizes(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.end_row();
         }
     });
-    ui.label(RichText::new("A number after a name tells prizes with the same item apart. They may differ in quantity.").small().color(MUTED));
+    ui.label(RichText::new(tr("A number after a name tells prizes with the same item apart. They may differ in quantity.")).small().color(MUTED));
     dirty
 }
 
@@ -543,23 +547,25 @@ fn prizes(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 fn tournament(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     ui.horizontal(|ui| {
-        ui.label("Status");
+        ui.label(tr("Status"));
         let now = save.u8(blitz::TOURNAMENT_STATUS).unwrap_or(0);
         let keep = |e: &tables::Entry| blitz::status_blocked(save, e.id()).is_none();
         if let Some(e) = widgets::table_combo_where(ui, "status", tables::BLITZ_TOURNAMENT_STATUS, &[now], 180.0, &mut st.combo_filter, offset_tip(blitz::TOURNAMENT_STATUS, 1), keep) {
             dirty |= st.did(blitz::set_status(save, e.id()), "");
         }
-        if let Some(why) = blitz::status_blocked(save, 22) {
-            ui.label(RichText::new(format!("Later rounds: {}", why.to_lowercase())).small().color(MUTED));
+        if blitz::status_blocked(save, 22).is_some() {
+            // What `status_blocked` can say, in the middle of a sentence.
+            let why = if blitz::has_bracket(save) { tr("Later rounds: pick the winners of the earlier rounds first.") } else { tr("Later rounds: set up a bracket first.") };
+            ui.label(RichText::new(why).small().color(MUTED));
         }
     });
     if blitz::round(save).is_some() {
-        ui.colored_label(WARN, "A running tournament hasn't been tested on a real save. Try it on a copy first.");
+        ui.colored_label(WARN, tr("A running tournament hasn't been tested on a real save. Try it on a copy first."));
     }
     ui.add_space(6.0);
     if !blitz::has_bracket(save) {
-        ui.label("This save hasn't had a tournament yet, so there is no bracket.");
-        if ui.button("Set up a bracket").clicked() {
+        ui.label(tr("This save hasn't had a tournament yet, so there is no bracket."));
+        if ui.button(tr("Set up a bracket")).clicked() {
             dirty |= st.did(blitz::new_bracket(save), "");
         }
         return dirty;
@@ -568,16 +574,16 @@ fn tournament(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         column(ui, w, |ui| {
-            dirty |= card_fill(ui, "Teams", |ui| bracket_teams(ui, st, save));
+            dirty |= card_fill(ui, tr("Teams"), |ui| bracket_teams(ui, st, save));
         });
         column(ui, w, |ui| {
-            for (m, title) in [(Match::First, "Round 1: teams 2 and 3"), (Match::Second, "Round 1: teams 5 and 6"), (Match::Third, "Round 2: team 1")] {
+            for (m, title) in [(Match::First, tr("Round 1: teams 2 and 3")), (Match::Second, tr("Round 1: teams 5 and 6")), (Match::Third, tr("Round 2: team 1"))] {
                 dirty |= card_fill(ui, title, |ui| winner(ui, st, save, m));
                 ui.add_space(10.0);
             }
         });
         column(ui, w, |ui| {
-            for (m, title) in [(Match::Fourth, "Round 2: team 4"), (Match::Consolation, "Round 3: third place"), (Match::Final, "Round 3: final")] {
+            for (m, title) in [(Match::Fourth, tr("Round 2: team 4")), (Match::Consolation, tr("Round 3: third place")), (Match::Final, tr("Round 3: final"))] {
                 dirty |= card_fill(ui, title, |ui| winner(ui, st, save, m));
                 ui.add_space(10.0);
             }
@@ -590,7 +596,7 @@ fn bracket_teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     egui::Grid::new("bracket_teams").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
         for place in 0..6 {
-            ui.label(format!("{}{}", place + 1, if place % 3 == 0 { " (bye)" } else { "" }));
+            ui.label(if place % 3 == 0 { tr!("{n} (bye)", n = place + 1) } else { (place + 1).to_string() });
             let off = blitz::bracket_offset(place);
             let now = save.u8(off).unwrap_or(0);
             let width = (ui.available_width() - 20.0).clamp(100.0, 150.0);
@@ -600,7 +606,7 @@ fn bracket_teams(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.end_row();
         }
     });
-    ui.label(RichText::new("Picking a team swaps the two places. Results they no longer fit are cleared.").small().color(MUTED));
+    ui.label(RichText::new(tr("Picking a team swaps the two places. Results they no longer fit are cleared.")).small().color(MUTED));
     dirty
 }
 
@@ -610,13 +616,13 @@ fn winner(ui: &mut Ui, st: &mut State, save: &mut Save, m: Match) -> bool {
     let now = m.winner(save);
     let can = blitz::can_decide(save, m);
     for t in m.teams(save) {
-        let name = blitz::TEAMS.get(t as usize).copied().unwrap_or("Undecided");
+        let name = blitz::TEAMS.get(t as usize).map_or(tr("Undecided"), |team| tr(team));
         let r = ui.add_enabled(can, egui::RadioButton::new(can && now == t, name)).on_hover_text(offset_tip(m.offset(), 1));
-        if r.on_disabled_hover_text("Not played yet").clicked() {
+        if r.on_disabled_hover_text(tr("Not played yet")).clicked() {
             dirty |= st.did(blitz::set_winner(save, m, t), "");
         }
     }
-    if can && now != blitz::UNDECIDED && blitz::round(save).is_none() && ui.small_button("Clear").clicked() {
+    if can && now != blitz::UNDECIDED && blitz::round(save).is_none() && ui.small_button(tr("Clear")).clicked() {
         dirty |= st.did(blitz::set_winner(save, m, blitz::UNDECIDED), "");
     }
     dirty

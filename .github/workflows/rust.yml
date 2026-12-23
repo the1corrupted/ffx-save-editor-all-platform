@@ -2,7 +2,7 @@ name: Rust
 
 # Pushes to main and pull requests run the tests and build release binaries for Windows and Linux
 # (downloadable from the run's "Artifacts" section), but only when code changes: the two crates,
-# the Cargo files, tools/ or this workflow. README, licence and other doc-only changes don't trigger it.
+# languages/, the Cargo files, tools/ or this workflow. README, licence and other doc-only changes don't trigger it.
 # Pushing a tag such as v0.1.0 always builds (GitHub ignores path filters for tags) and also
 # publishes a GitHub release with the binaries. "Run workflow" on the Actions tab builds on demand.
 on:
@@ -12,6 +12,7 @@ on:
     paths:
       - "ffx-core/**"
       - "ffx-gui/**"
+      - "languages/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "tools/**"
@@ -22,6 +23,7 @@ on:
     paths:
       - "ffx-core/**"
       - "ffx-gui/**"
+      - "languages/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "tools/**"

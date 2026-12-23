@@ -20,6 +20,7 @@ use crate::session::{slot_name, LAST_SLOT};
 use crate::sphere::{self, Grid};
 use crate::stat_caps;
 use crate::tables;
+use crate::translate::tr;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -341,7 +342,7 @@ pub fn free_name(dir: &Path) -> Option<String> {
 
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
 pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
-    let name = free_name(dir).ok_or("every number up to 999 is taken")?;
+    let name = free_name(dir).ok_or(tr("every number up to 999 is taken"))?;
     let path = dir.join(name);
     create(&path, grid)?;
     Ok(path)

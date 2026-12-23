@@ -20,8 +20,8 @@ use crate::misc::{NAMES_OFFSET, NAME_SLOT};
 use crate::monsters;
 use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
 use crate::sphere;
+use crate::translate::{PerLanguage, tr};
 use std::ops::Range;
-use std::sync::OnceLock;
 
 /// How sure we are of what a value does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,9 +35,9 @@ pub enum Sure {
 impl Sure {
     pub fn name(self) -> &'static str {
         match self {
-            Sure::Partly => "Partly understood",
-            Sure::Guess => "Guess",
-            Sure::Unknown => "Unknown",
+            Sure::Partly => tr("Partly understood"),
+            Sure::Guess => tr("Guess"),
+            Sure::Unknown => tr("Unknown"),
         }
     }
 }
@@ -83,7 +83,8 @@ impl Value {
 
     /// The name, or "Unknown value at 697 (0x02B9)".
     pub fn title(&self) -> String {
-        if self.name.is_empty() { format!("Unknown value at {}", self.address()) } else { format!("{} at {}", self.name, self.address()) }
+        let address = self.address();
+        if self.name.is_empty() { tr!("Unknown value at {address}", address) } else { tr!("{name} at {address}", name = self.name, address) }
     }
 
     /// A number as this value shows it.
@@ -148,14 +149,14 @@ pub static GROUPS: &[Group] = &[
 ];
 
 /// A named value, or a row of `count` alike.
-struct Named {
+pub(crate) struct Named {
     group: usize,
     offset: usize,
     size: usize,
     count: usize,
     /// "#" stands for the number in the row, from 1.
-    name: &'static str,
-    note: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) note: &'static str,
     sure: Sure,
     float: bool,
 }
@@ -183,7 +184,7 @@ const CHESTS: &str = "Each bit is probably one chest. Which one isn't known.";
 const MAP: &str = "Each bit is one square of the map, on when you have been there.";
 const EXTRA_BIT: &str = "One of its bits is changed along with a checkbox elsewhere in the editor.";
 
-static NAMED: &[Named] = &[
+pub(crate) static NAMED: &[Named] = &[
     partly(PLACES, 559, 1, "Moonflow, part 1", SWITCHES),
     partly(PLACES, 560, 1, "Moonflow, part 2", SWITCHES),
     partly(PLACES, 561, 1, "Via Purifico, part 1", SWITCHES),
@@ -325,7 +326,7 @@ static NAMED: &[Named] = &[
 ];
 
 /// Named values that every character has, with Tidus's offset.
-static PER_CHARACTER: &[Named] = &[
+pub(crate) static PER_CHARACTER: &[Named] = &[
     partly(PARTY, 22102, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
     partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
     partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."),
@@ -355,8 +356,9 @@ const MANAGED_PER_CHARACTER: &[Range<usize>] = &[22090..22102, edit::OVERDRIVE_M
 
 /// Every value the rest of the editor doesn't cover, in order of address. No two overlap.
 pub fn values() -> &'static [Value] {
-    static VALUES: OnceLock<Vec<Value>> = OnceLock::new();
-    VALUES.get_or_init(build)
+    // The names and notes are in the user's language.
+    static VALUES: PerLanguage<Vec<Value>> = PerLanguage::new();
+    VALUES.get(build)
 }
 
 /// The value a byte belongs to, or `None` if the editor covers all of that byte.
@@ -380,16 +382,17 @@ fn build() -> Vec<Value> {
     let mut taken = vec![false; SAVE_LEN];
     let mut add = |n: &Named, offset: usize, name: String| {
         taken[offset..offset + n.size].fill(true);
-        all.push(Value { offset, size: n.size, name, note: n.note.into(), sure: n.sure, float: n.float, mapped: mask(offset, n.size), group: n.group });
+        all.push(Value { offset, size: n.size, name, note: tr(n.note).into(), sure: n.sure, float: n.float, mapped: mask(offset, n.size), group: n.group });
     };
     for n in NAMED {
         for i in 0..n.count {
-            add(n, n.offset + n.size * i, n.name.replace('#', &(i + 1).to_string()));
+            let name = tr(n.name).replace('#', &(i + 1).to_string());
+            add(n, n.offset + n.size * i, name);
         }
     }
     for (ch, who) in CHARACTERS.iter().enumerate() {
         for n in PER_CHARACTER {
-            add(n, n.offset + CHARACTER_STRIDE * ch, format!("{who}: {}", n.name));
+            add(n, n.offset + CHARACTER_STRIDE * ch, tr!("{who}: {name}", who = tr(who), name = tr(n.name)));
         }
     }
 
@@ -397,8 +400,8 @@ fn build() -> Vec<Value> {
         let list = [MET, DEFEATED].into_iter().find(|start| (*start..start + 64).contains(&v.offset));
         if let Some(start) = list {
             v.note = match monsters::names_of_bits(v.offset - start) {
-                names if names.is_empty() => "No monster has these numbers.".into(),
-                names => format!("Bits: {names}."),
+                names if names.is_empty() => tr("No monster has these numbers.").into(),
+                names => tr!("Bits: {names}.", names),
             };
         }
     }
@@ -409,10 +412,10 @@ fn build() -> Vec<Value> {
             let note = match &story[offset] {
                 _ if (FIRST_CHARACTER..CHARACTERS_END).contains(&offset) => {
                     let at = offset - FIRST_CHARACTER;
-                    format!("Belongs to {}, byte {} of {CHARACTER_STRIDE}.", CHARACTERS[at / CHARACTER_STRIDE], at % CHARACTER_STRIDE)
+                    tr!("Belongs to {who}, byte {n} of {all}.", who = tr(CHARACTERS[at / CHARACTER_STRIDE]), n = at % CHARACTER_STRIDE, all = CHARACTER_STRIDE)
                 }
-                Some((1, _)) => "Changes with the story, or is set from the start.".into(),
-                Some((chapter, place)) => format!("Changes with the story, first at chapter {chapter} ({place})."),
+                Some((1, _)) => tr("Changes with the story, or is set from the start.").into(),
+                Some((chapter, place)) => tr!("Changes with the story, first at chapter {chapter} ({place}).", chapter, place),
                 None => String::new(),
             };
             all.push(Value { offset, size: 1, name: String::new(), note, sure: Sure::Unknown, float: false, mapped: mask(offset, 1), group });

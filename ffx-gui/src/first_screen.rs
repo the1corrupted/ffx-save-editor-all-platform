@@ -5,10 +5,11 @@ use crate::App;
 use eframe::egui::{self, RichText};
 use ffx_core::new_save;
 use ffx_core::sphere::Grid;
+use ffx_core::translate::{msg, tr};
 
 /// The shortcuts on the first screen.
-pub const OPEN_SAVES_FOLDER: &str = "Open detected saves folder";
-pub const GENERATE: &str = "Generate me a save";
+pub const OPEN_SAVES_FOLDER: &str = msg!("Open detected saves folder");
+pub const GENERATE: &str = msg!("Generate me a save");
 
 impl App {
     /// What the window shows while no save is open.
@@ -20,24 +21,24 @@ impl App {
         let high = TEXT + buttons * (GAP + button.y);
         ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Drop a Final Fantasy X save here, or use Open…").size(TEXT).color(MUTED));
+            ui.label(RichText::new(tr("Drop a Final Fantasy X save here, or use Open…")).size(TEXT).color(MUTED));
             if let Some(folder) = self.saves_folder.clone() {
                 ui.add_space(GAP);
-                if ui.add(egui::Button::new(OPEN_SAVES_FOLDER).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
+                if ui.add(egui::Button::new(tr(OPEN_SAVES_FOLDER)).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
                     self.pick_file(Some(&folder));
                 }
             }
             ui.add_space(GAP);
-            let popup = ui.make_persistent_id(GENERATE);
-            let tip = "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced.";
-            let r = ui.add(egui::Button::new(format!("{GENERATE} ⏷")).min_size(button)).on_hover_text(tip);
+            let popup = ui.make_persistent_id(tr(GENERATE));
+            let tip = tr("A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced.");
+            let r = ui.add(egui::Button::new(format!("{} ⏷", tr(GENERATE))).min_size(button)).on_hover_text(tip);
             if r.clicked() {
                 ui.memory_mut(|m| m.toggle_popup(popup));
             }
             egui::popup_below_widget(ui, popup, &r, egui::PopupCloseBehavior::CloseOnClick, |ui| {
-                ui.label(RichText::new("The game can't change this later:").small().color(MUTED));
+                ui.label(RichText::new(tr("The game can't change this later:")).small().color(MUTED));
                 for grid in new_save::GRIDS {
-                    if ui.selectable_label(false, format!("{} Sphere Grid", grid.name())).clicked() {
+                    if ui.selectable_label(false, tr!("{grid} Sphere Grid", grid = grid.name())).clicked() {
                         self.generate(grid);
                     }
                 }
@@ -50,7 +51,7 @@ impl App {
         let made = match self.saves_folder.as_deref() {
             Some(folder) => new_save::create_in(folder, grid),
             None => {
-                let Some(p) = widgets::file_dialog(GENERATE, None).set_file_name("ffx_001").save_file() else { return };
+                let Some(p) = widgets::file_dialog(tr(GENERATE), None).set_file_name("ffx_001").save_file() else { return };
                 new_save::create(&p, grid).map(|_| p)
             }
         };
@@ -58,10 +59,10 @@ impl App {
             Ok(p) => {
                 self.open(&p);
                 if self.session.is_some() {
-                    self.status = format!("Created {}", p.display());
+                    self.status = tr!("Created {path}", path = p.display());
                 }
             }
-            Err(e) => self.status = format!("Could not create a save: {e}"),
+            Err(e) => self.status = tr!("Could not create a save: {why}", why = e),
         }
     }
 }

@@ -1,0 +1,5617 @@
+# The editor's own text.
+# Made by a test, see "Languages" in docs/DEVELOPMENT.md. Don't edit it: a translation goes in a .po file.
+msgid ""
+msgstr ""
+"Project-Id-Version: FFX Save Editor\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: ffx-core/src/abilities.rs
+msgid "Skill"
+msgstr ""
+
+#: ffx-core/src/abilities.rs
+#: ffx-core/src/blitzball.rs
+msgid "Special"
+msgstr ""
+
+#: ffx-core/src/abilities.rs
+msgid "White Magic"
+msgstr ""
+
+#: ffx-core/src/abilities.rs
+msgid "Black Magic"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+#, python-brace-format
+msgid "the sphere grid alone reaches the {stat} limit"
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Unticking also clears the flags stored next to this one."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Ticking also clears the flags stored next to this one."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Also updates two story flags about the sword."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Also sets or clears a second flag about this fight."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Also sets or clears a second flag about this race."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{who} has no technique slot {slot}"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Shots"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Passes"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tackles"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Already on this team."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tidus and Wakka only play for the Besaid Aurochs."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tidus can't leave the Besaid Aurochs."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "This would send Wakka to another team."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Their team would have fewer than six players. Swap them with someone instead."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "A team needs six players. Pick a replacement instead."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "this save has no tournament bracket yet"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "this match hasn't been played yet"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "that team isn't in this match"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Set up a bracket first."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Pick the winners of the earlier rounds first."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{team}: the save says {size} players, but the roster has {n}. Changing the roster fixes this."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{team}: there is a gap in the roster."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{team}: player {n} doesn't exist."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{who} is in {n} roster places."
+msgid_plural "{who} is in {n} roster places."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{who} has a contract but no team."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{who} has an unknown technique ({n}) equipped."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "{who} has {technique} equipped without knowing it."
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+#, python-brace-format
+msgid "Tournament: a round is being played, but the bracket doesn't fit it. {why}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{name} {old} → {new}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{name}: {old} → {new}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} stat"
+msgid_plural "{n} stats"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} ability"
+msgid_plural "{n} abilities"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} overdrive mode"
+msgid_plural "{n} overdrive modes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+msgid "name"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} sphere grid"
+msgid_plural "{n} sphere grid"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} key item"
+msgid_plural "{n} key items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} blitzball"
+msgid_plural "{n} blitzball"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} equipment"
+msgid_plural "{n} equipment"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} party change"
+msgid_plural "{n} party changes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} misc"
+msgid_plural "{n} misc"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} unmapped value"
+msgid_plural "{n} unmapped values"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+msgid "language"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "other changes"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Sphere grid"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/main.rs
+msgid "Items"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Key items"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/extra_windows.rs
+#: ffx-gui/src/top_bar.rs
+#: ffx-core/src/misc.rs
+#: ffx-core/src/unmapped.rs
+msgid "Blitzball"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/main.rs
+msgid "Equipment"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Party changes"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Misc"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/details_window.rs
+#: ffx-gui/src/unmapped_view.rs
+msgid "Unmapped values"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Language"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Other changes"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{names} and {n} more"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {text}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/files.rs
+msgid "Save as"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "unknown {code}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Values the editor has no name for"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Kept in step by the game or the editor"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "bit {bit} on"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "bit {bit} off"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Text language"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/characters.rs
+msgid "Affection"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{mode} times left"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Overdrive mode"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/equipment.rs
+msgid "Name"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} {node}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Node {n}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{node} node"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Grid position"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "node {n}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} position"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} ×{quantity}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#: ffx-core/src/equipment.rs
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "Slot {slot}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} ({who})"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} attack power"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} critical"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} ability slots"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "armor"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "weapon"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} name"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} type"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} character"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} equipped on"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} damage"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item} look"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item}: {ability}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{item}: order of abilities, or a value the editor has no name for"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} {stat}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} {technique} (Tech Find)"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} {technique}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "none"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} technique slot {slot}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{team} {stat}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Tournament teams or winners"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Tournament bracket"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "League round"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+msgid "Tournament status"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{team}: {who}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{team}: positions"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{team} players"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "Place {n}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} activation"
+msgstr ""
+
+#: ffx-core/src/chapter.rs
+#, python-brace-format
+msgid "Still named \"????\": {names}. The default name isn't known for this save's language ({language})."
+msgstr ""
+
+#: ffx-core/src/chapter.rs
+msgid "the chapter table is empty"
+msgstr ""
+
+#: ffx-core/src/chapter.rs
+#, python-brace-format
+msgid "line {i}: {line}"
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "This character can't use the overdrive mode."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+#, python-brace-format
+msgid "{who} can't learn abilities in the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has an item here that isn't in the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The name in the other save is too long."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The name in the other save has characters the editor can't show."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has no name here."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has nothing here."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has a name or an owner here that isn't in the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has this as both a weapon and armor."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has a look here that can crash the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has a damage formula here that isn't in the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has an ability here that isn't in the game."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has a weapon ability on armor here, or the reverse."
+msgstr ""
+
+#: ffx-core/src/copying.rs
+msgid "The other save has the same ability twice here."
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "valid ({crc})"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "not set"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "stored {stored}, computed {computed}"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "CRC with save data at offset 0 (Steam)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "CRC with save data at offset 8 (Switch)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "weak: all-zero padding after offset 25,848 (Steam-style)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "weak: 0xFF marker at 25,856 then zeros (Switch-style)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "padding, items and equipment"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "as in a {platform} save"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "Steam and Switch saves share a size and neither CRC validated"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "CRC with save data at offset 0"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "last 8 bytes are zero (decrypted)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "the file looks encrypted; converting it may corrupt the save"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "the CRC doesn't match; the file may be corrupt or edited by another tool"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "file name is 'SAVES' (PS3)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "file name looks like dataNNNN.bin (Vita)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "PS3, PS4 and Vita saves have identical layouts; name the file or pass --from to say which"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "file size"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/detect.rs
+msgid "PS2 memory card images aren't supported yet"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "{n} bytes is too large to be a Final Fantasy X save"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "unrecognised save size ({n} bytes)"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "The checksum fields of this PS2 save hold {stored}, which don't match its data. The save may be damaged."
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "The save's checksum doesn't match (stored {stored}, computed {computed}). It may be damaged, or was edited by a tool that didn't update the checksum."
+msgstr ""
+
+#: ffx-core/src/detect.rs
+msgid "sphere grid"
+msgstr ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "{grid} ({n} International-only ability node)"
+msgid_plural "{grid} ({n} International-only ability nodes)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/detect.rs
+#, python-brace-format
+msgid "This {platform} save uses the Original sphere grid, which only the first PS2 release has. It may be a converted PS2 save."
+msgstr ""
+
+#: ffx-core/src/edit.rs
+#: ffx-core/src/equipment.rs
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Unknown ({code})"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+#, python-brace-format
+msgid "{item} is already in slot {slot}"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "the inventory is full (all 112 slots are used)"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+#, python-brace-format
+msgid "{who} Armor"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+#, python-brace-format
+msgid "{who} Weapon"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+msgid "an empty slot can't be equipped"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+msgid "an item can only be equipped on its own character"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+#, python-brace-format
+msgid "{who} needs a weapon: equip another one on {who} first"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+msgid "this item is equipped: take it off before switching between weapon and armor"
+msgstr ""
+
+#: ffx-core/src/equipment.rs
+msgid "every equipment slot is in use"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "PSU save entry is truncated"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "couldn't find a valid FFX save inside the PSU"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "creating PSU files is not supported"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "exporting to PS4 isn't supported yet (the decrypted PS4 save size isn't known)"
+msgstr ""
+
+#: ffx-core/src/format.rs
+#, python-brace-format
+msgid "the source is already a {platform} save"
+msgstr ""
+
+#: ffx-core/src/format.rs
+#, python-brace-format
+msgid "source platform {platform}: {note}"
+msgstr ""
+
+#: ffx-core/src/format.rs
+#, python-brace-format
+msgid "target platform {platform}: {note}"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "both platforms share one file layout; only the file name and import steps differ"
+msgstr ""
+
+#: ffx-core/src/format.rs
+msgid "no Switch header was available from the source, so the default was used (override with --switch-header)"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "English"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "French"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "German"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "Italian"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "Spanish"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "Japanese"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "Traditional Chinese"
+msgstr ""
+
+#: ffx-core/src/language.rs
+msgid "Korean"
+msgstr ""
+
+#: ffx-core/src/language.rs
+#, python-brace-format
+msgid "unknown ({n})"
+msgstr ""
+
+#: ffx-core/src/language.rs
+#, python-brace-format
+msgid "written as {language} save data; set the game to the same language, or it resets the characters' names"
+msgstr ""
+
+#: ffx-core/src/language.rs
+#, python-brace-format
+msgid "written as {language} save data; set the game to the same language, or it resets the characters' names (this language's value hasn't been checked against a real save)"
+msgstr ""
+
+#: ffx-core/src/new_save.rs
+msgid "every number up to 999 is taken"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "PS2"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Steam (PC/Linux/Mac)"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Nintendo Switch"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "PS3 (decrypted)"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "PS4 (decrypted)"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "PS Vita (decrypted)"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Layout and CRC checked against the developers' PS2 saves in the HD Remaster; exports have not been tested on a PS2"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Layout and CRC checked against real game-written saves"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "UNVERIFIED: layout and CRC rules are carried over from the original Java editor / converter script"
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), restore it with Checkpoint, load it in-game, then save at a save point to clean it up."
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Rename 'ffx_XXX' to an unused slot (ffx_000 to ffx_999), copy it into the game's save folder (see PCGamingWiki), load it, then save at a save point."
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Re-encrypt 'SAVES' with a tool such as Bruteforce Save Data, copy the folder back to the console, load it, then save at a save point."
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Rename to dataNNNN.bin (0000 to 0999) matching an EXISTING slot, since it must replace one. Copy it to the Vita, use VitaShell to copy it, open PCSE00293 under ux0:user/00/savedata as 'decrypted', paste, launch the game, then save at a save point."
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Import the raw save with your usual PS2 save tool (for example mymc)."
+msgstr ""
+
+#: ffx-core/src/platform.rs
+msgid "Not supported as an export target yet."
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "backup failed: {why}"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "Backup written to {path}"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#: ffx-gui/src/widgets.rs
+msgid "Saved"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "{who} {ability}"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "Switched on to match abilities and sphere grid: {abilities}"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "Cleared a quantity on empty inventory slot(s) {slots}"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Original"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Standard"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Expert"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Original sphere grid: the first PS2 release (NA/JP). HD Remaster saves never use it."
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+#, python-brace-format
+msgid "{grid} sphere grid: International release or HD Remaster."
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+#, python-brace-format
+msgid "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong."
+msgid_plural "The grid flag says Original, but {n} node(s) use International-only abilities. That flag may be wrong."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/sphere.rs
+#, python-brace-format
+msgid "The grid flag says {grid}, but none of the International-only ability nodes are present. The nodes may have been edited."
+msgstr ""
+
+#: ffx-core/src/stat_caps.rs
+msgid "Break HP Limit is equipped"
+msgstr ""
+
+#: ffx-core/src/stat_caps.rs
+msgid "no Break HP Limit armor is equipped"
+msgstr ""
+
+#: ffx-core/src/stat_caps.rs
+msgid "Break MP Limit is equipped"
+msgstr ""
+
+#: ffx-core/src/stat_caps.rs
+msgid "no Break MP Limit armor is equipped"
+msgstr ""
+
+#: ffx-core/src/stat_caps.rs
+msgid "the game's limit for this stat"
+msgstr ""
+
+#: ffx-core/src/strength.rs
+msgid "Maximum number of a single item in the game is 99. Please consider modifying the sphere grid for the party before skipping to this chapter"
+msgstr ""
+
+#: ffx-core/src/supplies.rs
+#, python-brace-format
+msgid "the inventory has no room for {n} {item}"
+msgstr ""
+
+#: ffx-core/src/translate.rs
+msgctxt "between the items of a list"
+msgid ", "
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Partly understood"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Guess"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "Unknown value at {address}"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "{name} at {address}"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "{who}: {name}"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "No monster has these numbers."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "Bits: {names}."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "Belongs to {who}, byte {n} of {all}."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Changes with the story, or is set from the start."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+#, python-brace-format
+msgid "Changes with the story, first at chapter {chapter} ({place})."
+msgstr ""
+
+#: ffx-gui/src/about.rs
+msgid "Licence"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Players"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Teams"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "League & Prizes"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Tournament"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Techniques the player has and can equip."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "A prize that lets the player learn a technique they normally couldn't. They still have to Techcopy it in a match."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "All but the Jecht Shots (Tidus only) and Aurochs Spirit (Wakka only)"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Forget the unsaved changes to this player's techniques and Tech Finds. Other edits are kept."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "No save checked so far had a Tech Find, so try it on a copy first."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Actions"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "The story's Luca tournament isn't over yet. It uses these teams, so changes to the Aurochs may affect it."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "{n} thing here doesn't look like a normal save. Hover for the list."
+msgid_plural "{n} things here don't look like a normal save. Hover for the list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "Imported the players and teams from {file}."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Nothing imported: that save's checksum doesn't match, so it may be damaged."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Max All Levels"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Level 99, 9,999 experience and five technique slots for all 60 players"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Every player is at level 99."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Learn All Techniques (everyone)"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "The Jecht Shots stay Tidus's and Aurochs Spirit stays Wakka's"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Every player learned their techniques."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Get All Tech Finds (everyone)"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Every player has every Tech Find."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Reset Tournament"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Back to round 1 with the same teams, no winners and no tournament goals"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "The tournament is back at round 1."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Import players from another save…"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Replaces every player and roster. Standings, bracket, prizes and total wins stay."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Import blitzball players from"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Free agent"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Search players…"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "All players"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Player"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/blitzball.rs
+msgid "Level"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Team"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/characters.rs
+msgid "Stats"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Equipped techniques"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Techniques"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "No team"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Sign them on the Teams page to give them a contract."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "doesn't follow the level"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "The experience each level needs isn't known, so the two are set separately."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "no limit"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Max level"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Level 99, 9,999 experience and five technique slots"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Open slots"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "level {level} opens {n}"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Changing the level sets the slots. So does Fix in the ⚠ list."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "Opens at level {level}"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "{technique}, opens at level {level}"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Offer techniques they haven't learned"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Picking one also teaches it."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "{n} to learn"
+msgid_plural "{n} to learn"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "{n} to tech"
+msgid_plural "{n} to tech"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "{n} to remove"
+msgid_plural "{n} to remove"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Learned"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "untested"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Add Tech Find…"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Get all"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Add technique…"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/characters.rs
+msgid "Learn all"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "Everything under {kind}. {tip}"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid ""
+"No match. Techniques on the\n"
+"list aren't offered."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/characters.rs
+msgid "Remove"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Remove. If it is equipped, it comes off."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Picking a player from another team swaps the two. A free agent gets a 10-game contract, and whoever they replace becomes a free agent."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Fill the place above first."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Nobody is free"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Release"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "League"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Records"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Prizes"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "The round's match-ups are stored separately and aren't changed. How the game picks them isn't known, so the next match may not be the one you expect."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "No league line-up was found in this save, so later rounds would have no matches."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Allow any round"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Total games won"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "A number after a name tells prizes with the same item apart. They may differ in quantity."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/misc.rs
+msgid "Status"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Later rounds: pick the winners of the earlier rounds first."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Later rounds: set up a bracket first."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "A running tournament hasn't been tested on a real save. Try it on a copy first."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "This save hasn't had a tournament yet, so there is no bracket."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Set up a bracket"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 1: teams 2 and 3"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 1: teams 5 and 6"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 2: team 1"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 2: team 4"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 3: third place"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Round 3: final"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+#, python-brace-format
+msgid "{n} (bye)"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Picking a team swaps the two places. Results they no longer fit are cleared."
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Not played yet"
+msgstr ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Clear"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Nothing was changed: {why}"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Moved. Use Save As with an unused slot, so your original save stays as it is."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Place"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Story"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Time"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#: ffx-core/src/misc.rs
+msgid "Gil"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Battles"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Joined"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "This save is at: {place} (story {story})"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Closest chapter: {number}"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "A guess from the save's story progress, room and flags: the last chapter it has reached."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Pick a chapter"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Chapter skip to {number}: {place}"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Filter by place or character…"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "You are here"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Sphere levels earned, spent or not. Auron, Kimahri and Rikku start with some already counted."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Expected here"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "not yet"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Your party"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Auto-build tops up to"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "What the developers' own save held at this point. Whatever you have more of stays."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "{n} gil"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "{n} battles"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "{n} {item}"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "You have {n}"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Your party has the levels for this chapter, but fewer supplies. How do you want to catch up?"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Your party is under-leveled for this chapter. How do you want to catch up?"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Sphere levels"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Auto-build"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "{used} levels on {n} nodes"
+msgid_plural "{used} levels on {n} nodes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "{left} left: no node within reach"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Spheres"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Only with \"Add levels and spheres\"."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Nothing can be added."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "You already have enough spheres."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Not enough inventory space for: {amounts}. To include them, cancel and empty some slots in the Items tab."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Auto-build has no inventory space for: {amounts}."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Skips and spends these levels, and any saved up, along each character's usual path. Takes none of your spheres. Also adds the gil, battles and items listed."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "Skips and spends these levels, and any saved up, along each character's usual path. Opens {n} lock. Takes none of your spheres. Also adds the gil, battles and items listed."
+msgid_plural "Skips and spends these levels, and any saved up, along each character's usual path. Opens {n} locks. Takes none of your spheres. Also adds the gil, battles and items listed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Do it yourself"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Skips and adds nothing."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Add levels and spheres"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Skips and gives you the sphere levels and spheres listed, to spend on the sphere grid in the game."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "No node on the grid is within reach, and you have enough supplies."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Your party already has the levels for this chapter."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/items.rs
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/questions.rs
+#: ffx-gui/src/unmapped_view.rs
+msgid "Cancel"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Supplies"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Only with \"Auto-build\"."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Total"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "The aeons grow with the number of battles."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "You already have enough."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid ""
+"Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
+"Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
+"Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
+"Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
+"Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "For party members, also unlocks the ability nodes on the sphere grid"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "For party members, also locks the ability nodes on the sphere grid"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything. You can still change their abilities here, but whether they work in the game is untested."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid ""
+"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\n"
+"The field is what Aeon's Soul has added to this aeon."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "From this character's activated sphere grid nodes, pending ones included"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The base plus the bonus, up to the game's limit."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "This character is inactivated."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Only the seven main characters normally fill the party."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "All Characters"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Max All Stats"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Get All Abilities"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Get All Overdrive Modes"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Set Activation"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Only Tidus In Party"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "PARTY ORDER"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. Without it, only the seven main characters who aren't inactivated are listed."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "CHARACTERS"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "AEONS"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Named \"{saved}\" in the save"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "enabled"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "disabled"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "inactive"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Up to {n} characters. Applied when you press Enter or leave the box."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Activation"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Overdrive Mode"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Max Stats"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "More"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Remove All Abilities"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Stoic to Loner"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Hover any control to see the exact save offset it writes."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Base {base} + {nodes} from the sphere grid = {total}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Base {base} + {nodes} from the sphere grid, and {percent}% more from {stat} +% armor = {total}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "The game stops at {limit} without Break {stat} Limit armor."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "The game stops at {limit}."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "BASE + AEON'S SOUL BONUS = TOTAL"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "SPHERE GRID + BASE = TOTAL"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "{problem}. Saving does this."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Compatibility"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Helps decide what he does in battle. It starts at 128. Also under Misc / Flags."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Overdrives"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Overdrive Modes"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Values of 0 are learned, other values are tracked in-game"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "(mapped to sphere grid values)"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "{n} to add"
+msgid_plural "{n} to add"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/characters.rs
+msgid "Abilities"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "⚠ Normally, {who}'s abilities can't be changed in the game."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Every {kind} ability. {tip}."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Every ability. {tip}."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Add ability…"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid ""
+"No match. Abilities on the\n"
+"list aren't offered."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Remove. Also locks its node on the sphere grid."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "File"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Unsaved changes ({n})"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Compare"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Nothing to save."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Platform: {platform}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Layout: {layout}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Detection checks"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "{name}: {detail}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Choose a save…"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Clone"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "The open save has the other save's value."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Take the other save's value, as an unsaved change:"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "{name} (open)"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Game time"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Could not read {path}: {why}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "It is only read, never changed."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Compare with"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "See what differs between the open file and another save."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "To find out what a value does: save in the game, do one thing, save in another slot, and compare the two."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Point at a stat, an item, a name and the like to clone it into the open save."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "This compares the files. ✔ marks what the open save has by now with your unsaved changes."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "This compares the files, so your unsaved changes aren't in it."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Swap"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Compare in the other direction"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Copy list"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Copy every difference as text"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "These two saves are the same."
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Differences"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "What the editor has no field for"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+msgid "Unknown value"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Copies {item} into the first free slot. Then edit it."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "(The clipboard item if there is one, otherwise the selected item.)"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Select an item (or Copy one) first."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Add a copy"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Every equipment slot is in use."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Locked while the item is equipped, or when the save itself marks the slot as in use."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Not one of the party's normal weapon or armor looks. On a party member's gear this can freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). Pick a look from the top of the list."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Search equipment…"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "Hide empty slots"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Show special/aeon entries"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "List the fixed gear of Seymour, the aeons and the Magus Sisters after the party slots."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{used} / {all} slots used"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "Slot"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Seymour, aeons & Magus Sisters"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Added a copy in {slot}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Equipment slot {slot}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "record {n}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Copy"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Copied {item}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Paste \"{item}\""
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Paste"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Keeps who wears the item in this slot. If someone does, its character and type stay too."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Raw bytes"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Item in this slot"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Slot Occupied"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Equip Character"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Type"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Gear for aeons, Seymour and the Magus Sisters is named after its owner"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Appearance"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{who}'s armor"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{who}'s weapons"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Other party looks"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Special looks: can freeze battles"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "No look"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Equipped On"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Keep character, type and look in step"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid ""
+"Picking a character or Weapon/Armor moves a look or name that doesn't fit to the first one that does.\n"
+"Picking a look (Ball, Doll, Shield…) switches to the character and type it belongs to,\n"
+"The Name list shows only this item's type (weapons or armor); a celestial or starting\n"
+"weapon name brings its own look. The Appearance list shows every look.\n"
+"Only the seven party members; special looks like Rifle are left alone. Untick to edit freely."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Kept in step: {item} is now {who}'s armor, look {look}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Kept in step: {item} is now {who}'s weapon, look {look}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{item} was taken off {who}: it belongs to another character now"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Combat"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Damage Formula"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Attack Power"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Critical Hit +%"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This is a weapon ability on armor."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This is an armor ability on a weapon."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "The code isn't in the ability list."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This ability is already on the item. The game normally doesn't put one on twice."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgctxt "between the strengths of a bonus"
+msgid " and "
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{bonus} {both} are the same kind of bonus. They probably add up to +{sum}%, but that isn't tested yet."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Auto-Abilities"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Capacity"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{used} used, {empty} empty"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Empty slots are the ones the game lets you fill later with Customize."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Ability {slot}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Past this item's capacity"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Show all abilities"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "List weapon and armor abilities on every item, not just the ones for this item's type."
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+msgid "About FFX Save Editor"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+msgid "FFX Save Editor Help"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+#, python-brace-format
+msgid "Sphere Grid ({grid})"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+#: ffx-gui/src/top_bar.rs
+msgid "Chapter Skip"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+#, python-brace-format
+msgid "Moved to {place} (story {story})"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+#, python-brace-format
+msgid "{status}, but Auto-build failed: {why}"
+msgstr ""
+
+#: ffx-gui/src/extra_windows.rs
+msgid "File details"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+msgid "Open FFX save"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "{path} may be damaged"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Could not open {path}: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#: ffx-gui/src/top_bar.rs
+msgid "Revert"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "could not apply the pending sphere grid changes: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Save failed, nothing written: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Save failed: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+msgid "That is the platform this save is already in. Use Save instead."
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Export failed: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Export for {platform}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+msgid "Refusing to overwrite the open file with an export."
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Export failed, nothing written: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+msgid "Corrections made by Export"
+msgstr ""
+
+#: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Exported for {platform} to {path}"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "Open detected saves folder"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "Generate me a save"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "Drop a Final Fantasy X save here, or use Open…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "The game can't change this later:"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "{grid} Sphere Grid"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "Created {path}"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "Could not create a save: {why}"
+msgstr ""
+
+#: ffx-gui/src/history.rs
+#, python-brace-format
+msgid "Language: {language}"
+msgstr ""
+
+#: ffx-gui/src/history.rs
+msgid "leave as it is"
+msgstr ""
+
+#: ffx-gui/src/history.rs
+msgid "Edit"
+msgstr ""
+
+#: ffx-gui/src/history.rs
+#, python-brace-format
+msgid "{name}: {text}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Combining adds up the quantities. Anything over 99 is lost."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{quantity} in slot {slot}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{item}: {lines}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Key Items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Filter…"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get All Key Items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Replace the inventory?"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Replace inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Find item…"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{used} / {INVENTORY_SLOTS} slots used"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Set owned items to 99"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get 99 of Every Item"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Replaces the whole inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "⚠ On more than one line: {items}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#: ffx-gui/src/questions.rs
+msgid "Combine duplicates"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Qty"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "code {offset}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "quantity {offset}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Items on other lines aren't listed."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Add item…"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid ""
+"No match. Items you already\n"
+"have aren't listed."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{item} ×{quantity} in slot {slot}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All 112 slots are used. Clear a slot first."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Quantity to add"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Inventory full"
+msgstr ""
+
+#: ffx-gui/src/low_hp_note.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will restore them to their maximum values."
+msgstr ""
+
+#: ffx-gui/src/low_hp_note.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will correct them to known safe values."
+msgstr ""
+
+#: ffx-gui/src/low_hp_note.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will turn it back on."
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#: ffx-core/src/unmapped.rs
+msgid "Characters"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+msgid "Misc / Flags"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
+msgid "Undone: {what}"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
+msgid "Redone: {what}"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
+msgid "Could not clone it: {why}"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Hours:minutes:seconds"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Monster Arena Captures"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#, python-brace-format
+msgid "{place} ({done} of {n})"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Overdrives (all characters)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "The same switches as on the Characters tab, plus the battle commands."
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Special Abilities (all characters)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Aeon and Yojimbo commands; their early-game meaning is unverified."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You have edits that aren't saved. Are you sure you want to quit?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Save and quit"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Quit without saving"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Unsaved changes"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid ""
+"You have edits that aren't saved. Save them before quitting?\n"
+"\n"
+"Yes: save and quit\n"
+"No: quit without saving\n"
+"Cancel: keep editing"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Export written"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "This save may be damaged"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept)."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Open anyway"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+#, python-brace-format
+msgid "Didn't open {path}"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "This inventory isn't right"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "This save has the same item on more than one line:"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Leave as they are"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+#: ffx-gui/src/warnings.rs
+msgid "Combined the duplicate inventory lines"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+#, python-brace-format
+msgid "Discard your edits and open {path}?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Discard and open"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "locked"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "unlocked (saved)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "will unlock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "will lock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "St"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Ma"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Df"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "MD"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Ag"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Lk"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Ev"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "Ac"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "H"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgctxt "on a sphere grid node"
+msgid "M"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "could not apply the pending sphere grid changes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{grid} grid"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Character"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Select, and centre the map on the node this character stands on"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Forget the pending grid changes, including Auto-build, and abilities changed and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/widgets.rs
+msgid "Discard"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Clean empty nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Clear character bits on empty nodes as the game leaves them"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "No empty node has a character bit set."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} bits on empty nodes will be cleared."
+msgid_plural "{n} bits on empty nodes will be cleared."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} pending:"
+msgid_plural "{n} pending:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} will unlock"
+msgid_plural "{n} will unlock"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} will lock"
+msgid_plural "{n} will lock"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{n} will change"
+msgid_plural "{n} will change"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{who} moves to node {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "On"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Off"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{who} only"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate All Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Every stat and ability node"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Deactivate All Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate / Deactivate by type"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate All Links"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Deactivate All Links"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "All characters"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate All Nodes (everyone)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Deactivate All Nodes (everyone)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate All Links (everyone)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Activate / Deactivate by type (everyone)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Deactivate All Links (everyone)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Grid contents"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Max Sphere Grid"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Fills every node that isn't an ability with +4 stats"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Maximize All Stat Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Minimize All Stat Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Delete All Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Delete All Non-Ability Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Delete All Stat Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Delete All Ability Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Delete All Lock Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Scramble (shuffle types among their own nodes)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Scramble Stat Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Scramble Ability Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Unlocks, links and positions stay, so characters know whatever lands on their unlocked nodes."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Unlocks, links and positions stay."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Locks are removed with a Key Sphere, which turns them into empty nodes, not by unlocking them."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Empty nodes can't be unlocked. A bit the save already holds can be cleared."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Node {i}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Keep the lock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Remove lock (Key Sphere)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like using a Key Sphere in the game: the lock becomes an empty node."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Becomes an empty node"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Unlocked by (green = saved, teal = will unlock, red = will lock)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{who}: {state}. {offset}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Beyond the {grid} grid's {n} nodes."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Not a node on this grid (unused slot)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Standing on node"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Filter by number or type…"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Unlock / lock for {who}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Remove this lock, like a Key Sphere. It becomes an empty node."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Show this node on the map"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Zoom"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Wheel events seen by the map: {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Zoom out (- key)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Zoom in (+ key)"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Fit"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Fit the whole grid in the view"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{who} is here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "{name}  ·  map node {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Lock removed (like a Key Sphere): it becomes an empty node."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Lock put back."
+msgstr ""
+
+#: ffx-gui/src/status_bar.rs
+msgid "Saving applies the Editor stamp"
+msgstr ""
+
+#: ffx-gui/src/status_bar.rs
+msgid "Unsaved:"
+msgstr ""
+
+#: ffx-gui/src/status_bar.rs
+msgid "Click for the full list."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "FFX Save Editor"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Open…"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Save"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Save As…"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Export"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "{platform}  (unverified)"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "About"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Version, licence and third-party notices"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#: ffx-core/src/misc.rs
+msgid "Help"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "How the editor behaves, tab by tab"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Reload the file from disk, dropping unsaved edits. Undo brings them back."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Undo"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Redo"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Nothing to undo"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Nothing to redo"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Undo {what}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Redo {what}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Undo the name"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Sphere Grid (Original)"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Sphere Grid (Standard)"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Sphere Grid (Expert)"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "International / HD Remaster grid"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "First PS2 release grid"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Players, teams, league, tournament and prizes"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Move this save to another point of the story"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Details"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "About this file, its unsaved changes, and what differs from another save"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Hours:minutes:seconds. Change it on the {tab} tab."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Unsaved"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "CRC ok"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "CRC mismatch"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Saving recomputes it."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Play time: {game_time}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "{language} (unverified)"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Leave as it is"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Export as: {language}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Save as: {language}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+#, python-brace-format
+msgid "Detected language: {language}"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in."
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "PS2 saves: only used by Export."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Raw values from the save that have no field of their own yet."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Unmapped values…"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "We only kind of know what these do"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid ""
+"These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n"
+"\n"
+"A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy.\n"
+"\n"
+"Nothing is written until you save. Until then, Revert undoes everything since the last save."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "I understand, show them"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "⏴ Back"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Back to Misc / Flags"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "We only kind of know what these do."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Pick a group on the left."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Someone has an idea"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Nobody knows"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Search every group: name, 697 or 0x2B9"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Hide values that are 0"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Address"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Decimal"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Hex"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Bits 7 to 0"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "How sure"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "What we think it is"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Nothing here fits."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "Some of its bits have a field elsewhere in the editor, so only the other bits can be changed here."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "max {max}"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "This bit has a field elsewhere in the editor."
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
+msgid "No idea"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{a} and {b}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{a}, {b} and {c}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{a}, {b} and {n} other"
+msgid_plural "{a}, {b} and {n} others"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has HP and MP that don't match the maximum"
+msgid_plural "{who} have HP and MP that don't match the maximum"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has {stat} that doesn't match the maximum"
+msgid_plural "{who} have {stat} that doesn't match the maximum"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} is low on HP and MP"
+msgid_plural "{who} are low on HP and MP"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} is low on {stat}"
+msgid_plural "{who} are low on {stat}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has an overdrive gauge the game never uses"
+msgid_plural "{who} have an overdrive gauge the game never uses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} is missing an overdrive that is always on in the game"
+msgid_plural "{who} are missing an overdrive that is always on in the game"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{gauge} / {max} will be corrected to {new_gauge} / {new_max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Item on more than one line: {item}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Item on more than one line: {item}, and {n} more"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The sphere grid looks converted from another release"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {n} open, level {level} opens {right}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Blitzball: {who}'s technique slots don't match the level"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Blitzball: technique slots don't match the level for {n} player"
+msgid_plural "Blitzball: technique slots don't match the level for {n} players"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Blitzball: {problem}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Blitzball: {n} thing doesn't look like a normal save"
+msgid_plural "Blitzball: {n} things don't look like a normal save"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {overdrives} will be turned on"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {stat} {total}, maximum {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Base {base} + sphere grid {nodes}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: base {stat} {base}. {text}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: the sphere grid alone goes over the maximum for {stats}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "A lower base stat doesn't change that. The game likely stops at the maximum."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "In the long run, with every {stat} node active and Break {stat} Limit armor: {max} - {nodes} = {base} is the highest base that still counts. Max Stats sets that."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "The {stat} nodes on this sphere grid add up to {nodes}, which is over the limit even with Break {stat} Limit armor."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Fix resets it to {base}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Equip Break {stat} Limit armor, or reset it to {base}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "base {stat} {base} goes over {limit}, up to {fits} fits now. {advice} See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "base {stat} {base} needs Break {stat} Limit armor to count in full. Without it, {stat} stops at {limit}. See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "base {stat} {base} is not needed, the active nodes reach {limit}. {advice} See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Now: base {base} + {nodes} from active nodes = {total}. The game stops at {limit}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Now: base {base} + {nodes} from active nodes, and {percent}% more from armor = {total}. The game stops at {limit}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{stat} {bonus} (highest: {max})"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has an Aeon's Soul bonus that goes over the maximum. The extra does nothing"
+msgid_plural "{who} have an Aeon's Soul bonus that goes over the maximum. The extra does nothing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The game stops at the maximum, so nothing breaks."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {abilities} and {n} more"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has abilities the game normally doesn't give"
+msgid_plural "{who} have abilities the game normally doesn't give"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{max} is the recommended maximum. See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{limit} - {nodes} from every {stat} node on this sphere grid = {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item} in equipment slot {slot}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: this look can freeze a battle"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Ability {slot}: {problem}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: abilities that don't fit"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: {abilities} more than once"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Someone unknown"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} is in party slot {slot}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Combine"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Fix"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Lowers each bonus to the highest that still counts."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Keeps the first one and empties the other slots. The slots stay free for another ability."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Resets {who}'s base {stat} from {base} to {start}, the game's starting value. The nodes stay."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "To use the high value instead, equip the armor and leave this."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Lowers {who}'s base {stat} from {base} to the maximum of {limit}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The nodes show as pending until you save."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} can cause trouble in the game"
+msgid_plural "{n} can cause trouble in the game"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} to review, nothing is broken"
+msgid_plural "{n} to review, nothing is broken"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}'s base {stat} is now {value}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}'s {stat} now adds up to {total}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The technique slots now match the levels"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The aeons' bonuses now just reach the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Removed the abilities the game normally doesn't give"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Emptied the slots with a repeated ability"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Could not fix this: {why}"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "offset {offset} ({hex}), {n} byte"
+msgid_plural "offset {offset} ({hex}), {n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Save all"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "The stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Search…"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "All"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Not saved yet."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "This is not an expected value. {why}"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "{offset} bit {bit}"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Always on. In the game, nobody is ever without an overdrive."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "{offset} bit {bit} (ticked when 0)"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+msgid "Mixed: these bits currently disagree. Ticking sets all of them."
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Current HP"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Current MP"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Overdrive Gauge"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Base HP"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Base MP"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Sphere Level"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Sphere Levels Used"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Ability Points"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Total AP Earned"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+#: ffx-core/src/misc.rs
+msgid "Battles Fought"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Enemies Defeated"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Times Knocked Out"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Overdrives Charged"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Poison Damage %"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Enabled"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Disabled"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Inactivated"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Ignore Defense"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Celestial High HP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Celestial High MP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Celestial Low HP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Current HP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Max HP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Current MP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Max MP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Magic Formula"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Ignore Magic Defense"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Special Magic"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Healing Formula"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "User Max HP"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Multiples of 50"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Multiples of 9999"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Enemies Killed"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Tick Speed"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Target Tick Counter"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Ignore Defense (NR)"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Special Magic (NR)"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "Multiples of 50 (R)"
+msgstr ""
+
+#: ffx-core/src/tables.rs
+msgid "No Damage"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "General"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Game Time (seconds)"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Gil Donated to O'aka"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Tidus Overdrive Count"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Rikku's Successful Steals"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Gil Spent on Bribes"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yojimbo Compatibility"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yojimbo Compatibility Mode"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Overworld Character (Luca)"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Game Coordinates"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Room Number"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Spawn Point"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Storyline Progress"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Story Flags"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Rikku Wearing Wetsuit"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wantz in Macalania Forest"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Gatta Dies"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Riding Chocobo on Mi'ihen Highroad"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Optional Bosses"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Lord Ochu Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Belgemine Sent"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Geosgaeno Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Ultima Weapon Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Omega Weapon Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Nemesis Disabled"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Valefor Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Ifrit Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Ixion Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Ixion 2 Disabled"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Shiva Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Bahamut Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Anima Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Yojimbo Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dark Magus Sisters Defeated"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Penance Disabled"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Lightning Bolt Dodging"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Total Struck Towards"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Total Dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Consecutive Dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 5 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 10 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 20 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 50 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 100 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: 150 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: struck 30 times"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize earned: struck 80 times"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 5 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 10 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 20 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 50 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 100 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: 150 dodges"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: struck 30 times"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Prize taken: struck 80 times"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Chocobo Training"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wobbly: best time min"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wobbly: sec"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wobbly: 1/100 s"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dodger: best time min"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dodger: sec"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dodger: 1/100 s"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Hyper Dodger: best time min"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Hyper Dodger: sec"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Hyper Dodger: 1/100 s"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Catcher: best time min"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Catcher: sec"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Catcher: 1/100 s"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wobbly Chocobo Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Dodger Chocobo Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Hyper Dodger Chocobo Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Catcher Chocobo Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Cactuar Village Sidequest"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Not Started"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 1: Tomay"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 1 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 2: Rovivea"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 2 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 3: Chava"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 3 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 4: Alek & Aloja"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 4 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 5: Vachella"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 5 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 6: Robeya"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 6 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 7: Isrra"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 7 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 8: Elio"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 8: Elio on Airship"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 8 Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Mission 9 (Flaile) Complete"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Cactuar Village Unlocked"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Successful Missions"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Anima Sidequest"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Besaid Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Kilika Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Djose Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Macalania Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Bevelle Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Zanarkand Cloister Chest Opened"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Baaj Temple Seal Broken"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Games Won"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Jecht Shot Challenge Success"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Won Storyline Tournament"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "World Champion Unlocked"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Celestial Weapons"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Tidus: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Tidus: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Tidus: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yuna: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yuna: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yuna: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Kimahri: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Kimahri: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Optional Aeons"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Anima obtained"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Yojimbo obtained"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Magus Sisters obtained"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Jecht's Spheres"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Number Found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Airship Destinations"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Game Settings"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Stereo sound"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Cursor memory"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Vibration"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Speaker names"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Subtitles"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Save Sphere Tips Seen"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Level 1"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Level 2"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Level 3"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Capture All Monsters"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Unlock Extra Airship Destinations"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Get All Luca Theater Spheres"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Get All Lightning Dodging Prizes"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Reset Bikanel Island Sandragoras"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Reset Omega Ruins Treasure"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Fix Dark Valefor Glitch"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "Get All Overdrives"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid "New Game+"
+msgstr ""
+
+#: ffx-core/src/actions.rs
+msgid ""
+"Starts the story over from the opening.\n"
+"\n"
+"Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n"
+"\n"
+"Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n"
+"\n"
+"To keep your current save too, use Save As with an unused slot."
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Stat Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Ability Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "HP Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "MP Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Strength Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Defense Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Magic Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "M. Defense Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Agility Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Luck Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Evasion Nodes"
+msgstr ""
+
+#: ffx-core/src/sphere.rs
+msgid "Accuracy Nodes"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Experience"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Contract (games left)"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Salary per game"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "League goals"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tournament goals"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Won"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Lost"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Left forward"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Right forward"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Midfielder"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Left defense"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Right defense"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Goalkeeper"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Bench 1"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Bench 2"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "League, 1st place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "League, 2nd place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "League, 3rd place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "League, top scorer"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tournament, 1st place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tournament, 2nd place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tournament, 3rd place"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Tournament, top scorer"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 1"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 2"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 3"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 4"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 5"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 6"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 7"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 8"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 9"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Round 10"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "Reset to Round 1"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "No Data"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "No Tournament"
+msgstr ""
+
+#: ffx-core/src/blitzball.rs
+msgid "New Tournament"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Places and treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Side quests and minigames"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Location and load screen"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Battle talk"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Blitzball match"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Monsters"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Records and settings"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Header and location"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Story and side quests"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Around the sphere grid"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Settings, party and items"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "End of the save"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Moonflow, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Each bit is a switch. Which one does what isn't known."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Moonflow, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Via Purifico, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Via Purifico, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Each bit is a switch. Bit 7 is a chest at Besaid Falls."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Moonflow, part 3"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Each bit is probably one chest. Which one isn't known."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bikanel treasure, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Besaid Village treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Kilika Forest treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Besaid treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Macalania treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Omega Ruins, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Reset Omega Ruins Treasure clears bits 3 to 7."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Omega Ruins, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Reset Omega Ruins Treasure clears bits 0 and 1."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Places visited by airship"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Airship destinations, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 4 is Besaid Ruins 1, 5 Mushroom Rock, 6 Besaid Ruins 2, 7 Besaid Falls."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Airship destinations, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 0 is Mi'ihen Ruins, 1 Battle Site, 2 Sanubia Sands."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Between the talk with Djose's fayth and boarding the airship"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 or 1."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Riding a chocobo"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Rusty Sword, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One of its bits is changed along with a checkbox elsewhere in the editor."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands quests"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Rusty Sword, part 2, and Catcher Chocobo"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Ticking the Celestial Mirror sets bits 2 to 4."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Fights with Belgemine"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Answer given when hiring Yojimbo"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Unlocking the Monster Arena"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Monster Arena, Area and Species Conquest, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Monster Arena, Original Creations, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Second Catcher Chocobo switch"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Sandragoras on Bikanel, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Reset Bikanel Island Sandragoras clears bits 0 and 1."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Sandragoras on Bikanel, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Reset Bikanel Island Sandragoras sets it to 0."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Progress towards Valefor's second overdrive."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How far the talk with a Besaid villager is, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Fix Dark Valefor Glitch writes this."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Music spheres owned"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Get All Luca Theater Spheres writes 71."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Movie spheres owned"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Get All Luca Theater Spheres writes 50."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Music spheres owned, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Movie spheres owned, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Skip the Jecht intro scenes"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Left over from the developers. 0 or 1."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Second Geosgaeno switch"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Lightning dodging prizes"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Get All Lightning Dodging Prizes changes bits 1 to 3."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Wakka's blitzball power"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Blitzball movement"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 is Auto, 1 is Manual A, 2 is Manual B."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Prices chosen for O'aka in Macalania"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How well Belgemine knows you"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Aeons beaten at Remiem Temple"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Save sphere tips"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Only bits 0 to 2 are known."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Celestial weapons found"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bits 2, 3, 5 and 6 are Auron, Wakka, Lulu and Rikku, in an unknown order."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands chocobo, X position"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands chocobo, Y position"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands chocobo, Z position"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Calm Lands chocobo, direction"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Seals for Anima"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Celestial weapons with the crest"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 2 is Auron, 4 Wakka, 5 Lulu, 6 Rikku."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Celestial weapons with crest and sigil"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 2 is Auron, 3 Kimahri, 4 Wakka, 5 Lulu, 6 Rikku."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Fight started by a red butterfly"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Optional aeons"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "What bit 3 does isn't known. It is set along with Yojimbo's."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Jecht's Spheres found, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 0 is Besaid, 2 Moonflow, 3 Mi'ihen, 5 S.S. Liki."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Jecht's Spheres found, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably bit 0 is Mushroom Rock Road."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Jecht's Spheres found, part 3"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 in every save checked."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Key items that strengthen aeons"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bit 0 is Summoner's Soul, 1 Aeon's Soul. The key items have their own bits too."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Al Bhed Primer instructions seen"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Remiem race treasure"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bit 1 is changed along with the two mirrors."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Valefor"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Ifrit"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Ixion"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Shiva"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Bahamut"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Yojimbo"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Anima"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Dark Magus Sisters"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Unlocking Penance"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Place name on the load screen"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Load screen"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room before this one, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room's number on the area map, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room before this one on the area map, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Place name, second copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room, third copy"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room before this one"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room's number on the area map"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room before this one on the area map"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Set by the opening"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 in a new game, 7 once the story is at Baaj Temple."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Room of the last save sphere used"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Entrance of the last save sphere used"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Where the airship is"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Set from the last save sphere used."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Notes about a battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Used for several fights, such as Evrae Altana's HP."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Music to go back to after resting"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Battle lines heard, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Tidus talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Wakka talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Yuna talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Lulu talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Rikku talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Auron talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "How much Kimahri talks in battle"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Seems to be unused."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Techniques 1 to 30 being learned, player #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Techniques 31 to 60 being learned, player #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Experience to add after the match, player #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Aurochs' score"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Opponent's score"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Second half"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Marked player #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Opponent"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Teams: 0 Goers, 1 Beasts, 2 Psyches, 3 Fangs, 4 Glories, 5 Aurochs."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "League line-up, team #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Current matches, team #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "In pairs."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Which match is the Aurochs'"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Kind of game"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Goals in the match"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Goal #, who scored"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Aurochs listed on the left"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Goal #, when"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Captured monster without a name"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The finished game has no fiend with this number."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Captured Piranha"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The Monster Arena doesn't list it."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Monsters met, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One bit for each kind of monster."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Monsters defeated, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Soundtrack"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Probably 0 is arranged and 1 is original."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Affection of Seymour"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Rooms where affection was gained, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One bit for each room, counted from room 0."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Explored part of the map, Sea of Sorrow, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Each bit is one square of the map, on when you have been there."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Explored part of the map, City of Dying Dreams, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Explored part of the map, Omega Ruins, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Settings, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bit 2 is the controller setting, 3 hiragana."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Settings, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bit 0 is voices. Bit 3 is probably the aeon animations, full when set. Bit 5 is the PS2 hard disk."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Random seed"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Help messages shown, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One bit for each message. Which one isn't known."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Items ever obtained, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One bit for each item number. Some items you own can be missing."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Items ever used, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "One bit for each item number."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Moves used, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "11 parts for each character, in the order of the characters. One bit for each move."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Effects of worn abilities, part 1"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The game works it out again. Bit 0 is Sensor."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Effects of worn abilities, part 2"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Effects of worn abilities, part 3"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."
+msgstr ""
