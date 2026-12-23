@@ -247,13 +247,14 @@ pub fn table_combo_where(
 
 /// One section of a `grouped_combo` list.
 pub struct Group<'a> {
+    /// If it is empty, only a line sets the group apart from the one above it.
     pub title: &'a str,
     /// Mark every entry of the group with a warning triangle, explained by this text on hover.
     pub warn: Option<&'a str>,
 }
 
 /// `table_combo` with the entries sorted into titled sections: `group` gives each entry's
-/// section (an index into `groups`), and entries keep their table order within a section.
+/// section (an index into `groups`, or anything higher to leave it out), and entries keep their table order within a section.
 #[allow(clippy::too_many_arguments)]
 pub fn grouped_combo(
     ui: &mut Ui,
@@ -266,9 +267,10 @@ pub fn grouped_combo(
     groups: &[Group],
     group: impl Fn(&Entry) -> usize,
 ) -> Option<&'static Entry> {
-    let size = table.len() + groups.len();
-    search_combo(ui, id, entry_label(table, mem), width, filter, tip, size, true, |ui, q| {
+    let size = table.iter().filter(|e| group(e) < groups.len()).count() + groups.iter().filter(|g| !g.title.is_empty()).count();
+    search_combo(ui, id, entry_label(table, mem), width, filter, tip, size, size > 12, |ui, q| {
         let mut picked = None;
+        let mut any = false;
         for (gi, g) in groups.iter().enumerate() {
             let rows: Vec<&'static Entry> = table
                 .iter()
@@ -278,8 +280,13 @@ pub fn grouped_combo(
             if rows.is_empty() {
                 continue;
             }
-            let head = RichText::new(g.title).small();
-            ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
+            if !g.title.is_empty() {
+                let head = RichText::new(g.title).small();
+                ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
+            } else if any {
+                ui.separator();
+            }
+            any = true;
             for e in rows {
                 let label = entry_name(table, e);
                 let text = if g.warn.is_some() { RichText::new(format!("⚠ {label}")).color(WARN) } else { RichText::new(label) };

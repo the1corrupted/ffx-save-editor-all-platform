@@ -41,6 +41,7 @@ impl App {
                         self.generate(grid);
                     }
                 }
+                ui.label(RichText::new(tr("The save will be in English.")).small().color(MUTED));
             });
         });
     }

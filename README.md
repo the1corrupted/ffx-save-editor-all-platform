@@ -84,7 +84,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
    opens the same dialog there. With several, it takes the one with the latest save.
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
-   grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
+   grid, at Baaj Temple with only Tidus. It is in English. It goes into the same folder under the first free number from `ffx_001`, and never
    replaces a file. Without a detected folder it asks where to put it.
    The game doesn't list saves above `ffx_199`, so the editor stops there. If every number is
    taken, it warns that the saves directory is full.
@@ -146,8 +146,8 @@ before opening it.
   overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the mainline
-  characters who are enabled and not in another slot. The empty slot after the last member takes any of the others or Seymour, and enables them. **↔** swaps two neighbors, unless one is Nobody, and the first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including
-  the aeons, who are untested as party members. Anyone unusual already in your party order is kept and marked with a gray ⚠.
+  characters who are enabled and not in another slot. The empty slot after the last member takes any of the others or Seymour, and enables them. **↔** swaps two neighbors, unless one is Nobody. In a party of three or more, each slot also lists the rest of the party below a line, and picking one swaps the two. The first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including
+  the aeons (use at own risk: they can miss turns, and a scripted battle can take them out of the party). Anyone unusual already in your party order is kept and marked with a gray ⚠.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
@@ -317,7 +317,7 @@ for saves from every platform.
   replaced too, unless your save and the chosen point are both after the Luca tournament.
 * **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
   called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
-  name stays. For Korean and Chinese saves their default names aren't known, so the skip leaves them as they are.
+  name stays.
   Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
@@ -375,8 +375,9 @@ the characters' names will be reset because the save is from a different languag
 yourself are kept. This doesn't change the language the game is shown in; use the game's launcher for
 that. Saving and exporting keep the detected language unless you pick another one.
 
-English and Japanese have been checked against real saves. The other languages are marked
-"(unverified)" until a real save in that language confirms them.
+The values for all eight languages have been checked against saves the Steam version wrote in them. Saves that
+the editor changed to Traditional Chinese and Korean load in the game, with the names in that language. One changed to
+French, German, Italian or Spanish hasn't been tried yet.
 
 ## Command-line tool
 

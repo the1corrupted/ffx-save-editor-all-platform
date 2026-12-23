@@ -244,7 +244,7 @@ Moves your save to another point in the story, forward or back. **You are here**
 - **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
-- **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays. In Korean and Chinese saves, Shiva's name isn't changed.
+- **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays.
 - **Chests** you would have opened by then are empty, and you don't get what was in them.
 
 Use **Save As** afterwards with an unused slot, so your original save stays as it is.

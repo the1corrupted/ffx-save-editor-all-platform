@@ -879,11 +879,6 @@ msgstr ""
 msgid "written as {language} save data; set the game to the same language, or it resets the characters' names"
 msgstr ""
 
-#: ffx-core/src/language.rs
-#, python-brace-format
-msgid "written as {language} save data; set the game to the same language, or it resets the characters' names (this language's value hasn't been checked against a real save)"
-msgstr ""
-
 #: ffx-core/src/new_save.rs
 #, python-brace-format
 msgid "Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first."
@@ -1798,6 +1793,10 @@ msgid "Lists the mainline characters who are enabled and not in another slot. To
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Picking someone from the rest of the party swaps the two."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them."
 msgstr ""
 
@@ -1840,7 +1839,7 @@ msgid "This character is inactivated. In the game's own saves, everyone in the p
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Aeons as party members may work in the game, but this is untested. Keep a copy of your save."
+msgid "Aeon in the party: use at own risk."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1880,7 +1879,7 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the mainline characters and Seymour. Whoever is in another slot already is never listed."
+msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the mainline characters and Seymour. Whoever is in another slot changes places when you pick them."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1893,7 +1892,7 @@ msgid "Swap slots {a} and {b}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists everyone who isn't in another slot."
+msgid "Lists everyone. Whoever is in another slot is under Swap with."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1907,7 +1906,11 @@ msgid "Characters"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Aeons (untested)"
+msgid "Swap with"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Aeons (use at own risk)"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2572,6 +2575,10 @@ msgstr ""
 #: ffx-gui/src/first_screen.rs
 #, python-brace-format
 msgid "{grid} Sphere Grid"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "The save will be in English."
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
@@ -3430,11 +3437,6 @@ msgstr ""
 #: ffx-gui/src/top_bar.rs
 #, python-brace-format
 msgid "Play time: {game_time}"
-msgstr ""
-
-#: ffx-gui/src/top_bar.rs
-#, python-brace-format
-msgid "{language} (unverified)"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs

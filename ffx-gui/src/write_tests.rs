@@ -863,6 +863,11 @@ fn the_party_order_offers_only_who_can_join() {
         tap(&ctx, app, slot);
         new.iter().map(|t| t.label.clone()).collect()
     };
+    // Tidus is in slot 1 now, Lulu in slot 2 and Kimahri in slot 3. The rest of the party comes last, to swap with.
+    assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri"]);
+    // An aeon in the party is like anyone else there, also without Override.
+    save(&mut app, &|s| edit::set_party_member(s, 3, 8).unwrap());
+    assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri", "Valefor"]);
     save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
     let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
     assert_eq!(offered(&mut app, slot_2), characters, "the empty slot after Tidus takes anyone but aeons");
