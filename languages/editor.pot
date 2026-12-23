@@ -1789,7 +1789,11 @@ msgid "The party order follows. Disabled and Inactivated leave the first main ch
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists the main characters who are enabled and not in another slot. To add someone else, set their Activation to Enabled."
+msgid "Lists the main characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Lists the main characters and Seymour, if they aren't in the party. Picking one adds and enables them."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1871,7 +1875,7 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, only the main characters who are enabled are listed. Whoever is in another slot already is never listed."
+msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot already is never listed."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
