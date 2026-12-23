@@ -68,68 +68,54 @@ Warnings about stats, HP and MP are explained under **Characters**.
 
 # Characters
 
-## How stats add up
+The **mainline characters** are Tidus, Yuna, Auron, Kimahri, Wakka, Lulu and Rikku. Seymour and the aeons aren't on the sphere grid, so some things work differently for them.
 
-For Tidus to Seymour, each stat has three numbers: **sphere grid + base = total**.
+## Stats
 
-- **Sphere grid** is what the character gets from the nodes they have unlocked. Change it in the Sphere Grid window. Seymour isn't on the grid, so his is 0.
-- **Base**, in the box, is the part you edit here.
-- **Total** is what the character has in the game. It stops at **255**. HP and MP have their own limits and also count armor, so their total can differ from the sum of the other two. Point at the total to see how it adds up.
+You edit the number in the box. The numbers around it show how the total adds up:
 
-## Recommended maximum: Strength to Accuracy
+- **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
+- **Seymour:** the same, but his sphere grid part is always 0.
+- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does.
 
-This is the highest base stat that can never go over 255, even if the character unlocks every node of that stat later.
+The game doesn't count anything above these totals:
 
-- **How it is worked out:** 255, minus all nodes of that stat on the grid.
-- **Example:** the Strength nodes on the Standard grid add up to 172. 255 - 172 = **83**.
-- The number is different on the Expert grid, or on a grid you have edited.
-- **Gray ⚠:** the base stat is above this number. That does no harm now, but nodes unlocked later may be wasted.
+- **Strength to Accuracy:** 255.
+- **HP:** 9999, or 99999 with **Break HP Limit** armor.
+- **MP:** 999, or 9999 with **Break MP Limit** armor.
+- **Aeons** have the higher HP and MP limits without any armor.
+
+Armor with HP +% or MP +% counts in the total too. Point at the total to see the whole sum.
+
+## Recommended maximum
+
+This is the highest base for Strength to Accuracy that stays within 255, even once every node of that stat is unlocked. It is 255 minus all those nodes. The Strength nodes on the Standard grid add up to 172, so there it is 255 - 172 = **83**. Other grids give other numbers.
+
+- **Gray ⚠:** the base is above it, so nodes unlocked later may be wasted.
 - **Yellow ⚠:** the total is already over 255.
-- **Fix** unlocks every node of that stat and sets the base so that both add up to 255.
+- **Fix** unlocks every node of that stat and lowers the base to match.
 
-## HP and MP
+## HP and MP warnings
 
-How high these can go depends on the armor the character is wearing:
+- **Base HP or MP is too high** for the armor the character is wearing. Equip the Break Limit armor to use it all, or press **Fix** to go back to what they start the game with, such as 520 HP for Tidus.
+- **Armor is needed**, with no **Fix**, means the nodes alone already reach the limit. This is normal after **Max Stats**.
+- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum, and so does saving.
 
-- **Normal armor:** 9999 HP and 999 MP.
-- **Break HP Limit** armor: 99999 HP.
-- **Break MP Limit** armor: 9999 MP.
+## Aeon's Soul bonus
 
-A gray ⚠ beside the base stat means it was raised so high that the game can't count all of it. The warning adds up the base stat, the unlocked nodes and any HP +% or MP +% on their armor. You can solve it in one of these ways:
-
-- **Equip the Break Limit armor** to use the high value.
-- **Fix** puts the base stat back to what the character starts the game with, such as 520 HP and 12 MP for Tidus. The nodes stay.
-- **Set it yourself** to the highest number that still fits, which the warning often shows. With 120 MP from nodes and normal armor, that is 999 - 120 = **879**.
-
-After **Max Stats** there may be no **Fix**, because the nodes alone reach the limit. Then the ⚠ only tells you to equip the armor, and goes away once you do.
-
-**Current HP and MP** follow the armor too. If you put Break Limit armor on or take it off, a warning may say they are too low or too high. **Fix** sets them right, and so does saving.
+A gray ⚠ means part of the bonus does nothing, because the total is over the limit. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
 
 ## Max Stats
 
-- **Tidus to Rikku:** unlocks every stat node on their sphere grid, then sets the base stats so that both add up to the limit: 99999 HP, 9999 MP and 255 for the rest. That is why, on the Standard grid, base Strength becomes 83, base HP 80599 and base MP 8659. HP and MP need the Break Limit armor to count in full.
-- **Seymour** isn't on the sphere grid, so his base stats go straight to the limit.
-- **Aeons** get the highest bonus that still counts. See below.
+- **Mainline characters** get every stat node on the grid, and a base that fills up the rest. On the Standard grid that is 83 Strength, 80599 HP and 8659 MP.
+- **Seymour** gets the highest base, and **aeons** get the highest bonus they can use.
 - If you change the grid afterwards, press it again.
-- To take back the nodes and the stats that go with them, press **Discard** in the Sphere Grid window before you save.
-
-## Aeons
-
-Aeons have three numbers too: **base + Aeon's Soul bonus = total**. For example, 129, 200 and 255.
-
-- **Base** comes from Yuna's stats and the number of battles fought, as in the game. You can't edit it, but it changes as soon as you change Yuna. Luck is the same as Yuna's.
-- **Bonus**, in the box, is what the aeon was given with Aeon's Soul. This is the part you edit.
-- **Total** stops at 255, 99999 HP or 9999 MP. In the example, 129 + 200 is 329, so everything above 255 does nothing.
-- **Highest useful bonus:** the limit, minus the base. With a base of 129 that is 255 - 129 = **126**.
-- **Gray ⚠:** the bonus is higher than that. It does no harm, and **Fix** lowers it to the highest that counts.
-
-Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Break HP Limit.
 
 ## Abilities
 
-- For Tidus to Rikku, an ability and its sphere grid node go together. Adding the ability unlocks the node, and removing it locks the node.
+- For mainline characters, an ability and its sphere grid node go together. Adding the ability unlocks the node, and removing it locks the node.
 - If a save has only one of the two, the editor turns on the other when you open it, and tells you so.
-- Seymour and the aeons aren't on the grid, so only the ability itself changes. The same goes for an ability that your grid has no node for, such as Full Break on the Original grid.
+- An ability that your grid has no node for, such as Full Break on the Original grid, changes on its own.
 - **Yojimbo and the Magus Sisters** (Cindy, Sandy and Mindy) can't learn new abilities in the game. You can change theirs here, but nobody has tested whether it works, so try it on a copy. A gray ⚠ shows when they have any, and **Fix** removes them.
 - Commands every character gets from the game, such as Attack, Item and Defend, aren't listed.
 
@@ -145,7 +131,7 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 
 ## Party
 
-- **Party order** is for the whole save, not for the selected character. It offers the main characters who aren't inactivated.
+- **Party order** is for the whole save, not for the selected character. It offers the mainline characters who aren't inactivated.
 - **Override** lets you put anyone in the party, aeons included. **Aeons as party members haven't been tested**, so try it on a copy.
 - After **Only Tidus In Party**, bring someone back by setting their **Activation** to Enabled and adding them to the party order.
 

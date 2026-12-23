@@ -15,7 +15,7 @@ use ffx_core::{abilities, actions, misc, overdrives, tables};
 use ffx_core::translate::{msg, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
-Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
+Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
 so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
 Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
@@ -27,7 +27,7 @@ const REMOVE_TIP: &str = msg!("For party members, also locks the ability nodes o
 const FIXED_ABILITIES_TIP: &str = msg!("The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything. \
 You can still change their abilities here, but whether they work in the game is untested.");
 
-const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, \
+const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order.");
 
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
@@ -69,7 +69,7 @@ pub fn party_caution(save: &Save, id: u8) -> Option<&'static str> {
     match id {
         0xFF => None,
         0..=6 => (edit::activation(save, id as usize).unwrap_or(0) == 0).then_some(tr("This character is inactivated.")),
-        _ => Some(tr("Only the seven main characters normally fill the party.")),
+        _ => Some(tr("Only the seven mainline characters normally fill the party.")),
     }
 }
 
@@ -94,7 +94,7 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
             dirty |= set_abilities(save, grid, &everyone, abilities::all(), true);
             ui.close_menu();
         }
-        if ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone.")).clicked() {
+        if ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone.")).clicked() {
             dirty |= counts.remember_all(save, 0..CHARACTER_COUNT).and_then(|_| actions::get_all_overdrive_modes_everyone(save)).is_ok();
             ui.close_menu();
         }
@@ -129,7 +129,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(12.0);
             ui.checkbox(&mut st.party_override, RichText::new(tr("Override")).small()).on_hover_text(
                 tr("Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. \
-                 Without it, only the seven main characters who aren't inactivated are listed."),
+                 Without it, only the seven mainline characters who aren't inactivated are listed."),
             );
             ui.add_space(12.0);
             dirty |= all_characters_menu(ui, &mut st.mode_counts, save, grid);

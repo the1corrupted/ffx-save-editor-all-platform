@@ -1740,7 +1740,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Tidus to Rikku: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
+"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
 "Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
 "Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
 "Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
@@ -1763,7 +1763,7 @@ msgid "The game's Aeons menu can't teach Yojimbo, Cindy, Sandy or Mindy anything
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other main characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order."
+msgid "Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled and add them to the party order."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1793,7 +1793,7 @@ msgid "This character is inactivated."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Only the seven main characters normally fill the party."
+msgid "Only the seven mainline characters normally fill the party."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1813,7 +1813,7 @@ msgid "Get All Overdrive Modes"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Stoic to Loner, for Tidus through Seymour. Aeons can't use these modes and are left alone."
+msgid "Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1829,7 +1829,7 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. Without it, only the seven main characters who aren't inactivated are listed."
+msgid "Show all 18 slots and let them hold anyone: inactive characters, Seymour, the aeons and the Magus Sisters. Without it, only the seven mainline characters who aren't inactivated are listed."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
