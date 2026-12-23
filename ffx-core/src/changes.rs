@@ -18,7 +18,7 @@ use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
-use crate::{abilities, aeon, language};
+use crate::{abilities, aeon, language, monsters};
 use std::fmt::Display;
 
 /// Which way a change goes.
@@ -728,7 +728,7 @@ fn party(d: &mut Diff) -> Vec<Change> {
 
 /// The rest of the Misc / Flags tab.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
-    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).flat_map(|g| group(d, g)).collect();
+    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
     for f in OVERDRIVES.iter().chain(SPECIAL_ABILITIES) {
         if d.bit(f.offset, f.bit) {
             changes.push(Change::has(f.label, d.after.bit(f.offset, f.bit) == Ok(true)));
@@ -868,7 +868,7 @@ mod tests {
 
     #[test]
     fn a_change_without_an_area_is_not_left_out() {
-        assert_eq!(text(actions::capture_all_monsters), "other changes");
+        assert_eq!(text(actions::capture_all_monsters), "102 misc, 2 unmapped values");
         assert!(text(|s| { chapter::all()[3].apply(s); Ok(()) }).ends_with("other changes"));
     }
 

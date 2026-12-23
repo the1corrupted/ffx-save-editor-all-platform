@@ -16,6 +16,7 @@ use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
+use crate::monsters;
 use crate::sphere;
 use crate::stat_caps;
 use crate::strength;
@@ -204,8 +205,6 @@ pub fn get_all_key_items(s: &mut Save) -> R {
 // Where the actions below write, for `unmapped` too: other bits there have no field in the editor.
 pub(crate) const LIGHTNING_PRIZES: [usize; 3] = [1075, 1076, 1090];
 pub(crate) const AIRSHIP_DESTINATIONS: usize = 3265;
-pub(crate) const MONSTERS_CAPTURED: usize = 16972;
-pub(crate) const MONSTERS: usize = 104;
 pub(crate) const OMEGA_TREASURE: usize = 1022;
 /// Music and movie spheres, and their second copy.
 pub(crate) const THEATER_SPHERES: [usize; 4] = [895, 896, 906, 907];
@@ -230,7 +229,7 @@ fn unlock_airship_destinations(s: &mut Save) -> R {
 
 /// Java action 21 ("Capture All Monsters"): bytes 16972..=17075 to 10.
 pub(crate) fn capture_all_monsters(s: &mut Save) -> R {
-    s.set(MONSTERS_CAPTURED, &[10; MONSTERS])
+    s.set(monsters::CAPTURED, &[monsters::MOST as u8; monsters::FIENDS])
 }
 
 /// Java action 24 ("Reset Omega Ruins Treasure").

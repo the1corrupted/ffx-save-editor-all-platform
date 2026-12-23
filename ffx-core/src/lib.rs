@@ -22,6 +22,7 @@ pub mod format;
 pub mod language;
 pub mod misc;
 pub mod misc_flags;
+pub mod monsters;
 pub mod new_save;
 pub mod overdrive_modes;
 pub mod platform;

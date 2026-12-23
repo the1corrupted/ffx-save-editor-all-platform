@@ -190,7 +190,9 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
 | 11308-12188 | sphere grid links, one byte each; a character's bit is set once they have walked along the link |
 | 12588-12601 | node each party member stands on, 2 bytes each |
-| 15693 | grid: bit 6 Standard, bit 7 Expert, neither Original |
+| 15692-15695 | the Config menu and the grid, one number: bit 0 stereo, 1 cursor memory, 4 vibration, 5 speaker names, 6 map, 9 subtitles, 10 help; 14 Standard grid, 15 Expert, neither Original |
+| 15856, 15860 | Rikku's successful steals, gil spent on bribes (4 bytes each) |
+| 16972-17075 | captured monsters by the arena's own number, at most 10 (`monsters::ARENA`); 43 has no fiend |
 | 15700-15703, 15752-15755 | battles fought, gil |
 | 15768-15785 | party order, 18 slots, 0xFF = nobody |
 | 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
@@ -216,7 +218,9 @@ Per character, + 148 each:
 | 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
-| 22112 | enemies defeated (4 bytes) |
+| 22048 | AP earned in total (4 bytes) |
+| 22108, 22112 | battles fought, enemies defeated (4 bytes each) |
+| 22116, 22120 | times knocked out, times the overdrive gauge filled up in battle (4 bytes each) |
 | 22124-22163 | overdrive mode counters, 2 bytes each: actions left, 0 exactly when learned. A new game's are in `overdrive_modes::START` |
 | 22164-22166 | overdrive modes learned, one bit each |
 
@@ -253,9 +257,23 @@ shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting 
   everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte. For bytes
   a chapter skip writes, the note says at which chapter they first change.
 * If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
-* From comparing saves: monsters met and defeated (17484, 17548, one bit for each monster number), and in the character
-  block AP earned in total (+16, guess), effects of worn abilities (+70 to +72), battles taken part in (+76) and
-  times knocked out (+88, guess). None of the values has been edited and then tested in the game.
+* A bit or value becomes a normal field only if several saves and another source agree on it. If there is one source, it stays
+  here and its note says "probably". So some lists are split: `misc::JECHT_SPHERES` has four places and the note on
+  3260 has the others.
+* None of the values has been edited and then tested in the game.
+
+How the values in `monsters.rs`, the last lists in `misc.rs` and the notes here were found:
+
+* Comparing 110 saves made by the developers in story order, and later Steam saves. When a value first changes, the room and
+  the other changes show what it belongs to. Those saves are not in the repository.
+* What the game's code does with a value: [Fahrenheit](https://github.com/fahrenheit-crew/fahrenheit) and
+  [ffx-rust](https://github.com/finalpantasy/ffx-rust) for the settings, counters, airship places and Jecht's
+  Spheres, [ffx-atel-sharp](https://github.com/yutamago/ffx-atel-sharp) for what scripts do with the prizes,
+  the save sphere tips and the last save sphere. Only facts were used, no code.
+* Captured monsters are not in the order of the monster files. The number is in the monster data at +0x78
+  (FFX-RNG-tracker). Met and defeated (17484, 17548) do go by file number.
+* 22120 used to be listed as "times knocked out". That is 22116. 22120 goes up when the overdrive gauge fills, not when the
+  overdrive is used: the first developer save has 1 there and 0 in Tidus's Overdrive Count (15852).
 
 ### Opening a file
 

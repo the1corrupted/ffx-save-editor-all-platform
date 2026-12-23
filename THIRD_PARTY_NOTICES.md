@@ -37,7 +37,7 @@ portions derived from it.
 
 Sphere grid node positions, links and contents come from
 [FFX-Sphere-Grid-viewer](https://github.com/Grayfox96/FFX-Sphere-Grid-viewer), copyright (c) 2024
-Grayfox96. Weapon and armor ability data comes from
+Grayfox96. Weapon and armor ability data and the monsters' names and numbers come from
 [FFX-RNG-tracker](https://github.com/Grayfox96/FFX-RNG-tracker), copyright (c) 2021 Grayfox96. Both
 are used under the MIT License.
 
@@ -46,6 +46,12 @@ are used under the MIT License.
 Names of values in the list of unmapped values come from
 [FFXDataParser](https://github.com/Karifean/FFXDataParser), copyright (c) 2026 Karifean, used under the
 MIT License.
+
+### Save format research
+
+What some values in the save mean was learned from [Fahrenheit](https://github.com/fahrenheit-crew/fahrenheit),
+[ffx-rust](https://github.com/finalpantasy/ffx-rust) and
+[ffx-atel-sharp](https://github.com/yutamago/ffx-atel-sharp). No code from them is included.
 
 ### Game data
 
