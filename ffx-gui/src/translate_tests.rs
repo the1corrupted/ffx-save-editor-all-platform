@@ -5,11 +5,53 @@ use crate::write_tests::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN,
 use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Rect, Shape};
 use ffx_core::save::Save;
-use ffx_core::translate::tr;
+use ffx_core::translate::{self, tr, Pack};
 use ffx_core::{edit, equipment, tables};
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::fmt::Write;
 
-const CLICKS: usize = 150;
+/// How often to click in each place, and how far apart to point. A debug build draws slowly, so it takes a shorter look
+/// than `cargo test --release`.
+const CLICKS: usize = if cfg!(debug_assertions) { 40 } else { 150 };
+const STEP: usize = if cfg!(debug_assertions) { 50 } else { 28 };
+
+const PLAIN: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const ACCENTED: &str = "ÄßÇÐËƑĠĤÏĴĶĹΜÑÖÞΩŘŠŦÜѴŴЖŸŽäбçđëƒġĥïĵķĺмñöþωřšŧüνŵжÿž";
+
+/// A text in the made-up language, which has the English words with no letter left as it was: "Šäνë {ñ} name" with a value.
+fn made_up(text: &str) -> String {
+    let mut value = false;
+    let letter = |c: char| {
+        value = c == '{' || value && c != '}';
+        PLAIN.find(c).filter(|_| !value).and_then(|i| ACCENTED.chars().nth(i)).unwrap_or(c)
+    };
+    text.chars().map(letter).collect()
+}
+
+fn back(text: &str) -> String {
+    text.chars().map(|c| ACCENTED.chars().position(|a| a == c).map_or(c, |i| PLAIN.as_bytes()[i] as char)).collect()
+}
+
+/// A pack for the made-up language, with every text of the templates.
+fn made_up_pack() -> &'static Pack {
+    let mut file = String::from("msgid \"\"\nmsgstr \"Plural-Forms: nplurals=2; plural=n != 1;\\n\"\n");
+    for template in [include_str!("../../languages/editor.pot"), include_str!("../../languages/game.pot")] {
+        for m in &translate::messages(template).unwrap()[1..] {
+            if !m.context.is_empty() {
+                writeln!(file, "msgctxt {:?}", m.context).unwrap();
+            }
+            writeln!(file, "msgid {:?}", m.text).unwrap();
+            if m.plural.is_empty() {
+                writeln!(file, "msgstr {:?}", made_up(&m.text)).unwrap();
+            } else {
+                writeln!(file, "msgid_plural {:?}\nmsgstr[0] {:?}\nmsgstr[1] {:?}", m.plural, made_up(&m.text), made_up(&m.plural)).unwrap();
+            }
+        }
+    }
+    let (pack, problems) = Pack::read(&[&file]).unwrap();
+    assert!(problems.is_empty(), "{problems:#?}");
+    Box::leak(Box::new(pack))
+}
 
 /// The texts in a shape.
 fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
@@ -90,8 +132,8 @@ impl Crawl {
     fn click_around(&mut self, behind: &[Target], clicks: usize) {
         let place = |t: &Target| format!("{} {:?}", t.label, t.rect);
         let behind: HashSet<String> = behind.iter().map(place).collect();
-        let start = |t: &str| t.split(['(', '⏷']).next().unwrap_or_default().trim().to_string();
-        let leave: HashSet<String> = NOT_CLICKED.iter().chain(&VIEWS).map(|t| start(tr(&start(t)))).collect();
+        let start = |t: &str| back(t).split(['(', '⏷']).next().unwrap_or_default().trim().to_string();
+        let leave: HashSet<String> = NOT_CLICKED.iter().chain(&VIEWS).map(|t| start(t)).collect();
         let mut done: HashMap<accesskit::NodeId, usize> = HashMap::new();
         let mut names: HashMap<String, usize> = HashMap::new();
         let mut shown = self.frame(vec![]);
@@ -111,7 +153,7 @@ impl Crawl {
 
     /// Point at a net of places, for what shows a hover text but takes no click.
     fn sweep(&mut self) {
-        for y in (8..SCREEN.height() as usize).step_by(28) {
+        for y in (8..SCREEN.height() as usize).step_by(STEP) {
             for x in (12..SCREEN.width() as usize).step_by(160) {
                 self.frame(vec![egui::Event::PointerMoved(pos2(x as f32, y as f32))]);
             }
@@ -120,7 +162,8 @@ impl Crawl {
 }
 
 /// Every text the app shows while it is clicked through, except for its own notices, licence and Help guide.
-fn everything_shown() -> BTreeSet<String> {
+fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
+    translate::set(Some(pack));
     let odd = odd_save();
     let folder = || Folder::new("translate", &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd.buf)]);
     let files = folder();
@@ -157,15 +200,18 @@ fn everything_shown() -> BTreeSet<String> {
         let behind = c.frame(vec![]);
         open(&mut c.app);
         c.frame(vec![]);
-        c.sweep();
         c.click_around(if window { &behind } else { &[] }, CLICKS);
         c.sweep();
         c.app.undo_names(&mut c.seen);
         c.seen
     };
     let mut seen: BTreeSet<String> = std::thread::scope(|scope| {
-        let runs: Vec<_> = (0..places.len()).map(|i| (i, scope.spawn(move || { let t = std::time::Instant::now(); let r = one(i); eprintln!("{i} {:?}", t.elapsed()); r }))).collect();
-        runs.into_iter().flat_map(|(_, r)| r.join().unwrap()).collect()
+        let run = |i| scope.spawn(move || {
+            translate::set(Some(pack));
+            one(i)
+        });
+        let runs: Vec<_> = (0..places.len()).map(run).collect();
+        runs.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
 
     // The first screen, and the questions.
@@ -217,9 +263,20 @@ impl App {
     }
 }
 
+/// What stays as it is in every language: names of files, numbers in hex, and names that come from the save.
+fn stays(word: &str) -> bool {
+    let word = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+    word.starts_with("0x") || word.starts_with("ffx_0") || word.contains("ffx-writes") || word == "Pc" || edit::CHARACTERS.contains(&word)
+}
+
+/// If this fails, the text it lists doesn't go through `tr`, or the templates don't have it. The names of characters
+/// aren't checked, because the save has them too.
 #[test]
-fn dump() {
-    let seen = everything_shown();
-    let list: Vec<_> = seen.iter().map(|s| format!("{s:?}")).collect();
-    std::fs::write(std::env::var("DUMP").unwrap(), list.join("\n")).unwrap();
+fn no_text_stays_english() {
+    let seen = everything_shown(made_up_pack());
+    assert!(seen.len() > 1500, "the clicks missed most of the app: {} texts", seen.len());
+    let english = |text: &&String| text.split_whitespace().any(|w| w.contains(|c: char| c.is_ascii_alphabetic()) && !stays(w));
+    // egui marks clashing ids in debug builds.
+    let left: Vec<_> = seen.iter().filter(|t| !t.starts_with('🔥')).filter(english).collect();
+    assert!(left.is_empty(), "{left:#?}");
 }

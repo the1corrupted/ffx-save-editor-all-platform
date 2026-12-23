@@ -108,7 +108,7 @@ pub const NOBODY_KNOWS: &str = msg!("Nobody knows");
 
 fn groups(ui: &mut Ui, st: &mut State) {
     for (title, unknown) in [(tr(HAS_IDEA), false), (tr(NOBODY_KNOWS), true)] {
-        ui.label(RichText::new(tr(title)).small().strong().color(MUTED));
+        ui.label(RichText::new(title).small().strong().color(MUTED));
         for (i, g) in GROUPS.iter().enumerate().filter(|(_, g)| g.is_unknown() == unknown) {
             let count = unmapped::values().iter().filter(|v| v.group == i).count();
             ui.push_id(i, |ui| {

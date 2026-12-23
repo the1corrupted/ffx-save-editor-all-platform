@@ -1124,6 +1124,8 @@ name = "ffx-core"
 version = "0.1.4"
 dependencies = [
  "miniz_oxide 0.8.9",
+ "proc-macro2",
+ "syn 2.0.119",
 ]
 
 [[package]]

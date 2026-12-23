@@ -31,7 +31,7 @@ impl App {
             ui.add_space(GAP);
             let popup = ui.make_persistent_id(tr(GENERATE));
             let tip = tr("A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced.");
-            let r = ui.add(egui::Button::new(format!("{GENERATE} ⏷")).min_size(button)).on_hover_text(tip);
+            let r = ui.add(egui::Button::new(format!("{} ⏷", tr(GENERATE))).min_size(button)).on_hover_text(tip);
             if r.clicked() {
                 ui.memory_mut(|m| m.toggle_popup(popup));
             }

@@ -210,7 +210,7 @@ fn is_ability(code: [u8; 2]) -> bool {
 }
 
 /// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
-fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
+pub(crate) fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
     let (name, percent) = e.name.strip_suffix('%')?.split_once(" +")?;
     Some((name, percent.parse().ok()?))
 }

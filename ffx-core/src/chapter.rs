@@ -286,7 +286,7 @@ fn parse(table: &str) -> Result<Vec<Chapter>, String> {
 
 /// Names of the rooms the chapters are in; other rooms only get a number elsewhere.
 /// Based on the area list in yutamago/ffx-atel-sharp (MIT, (c) 2026 Yutamago).
-fn place(room: u32) -> &'static str {
+pub(crate) fn place(room: u32) -> &'static str {
     match room {
         49 | 63 => tr("Baaj Temple"),
         64 | 71 => tr("Salvage Ship"),

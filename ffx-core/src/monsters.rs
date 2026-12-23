@@ -204,7 +204,7 @@ pub static ARENA: &[Group] = &[
 
 /// Monsters by the number of their file. Empty if it has no name. Bosses, tentacles and practice monsters are here too.
 #[rustfmt::skip]
-static NAMES: [&str; 361] = [
+pub(crate) static NAMES: [&str; 361] = [
     "", "Raldo", "Bunyip", "Murussu", "Mafdet", "Shred", "Gandarewa", "Aerouge", "Imp", "Dingo", "Mi'ihen Fang",
     "Garm", "Snow Wolf", "Sand Wolf", "Skoll", "Bandersnatch", "Water Flan", "Thunder Flan", "Snow Flan", "Ice Flan",
     "Flame Flan", "Dark Flan", "Dinonix", "Ipiria", "Raptor", "Melusine", "Iguion", "Yowie", "Condor", "Simurgh",

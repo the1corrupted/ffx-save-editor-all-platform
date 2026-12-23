@@ -149,14 +149,14 @@ pub static GROUPS: &[Group] = &[
 ];
 
 /// A named value, or a row of `count` alike.
-struct Named {
+pub(crate) struct Named {
     group: usize,
     offset: usize,
     size: usize,
     count: usize,
     /// "#" stands for the number in the row, from 1.
-    name: &'static str,
-    note: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) note: &'static str,
     sure: Sure,
     float: bool,
 }
@@ -184,7 +184,7 @@ const CHESTS: &str = "Each bit is probably one chest. Which one isn't known.";
 const MAP: &str = "Each bit is one square of the map, on when you have been there.";
 const EXTRA_BIT: &str = "One of its bits is changed along with a checkbox elsewhere in the editor.";
 
-static NAMED: &[Named] = &[
+pub(crate) static NAMED: &[Named] = &[
     partly(PLACES, 559, 1, "Moonflow, part 1", SWITCHES),
     partly(PLACES, 560, 1, "Moonflow, part 2", SWITCHES),
     partly(PLACES, 561, 1, "Via Purifico, part 1", SWITCHES),
@@ -326,7 +326,7 @@ static NAMED: &[Named] = &[
 ];
 
 /// Named values that every character has, with Tidus's offset.
-static PER_CHARACTER: &[Named] = &[
+pub(crate) static PER_CHARACTER: &[Named] = &[
     partly(PARTY, 22102, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
     partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
     partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple AP and Triple Overdrive."),

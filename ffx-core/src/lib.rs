@@ -41,3 +41,5 @@ pub mod unmapped;
 
 #[cfg(test)]
 mod fixtures;
+#[cfg(test)]
+mod templates;

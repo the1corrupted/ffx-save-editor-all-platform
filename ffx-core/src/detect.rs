@@ -18,7 +18,7 @@ use crate::equipment::{Record, AUTO_ABILITY_SLOTS, RECORDS};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
 use crate::tables;
-use crate::translate::{tr, trn};
+use crate::translate::{msg, tr, trn};
 use std::path::Path;
 
 pub struct Check {
@@ -199,19 +199,19 @@ impl Detection {
 pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<Opened, String> {
     let mut detection = detect(&raw, file_name)?;
     if detection.format.is_none() && !makes_sense(&raw[..SAVE_LEN]) && !makes_sense(&raw[8..8 + SAVE_LEN]) {
-        return Err(NO_SAVE.into());
+        return Err(tr(NO_SAVE).into());
     }
     let (format, platform) = detection.resolve(forced)?;
     let (container, save) = Container::open(raw, format, platform)?;
     if !makes_sense(&save.buf) {
-        return Err(NO_SAVE.into());
+        return Err(tr(NO_SAVE).into());
     }
     detection.suspect = plausibility(&save, format.has_crc());
     add_edition_checks(&mut detection, &save, platform);
     Ok(Opened { container, save, detection, platform })
 }
 
-const NO_SAVE: &str = "it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game";
+const NO_SAVE: &str = msg!("it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game");
 
 /// How much of the inventory or of the equipment has to be in the game, in percent. Real saves have all of it, and
 /// random data under 1%. In between is room for damage.
