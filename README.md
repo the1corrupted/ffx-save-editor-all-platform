@@ -77,6 +77,14 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 
 1. Close the game, and copy your save file somewhere safe.
 2. Open the app and drag the save onto the window, or use **Open…**.
+   If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
+   opens the same dialog there. With several, it takes the one with the latest save.
+   No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
+   grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
+   replaces a file. Without a detected folder it asks where to put it. **Not tested in the game yet.**
+
+   ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
+
 3. Make your changes. Hover over any field to see where it lives in the save.
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept
@@ -91,7 +99,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
    number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
    they undo your typing first. Undo never changes a file, so save again if you undo something that is already
-   saved. The last 200 steps are kept until you open another save.
+   saved. The last 1,000 steps are kept until you open another save,
+   or fewer (never under 200) if a lot of sphere grid changes are pending.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
 2 items`. Hover it for the names, or click it for the full list in **Details**, where

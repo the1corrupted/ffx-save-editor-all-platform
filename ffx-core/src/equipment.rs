@@ -150,6 +150,32 @@ impl Record {
         self.is_party() && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
     }
 
+    /// Whether a slot other than `slot` holds this ability. "Empty" and "Nothing" are not abilities.
+    pub fn ability_elsewhere(&self, slot: usize, code: [u8; 2]) -> bool {
+        is_ability(code) && (0..AUTO_ABILITY_SLOTS).any(|i| i != slot && self.auto_ability_code(i) == code)
+    }
+
+    /// Slot `i` holds an ability that an earlier slot has too.
+    pub fn ability_repeated(&self, i: usize) -> bool {
+        let code = self.auto_ability_code(i);
+        is_ability(code) && (0..i).any(|j| self.auto_ability_code(j) == code)
+    }
+
+    /// Bonuses this item has in more than one strength, such as Strength +3% and +5%: the name and
+    /// each percentage. The game makes items like that itself (the real saves have several).
+    pub fn mixed_bonuses(&self) -> Vec<(&'static str, Vec<u32>)> {
+        let mut found: Vec<(&'static str, Vec<u32>)> = vec![];
+        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| !self.ability_repeated(i)) {
+            let Some((name, percent)) = tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).and_then(percent_bonus) else { continue };
+            match found.iter_mut().find(|(n, _)| *n == name) {
+                Some((_, all)) => all.push(percent),
+                None => found.push((name, vec![percent])),
+            }
+        }
+        found.retain(|(_, all)| all.len() > 1);
+        found
+    }
+
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
     pub fn name_table(&self) -> Option<&'static [Entry]> {
         tables::EQUIPMENT_BY_CHARACTER.get(self.owner() as usize).copied()
@@ -170,6 +196,17 @@ impl Record {
         let who = tables::find_id(tables::PARTY_MEMBERS, owner).map(|e| e.name).unwrap_or("?");
         format!("{who} {}", if self.is_armor() { "Armor" } else { "Weapon" })
     }
+}
+
+/// Every ability's code has 0x80 as its high byte; "Empty" and "Nothing" don't.
+fn is_ability(code: [u8; 2]) -> bool {
+    code[1] == 0x80
+}
+
+/// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
+fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
+    let (name, percent) = e.name.strip_suffix('%')?.split_once(" +")?;
+    Some((name, percent.parse().ok()?))
 }
 
 fn set_byte(save: &mut Save, record: usize, field: usize, v: u8) -> Result<(), String> {
@@ -310,6 +347,16 @@ pub fn set_auto_ability(save: &mut Save, record: usize, slot: usize, e: &Entry) 
     let r = Record::read(save, record)?;
     if r.filled_abilities() > r.capacity() as usize {
         set_byte(save, record, CAPACITY, r.filled_abilities() as u8)?;
+    }
+    Ok(())
+}
+
+/// Empty every slot that repeats an ability of an earlier slot. Capacity stays, so the slots are free.
+pub fn empty_repeated_abilities(save: &mut Save, record: usize) -> Result<(), String> {
+    let r = Record::read(save, record)?;
+    let empty = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Empty").ok_or("no Empty entry")?;
+    for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.ability_repeated(i)) {
+        set_auto_ability(save, record, i, empty)?;
     }
     Ok(())
 }
@@ -876,6 +923,62 @@ mod tests {
         // Clearing an ability leaves the slot empty; capacity stays.
         set_auto_ability(&mut s, rec, 1, empty).unwrap();
         assert_eq!(Record::read(&s, rec).unwrap().capacity(), 4);
+    }
+
+    fn ability(name: &str) -> &'static Entry {
+        tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap()
+    }
+
+    fn with_abilities(s: &mut Save, record: usize, names: [&str; AUTO_ABILITY_SLOTS]) -> Record {
+        for (i, name) in names.into_iter().enumerate() {
+            set_auto_ability(s, record, i, ability(name)).unwrap();
+        }
+        Record::read(s, record).unwrap()
+    }
+
+    #[test]
+    fn repeated_abilities_are_found_and_emptied() {
+        let mut s = later();
+        let r = with_abilities(&mut s, 5, ["Sensor", "Piercing", "Sensor", "Sensor"]);
+        assert_eq!([0, 1, 2, 3].map(|i| r.ability_repeated(i)), [false, false, true, true]);
+        let code = |name| <[u8; 2]>::try_from(&ability(name).memory_bytes()[..]).unwrap();
+        assert!(r.ability_elsewhere(1, code("Sensor")) && !r.ability_elsewhere(1, code("Piercing")) && r.ability_elsewhere(0, code("Piercing")));
+        let before = s.buf.clone();
+        empty_repeated_abilities(&mut s, 5).unwrap();
+        let r = Record::read(&s, 5).unwrap();
+        assert_eq!([0, 1, 2, 3].map(|i| r.auto_ability_code(i)), ["Sensor", "Piercing", "Empty", "Empty"].map(code));
+        assert_eq!(r.capacity(), 4);
+        let slots = record_offset(5) + AUTO_ABILITY + 4..record_offset(5) + RECORD_LEN;
+        assert!((0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).all(|i| slots.contains(&i)));
+
+        // "Empty" and "Nothing" can repeat.
+        for name in ["Empty", "Nothing"] {
+            let r = with_abilities(&mut s, 5, [name; 4]);
+            assert!((0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i) && !r.ability_elsewhere(i, code(name))), "{name}");
+        }
+    }
+
+    #[test]
+    fn two_strengths_of_a_bonus_are_not_a_repeat() {
+        let mut s = later();
+        let r = with_abilities(&mut s, 5, ["Magic Def +5%", "Magic +3%", "Magic Def +10%", "Magic Def +5%"]);
+        assert_eq!(r.mixed_bonuses(), [("Magic Def", vec![5, 10])]);
+        let r = with_abilities(&mut s, 5, ["Strength +3%", "Magic +3%", "Double AP", "Triple AP"]);
+        assert_eq!(r.mixed_bonuses(), []);
+        assert!((0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)));
+    }
+
+    /// The game puts two strengths of a bonus on one item, but never the same ability twice.
+    #[test]
+    fn real_saves_repeat_no_ability() {
+        for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
+            let s = save(f);
+            for rec in 0..RECORDS {
+                let r = Record::read(&s, rec).unwrap();
+                assert!(!r.occupied() || (0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)), "record {rec}");
+            }
+        }
+        assert_eq!(Record::read(&early(), 35).unwrap().mixed_bonuses(), [("Magic", vec![5, 3])]);
     }
 
     #[test]

@@ -94,6 +94,7 @@ pub struct Group {
 }
 
 pub const GAME_TIME: usize = 252;
+pub(crate) const GIL: usize = 15752;
 pub const BATTLES_FOUGHT: usize = 15700;
 pub const GIL: usize = 15752;
 

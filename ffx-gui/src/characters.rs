@@ -46,6 +46,8 @@ pub struct State {
     /// The kind of ability the Abilities card lists. `None` is all of them.
     ability_kind: Option<abilities::Kind>,
     name_buf: String,
+    /// The name in the save that `name_buf` started from. While the two are the same, nothing was typed.
+    name_was: String,
     name_for: Option<usize>,
     combo_filter: String,
     party_override: bool,
@@ -221,8 +223,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
     });
 
     let ch = st.ch;
-    if st.name_for != Some(ch) {
-        st.name_buf = misc::character_name(save, ch).unwrap_or_default();
+    let name = misc::character_name(save, ch).unwrap_or_default();
+    if st.name_for != Some(ch) || st.name_buf == st.name_was || st.name_buf == name {
+        st.name_buf.clone_from(&name);
+        st.name_was = name;
         st.name_for = Some(ch);
     }
 
@@ -489,7 +493,7 @@ pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
 /// Teach or take away abilities (Java actions 1, 8 and 10 for all of them). Those with a node on the grid become pending grid changes, which set
 /// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
 /// straight into the save. Returns whether the save itself changed.
-fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
+pub fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
     let each = || chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
     if grid.stage(save, |s| each().try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).is_err() {
         return false;
@@ -505,7 +509,7 @@ fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[a
 }
 
 /// Put what one character knows back to how it was last opened or saved. Returns whether the save itself changed.
-fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
+pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
     let want = grid.stage(save, |s| {
         let list: Vec<_> = abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect();
         list.into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))
@@ -622,7 +626,7 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, on_disk: &Save, 
 /// A name typed into the Name box but not yet applied (it applies on Enter or when the box loses
 /// focus, so Ctrl+S while typing would otherwise miss it).
 pub fn name_pending(st: &State, save: &Save) -> bool {
-    st.name_for.is_some_and(|ch| st.name_buf != misc::character_name(save, ch).unwrap_or_default())
+    st.name_for.is_some_and(|ch| st.name_buf != st.name_was && st.name_buf != misc::character_name(save, ch).unwrap_or_default())
 }
 
 /// Write a typed-but-unapplied name into the save. Returns whether the save changed.
