@@ -13,7 +13,10 @@ Your file is only changed when you save. Until then you can try anything and tak
 - **Save** writes your changes from every tab and window at once.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
-- Saving also corrects two things by itself. Everyone who has joined, except Seymour, gets full HP and MP, and an overdrive gauge with an impossible value is fixed.
+- Saving also corrects a few things by itself, and a note tells you when you open a save that needs it:
+  - Everyone who has joined, except Seymour, gets full HP and MP.
+  - An overdrive gauge with an impossible value is fixed.
+  - Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
 
 ## Taking changes back
 
@@ -132,6 +135,9 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 
 ## Overdrives
 
+- Tick an **overdrive** to teach it. The same boxes are under **Misc / Flags**. The last one can't be unticked, because in the game nobody is ever without one.
+- **Energy Blast** is Valefor's optional second overdrive.
+- **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
