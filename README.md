@@ -233,7 +233,13 @@ from your save.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
 
-**Details**, beside the file name, also says which release of the game the save looks like it came from,
+**Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
+what a save would change. **Compare** lists what differs between the open file and another save, from the one with
+less game time to the one with more. It has every value, also those the editor has no field for, with their
+addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
+two. Neither file is changed.
+
+**File** also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
 ## Blitzball

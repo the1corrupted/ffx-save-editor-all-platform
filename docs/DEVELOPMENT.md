@@ -37,6 +37,10 @@ its area; until then it shows as "other changes". `Changes::text` is the line in
 An unmapped value (below) is listed with its address. If more than 50 of them differ, a chapter skip or bulk action
 did it, and they are "other changes" together.
 
+Details › Compare uses `changes::compare`, which has the same fields but lists every other differing value with
+its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
+abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per

@@ -13,10 +13,10 @@ use ffx_core::save::Save;
 const GAP: f32 = 10.0;
 
 /// Game time in seconds (u32 at 252).
-const GAME_TIME_OFFSET: usize = 252;
+pub const GAME_TIME_OFFSET: usize = 252;
 
 /// Seconds as h:mm:ss, the way the game's save screen shows play time.
-fn clock(secs: u32) -> String {
+pub fn clock(secs: u32) -> String {
     format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 /// Narrowest a card column may get before the layout drops a column.

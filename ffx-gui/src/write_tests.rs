@@ -1,14 +1,14 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
-use crate::{fixtures, App, CloseChoice, Tab};
+use crate::{details_window, fixtures, App, CloseChoice, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// The buttons that write a file, and those that only open the system's file dialog.
-const NOT_CLICKED: [&str; 6] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…"];
+const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
 const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
@@ -215,6 +215,49 @@ fn clicking_in_help_writes_nothing() {
 #[test]
 fn clicking_in_file_details_writes_nothing() {
     click_everything("Details");
+}
+
+/// Comparing with another save lists what differs from the earlier one to the later one, and changes neither.
+#[test]
+fn comparing_two_saves_writes_nothing() {
+    use details_window::tests::{compare_with, error, result};
+    let folder = Folder::new("compare", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER), ("notes.txt", b"no save")]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let gained = |app: &App| {
+        let c = result(&app.details).expect("a comparison");
+        // The Key Sphere was used between the two.
+        (c.text().contains("− Lv. 1 Key Sphere 2 → 1"), c.unmapped.len(), c.text().contains("Cheer"))
+    };
+    let mut lengths = vec![];
+    // The earlier save comes first whichever of them is open.
+    for (open, other) in [("ffx_001", "ffx_002"), ("ffx_002", "ffx_001")] {
+        app.open(&folder.dir.join(open));
+        let save = app.session.as_ref().unwrap().opened.save.buf.clone();
+        let unsaved = app.unsaved();
+        compare_with(&mut app.details, &folder.dir.join(other));
+        frame(&ctx, &mut app, vec![]);
+        let shown = frame(&ctx, &mut app, vec![]);
+        let (spent, unmapped, matched) = gained(&app);
+        assert!(spent && !matched, "abilities matched on opening aren't differences between the files");
+        lengths.push(unmapped);
+        let swap = shown.iter().find(|t| t.label == "Swap").expect("the button").rect.center();
+        tap(&ctx, &mut app, swap);
+        assert!(!gained(&app).0, "the other direction");
+        tap(&ctx, &mut app, swap);
+        assert!(gained(&app).0);
+        assert!(app.session.as_ref().unwrap().opened.save.buf == save && app.unsaved() == unsaved);
+    }
+    assert!(lengths[0] > 0 && lengths[0] == lengths[1]);
+
+    compare_with(&mut app.details, &folder.dir.join("ffx_002"));
+    frame(&ctx, &mut app, vec![]);
+    assert!(result(&app.details).unwrap().is_empty(), "a file and itself");
+    compare_with(&mut app.details, &folder.dir.join("notes.txt"));
+    frame(&ctx, &mut app, vec![]);
+    assert!(error(&app.details).is_some() && result(&app.details).is_none());
+    assert!(folder.untouched());
 }
 
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
