@@ -1,10 +1,11 @@
 //! What the app asks or tells the user over the main window: before it quits or opens another save, about a save that
-//! may be damaged or has an item twice, and after an export.
+//! may be damaged or has an item twice, when the saves folder is full, and after an export.
 
 use crate::widgets::{self, MUTED, WARN};
 use crate::{items, App};
 use eframe::egui::{self, RichText};
 use ffx_core::edit;
+use ffx_core::new_save;
 use ffx_core::translate::{msg, tr};
 
 #[derive(Clone, Copy)]
@@ -59,6 +60,7 @@ impl App {
     /// Draw the questions that are open.
     pub fn questions(&mut self, ctx: &egui::Context) {
         self.export_note(ctx);
+        self.full_folder_note(ctx);
         self.ask_suspect(ctx);
         self.ask_duplicates(ctx);
         self.ask_unsaved(ctx);
@@ -108,6 +110,34 @@ impl App {
             });
             if !open {
                 self.export_result = None;
+            }
+        }
+    }
+
+    /// No number is free for a new save. Save As can go on.
+    fn full_folder_note(&mut self, ctx: &egui::Context) {
+        let Some(full) = &self.full_folder else { return };
+        let mut go_on = None;
+        widgets::dialog(ctx, tr("The saves directory is full"), |ui| {
+            ui.set_max_width(460.0);
+            ui.label(RichText::new(full.path.display().to_string()).strong());
+            ui.label(RichText::new(format!("⚠ {}", new_save::full_note())).color(WARN));
+            if full.save_as {
+                ui.label(RichText::new(tr("You can still replace a save or pick another folder.")).color(MUTED));
+            }
+            ui.horizontal(|ui| {
+                if full.save_as && ui.button(tr("Continue to Save As")).clicked() {
+                    go_on = Some(true);
+                }
+                if ui.button(if full.save_as { tr("Cancel") } else { tr("OK") }).clicked() {
+                    go_on = Some(false);
+                }
+            });
+        });
+        if let Some(go_on) = go_on {
+            self.full_folder = None;
+            if go_on {
+                self.pick_save_as();
             }
         }
     }

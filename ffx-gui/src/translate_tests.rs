@@ -225,6 +225,12 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     c.app.warn_duplicates = true;
     (0..3).for_each(|_| drop(c.frame(vec![])));
     c.app.warn_duplicates = false;
+    for save_as in [true, false] {
+        c.app.full_folder = Some(crate::FullFolder { path: files.dir.clone(), save_as });
+        c.frame(vec![]);
+        c.frame(vec![]);
+    }
+    c.app.full_folder = None;
     c.app.confirm_close = true;
     c.frame(vec![]);
     c.frame(vec![]);
@@ -266,7 +272,7 @@ impl App {
 /// What stays as it is in every language: names of files, numbers in hex, and names that come from the save.
 fn stays(word: &str) -> bool {
     let word = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-    word.starts_with("0x") || word.starts_with("ffx_0") || word.contains("ffx-writes") || word == "Pc" || edit::CHARACTERS.contains(&word)
+    word.starts_with("0x") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || word == "Pc" || edit::CHARACTERS.contains(&word)
 }
 
 /// If this fails, the text it lists doesn't go through `tr`, or the templates don't have it. The names of characters

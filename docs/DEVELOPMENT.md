@@ -622,10 +622,11 @@ comes from:
 `FIXED` has about 60 bytes, mostly from 15692 to 15848, whose meaning isn't known. They are the same in all early saves.
 Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1; the Steam version always has 1 in byte
 4, and what byte 0 counts isn't known. Rikku and Shiva are "????". Names are English and marked as default, so
-the game writes its own. Not yet tested in the game.
+the game writes its own. Tested in the Steam version: both grids load, and the Standard one can be played.
 
-`free_name` starts at `ffx_001` in case the game uses `ffx_000` for itself. The file is made with `create_new`, so one
-that appears in the meantime isn't replaced either.
+`free_name` starts at `ffx_001`, because `ffx_000` is the game's autosave, and stops at `session::LAST_SLOT`.
+The load screen of the Steam version lists `ffx_199` but not `ffx_200` (checked in the game). The file is made with
+`create_new`, so one that appears in the meantime isn't replaced either.
 
 #### Auto-build
 
