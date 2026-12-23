@@ -131,8 +131,10 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 ## Party
 
-- **Party order** is for the whole save, not for the selected character. It offers the mainline characters who aren't inactivated.
-- **Override** lets you put anyone in the party, aeons included. **Aeons as party members haven't been tested**, so try it on a copy.
+- **Party order** is for the whole save, not for the selected character. A slot offers the mainline characters who are **Enabled** and not in another slot yet.
+- **↔** between two slots swaps them.
+- **Override** shows all 18 slots and offers everyone. **Aeons as party members haven't been tested**, so try it on a copy.
+- **Gray ⚠:** something in the party is unusual, such as someone who isn't enabled, an aeon, or nobody at all. If someone is in it twice, **Fix** keeps the first slot.
 - After **Only Tidus In Party**, bring someone back by setting their **Activation** to Enabled and adding them to the party order.
 
 # Equipment
