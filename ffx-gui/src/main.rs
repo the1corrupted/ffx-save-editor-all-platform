@@ -558,6 +558,9 @@ impl App {
             warnings::Fix::AeonBonus => {
                 ("The aeons' bonuses now just reach the maximum".to_string(), self.sphere.pending.fix_aeons(save))
             }
+            warnings::Fix::AeonAbilities => {
+                ("Removed the abilities the game normally doesn't give".to_string(), ffx_core::abilities::remove_unexpected(save))
+            }
             warnings::Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
         };
         self.status = match result {
