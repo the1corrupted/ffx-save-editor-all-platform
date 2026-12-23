@@ -43,9 +43,9 @@ pub fn look_around(app: &mut App, n: usize) {
     app.tab = Tab::ALL[n % 4];
     app.chars.ch = n / 4 % edit::CHARACTER_COUNT;
     app.equip.select(n % ffx_core::equipment::RECORDS);
-    app.sphere.open = n % 3 == 0;
-    app.blitz.open = n % 5 == 0;
-    app.chapter.open = n % 7 == 0;
+    app.sphere.open = n.is_multiple_of(3);
+    app.blitz.open = n.is_multiple_of(5);
+    app.chapter.open = n.is_multiple_of(7);
 }
 
 thread_local! {
@@ -357,9 +357,9 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
             chapters[(37 * round) % chapters.len()].apply(s);
             Ok(())
         }),
-        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round % 2 == 0)),
+        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2))),
         6 => change(app, actions::get_all_overdrive_modes_everyone),
-        7 => change(app, |s| misc::GROUPS[0].fields[0].write(s, round as u32)),
+        7 => change(app, |s| misc::GIL_FIELD.write(s, round as u32)),
         8 => grid(app, |p, s| drop(p.stage(s, |s| sphere::deactivate_all(s, None)).unwrap())),
         _ => grid(app, whole_grid),
     }
@@ -555,7 +555,7 @@ fn endurance_in_a_real_window() {
             if !self.clicking() {
                 (0..20).for_each(|_| self.random.turn(&mut self.app));
                 look_around(&mut self.app, self.frames / 20);
-            } else if self.frames % 50 == 0 {
+            } else if self.frames.is_multiple_of(50) {
                 look_around(&mut self.app, self.random.seed.below(1000));
             }
             let start = Instant::now();
@@ -609,7 +609,7 @@ fn endurance_in_a_real_window() {
     };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1180.0, 800.0]),
-        renderer: crate::pick_renderer(),
+        renderer: crate::startup::pick_renderer(),
         event_loop_builder: Some(Box::new(|b| {
             b.with_any_thread(true);
         })),
@@ -619,7 +619,7 @@ fn endurance_in_a_real_window() {
         "FFX Save Editor",
         options,
         Box::new(|cc| {
-            crate::style(&cc.egui_ctx);
+            crate::startup::style(&cc.egui_ctx);
             Ok(Box::new(driven))
         }),
     )

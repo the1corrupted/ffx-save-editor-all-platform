@@ -19,7 +19,34 @@ cargo run --release -p ffx-core -- info ffx_001
 
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 
-Tests worth knowing about:
+## Finding your way
+
+To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
+`ffx-gui/src/main.rs`, which has the app's state and what it does in each frame. Every file begins with what it is for.
+
+| `ffx-core/src/` | What it holds |
+|---|---|
+| `session`, `save`, `text` | the open file, its 25,848 bytes, and the game's text encoding |
+| `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
+| `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
+| `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
+| `bits`, `actions` | switches of several bits, and the buttons that change many values |
+| `abilities`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
+| `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
+| `saves_folder` | where the game keeps its saves |
+
+| `ffx-gui/src/` | What it holds |
+|---|---|
+| `main`, `startup` | the app's state and each frame; opening the window |
+| `files`, `questions` | open, save, export and Revert; what the app asks before it goes on |
+| `top_bar`, `status_bar`, `first_screen`, `warnings`, `low_hp_note` | the parts of the main window around the tabs |
+| `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
+| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `history` | undo and redo |
+| `widgets` | small parts used everywhere, such as number fields and lists |
+
+## Tests worth knowing about
 
 * A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
   no byte changes.
@@ -54,7 +81,7 @@ step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it dr
 `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
-writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `extra_windows.rs` does).
 `click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
 
 `history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward

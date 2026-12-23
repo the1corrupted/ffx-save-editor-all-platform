@@ -45,10 +45,10 @@ pub fn fits(kind: Option<AbilityKind>, armor: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tables::AUTO_ABILITIES;
+    use crate::tables::{self, AUTO_ABILITIES};
 
     fn kind(name: &str) -> Option<AbilityKind> {
-        kind_of_entry(AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap())
+        kind_of_entry(tables::find_name(AUTO_ABILITIES, name).unwrap())
     }
 
     #[test]

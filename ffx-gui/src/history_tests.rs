@@ -36,6 +36,13 @@ impl Test {
         frame(&self.ctx, &mut self.app, events)
     }
 
+    /// Everything on screen in a window this wide.
+    fn nodes(&mut self, width: f32) -> Vec<egui::accesskit::Node> {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+        let out = self.ctx.run(input, |ctx| self.app.frame(ctx));
+        out.platform_output.accesskit_update.unwrap().nodes.into_iter().map(|(_, n)| n).collect()
+    }
+
     fn at(&mut self, label: &str) -> Option<Rect> {
         self.frame(vec![]).iter().find(|t| t.label == label).map(|t| t.rect)
     }
@@ -64,12 +71,12 @@ impl Test {
     }
 
     fn gil(&self) -> u32 {
-        misc::GROUPS[0].fields[0].read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
+        misc::GIL_FIELD.read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
     }
 
     fn set_gil(&mut self, v: u32) {
         let s = self.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[0].write(&mut s.opened.save, v).unwrap();
+        misc::GIL_FIELD.write(&mut s.opened.save, v).unwrap();
         s.dirty = true;
         self.frame(vec![]);
     }
@@ -340,10 +347,7 @@ fn the_top_bar_leaves_room_between_its_buttons() {
     for width in [900.0, 1180.0] {
         let mut row = vec![];
         for _ in 0..3 {
-            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
-            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
-            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
-            row = nodes.iter().filter_map(|(_, n)| Some((n.label()?.to_string(), n.bounds()?))).collect();
+            row = t.nodes(width).iter().filter_map(|n| Some((n.label()?.to_string(), n.bounds()?))).collect();
         }
         let x = |label: &str| row.iter().find(|(l, _)| l == label).map(|(_, b)| (b.x0 as f32, b.x1 as f32)).unwrap_or_else(|| panic!("no {label}"));
         let names = ["Open…", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
@@ -433,10 +437,7 @@ fn the_play_time_follows_edits_and_undo() {
     let shown = |t: &mut Test, width: f32| {
         let mut texts = vec![];
         for _ in 0..3 {
-            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
-            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
-            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
-            texts = nodes.iter().filter_map(|(_, n)| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
+            texts = t.nodes(width).iter().filter_map(|n| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
         }
         let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
         let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));

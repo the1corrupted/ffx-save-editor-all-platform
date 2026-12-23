@@ -1,17 +1,18 @@
 //! The Details window: what the open file is, what a save would change in it, and how it differs from
 //! another save. One tab each, so that only one list shows at a time.
 
-use crate::misc_tab::{clock, GAME_TIME_OFFSET};
 use crate::characters;
+use crate::misc_tab::clock;
 use crate::sphere_window::{cat, Pending};
 use crate::unmapped_view;
-use crate::widgets::{card_fill_with_note, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{card_fill_with_note, file_dialog, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
 use ffx_core::abilities;
+use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
 use ffx_core::copying::{self, Source};
 use ffx_core::detect;
 use ffx_core::edit;
+use ffx_core::misc;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
 use ffx_core::session::Session;
@@ -72,7 +73,7 @@ pub fn clone_value(what: Source, from: &Save, save: &mut Save, grid: &mut Pendin
     let (mut after, mut new_counts) = (before.clone(), counts.clone());
     copying::copy(what, from, &mut after, &mut new_counts)?;
     if let Source::Ability(ch, flag) = what {
-        if let Some(a) = abilities::all().iter().find(|a| a.flag == flag) {
+        if let Some(a) = abilities::with_flag(flag) {
             let on = edit::character_flag(from, flag, ch)?;
             return Ok(before.buf != after.buf && characters::set_abilities(save, grid, &[ch], std::slice::from_ref(a), on));
         }
@@ -234,7 +235,7 @@ struct Side<'a> {
 
 impl Side<'_> {
     fn seconds(&self) -> u32 {
-        self.save.uint(GAME_TIME_OFFSET, 4).unwrap_or(0)
+        misc::game_time(self.save)
     }
 
     fn name(&self) -> String {
@@ -277,11 +278,8 @@ impl Compare {
 
     fn choose_button(&mut self, ui: &mut Ui, s: &Session) {
         if ui.button(CHOOSE).on_hover_text("It is only read, never changed.").clicked() {
-            let mut d = rfd::FileDialog::new().set_title("Compare with");
-            if let Some(dir) = self.other.as_ref().map_or(&s.path, |o| &o.path).parent() {
-                d = d.set_directory(dir);
-            }
-            if let Some(p) = d.pick_file() {
+            let beside = self.other.as_ref().map_or(&s.path, |o| &o.path);
+            if let Some(p) = file_dialog("Compare with", beside.parent()).pick_file() {
                 self.choose(&p);
             }
         }

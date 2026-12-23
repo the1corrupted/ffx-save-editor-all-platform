@@ -1,0 +1,225 @@
+//! What the app asks or tells the user over the main window: before it quits or opens another save, about a save that
+//! may be damaged or has an item twice, and after an export.
+
+use crate::widgets::{self, MUTED, WARN};
+use crate::{items, App};
+use eframe::egui::{self, RichText};
+use ffx_core::edit;
+
+#[derive(Clone, Copy)]
+pub enum CloseChoice {
+    Save,
+    Discard,
+    Cancel,
+}
+
+const CLOSE_QUESTION: &str = "You have edits that aren't saved. Are you sure you want to quit?";
+const SAVE_AND_QUIT: &str = "Save and quit";
+const QUIT_WITHOUT_SAVING: &str = "Quit without saving";
+
+/// Ask in the system's alert dialog. `None` when no dialog could be shown.
+///
+/// Windows: a standard message box. Without the common-controls v6 manifest rfd can't relabel its
+/// buttons, so the question is worded for Yes / No / Cancel, like Notepad's.
+#[cfg(windows)]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description("You have edits that aren't saved. Save them before quitting?\n\nYes: save and quit\nNo: quit without saving\nCancel: keep editing")
+        .set_buttons(rfd::MessageButtons::YesNoCancel)
+        .show();
+    Some(match r {
+        rfd::MessageDialogResult::Yes => CloseChoice::Save,
+        rfd::MessageDialogResult::No => CloseChoice::Discard,
+        _ => CloseChoice::Cancel,
+    })
+}
+
+/// Linux: zenity's question dialog with our own button labels. If zenity isn't installed rfd
+/// answers a bare Cancel instead of one of the custom buttons, and the window asks instead.
+#[cfg(not(windows))]
+fn ask_close() -> Option<CloseChoice> {
+    let r = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description(CLOSE_QUESTION)
+        .set_buttons(rfd::MessageButtons::YesNoCancelCustom(SAVE_AND_QUIT.into(), QUIT_WITHOUT_SAVING.into(), "Cancel".into()))
+        .show();
+    match r {
+        rfd::MessageDialogResult::Custom(b) if b == SAVE_AND_QUIT => Some(CloseChoice::Save),
+        rfd::MessageDialogResult::Custom(b) if b == QUIT_WITHOUT_SAVING => Some(CloseChoice::Discard),
+        rfd::MessageDialogResult::Custom(_) => Some(CloseChoice::Cancel),
+        _ => None,
+    }
+}
+
+impl App {
+    /// Draw the questions that are open.
+    pub fn questions(&mut self, ctx: &egui::Context) {
+        self.export_note(ctx);
+        self.ask_suspect(ctx);
+        self.ask_duplicates(ctx);
+        self.ask_unsaved(ctx);
+        self.ask_open(ctx);
+    }
+
+    /// Closing the main window with unsaved edits (staged ones included) asks first, in the
+    /// system's own alert dialog.
+    pub fn hold_close(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && self.unsaved() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            match ask_close() {
+                Some(choice) => self.close_choice(ctx, choice),
+                // No system dialog available (on Linux it needs zenity): ask in the window instead.
+                None => self.confirm_close = true,
+            }
+        }
+    }
+
+    /// Act on the answer to "quit with unsaved edits?".
+    pub fn close_choice(&mut self, ctx: &egui::Context, choice: CloseChoice) {
+        let close = match choice {
+            CloseChoice::Save => {
+                self.save();
+                // Quit only if the save went through; otherwise stay, with the error in the status bar.
+                !self.unsaved()
+            }
+            CloseChoice::Discard => true,
+            CloseChoice::Cancel => false,
+        };
+        if close {
+            self.allow_close = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    /// Where an export went and what to do with it.
+    fn export_note(&mut self, ctx: &egui::Context) {
+        if let Some(r) = &self.export_result {
+            let mut open = true;
+            egui::Window::new("Export written").open(&mut open).collapsible(false).show(ctx, |ui| {
+                ui.label(RichText::new(&r.path).monospace());
+                ui.separator();
+                for n in &r.notes {
+                    ui.label(format!("• {n}"));
+                }
+            });
+            if !open {
+                self.export_result = None;
+            }
+        }
+    }
+
+    /// A file that may be damaged: open it anyway?
+    fn ask_suspect(&mut self, ctx: &egui::Context) {
+        if let Some((s, why)) = self.suspect.as_ref() {
+            let name = s.path.display().to_string();
+            let mut choice = None;
+            widgets::dialog(ctx, "This save may be damaged", |ui| {
+                ui.set_max_width(460.0);
+                ui.label(RichText::new(&name).strong());
+                ui.label(why);
+                ui.label(RichText::new("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.horizontal(|ui| {
+                    if ui.button("Cancel").clicked() {
+                        choice = Some(false);
+                    }
+                    if ui.button("Open anyway").clicked() {
+                        choice = Some(true);
+                    }
+                });
+            });
+            match choice {
+                Some(true) => {
+                    let (s, _) = self.suspect.take().unwrap();
+                    self.show_session(s);
+                }
+                Some(false) => {
+                    self.suspect = None;
+                    self.status = format!("Didn't open {name}");
+                }
+                None => {}
+            }
+        }
+    }
+
+    /// A save that was just opened with an item on more than one line: combine them?
+    fn ask_duplicates(&mut self, ctx: &egui::Context) {
+        if self.warn_duplicates {
+            if let Some(s) = self.session.as_mut() {
+                let mut combine = None;
+                widgets::dialog(ctx, "This inventory isn't right", |ui| {
+                    ui.set_max_width(460.0);
+                    ui.label("This save has the same item on more than one line:");
+                    egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                        for d in items::duplicate_list(&s.opened.save) {
+                            ui.label(RichText::new(format!("⚠ {d}")).color(WARN));
+                        }
+                    });
+                    ui.label(items::ONE_LINE);
+                    ui.label(RichText::new(items::COMBINE_TIP).color(MUTED));
+                    ui.horizontal(|ui| {
+                        if ui.button("Combine duplicates").clicked() {
+                            combine = Some(true);
+                        }
+                        if ui.button("Leave as they are").clicked() {
+                            combine = Some(false);
+                        }
+                    });
+                });
+                if let Some(yes) = combine {
+                    self.warn_duplicates = false;
+                    if yes && edit::combine_duplicates(&mut s.opened.save).is_ok() {
+                        s.dirty = true;
+                        self.status = "Combined the duplicate inventory lines".into();
+                    }
+                }
+            }
+        }
+    }
+
+    /// Quitting with unsaved edits, where the system has no dialog for it.
+    fn ask_unsaved(&mut self, ctx: &egui::Context) {
+        if self.confirm_close {
+            let mut choice = None;
+            egui::Window::new("Unsaved changes").id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.set_min_width(380.0);
+                ui.label(CLOSE_QUESTION);
+                ui.horizontal(|ui| {
+                    if ui.button(SAVE_AND_QUIT).clicked() {
+                        choice = Some(CloseChoice::Save);
+                    }
+                    if ui.button(QUIT_WITHOUT_SAVING).clicked() {
+                        choice = Some(CloseChoice::Discard);
+                    }
+                    if ui.button("Cancel").clicked() {
+                        choice = Some(CloseChoice::Cancel);
+                    }
+                });
+            });
+            if let Some(c) = choice {
+                self.confirm_close = false;
+                self.close_choice(ctx, c);
+            }
+        }
+    }
+
+    /// Opening another save with unsaved edits.
+    fn ask_open(&mut self, ctx: &egui::Context) {
+        if let Some(p) = self.pending_open.clone() {
+            widgets::dialog(ctx, "Unsaved changes", |ui| {
+                ui.label(format!("Discard your edits and open {}?", p.display()));
+                ui.horizontal(|ui| {
+                    if ui.button("Discard and open").clicked() {
+                        self.pending_open = None;
+                        self.open(&p);
+                    }
+                    if ui.button("Cancel").clicked() {
+                        self.pending_open = None;
+                    }
+                });
+            });
+        }
+    }
+}

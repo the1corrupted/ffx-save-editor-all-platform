@@ -589,7 +589,7 @@ impl State {
     /// Undo or redo changed `save`; these are the pending changes that go with it.
     pub fn restore(&mut self, save: &Save, pending: Pending) {
         // First, as loading another grid's map drops what is pending.
-        self.ensure_map(Grid::read(save).unwrap_or(Grid::Original));
+        self.ensure_map(Grid::of(save));
         self.pending = pending;
         self.msg.clear();
     }
@@ -602,7 +602,7 @@ fn node_name(t: u8) -> String {
 /// Draw the window contents. Returns true if the save changed.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
-    let grid = Grid::read(save).unwrap_or(Grid::Original);
+    let grid = Grid::of(save);
     st.ensure_map(grid);
     st.pending.prune(save);
 
@@ -1494,7 +1494,7 @@ mod tests {
     /// A pending node of Yuna's raises the aeons' maximum: the check, Fix, Max Stats and Discard all go along.
     #[test]
     fn aeons_follow_yunas_pending_nodes() {
-        const VALEFOR: usize = edit::FIRST_AEON;
+        use ffx_core::edit::VALEFOR;
         let start = fixtures::save(fixtures::LATER);
         let (mut save, mut p) = (start.clone(), Pending::default());
         // With 420 battles done, her stats count only once they are higher than in this save.
@@ -1538,7 +1538,7 @@ mod tests {
         let mut p = Pending::default();
         assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
         let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
-        let ability = |name: &str| ffx_core::tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+        let ability = |name: &str| ffx_core::tables::find_name(ffx_core::tables::AUTO_ABILITIES, name).unwrap();
         let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
         let stops = |s: &Save, p: &Pending| {
             let new = p.applied(s).unwrap();

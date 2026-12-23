@@ -38,6 +38,11 @@ pub fn find_memory(table: &'static [Entry], mem: &[u8]) -> Option<&'static Entry
     table.iter().find(|e| e.matches_memory(mem))
 }
 
+/// Find the first entry with this name.
+pub fn find_name(table: &'static [Entry], name: &str) -> Option<&'static Entry> {
+    table.iter().find(|e| e.name == name)
+}
+
 /// Find a single-byte code.
 pub fn find_id(table: &'static [Entry], id: u8) -> Option<&'static Entry> {
     table.iter().find(|e| e.code.len() == 1 && e.code[0] == id)
