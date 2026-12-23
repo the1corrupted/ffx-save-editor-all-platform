@@ -315,3 +315,41 @@ fn the_top_bar_leaves_room_between_its_buttons() {
         assert!(names[8].1 .1 <= width);
     }
 }
+
+/// The name box is on screen while the skip renames that character, and saving must not write its old text back.
+#[test]
+fn a_skip_renames_the_character_who_is_open() {
+    let name = |t: &Test, ch| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, ch).unwrap();
+    let mut t = Test::new("skip-name");
+    t.app.chars.ch = 11;
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "????");
+    t.click("Chapter Skip");
+    // Neither the filter nor the rows have a label.
+    let find = |t: &mut Test, wide: std::ops::Range<f32>| t.frame(vec![]).iter().filter(|t| t.label.is_empty() && wide.contains(&t.rect.width())).map(|t| t.rect.center()).min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let filter = find(&mut t, 225.0..230.0);
+    tap(&t.ctx, &mut t.app, filter);
+    t.frame(vec![Event::Text("Shiva".into())]);
+    let first_with_shiva = find(&mut t, 1000.0..f32::MAX);
+    tap(&t.ctx, &mut t.app, first_with_shiva);
+    t.click("Chapter skip to 58: Macalania Temple");
+    t.click("Do it yourself");
+    assert_eq!(name(&t, 11), "Shiva");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 11), "Shiva");
+
+    t.app.chars.ch = 6;
+    t.frame(vec![]);
+    t.app.tab = Tab::Misc;
+    t.app.chapter.open = false;
+    let button = t.at("New Game+").unwrap();
+    t.click("New Game+");
+    assert_eq!(name(&t, 6), "Rikku", "it asks first");
+    let confirm = t.frame(vec![]).iter().find(|t| t.label == "New Game+" && t.rect != button).unwrap().rect.center();
+    tap(&t.ctx, &mut t.app, confirm);
+    assert_eq!(name(&t, 6), "????");
+    t.app.save();
+    t.frame(vec![]);
+    assert_eq!(name(&t, 6), "????");
+}
