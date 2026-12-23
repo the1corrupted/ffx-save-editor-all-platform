@@ -41,6 +41,14 @@ pub struct Opened {
     pub platform: Platform,
 }
 
+impl Opened {
+    /// The whole file as it is written: marker, key and checksum finished (see `Container::writes_crc`).
+    pub fn render(&mut self) -> Vec<u8> {
+        self.save.finalize(self.container.writes_crc(self.container.format));
+        self.container.render_in_place(&self.save)
+    }
+}
+
 fn is_vita_name(name: &str) -> bool {
     let b = name.as_bytes();
     b.len() == 12 && &b[..4] == b"data" && b[4..8].iter().all(|c| c.is_ascii_digit()) && &b[8..] == b".bin"

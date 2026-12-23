@@ -239,17 +239,21 @@ impl App {
     }
 
     fn save(&mut self) {
+        self.write(Session::save);
+    }
+
+    /// Put the staged edits into the save and write it.
+    fn write(&mut self, to: impl FnOnce(&mut Session) -> Result<Vec<String>, String>) {
         if let Err(e) = self.commit_staged() {
             self.status = format!("Save failed, nothing written: {e}");
             return;
         }
-        if let Some(s) = self.session.as_mut() {
-            self.status = match s.save() {
-                Ok(m) => m.join(" · "),
-                Err(e) => format!("Save failed: {e}"),
-            };
-            self.chars.reload_name();
-        }
+        let Some(s) = self.session.as_mut() else { return };
+        self.status = match to(s) {
+            Ok(m) => m.join(" · "),
+            Err(e) => format!("Save failed: {e}"),
+        };
+        self.chars.reload_name();
     }
 
     fn save_as(&mut self) {
@@ -265,16 +269,7 @@ impl App {
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.
         let Some(p) = d.save_file() else { return };
-        if let Err(e) = self.commit_staged() {
-            self.status = format!("Save failed, nothing written: {e}");
-            return;
-        }
-        let Some(s) = self.session.as_mut() else { return };
-        self.status = match s.save_as(&p) {
-            Ok(m) => m.join(" · "),
-            Err(e) => format!("Save failed: {e}"),
-        };
-        self.chars.reload_name();
+        self.write(|s| s.save_as(&p));
     }
 
     fn export(&mut self, target: Platform) {
@@ -490,7 +485,7 @@ impl App {
     /// Everything a save would change, for the bar at the bottom.
     fn changes(&self) -> Changes {
         let Some(s) = self.session.as_ref().filter(|_| self.unsaved()) else { return Changes::default() };
-        let mut after = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        let mut after = self.sphere.pending.shown(&s.opened.save);
         characters::commit_name(&self.chars, &mut after);
         s.changes(&after).unwrap_or_default()
     }
@@ -522,7 +517,7 @@ impl App {
 
     fn warnings(&mut self, ui: &mut egui::Ui) {
         let Some(s) = self.session.as_ref() else { return };
-        let shown = self.sphere.pending.applied(&s.opened.save).unwrap_or_else(|| s.opened.save.clone());
+        let shown = self.sphere.pending.shown(&s.opened.save);
         let list = warnings::list(&shown);
         if !list.iter().any(|w| matches!(w.fix, Some(warnings::Fix::HpMp | warnings::Fix::Gauges))) {
             self.low_hp = None;
@@ -547,7 +542,7 @@ impl App {
             warnings::Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
             warnings::Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
             warnings::Fix::Stat { ch, stat } => {
-                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.label.trim_start_matches("Base "), stat.max);
+                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.short(), stat.max);
                 let result = self.sphere.pending.fix_stat(save, ch, stat);
                 match stat.label {
                     "Base HP" | "Base MP" if ch < ffx_core::sphere::PARTY => {

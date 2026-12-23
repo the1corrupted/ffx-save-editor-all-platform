@@ -9,7 +9,7 @@
 //! So each chapter has one level for the whole party, set by Tidus and Wakka, and catching up means
 //! bringing everyone who has joined to it.
 
-use crate::edit::{self, char_offset};
+use crate::edit::{self, char_offset, TIDUS, WAKKA};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
 use crate::tables;
@@ -23,8 +23,6 @@ const SPENT_CAP: u32 = 101;
 /// developer saves (Expert grid) and the fixtures (Standard grid).
 const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
 const START_NODES: [u32; PARTY] = [0, 2, 1, 1, 1, 4, 2];
-const TIDUS: usize = 0;
-const WAKKA: usize = 4;
 
 /// The spheres that activate nodes, and those that open locks.
 const NODE_SPHERES: [&str; 5] = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"];
@@ -67,7 +65,7 @@ impl Strength {
 pub fn party(save: &Save) -> [Strength; PARTY] {
     let mut out = [Strength::default(); PARTY];
     for (c, s) in out.iter_mut().enumerate() {
-        s.unspent = save.buf[char_offset(SPHERE_LEVEL, c)] as u32;
+        s.unspent = unspent(save, c);
     }
     for n in 0..NODE_SLOTS {
         let o = sphere::node_offset(n);
@@ -80,7 +78,7 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     for (c, s) in out.iter_mut().enumerate() {
         // Nodes activated in an editor don't raise the game's count, so count at least those.
         let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
-        s.spent = (save.buf[char_offset(SPENT, c)] as u32).max(from_nodes);
+        s.spent = spent(save, c).max(from_nodes);
     }
     out
 }
@@ -159,9 +157,7 @@ impl Goal {
         }
         out
     }
-}
 
-impl Goal {
     /// The levels each character is short of this goal. Characters who haven't joined by then aren't.
     pub fn gaps(&self, mine: &Save) -> [u32; PARTY] {
         let have = player(mine);

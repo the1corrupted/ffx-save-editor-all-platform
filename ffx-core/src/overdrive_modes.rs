@@ -26,6 +26,12 @@ fn start(ch: usize, i: usize) -> u32 {
     START.get(ch).and_then(|modes| modes.get(i)).copied().unwrap_or(0)
 }
 
+/// Where the counter of mode `i` is, and its size.
+fn counter(ch: usize, i: usize) -> (usize, usize) {
+    let c = &OVERDRIVE_MODE_COUNTERS[i];
+    (char_offset(c.offset, ch), c.size)
+}
+
 /// The counters of modes that the editor marked as learned, from before it did, by character and mode
 /// (an index into `OVERDRIVE_MODE_FLAGS`). They aren't in the save, so they last until another one is opened.
 #[derive(Debug, Default)]
@@ -35,14 +41,13 @@ impl Counts {
     /// Learn or forget mode `i`. Learning sets the counter to 0. Forgetting puts back the one from before,
     /// or a new game's if the mode was learned when the save was opened.
     pub fn set_learned(&mut self, s: &mut Save, ch: usize, i: usize, on: bool) -> Result<(), String> {
-        let c = &OVERDRIVE_MODE_COUNTERS[i];
-        let off = char_offset(c.offset, ch);
+        let (off, size) = counter(ch, i);
         if on {
             self.remember(s, ch, i)?;
-            s.set_uint(off, c.size, 0)?;
-        } else if s.uint(off, c.size)? == 0 {
+            s.set_uint(off, size, 0)?;
+        } else if s.uint(off, size)? == 0 {
             let count = self.0.remove(&(ch, i)).unwrap_or_else(|| start(ch, i));
-            s.set_uint(off, c.size, count)?;
+            s.set_uint(off, size, count)?;
         }
         set_character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch, on)
     }
@@ -51,8 +56,8 @@ impl Counts {
     pub fn set_count(&mut self, s: &mut Save, ch: usize, i: usize, count: u32) -> Result<(), String> {
         self.set_learned(s, ch, i, count == 0)?;
         if count > 0 {
-            let c = &OVERDRIVE_MODE_COUNTERS[i];
-            s.set_uint(char_offset(c.offset, ch), c.size, count)?;
+            let (off, size) = counter(ch, i);
+            s.set_uint(off, size, count)?;
         }
         Ok(())
     }
@@ -64,8 +69,8 @@ impl Counts {
 
     fn remember(&mut self, s: &Save, ch: usize, i: usize) -> Result<(), String> {
         if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
-            let c = &OVERDRIVE_MODE_COUNTERS[i];
-            self.0.insert((ch, i), s.uint(char_offset(c.offset, ch), c.size)?);
+            let (off, size) = counter(ch, i);
+            self.0.insert((ch, i), s.uint(off, size)?);
         }
         Ok(())
     }
@@ -87,8 +92,8 @@ mod tests {
     fn real_saves_never_have_more_left_than_a_new_game() {
         for s in [early(), later(), save(KEYSPHERE_BEFORE), save(KEYSPHERE_AFTER)] {
             for ch in 0..FIRST_AEON {
-                for i in 0..17 {
-                    assert!(count(&s, ch, i) <= start(ch, i), "character {ch}, {}: {}", OVERDRIVE_MODE_FLAGS[i].label, count(&s, ch, i));
+                for (i, f) in OVERDRIVE_MODE_FLAGS.iter().enumerate().take(17) {
+                    assert!(count(&s, ch, i) <= start(ch, i), "character {ch}, {}: {}", f.label, count(&s, ch, i));
                 }
             }
         }

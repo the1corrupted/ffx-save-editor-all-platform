@@ -13,7 +13,7 @@
 //! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
 //! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
 
-use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON};
+use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
 use crate::save::Save;
 use crate::stat_caps::{self, MAX_HP, MAX_MP};
 
@@ -29,7 +29,6 @@ pub fn total_stat(stat: &Stat) -> Stat {
     }
 }
 
-const YUNA: usize = 1;
 /// "Battles Fought", 4 bytes.
 const BATTLES: usize = 15700;
 /// The `BASE_STATS` in the tables below, which leave out Luck.
@@ -90,13 +89,14 @@ fn from_yuna(yuna: &[u32; 9], shares: &[(u32, u32); 9]) -> [u32; 9] {
 
 /// Yuna's stats with the sphere grid, in the order of `BASE_STATS`.
 fn yuna(save: &Save) -> [u32; 10] {
-    let (hp, mp) = stat_caps::maximum(save, YUNA).unwrap_or_default();
-    std::array::from_fn(|i| match i {
-        0 => hp.min(stat_caps::HP_CAP),
-        1 => mp.min(stat_caps::MP_CAP),
-        _ => {
-            let stat = &BASE_STATS[i];
-            (edit::read_stat(save, stat, YUNA).unwrap_or(0) + stat_caps::sphere_bonus(save, YUNA, stat.label)).min(stat.max)
+    std::array::from_fn(|i| {
+        let stat = &BASE_STATS[i];
+        let base = edit::read_stat(save, stat, YUNA).unwrap_or(0);
+        let value = stat_caps::total(save, YUNA, stat, base).map_or(0, |t| t.value());
+        match i {
+            0 => value.min(stat_caps::HP_CAP),
+            1 => value.min(stat_caps::MP_CAP),
+            _ => value,
         }
     })
 }

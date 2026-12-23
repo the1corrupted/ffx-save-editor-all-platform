@@ -12,12 +12,12 @@ use crate::save::Save;
 use std::path::{Path, PathBuf};
 
 /// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
-/// if there already is one.
+/// if there already is one or nothing to copy.
 pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     let mut bak = path.as_os_str().to_owned();
     bak.push(".bak");
     let bak = PathBuf::from(bak);
-    if bak.exists() {
+    if bak.exists() || !path.exists() {
         return Ok(None);
     }
     std::fs::copy(path, &bak).map_err(|e| format!("backup failed: {e}"))?;
@@ -85,9 +85,7 @@ impl Session {
         if language::apply(&mut self.opened.save, platform, platform, self.language).is_some() {
             self.dirty = true;
         }
-        let with_crc = self.opened.container.writes_crc(self.opened.container.format);
-        self.opened.save.finalize(with_crc);
-        self.opened.container.render_in_place(&self.opened.save)
+        self.opened.render()
     }
 
     /// Overwrite the opened file, keeping a `.bak` copy of the original the first time.
@@ -100,10 +98,8 @@ impl Session {
     pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
         let bytes = self.render();
         let mut msgs = vec![];
-        if path.exists() {
-            if let Some(bak) = back_up(path)? {
-                msgs.push(format!("Backup written to {}", bak.display()));
-            }
+        if let Some(bak) = back_up(path)? {
+            msgs.push(format!("Backup written to {}", bak.display()));
         }
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();

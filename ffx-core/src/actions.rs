@@ -11,7 +11,7 @@
 use crate::aeon;
 use crate::bits::MultiFlag;
 use crate::chapter;
-use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, PARTY_ORDER_OFFSET};
+use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::{CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
@@ -19,9 +19,6 @@ use crate::sphere;
 use crate::stat_caps;
 
 type R = Result<(), String>;
-
-/// Seymour's character number, after the seven main characters.
-const SEYMOUR: usize = 7;
 
 fn byte(s: &mut Save, off: usize, v: u8) -> R {
     s.set(off, &[v])
@@ -148,9 +145,9 @@ fn get_all_overdrives(s: &mut Save) -> R {
 /// The Character dialog's Apply then runs `sync_party_header`.
 pub fn only_tidus_in_party(s: &mut Save) -> R {
     let mut order = [0xFF; 18];
-    order[0] = 0;
+    order[0] = TIDUS as u8;
     s.set(PARTY_ORDER_OFFSET, &order)?;
-    edit::set_activation(s, 0, 17)?;
+    edit::set_activation(s, TIDUS, 17)?;
     for ch in 1..SEYMOUR {
         edit::set_activation(s, ch, 0)?;
     }
@@ -172,9 +169,9 @@ pub fn set_activation_everyone(s: &mut Save, v: u8) -> R {
 /// Java action 5 ("Get 99 of Every Item"): slot n gets item index n of type 0x20, quantity 99,
 /// for all 112 slots. This replaces whatever was in the inventory.
 pub fn get_99_of_every_item(s: &mut Save) -> R {
-    for n in 0..112 {
-        s.set(16140 + 2 * n, &[n as u8, 0x20])?;
-        byte(s, 16652 + n, 99)?;
+    for n in 0..INVENTORY_SLOTS {
+        s.set(ITEM_CODES_OFFSET + 2 * n, &[n as u8, 0x20])?;
+        byte(s, ITEM_QUANTITIES_OFFSET + n, MAX_QUANTITY)?;
     }
     Ok(())
 }

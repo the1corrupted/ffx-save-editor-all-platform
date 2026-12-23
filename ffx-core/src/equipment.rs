@@ -108,6 +108,10 @@ impl Record {
     pub fn owner(&self) -> u8 {
         self.raw[OWNER]
     }
+    /// Whether it belongs to one of the seven party members.
+    pub fn is_party(&self) -> bool {
+        self.owner() < 7
+    }
     pub fn is_armor(&self) -> bool {
         self.raw[KIND] != 0
     }
@@ -142,7 +146,7 @@ impl Record {
     /// armor or the reverse). Gear of Seymour, the aeons and the Magus Sisters (owner 7 and up)
     /// is never flagged, since it doesn't follow the party's rules.
     pub fn ability_mismatch(&self, i: usize) -> bool {
-        self.owner() < 7 && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
+        self.is_party() && !crate::ability_types::fits(crate::ability_types::kind_of_memory(self.auto_ability_code(i)), self.is_armor())
     }
 
     /// The equipment table for this record's owner, if the owner is one of the seven party members.
@@ -453,11 +457,11 @@ pub fn set_armor_linked(save: &mut Save, record: usize, armor: bool) -> Result<b
 /// Set the look. A party look on party gear also sets the character and type it belongs to
 /// (and the name moves to the right half of the table if it has to).
 pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some((_, armor)) = look_entry_owner(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     let r = Record::read(save, record)?;
-    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.owner() < 7 && l != (r.owner(), r.is_armor())) else {
+    let Some((owner, armor)) = look_entry_owner(e).filter(|&l| r.is_party() && l != (r.owner(), r.is_armor())) else {
         set_appearance(save, record, e)?;
         return Ok(false);
     };
@@ -490,12 +494,12 @@ fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
 /// Set the name. A weapon name on armor (or the reverse) also switches the type, and the look
 /// follows; a celestial or starting weapon gets its own look (see `look_for_name`).
 pub fn set_name_linked(save: &mut Save, record: usize, e: &Entry) -> Result<bool, String> {
-    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.owner() < 7)) {
+    if let Some(armor) = name_entry_is_armor(e).filter(|_| Record::read(save, record).is_ok_and(|r| r.is_party())) {
         check_type_change(save, record, armor)?;
     }
     set_name(save, record, e)?;
     let r = Record::read(save, record)?;
-    if r.owner() >= 7 {
+    if !r.is_party() {
         return Ok(false);
     }
     let mut moved = false;
@@ -682,7 +686,8 @@ mod tests {
         let start = later();
         let armor = start.u8(worn_offset(0, true)).unwrap() as usize;
         let weapon = start.u8(worn_offset(0, false)).unwrap() as usize;
-        let edits: [fn(&mut Save, usize, &Entry) -> Result<(), String>; 3] = [
+        type Edit = fn(&mut Save, usize, &Entry) -> Result<(), String>;
+        let edits: [Edit; 3] = [
             |s, rec, _| set_owner(s, rec, 4),
             |s, rec, _| set_owner_linked(s, rec, 4).map(|_| ()),
             |s, rec, look| set_appearance_linked(s, rec, look).map(|_| ()),
@@ -746,7 +751,7 @@ mod tests {
         for s in [later(), early()] {
             for rec in 0..RECORDS {
                 let r = Record::read(&s, rec).unwrap();
-                if !r.occupied() || r.owner() >= 7 {
+                if !r.occupied() || !r.is_party() {
                     continue;
                 }
                 assert_eq!(look_owner(r.appearance_code()), Some((r.owner(), r.is_armor())), "record {rec}: {:?}", r.raw);
@@ -981,7 +986,7 @@ mod tests {
         let s = later();
         for rec in 0..RECORDS {
             let r = Record::read(&s, rec).unwrap();
-            assert!(!r.occupied() || r.owner() >= 7 || !risky_look(r.appearance_code()), "record {rec}");
+            assert!(!r.occupied() || !r.is_party() || !risky_look(r.appearance_code()), "record {rec}");
         }
     }
 

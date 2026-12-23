@@ -62,6 +62,15 @@ impl Field {
         }
     }
 
+    /// How many bytes it takes up.
+    pub fn size(&self) -> usize {
+        match self.kind {
+            Kind::Number { size } => size,
+            Kind::Choice(_) => 1,
+            Kind::Float32 => 4,
+        }
+    }
+
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
         let v = v.min(self.max());
         match self.kind {

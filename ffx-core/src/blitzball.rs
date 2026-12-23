@@ -613,10 +613,11 @@ pub fn new_bracket(s: &mut Save) -> R {
 
 /// The round being played, 1 to 3, or `None` between tournaments.
 pub fn round(s: &Save) -> Option<u8> {
-    match byte(s, TOURNAMENT_STATUS) {
-        r @ 20..=22 => Some(r - 19),
-        _ => None,
-    }
+    round_of(byte(s, TOURNAMENT_STATUS))
+}
+
+fn round_of(status: u8) -> Option<u8> {
+    (20..=22).contains(&status).then(|| status - 19)
 }
 
 /// Put a team in a bracket place, swapping it with the team that was there. Matches that no longer
@@ -654,10 +655,7 @@ pub fn set_winner(s: &mut Save, m: Match, team: u8) -> R {
 
 /// Why the tournament can't be put in a state, or `None` if it can.
 pub fn status_blocked(s: &Save, status: u8) -> Option<&'static str> {
-    let before = match status {
-        20..=22 => status - 19,
-        _ => return None,
-    };
+    let before = round_of(status)?;
     if !has_bracket(s) {
         return Some("Set up a bracket first.");
     }
@@ -901,6 +899,7 @@ mod tests {
     /// Each number, slot, technique and prize changes its own bytes only, and saving changes only
     /// the editor's stamp and the checksum.
     #[test]
+    #[allow(clippy::single_range_in_vec_init)]
     fn edits_stay_in_their_bytes() {
         let mut seen = std::collections::HashSet::new();
         for s in states() {
