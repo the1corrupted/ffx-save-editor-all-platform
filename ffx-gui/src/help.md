@@ -130,12 +130,12 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 ## Party
 
 - **Party order** is for the whole save, not for the selected character.
-- **Activation and party order go together** for the mainline characters. **Enabled** adds someone at the end. **Disabled** or **Inactivated** takes them out, and those behind them move up.
-- It works the other way too: if you set a slot to **Nobody** or give it to someone else, whoever was there becomes **Inactivated**. Seymour becomes **Disabled**, and aeons keep their activation.
-- **To bring someone back**, also after **Only Tidus In Party**, set their **Activation** to **Enabled**.
+- **To add someone**, pick them in the empty slot at the end. That enables them too. Setting a mainline character's **Activation** to **Enabled** does the same. This is also how you bring people back after **Only Tidus In Party**.
+- **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off a mainline character's **Activation** does the same.
+- **A slot with someone in it** only offers mainline characters who are **Enabled** and not in another slot. Whoever you replace is turned off.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
 - **↔** swaps two slots, if there is someone in both.
-- **Override** shows all 18 slots and offers everyone. **Aeons as party members haven't been tested**, so try it on a copy.
+- **Override** shows all 18 slots and offers everyone. Aeons keep their activation whether you add them or take them out. **Aeons as party members haven't been tested**, so try it on a copy.
 - **Gray ⚠:** something in the party is unusual, such as someone who isn't enabled, an aeon, or an empty slot among the first three with someone behind it. If someone is in it twice, **Fix** keeps the first slot.
 
 # Equipment
