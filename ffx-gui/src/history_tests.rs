@@ -1,0 +1,317 @@
+//! Undo and redo in the whole app, run without a window. That they cover every tab and window is tested in
+//! `write_tests`, which undoes and redoes everything it clicked.
+
+use crate::history::Move;
+use crate::write_tests::{frame, tap, Folder, Target};
+use crate::{fixtures, widgets, App, Tab};
+use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
+use ffx_core::misc;
+
+const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
+
+struct Test {
+    folder: Folder,
+    ctx: egui::Context,
+    app: App,
+}
+
+impl Test {
+    fn new(name: &str) -> Test {
+        let folder = Folder::new(name, &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY)]);
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = App::empty();
+        app.open(&folder.dir.join("ffx_012"));
+        let mut t = Test { folder, ctx, app };
+        t.frame(vec![]);
+        t
+    }
+
+    fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
+        frame(&self.ctx, &mut self.app, events)
+    }
+
+    fn at(&mut self, label: &str) -> Option<Rect> {
+        self.frame(vec![]).iter().find(|t| t.label == label).map(|t| t.rect)
+    }
+
+    fn click(&mut self, label: &str) {
+        let at = self.at(label).unwrap_or_else(|| panic!("no {label}"));
+        tap(&self.ctx, &mut self.app, at.center());
+        self.frame(vec![]);
+    }
+
+    fn press(&mut self, modifiers: Modifiers, key: Key) {
+        // As eframe sends it: Ctrl is the command key everywhere but on a Mac.
+        let modifiers = Modifiers { ctrl: modifiers.command, ..modifiers };
+        let event = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
+        self.frame(vec![event(true), event(false)]);
+        self.frame(vec![]);
+        self.frame(vec![]);
+    }
+
+    fn undo(&mut self) {
+        self.press(Modifiers::COMMAND, Key::Z);
+    }
+
+    fn redo(&mut self) {
+        self.press(Modifiers::COMMAND, Key::Y);
+    }
+
+    fn gil(&self) -> u32 {
+        misc::GROUPS[0].fields[0].read(&self.app.session.as_ref().unwrap().opened.save).unwrap()
+    }
+
+    fn set_gil(&mut self, v: u32) {
+        let s = self.app.session.as_mut().unwrap();
+        misc::GROUPS[0].fields[0].write(&mut s.opened.save, v).unwrap();
+        s.dirty = true;
+        self.frame(vec![]);
+    }
+
+    /// Where the gil field is.
+    fn gil_field(&mut self) -> Pos2 {
+        self.app.tab = Tab::Misc;
+        self.frame(vec![]);
+        let shown = self.frame(vec![]);
+        let before = self.gil();
+        // Fields have no label. It is the first one that the arrow key changes.
+        for t in shown.iter().filter(|t| t.label.is_empty()) {
+            let at = t.rect.center();
+            tap(&self.ctx, &mut self.app, at);
+            self.press(Modifiers::NONE, Key::ArrowUp);
+            let found = self.gil() != before;
+            self.app.revert();
+            self.app.tab = Tab::Misc;
+            self.press(Modifiers::NONE, Key::Escape);
+            if found {
+                self.app.history = crate::History::new(self.app.snapshot().unwrap());
+                return at;
+            }
+        }
+        panic!("no field for gil");
+    }
+
+    fn title(&self, m: Move) -> Option<&str> {
+        self.app.history.next(m).map(|n| n.title.as_str())
+    }
+
+    fn steps(&mut self) -> usize {
+        let mut n = 0;
+        while self.app.history.next(Move::Undo).is_some() {
+            self.app.go(Move::Undo);
+            n += 1;
+        }
+        n
+    }
+}
+
+#[test]
+fn the_buttons_and_shortcuts_undo_and_redo() {
+    let mut t = Test::new("undo-buttons");
+    let gil = t.gil();
+    assert!(t.at("Undo").is_none() && t.at("Redo").is_none(), "both are disabled");
+    t.set_gil(1);
+    t.set_gil(2);
+    assert_eq!(t.title(Move::Undo).unwrap(), "Misc: Gil 1 ➡ 2");
+    t.click("Undo");
+    assert_eq!(t.gil(), 1);
+    t.undo();
+    assert_eq!(t.gil(), gil);
+    assert!(!t.app.unsaved() && t.at("Undo").is_none());
+    t.click("Redo");
+    assert_eq!((t.gil(), t.app.unsaved()), (1, true));
+    t.press(CTRL_SHIFT, Key::Z);
+    assert_eq!(t.gil(), 2);
+    t.undo();
+    t.redo();
+    assert_eq!(t.gil(), 2);
+    t.undo();
+    t.set_gil(3);
+    assert!(t.at("Redo").is_none(), "a new edit ends what could be redone");
+    assert!(t.folder.untouched());
+}
+
+#[test]
+fn typing_a_number_is_one_step() {
+    let mut t = Test::new("undo-typing");
+    let gil = t.gil();
+    let field = t.gil_field();
+    tap(&t.ctx, &mut t.app, field);
+    for c in ["1", "2", "3"] {
+        t.frame(vec![Event::Text(c.into())]);
+    }
+    assert_eq!(t.gil(), 123);
+    // In the field, the shortcut takes back the typing.
+    t.undo();
+    assert_ne!(t.gil(), 123);
+    assert!(t.title(Move::Redo).is_none(), "the history wasn't used");
+    t.redo();
+    assert_eq!(t.gil(), 123);
+    // The button ends typing and undoes the number.
+    t.click("Undo");
+    t.frame(vec![]);
+    assert_eq!(t.gil(), gil);
+    t.redo();
+    assert_eq!(t.gil(), 123);
+    t.press(Modifiers::NONE, Key::Enter);
+    t.undo();
+    assert_eq!((t.gil(), t.steps()), (gil, 0));
+}
+
+/// A field that was only clicked, such as the next one after Tab, leaves the shortcut to the history.
+#[test]
+fn a_field_without_typing_leaves_the_shortcut_alone() {
+    let mut t = Test::new("undo-field");
+    let field = t.gil_field();
+    let gil = t.gil();
+    t.set_gil(5);
+    tap(&t.ctx, &mut t.app, field);
+    t.undo();
+    assert_eq!(t.gil(), gil, "and the field doesn't write its old text back");
+}
+
+#[test]
+fn every_drag_is_one_step() {
+    let mut t = Test::new("undo-drag");
+    let gil = t.gil();
+    let field = t.gil_field();
+    let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    let mut after = vec![];
+    for _ in 0..2 {
+        t.frame(vec![Event::PointerMoved(field)]);
+        t.frame(vec![button(field, true)]);
+        for x in [20.0, 40.0, 60.0] {
+            t.frame(vec![Event::PointerMoved(field + egui::vec2(x, 0.0))]);
+        }
+        t.frame(vec![button(field + egui::vec2(60.0, 0.0), false)]);
+        t.frame(vec![]);
+        after.push(t.gil());
+    }
+    assert!(gil < after[0] && after[0] < after[1], "{gil} {after:?}");
+    t.undo();
+    assert_eq!(t.gil(), after[0]);
+    t.undo();
+    assert_eq!((t.gil(), t.steps()), (gil, 0));
+}
+
+#[test]
+fn a_button_that_does_a_lot_is_one_step() {
+    let mut t = Test::new("undo-max");
+    let start = t.app.snapshot().unwrap();
+    t.click("Max Stats");
+    let name = t.app.history.next(Move::Undo).unwrap().clone();
+    assert_eq!(name.title, "Max Stats");
+    assert!(name.detail.starts_with("Tidus: ") && name.detail.contains("sphere grid"), "{}", name.detail);
+    assert!(!t.app.sphere.pending.is_empty());
+    t.undo();
+    assert!(t.app.sphere.pending.is_empty() && t.app.snapshot().unwrap().save.buf == start.save.buf);
+    assert!(!t.app.unsaved());
+    assert_eq!(t.app.status, "Undone: Max Stats");
+    t.redo();
+    assert!(!t.app.sphere.pending.is_empty());
+}
+
+#[test]
+fn a_name_still_being_typed_can_be_undone() {
+    let mut t = Test::new("undo-name");
+    let name = |t: &Test| misc::character_name(&t.app.session.as_ref().unwrap().opened.save, 0).unwrap();
+    let old = name(&t);
+    let heading = t.at("Max Stats").unwrap();
+    // The name's box is in the row above.
+    let found = (0..60).map(|i| pos2(heading.left() - 200.0 + 10.0 * i as f32, heading.top() - 24.0)).find(|&at| {
+        tap(&t.ctx, &mut t.app, at);
+        t.ctx.wants_keyboard_input()
+    });
+    assert!(found.is_some(), "the box");
+    t.frame(vec![Event::Text("X".into())]);
+    assert!(t.app.unsaved() && name(&t) == old);
+    t.click("Undo");
+    t.frame(vec![]);
+    assert!(!t.app.unsaved() && name(&t) == old);
+    assert!(t.title(Move::Undo).is_none());
+    t.redo();
+    assert!(name(&t).contains('X'), "{}", name(&t));
+}
+
+#[test]
+fn revert_can_be_undone() {
+    let mut t = Test::new("undo-revert");
+    let gil = t.gil();
+    t.set_gil(1);
+    let save = t.app.session.as_ref().unwrap().opened.save.clone();
+    t.app.sphere.pending.toggle(&save, 6, 1);
+    t.frame(vec![]);
+    let pending = t.app.sphere.pending.clone();
+    assert!(!pending.is_empty());
+    t.click("Revert");
+    assert!(t.gil() == gil && !t.app.unsaved());
+    assert_eq!(t.title(Move::Undo), Some("Revert"));
+    t.undo();
+    assert!(t.gil() == 1 && t.app.sphere.pending == pending && t.app.unsaved());
+    t.undo();
+    t.undo();
+    assert!(!t.app.unsaved());
+    // Reverting nothing isn't a step, and keeps what can be redone.
+    t.click("Revert");
+    assert!(t.title(Move::Undo).is_none() && t.title(Move::Redo).is_some());
+    assert!(t.folder.untouched());
+}
+
+#[test]
+fn undo_goes_back_past_a_save_but_not_past_opening() {
+    let mut t = Test::new("undo-save");
+    let gil = t.gil();
+    t.set_gil(1);
+    let save = t.app.session.as_ref().unwrap().opened.save.clone();
+    t.app.sphere.pending.toggle(&save, 6, 1);
+    t.frame(vec![]);
+    t.app.save();
+    t.frame(vec![]);
+    let file = std::fs::read(t.folder.dir.join("ffx_012")).unwrap();
+    assert!(!t.app.unsaved());
+    // Saving isn't a step. The first undo takes back the node, which is in the file now.
+    t.undo();
+    assert!(t.app.unsaved() && t.gil() == 1);
+    assert!(t.app.changes().text().contains("1 sphere grid"), "{}", t.app.changes().text());
+    t.undo();
+    assert!(t.app.unsaved() && t.gil() == gil);
+    t.redo();
+    t.redo();
+    assert!(!t.app.unsaved(), "the same as the file again: {}", t.app.changes().text());
+    assert_eq!(std::fs::read(t.folder.dir.join("ffx_012")).unwrap(), file);
+
+    let other = t.folder.dir.join("ffx_000");
+    t.app.open(&other);
+    t.frame(vec![]);
+    assert!(t.title(Move::Undo).is_none() && t.title(Move::Redo).is_none());
+}
+
+/// A click just beside a button doesn't reach the next one, and Revert is well away from everything else, also in
+/// the smallest window.
+#[test]
+fn the_top_bar_leaves_room_between_its_buttons() {
+    let mut t = Test::new("undo-room");
+    t.set_gil(1);
+    t.set_gil(2);
+    t.undo();
+    for width in [900.0, 1180.0] {
+        let mut row = vec![];
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
+            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
+            row = nodes.iter().filter_map(|(_, n)| Some((n.label()?.to_string(), n.bounds()?))).collect();
+        }
+        let x = |label: &str| row.iter().find(|(l, _)| l == label).map(|(_, b)| (b.x0 as f32, b.x1 as f32)).unwrap_or_else(|| panic!("no {label}"));
+        let names = ["Open…", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
+        for w in names.windows(2) {
+            let ((a, (_, end)), (b, (start, _))) = (w[0], w[1]);
+            let least = if a == "Revert" || b == "Revert" { 3.0 * widgets::BAR_GAP } else { widgets::BAR_GAP };
+            assert!(start - end >= least - 0.5, "{width}: only {} between {a} and {b}", start - end);
+        }
+        let undo = names[4].1;
+        assert!(undo.1 - undo.0 >= 36.0);
+        assert!(names[8].1 .1 <= width);
+    }
+}

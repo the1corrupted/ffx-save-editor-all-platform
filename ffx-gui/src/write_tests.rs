@@ -1,6 +1,7 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
+use crate::history::Move;
 use crate::{fixtures, App, CloseChoice, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -16,13 +17,13 @@ const SCREEN: Rect = Rect { min: Pos2::ZERO, max: pos2(1600.0, 1400.0) };
 const CLICKS_PER_VIEW: usize = 200;
 
 /// A folder of saves whose files have an old date, so that writing one shows even if its bytes stay the same.
-struct Folder {
-    dir: PathBuf,
+pub struct Folder {
+    pub dir: PathBuf,
     before: BTreeMap<PathBuf, (Vec<u8>, SystemTime)>,
 }
 
 impl Folder {
-    fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
+    pub fn new(name: &str, files: &[(&str, &[u8])]) -> Folder {
         let dir = std::env::temp_dir().join(format!("ffx-writes-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         for (name, bytes) in files {
@@ -44,7 +45,7 @@ impl Folder {
         std::fs::read_dir(dir).unwrap().map(entry).collect()
     }
 
-    fn untouched(&self) -> bool {
+    pub fn untouched(&self) -> bool {
         Self::read(&self.dir) == self.before
     }
 }
@@ -56,13 +57,13 @@ impl Drop for Folder {
 }
 
 /// Something on screen that reacts to a click.
-struct Target {
+pub struct Target {
     id: accesskit::NodeId,
-    label: String,
-    rect: Rect,
+    pub label: String,
+    pub rect: Rect,
 }
 
-fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Target> {
+pub fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Target> {
     let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
     let out = ctx.run(input, |ctx| app.frame(ctx));
     let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -75,7 +76,7 @@ fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<Ta
 }
 
 /// Click, and return what is on screen after that.
-fn tap(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
+pub fn tap(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
     let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     frame(ctx, app, vec![egui::Event::PointerMoved(pos), button(true), button(false)]);
     frame(ctx, app, vec![])
@@ -110,6 +111,7 @@ fn click_everything(view: &str) {
     let place = |t: &Target| format!("{} {:?}", t.label, t.rect);
     let behind: HashSet<_> = if is_tab { HashSet::new() } else { behind.iter().map(place).collect() };
     let skipped = |t: &Target| behind.contains(&place(t)) || NOT_CLICKED.contains(&t.label.as_str()) || VIEWS.iter().any(|v| t.label.starts_with(v));
+    let start = app.snapshot().unwrap();
     let mut on_screen = click(&ctx, &mut app, opener.rect.center());
 
     // Clicks on each label, and on each thing. Many have no label, such as number fields.
@@ -161,6 +163,25 @@ fn click_everything(view: &str) {
     }
     // About, Help and Details only show text.
     assert!(edited || ["About", "Help", "Details"].contains(&view), "{view}: the clicks edited nothing");
+
+    // Whatever the clicks edited can be undone, step by step, and redone.
+    let end = app.snapshot().unwrap();
+    for (m, goal, word) in [(Move::Undo, &start, "undoing"), (Move::Redo, &end, "redoing")] {
+        for n in 0.. {
+            if app.history.next(m).is_none() {
+                break;
+            }
+            app.go(m);
+            // Drawing must not get in the way, but is too slow to do after each step.
+            if n % 10 == 0 {
+                frame(&ctx, &mut app, vec![]);
+            }
+        }
+        let left = ffx_core::changes::between(&goal.applied(), &app.snapshot().unwrap().applied(), &[]).unwrap();
+        assert!(left.is_empty(), "{view}: {word} everything leaves {}", left.text());
+        assert!(app.snapshot().unwrap().language == goal.language, "{view}: {word} the language");
+    }
+    assert!(folder.untouched(), "{view}: undo or redo wrote to disk");
 
     // The check does notice a save.
     app.save();
