@@ -31,7 +31,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
-| `abilities`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
+| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
 | `saves_folder` | where the game keeps its saves |
@@ -198,6 +198,7 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 16972-17075 | captured monsters by the arena's own number, at most 10 (`monsters::ARENA`); 43 has no fiend |
 | 15700-15703, 15752-15755 | battles fought, gil |
 | 15768-15785 | party order, 18 slots, 0xFF = nobody |
+| 15788-15793, 15801-15805, 15811 | overdrives and their commands, one bit each for the whole save (`flags::OVERDRIVES`; whose is whose is in `overdrives`) |
 | 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
 | 16384 | the editor stamp's marker |
 | 16652-16763 | inventory quantities |
@@ -581,6 +582,13 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
   current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison %, affection (grouped as in `edit::STAT_GROUPS`), the 85
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
+  Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
+  saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
+  Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
+  Energy Blast is optional: off at first, on from the tenth developer save (story 214) and off in the later test save (story 583).
+  So a command, and the last overdrive someone has, can't be unticked (`overdrives::must_stay`).
+  Yojimbo has no overdrive in the list. His card has `misc::YOJIMBO` instead: compatibility (15844) and its mode (15848). The mode
+  is stored as 2 in every save checked, also before he is hired, so it isn't confirmed which answer to him each number stands for.
   The stored stats don't include the sphere grid: the game adds the activated stat nodes (verified
   in the later test save, where base HP plus HP nodes, times the HP +5% armor, gave current HP).
   In reference to Java source, which had no such check, the port added `ffx_core::stat_caps`: a
@@ -809,7 +817,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
-  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

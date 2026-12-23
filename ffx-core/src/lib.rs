@@ -25,6 +25,7 @@ pub mod misc_flags;
 pub mod monsters;
 pub mod new_save;
 pub mod overdrive_modes;
+pub mod overdrives;
 pub mod platform;
 pub mod save;
 pub mod saves_folder;
