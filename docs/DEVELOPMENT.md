@@ -749,6 +749,9 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   An aeon in the party is at the user's own risk. In a test with Bahamut enabled in slot 1, he appeared and attacked in a random battle, but
   seemed to get no turn after his first. A scripted story battle set its own party instead: saves before and after it (story 311 and 315) have him in slot 1, and
   then nowhere in the order, though still enabled. The Magus Sisters have not been tested.
+  The party can also come back after such a battle: in a test at Baaj Temple (story 42 to 48), Kimahri was enabled in slot 2 before and
+  after the fights, but his own battle count (22108) stayed at 0 while Tidus's went from 0 to 2. Those fights are underwater, where
+  Kimahri can't fight, which may be why.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
