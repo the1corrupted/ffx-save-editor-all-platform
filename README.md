@@ -29,6 +29,10 @@ with OpenGL; elsewhere the order is OpenGL first, then wgpu. Set `FFX_RENDERER=g
 also written to `ffx-save-editor-error.log` in the temp folder (`%TEMP%` on Windows, usually `/tmp`
 elsewhere).
 
+On a Linux desktop with Wayland, the app opens its window through X11 (Xwayland) when that is available, because
+files can't be dropped on its Wayland window yet. If text looks blurry with display scaling, set
+`FFX_WINDOW_SYSTEM=wayland`. Then use **Open…** instead of dragging the save.
+
 ## Where are my saves?
 
 The Steam version keeps its saves in the Windows Documents folder, under

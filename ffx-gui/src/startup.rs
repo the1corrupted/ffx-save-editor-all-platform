@@ -12,11 +12,19 @@ pub fn run() {
     languages::follow_system();
     let arg = std::env::args().nth(1);
     let renderer = pick_renderer();
-    let opts = eframe::NativeOptions {
+    let prefer_x11 = prefer_x11();
+    #[allow(unused_mut)]
+    let mut opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1180.0, 800.0]).with_min_inner_size([900.0, 600.0]).with_title("FFX Save Editor"),
         renderer,
         ..Default::default()
     };
+    #[cfg(target_os = "linux")]
+    if prefer_x11 {
+        opts.event_loop_builder = Some(Box::new(|builder| {
+            winit::platform::x11::EventLoopBuilderExtX11::with_x11(builder);
+        }));
+    }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eframe::run_native(
             "FFX Save Editor",
@@ -39,22 +47,29 @@ pub fn run() {
             format!("crashed during start-up: {what}")
         }
     };
+    // A window system can only be set up once per process, so try the other choices in a fresh copy.
+    if prefer_x11 {
+        log_error(&format!("Could not open the window through X11, trying Wayland: {e}"));
+        relaunch(&[(WINDOW_SYSTEM_VAR, "wayland")]);
+    }
     let first = format!("Could not open the window with the {} renderer: {e}", renderer_name(renderer));
     log_error(&first);
-
-    // A window system can only be set up once per process, so try the other renderer in a fresh copy.
     if std::env::var_os(FALLBACK_VAR).is_none() {
         let other = if renderer == eframe::Renderer::Wgpu { "glow" } else { "wgpu" };
-        if let Ok(exe) = std::env::current_exe() {
-            match std::process::Command::new(exe).args(std::env::args_os().skip(1)).env(RENDERER_VAR, other).env(FALLBACK_VAR, "1").status() {
-                Ok(st) if st.success() => return,
-                Ok(_) => std::process::exit(1), // the copy already reported its own failure
-                Err(e2) => log_error(&format!("Could not relaunch with the {other} renderer: {e2}")),
-            }
-        }
+        relaunch(&[(RENDERER_VAR, other), (FALLBACK_VAR, "1")]);
     }
     show_error(&format!("{first}\n\nYour graphics driver may not support Direct3D 12, Vulkan or OpenGL 2. Updating the graphics driver usually fixes this."));
     std::process::exit(1);
+}
+
+/// Run a fresh copy of the app with these environment variables, and exit when it does. Returns only if it can't start.
+fn relaunch(vars: &[(&str, &str)]) {
+    let copy = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).args(std::env::args_os().skip(1)).envs(vars.iter().copied()).status());
+    match copy {
+        Ok(st) if st.success() => std::process::exit(0),
+        Ok(_) => std::process::exit(1), // the copy already reported its own failure
+        Err(e) => log_error(&format!("Could not relaunch with {vars:?}: {e}")),
+    }
 }
 
 pub fn style(ctx: &egui::Context) {
@@ -82,6 +97,21 @@ pub fn style(ctx: &egui::Context) {
 const RENDERER_VAR: &str = "FFX_RENDERER";
 /// Set on the relaunched copy so a second failure is reported instead of retried forever.
 const FALLBACK_VAR: &str = "FFX_RENDERER_FALLBACK";
+
+/// Environment variable naming the window system on Linux: `x11` or `wayland`.
+const WINDOW_SYSTEM_VAR: &str = "FFX_WINDOW_SYSTEM";
+
+/// Whether to open the window through X11 although the desktop runs Wayland. winit 0.30 doesn't report files
+/// dropped on a Wayland window. Nearly every Wayland desktop also runs X11 apps (through Xwayland), and there it does.
+fn prefer_x11() -> bool {
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+    cfg!(target_os = "linux") && choose_x11(std::env::var(WINDOW_SYSTEM_VAR).ok().as_deref(), set("WAYLAND_DISPLAY") || set("WAYLAND_SOCKET"), set("DISPLAY"))
+}
+
+/// Without Wayland there is nothing to choose: winit takes X11 by itself.
+fn choose_x11(asked: Option<&str>, wayland: bool, x11: bool) -> bool {
+    wayland && x11 && asked != Some("wayland")
+}
 
 /// Set once the window is up, so a later crash is reported rather than retried with another renderer.
 static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -123,4 +153,18 @@ fn show_error(msg: &str) {
         .set_title("FFX Save Editor could not start")
         .set_description(format!("{msg}\n\nThis was also written to {}", error_log_path().display()))
         .show();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::choose_x11;
+
+    #[test]
+    fn x11_is_chosen_only_where_both_are_available() {
+        assert!(choose_x11(None, true, true));
+        assert!(choose_x11(Some("x11"), true, true));
+        assert!(!choose_x11(Some("wayland"), true, true));
+        assert!(!choose_x11(None, true, false));
+        assert!(!choose_x11(None, false, true));
+    }
 }
