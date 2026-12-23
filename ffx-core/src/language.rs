@@ -193,6 +193,40 @@ fn is_default_name(ch: usize, slot: &[u8]) -> bool {
     name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(CHARACTERS[ch])
 }
 
+/// The game's own name for a character as this save would store it, or `None` if it isn't known: no
+/// Korean or Chinese save has been seen. The European versions use the English names.
+fn default_name(save: &Save, ch: usize) -> Option<Vec<u8>> {
+    let is_japanese = |c: usize| !JAPANESE_NAMES[c].is_empty() && name_bytes(&save.buf[name_offset(c)..][..NAME_LANGUAGE]) == JAPANESE_NAMES[c];
+    match Language::from_byte(stored(save))? {
+        Language::Korean | Language::TraditionalChinese => None,
+        // PS2-size saves can say Japanese next to English names, so the names decide.
+        Language::Japanese if (0..CHARACTER_COUNT).any(is_japanese) => Some(JAPANESE_NAMES[ch].to_vec()).filter(|n| !n.is_empty()),
+        _ => Some(crate::text::encode(CHARACTERS[ch])),
+    }
+}
+
+/// True while the character is called "????".
+pub(crate) fn is_unnamed(save: &Save, ch: usize) -> bool {
+    name_bytes(&save.buf[name_offset(ch)..][..NAME_LANGUAGE]) == UNKNOWN_NAME
+}
+
+/// Turn "????" into the character's default name, or with `named` false the other way around. A name
+/// the player chose stays, and so does everything if the default name isn't known.
+pub(crate) fn set_named(save: &mut Save, ch: usize, named: bool) {
+    let Some(default) = default_name(save, ch) else { return };
+    let slot = name_offset(ch);
+    if named != is_unnamed(save, ch) || !is_default_name(ch, &save.buf[slot..slot + NAME_LANGUAGE]) {
+        return;
+    }
+    let name = if named { &default[..] } else { &UNKNOWN_NAME };
+    save.buf[slot..slot + name.len()].copy_from_slice(name);
+    save.buf[slot + name.len()] = 0;
+    // Anything else in these two bytes is a leftover (PS2-size saves don't use them).
+    if Language::from_byte(save.buf[slot + NAME_LANGUAGE]).is_some() && save.buf[slot + NAME_IS_DEFAULT] == 0 {
+        save.buf[slot + NAME_IS_DEFAULT] = 1;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
