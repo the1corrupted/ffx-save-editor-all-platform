@@ -104,7 +104,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // Characters.
         in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::CHARACTER_STATS[5], AURON, 77)),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
-        in_save(&["edit::set_activation"], |s| edit::set_activation(s, AURON, 16)),
+        in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
         in_save(&["edit::set_party_member", "actions::sync_party_header"], |s| {
             edit::set_party_member(s, 3, 13)?;
