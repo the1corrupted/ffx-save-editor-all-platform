@@ -153,6 +153,7 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Actions** take effect as soon as you click them. Only **New Game+** asks first. Use **Undo** to take one back.
+- The **play time** shown beside the file name is changed here, under **General**, **Game Time**.
 - **New Game+** starts the story over from the opening.
   - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
   - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
