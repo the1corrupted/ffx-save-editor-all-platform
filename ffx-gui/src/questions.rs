@@ -5,6 +5,7 @@ use crate::widgets::{self, MUTED, WARN};
 use crate::{items, App};
 use eframe::egui::{self, RichText};
 use ffx_core::edit;
+use ffx_core::translate::{msg, tr};
 
 #[derive(Clone, Copy)]
 pub enum CloseChoice {
@@ -13,9 +14,9 @@ pub enum CloseChoice {
     Cancel,
 }
 
-const CLOSE_QUESTION: &str = "You have edits that aren't saved. Are you sure you want to quit?";
-const SAVE_AND_QUIT: &str = "Save and quit";
-const QUIT_WITHOUT_SAVING: &str = "Quit without saving";
+const CLOSE_QUESTION: &str = msg!("You have edits that aren't saved. Are you sure you want to quit?");
+const SAVE_AND_QUIT: &str = msg!("Save and quit");
+const QUIT_WITHOUT_SAVING: &str = msg!("Quit without saving");
 
 /// Ask in the system's alert dialog. `None` when no dialog could be shown.
 ///
@@ -25,8 +26,8 @@ const QUIT_WITHOUT_SAVING: &str = "Quit without saving";
 fn ask_close() -> Option<CloseChoice> {
     let r = rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Warning)
-        .set_title("Unsaved changes")
-        .set_description("You have edits that aren't saved. Save them before quitting?\n\nYes: save and quit\nNo: quit without saving\nCancel: keep editing")
+        .set_title(tr("Unsaved changes"))
+        .set_description(tr("You have edits that aren't saved. Save them before quitting?\n\nYes: save and quit\nNo: quit without saving\nCancel: keep editing"))
         .set_buttons(rfd::MessageButtons::YesNoCancel)
         .show();
     Some(match r {
@@ -42,13 +43,13 @@ fn ask_close() -> Option<CloseChoice> {
 fn ask_close() -> Option<CloseChoice> {
     let r = rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Warning)
-        .set_title("Unsaved changes")
-        .set_description(CLOSE_QUESTION)
-        .set_buttons(rfd::MessageButtons::YesNoCancelCustom(SAVE_AND_QUIT.into(), QUIT_WITHOUT_SAVING.into(), "Cancel".into()))
+        .set_title(tr("Unsaved changes"))
+        .set_description(tr(CLOSE_QUESTION))
+        .set_buttons(rfd::MessageButtons::YesNoCancelCustom(tr(SAVE_AND_QUIT).into(), tr(QUIT_WITHOUT_SAVING).into(), tr("Cancel").into()))
         .show();
     match r {
-        rfd::MessageDialogResult::Custom(b) if b == SAVE_AND_QUIT => Some(CloseChoice::Save),
-        rfd::MessageDialogResult::Custom(b) if b == QUIT_WITHOUT_SAVING => Some(CloseChoice::Discard),
+        rfd::MessageDialogResult::Custom(b) if b == tr(SAVE_AND_QUIT) => Some(CloseChoice::Save),
+        rfd::MessageDialogResult::Custom(b) if b == tr(QUIT_WITHOUT_SAVING) => Some(CloseChoice::Discard),
         rfd::MessageDialogResult::Custom(_) => Some(CloseChoice::Cancel),
         _ => None,
     }
@@ -98,7 +99,7 @@ impl App {
     fn export_note(&mut self, ctx: &egui::Context) {
         if let Some(r) = &self.export_result {
             let mut open = true;
-            egui::Window::new("Export written").open(&mut open).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(tr("Export written")).open(&mut open).collapsible(false).show(ctx, |ui| {
                 ui.label(RichText::new(&r.path).monospace());
                 ui.separator();
                 for n in &r.notes {
@@ -116,16 +117,16 @@ impl App {
         if let Some((s, why)) = self.suspect.as_ref() {
             let name = s.path.display().to_string();
             let mut choice = None;
-            widgets::dialog(ctx, "This save may be damaged", |ui| {
+            widgets::dialog(ctx, tr("This save may be damaged"), |ui| {
                 ui.set_max_width(460.0);
                 ui.label(RichText::new(&name).strong());
                 ui.label(why);
-                ui.label(RichText::new("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.label(RichText::new(tr("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).")).color(MUTED));
                 ui.horizontal(|ui| {
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(tr("Cancel")).clicked() {
                         choice = Some(false);
                     }
-                    if ui.button("Open anyway").clicked() {
+                    if ui.button(tr("Open anyway")).clicked() {
                         choice = Some(true);
                     }
                 });
@@ -137,7 +138,7 @@ impl App {
                 }
                 Some(false) => {
                     self.suspect = None;
-                    self.status = format!("Didn't open {name}");
+                    self.status = tr!("Didn't open {path}", path = name);
                 }
                 None => {}
             }
@@ -149,21 +150,21 @@ impl App {
         if self.warn_duplicates {
             if let Some(s) = self.session.as_mut() {
                 let mut combine = None;
-                widgets::dialog(ctx, "This inventory isn't right", |ui| {
+                widgets::dialog(ctx, tr("This inventory isn't right"), |ui| {
                     ui.set_max_width(460.0);
-                    ui.label("This save has the same item on more than one line:");
+                    ui.label(tr("This save has the same item on more than one line:"));
                     egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                         for d in items::duplicate_list(&s.opened.save) {
-                            ui.label(RichText::new(format!("⚠ {d}")).color(WARN));
+                            ui.label(RichText::new(format!("⚠ {}", d.text())).color(WARN));
                         }
                     });
-                    ui.label(items::ONE_LINE);
-                    ui.label(RichText::new(items::COMBINE_TIP).color(MUTED));
+                    ui.label(tr(items::ONE_LINE));
+                    ui.label(RichText::new(tr(items::COMBINE_TIP)).color(MUTED));
                     ui.horizontal(|ui| {
-                        if ui.button("Combine duplicates").clicked() {
+                        if ui.button(tr("Combine duplicates")).clicked() {
                             combine = Some(true);
                         }
-                        if ui.button("Leave as they are").clicked() {
+                        if ui.button(tr("Leave as they are")).clicked() {
                             combine = Some(false);
                         }
                     });
@@ -172,7 +173,7 @@ impl App {
                     self.warn_duplicates = false;
                     if yes && edit::combine_duplicates(&mut s.opened.save).is_ok() {
                         s.dirty = true;
-                        self.status = "Combined the duplicate inventory lines".into();
+                        self.status = tr("Combined the duplicate inventory lines").into();
                     }
                 }
             }
@@ -183,17 +184,17 @@ impl App {
     fn ask_unsaved(&mut self, ctx: &egui::Context) {
         if self.confirm_close {
             let mut choice = None;
-            egui::Window::new("Unsaved changes").id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.set_min_width(380.0);
-                ui.label(CLOSE_QUESTION);
+                ui.label(tr(CLOSE_QUESTION));
                 ui.horizontal(|ui| {
-                    if ui.button(SAVE_AND_QUIT).clicked() {
+                    if ui.button(tr(SAVE_AND_QUIT)).clicked() {
                         choice = Some(CloseChoice::Save);
                     }
-                    if ui.button(QUIT_WITHOUT_SAVING).clicked() {
+                    if ui.button(tr(QUIT_WITHOUT_SAVING)).clicked() {
                         choice = Some(CloseChoice::Discard);
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(tr("Cancel")).clicked() {
                         choice = Some(CloseChoice::Cancel);
                     }
                 });
@@ -208,14 +209,14 @@ impl App {
     /// Opening another save with unsaved edits.
     fn ask_open(&mut self, ctx: &egui::Context) {
         if let Some(p) = self.pending_open.clone() {
-            widgets::dialog(ctx, "Unsaved changes", |ui| {
-                ui.label(format!("Discard your edits and open {}?", p.display()));
+            widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
+                ui.label(tr!("Discard your edits and open {path}?", path = p.display()));
                 ui.horizontal(|ui| {
-                    if ui.button("Discard and open").clicked() {
+                    if ui.button(tr("Discard and open")).clicked() {
                         self.pending_open = None;
                         self.open(&p);
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(tr("Cancel")).clicked() {
                         self.pending_open = None;
                     }
                 });

@@ -14,6 +14,7 @@ use crate::flags::{Flag, CHARACTER_ABILITIES};
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::SPHERE_GRID_NODES;
+use crate::translate::tr;
 use std::sync::OnceLock;
 
 /// An ability that the sphere grid teaches.
@@ -39,10 +40,10 @@ impl Kind {
 
     pub fn name(self) -> &'static str {
         match self {
-            Kind::Skill => "Skill",
-            Kind::Special => "Special",
-            Kind::WhiteMagic => "White Magic",
-            Kind::BlackMagic => "Black Magic",
+            Kind::Skill => tr("Skill"),
+            Kind::Special => tr("Special"),
+            Kind::WhiteMagic => tr("White Magic"),
+            Kind::BlackMagic => tr("Black Magic"),
         }
     }
 }

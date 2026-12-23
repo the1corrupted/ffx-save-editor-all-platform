@@ -11,6 +11,7 @@ use ffx_core::platform::Platform;
 use ffx_core::save::Save;
 use ffx_core::session::Session;
 use ffx_core::sphere::Grid;
+use ffx_core::translate::tr;
 
 const EXPORT_TARGETS: [Platform; 5] = [Platform::Steam, Platform::Switch, Platform::Ps3, Platform::Vita, Platform::Ps2];
 
@@ -59,27 +60,24 @@ impl App {
     }
 
     fn bar_buttons(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("FFX Save Editor").size(18.0).strong().color(ACCENT));
+        ui.label(RichText::new(tr("FFX Save Editor")).size(18.0).strong().color(ACCENT));
         ui.add_space(12.0);
-        if ui.button("Open…").clicked() {
+        if ui.button(tr("Open…")).clicked() {
             self.pick_file(None);
         }
         let has = self.session.is_some();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new("Save")).on_hover_text("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.").clicked() {
+        if ui.add_enabled(has && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
             self.save();
         }
-        if ui.add_enabled(has, egui::Button::new("Save As…")).clicked() {
+        if ui.add_enabled(has, egui::Button::new(tr("Save As…"))).clicked() {
             self.save_as();
         }
         ui.add_enabled_ui(has, |ui| {
-            widgets::drop_menu(ui, "Export", |ui| {
+            widgets::drop_menu(ui, tr("Export"), |ui| {
                 let from = self.session.as_ref().map(|s| s.opened.platform);
                 for p in EXPORT_TARGETS {
-                    let mut label = p.name().to_string();
-                    if !p.verified() {
-                        label.push_str("  (unverified)");
-                    }
+                    let label = if p.verified() { p.name().to_string() } else { tr!("{platform}  (unverified)", platform = p.name()) };
                     if ui.add_enabled(Some(p) != from, egui::Button::new(label)).clicked() {
                         ui.close_menu();
                         self.export(p);
@@ -92,15 +90,15 @@ impl App {
     /// The right end of the top row, from right to left: the app itself, then Revert, then redo and undo. Files stay
     /// on the left, so nothing that takes edits back is beside something that writes them.
     fn bar_end(&mut self, ui: &mut egui::Ui) {
-        if ui.button("About").on_hover_text("Version, licence and third-party notices").clicked() {
+        if ui.button(tr("About")).on_hover_text(tr("Version, licence and third-party notices")).clicked() {
             self.show_about = !self.show_about;
         }
         let has = self.session.is_some();
-        if ui.button("Help").on_hover_text("How the editor behaves, tab by tab").clicked() {
-            self.help.toggle(if has { self.tab.name() } else { help::FILES });
+        if ui.button(tr("Help")).on_hover_text(tr("How the editor behaves, tab by tab")).clicked() {
+            self.help.toggle(if has { self.tab.title() } else { help::FILES });
         }
         widgets::divider(ui);
-        if ui.add_enabled(has, egui::Button::new("Revert")).on_hover_text("Reload the file from disk, dropping unsaved edits. Undo brings them back.").clicked() {
+        if ui.add_enabled(has, egui::Button::new(tr("Revert"))).on_hover_text(tr("Reload the file from disk, dropping unsaved edits. Undo brings them back.")).clicked() {
             self.revert();
         }
         widgets::divider(ui);
@@ -111,23 +109,24 @@ impl App {
 
     /// Undo or Redo. The hover text names the step.
     fn move_button(&mut self, ui: &mut egui::Ui, m: Move) {
-        let word = if m == Move::Undo { "Undo" } else { "Redo" };
+        let undo = m == Move::Undo;
         let next = self.history.next(m).cloned();
         // A name being typed becomes a step as soon as the click takes the focus from its box.
         let typed = m == Move::Undo && self.session.as_ref().is_some_and(|s| characters::name_pending(&self.chars, &s.opened.save));
-        let r = widgets::arrow_button(ui, next.is_some() || typed, word, m == Move::Redo);
-        let r = r.on_disabled_hover_text(format!("Nothing to {}", word.to_lowercase()));
+        let r = widgets::arrow_button(ui, next.is_some() || typed, if undo { tr("Undo") } else { tr("Redo") }, !undo);
+        let r = r.on_disabled_hover_text(if undo { tr("Nothing to undo") } else { tr("Nothing to redo") });
         let r = r.on_hover_ui(|ui| {
             ui.set_max_width(420.0);
             match next.as_ref().filter(|_| !typed) {
                 Some(n) => {
-                    ui.label(RichText::new(format!("{word} {}", n.title)).strong());
+                    let what = &n.title;
+                    ui.label(RichText::new(if undo { tr!("Undo {what}", what) } else { tr!("Redo {what}", what) }).strong());
                     if !n.detail.is_empty() {
                         ui.label(RichText::new(&n.detail).color(MUTED));
                     }
                 }
                 None => {
-                    ui.label(RichText::new(format!("{word} the name")).strong());
+                    ui.label(RichText::new(tr("Undo the name")).strong());
                 }
             }
             ui.label(RichText::new(ui.ctx().format_shortcut(&m.shortcut())).small().color(MUTED));
@@ -142,14 +141,15 @@ impl App {
     fn bar_tools(&mut self, ui: &mut egui::Ui) {
         let Some(s) = self.session.as_ref() else { return };
         let grid = Grid::of(&s.opened.save);
-        let (label, tip) = if grid.is_international() {
-            (format!("Sphere Grid ({})", grid.name()), "International / HD Remaster grid".to_string())
-        } else {
-            ("Sphere Grid (Original)".to_string(), "First PS2 release grid".to_string())
+        let label = match grid {
+            Grid::Original => tr("Sphere Grid (Original)"),
+            Grid::Standard => tr("Sphere Grid (Standard)"),
+            Grid::Expert => tr("Sphere Grid (Expert)"),
         };
-        const BLITZBALL: &str = "Blitzball";
-        const CHAPTER: &str = "Chapter Skip";
-        let need = button_width(ui, &label) + button_width(ui, BLITZBALL) + button_width(ui, CHAPTER) + 2.0 * ui.spacing().item_spacing.x;
+        let tip = if grid.is_international() { tr("International / HD Remaster grid") } else { tr("First PS2 release grid") };
+        let blitzball = tr("Blitzball");
+        let chapter = tr("Chapter Skip");
+        let need = button_width(ui, label) + button_width(ui, blitzball) + button_width(ui, chapter) + 2.0 * ui.spacing().item_spacing.x;
         let spare = ui.available_size_before_wrap().x - need;
         if spare > 0.0 {
             ui.add_space(spare.floor());
@@ -158,10 +158,10 @@ impl App {
         if ui.add(b).on_hover_text(tip).clicked() {
             self.sphere.open = !self.sphere.open;
         }
-        if ui.button(RichText::new(BLITZBALL).color(ACCENT)).on_hover_text("Players, teams, league, tournament and prizes").clicked() {
+        if ui.button(RichText::new(blitzball).color(ACCENT)).on_hover_text(tr("Players, teams, league, tournament and prizes")).clicked() {
             self.blitz.open = !self.blitz.open;
         }
-        if ui.button(CHAPTER).on_hover_text("Move this save to another point of the story").clicked() {
+        if ui.button(chapter).on_hover_text(tr("Move this save to another point of the story")).clicked() {
             self.chapter.toggle();
         }
     }
@@ -198,12 +198,12 @@ impl App {
                 r.on_hover_text(tip);
             }
         }
-        if ui.button("Details").on_hover_text("About this file, its unsaved changes, and what differs from another save").clicked() {
+        if ui.button(tr("Details")).on_hover_text(tr("About this file, its unsaved changes, and what differs from another save")).clicked() {
             self.details.open = !self.details.open;
         }
         ui.separator();
         ui.label(RichText::new(play_time(&s.opened.save)).color(MUTED))
-            .on_hover_text(format!("Hours:minutes:seconds. Change it on the {} tab.\n{}", Tab::Misc.name(), widgets::offset_tip(misc::GAME_TIME, 4)));
+            .on_hover_text(format!("{}\n{}", tr!("Hours:minutes:seconds. Change it on the {tab} tab.", tab = Tab::Misc.name()), widgets::offset_tip(misc::GAME_TIME, 4)));
         // The picker's box doesn't wrap by itself.
         if ui.available_size_before_wrap().x < language_width(ui, s) {
             ui.end_row();
@@ -219,15 +219,16 @@ impl App {
     fn save_state(&self) -> Option<(&'static str, Color32, Option<String>)> {
         let s = self.session.as_ref()?;
         if self.unsaved() {
-            return Some(("Unsaved", WARN, None));
+            return Some((tr("Unsaved"), WARN, None));
         }
         if !s.opened.container.format.has_crc() {
             return None;
         }
         let (stored, _) = s.opened.save.stored_crc();
         let computed = s.opened.save.computed_crc();
-        let (txt, color) = if stored == computed { ("CRC ok", OK) } else { ("CRC mismatch", WARN) };
-        Some((txt, color, Some(format!("stored {stored:#06X}, computed {computed:#06X}\nSaving recomputes it."))))
+        let (txt, color) = if stored == computed { (tr("CRC ok"), OK) } else { (tr("CRC mismatch"), WARN) };
+        let crcs = tr!("stored {stored}, computed {computed}", stored = format!("{stored:#06X}"), computed = format!("{computed:#06X}"));
+        Some((txt, color, Some(format!("{crcs}\n{}", tr("Saving recomputes it.")))))
     }
 }
 
@@ -249,18 +250,18 @@ fn button_width(ui: &egui::Ui, text: &str) -> f32 {
 
 /// The save's play time, with unsaved edits.
 fn play_time(save: &Save) -> String {
-    format!("Play time: {}", misc_tab::clock(misc::game_time(save)))
+    tr!("Play time: {game_time}", game_time = misc_tab::clock(misc::game_time(save)))
 }
 
 fn language_label(l: Language) -> String {
-    if l.verified() { l.name().to_string() } else { format!("{} (unverified)", l.name()) }
+    if l.verified() { l.name().to_string() } else { tr!("{language} (unverified)", language = l.name()) }
 }
 
 /// What the language picker shows: the detected language, and the choice in the box.
 fn language_texts(s: &Session) -> (String, String) {
-    let current = s.language.map_or("Leave as it is".to_string(), language_label);
-    let action = if s.opened.platform == Platform::Ps2 { "Export as" } else { "Save as" };
-    (format!("Detected language: {}", language::stored_name(&s.opened.save)), format!("{action}: {current}"))
+    let current = s.language.map_or(tr("Leave as it is").to_string(), language_label);
+    let choice = if s.opened.platform == Platform::Ps2 { tr!("Export as: {language}", language = current) } else { tr!("Save as: {language}", language = current) };
+    (tr!("Detected language: {language}", language = language::stored_name(&s.opened.save)), choice)
 }
 
 /// The room the language picker takes, with the line before it.
@@ -284,9 +285,10 @@ fn language_picker(ui: &mut egui::Ui, s: &mut Session) {
             ui.selectable_value(&mut s.language, Some(l), language_label(l));
         }
     });
-    let mut tip = "Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in.".to_string();
+    let mut tip = tr("Pick the language your game is set to. If they differ, the game resets the characters' names when it loads the save. This doesn't change the language the game is shown in.").to_string();
     if ps2 {
-        tip.push_str("\nPS2 saves: only used by Export.");
+        tip.push('\n');
+        tip.push_str(tr("PS2 saves: only used by Export."));
     }
     r.response.on_hover_text(tip);
 }

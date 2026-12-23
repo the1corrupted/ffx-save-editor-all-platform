@@ -15,6 +15,7 @@ use crate::language;
 use crate::save::{Save, SAVE_LEN};
 use crate::strength::{CatchUp, Goal};
 use crate::supplies::Shortfall;
+use crate::translate::{self, tr};
 use std::ops::Range;
 
 static TABLE: &str = include_str!("chapters.txt");
@@ -114,7 +115,7 @@ impl Chapter {
 
     /// Characters and aeons who have joined at this point.
     pub fn joined(&self) -> Vec<&'static str> {
-        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| CHARACTERS[c]).collect()
+        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| tr(CHARACTERS[c])).collect()
     }
 
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
@@ -156,9 +157,9 @@ impl Chapter {
     /// What to tell the user if someone in `save` is still "????" although they have a name by this
     /// chapter: a skip can't fill it in for every language.
     pub fn missing_names(&self, save: &Save) -> Option<String> {
-        let who: Vec<_> = NAMED_FROM.into_iter().filter(|&(ch, story)| self.story() >= story && language::is_unnamed(save, ch)).map(|(ch, _)| CHARACTERS[ch]).collect();
+        let who: Vec<_> = NAMED_FROM.into_iter().filter(|&(ch, story)| self.story() >= story && language::is_unnamed(save, ch)).map(|(ch, _)| tr(CHARACTERS[ch])).collect();
         (!who.is_empty()).then(|| {
-            format!("Still named \"????\": {}. The default name isn't known for this save's language ({}).", who.join(", "), language::stored_name(save))
+            tr!("Still named \"????\": {names}. The default name isn't known for this save's language ({language}).", names = translate::list(&who), language = language::stored_name(save))
         })
     }
 }
@@ -228,7 +229,7 @@ pub(crate) fn first_changes() -> Vec<Option<(usize, &'static str)>> {
 
 /// The start of a new game, before the first chapter.
 fn opening() -> Result<Chapter, String> {
-    let mut start = all().into_iter().next().ok_or("the chapter table is empty")?;
+    let mut start = all().into_iter().next().ok_or(tr("the chapter table is empty"))?;
     for &(off, size, v) in OPENING {
         start.save.set_uint(off, size, v)?;
     }
@@ -260,7 +261,7 @@ fn parse(table: &str) -> Result<Vec<Chapter>, String> {
     let mut buf = vec![0u8; SAVE_LEN];
     let mut heads = vec![];
     for (i, line) in table.lines().enumerate().filter(|(_, l)| !l.is_empty() && !l.starts_with('#')) {
-        let bad = || format!("line {}: {line}", i + 1);
+        let bad = || tr!("line {i}: {line}", i = i + 1, line);
         if let Some(m) = line.strip_prefix("mix ") {
             mix = m;
         } else if let Some(change) = line.strip_prefix(' ') {
@@ -285,41 +286,41 @@ fn parse(table: &str) -> Result<Vec<Chapter>, String> {
 
 /// Names of the rooms the chapters are in; other rooms only get a number elsewhere.
 /// Based on the area list in yutamago/ffx-atel-sharp (MIT, (c) 2026 Yutamago).
-fn place(room: u32) -> &'static str {
+pub(crate) fn place(room: u32) -> &'static str {
     match room {
-        49 | 63 => "Baaj Temple",
-        64 | 71 => "Salvage Ship",
-        19 | 60 | 67 | 70 => "Besaid",
-        148 => "S.S. Liki",
-        43 | 152 => "Kilika Port",
-        18 => "Kilika Woods",
-        65 | 96 => "Kilika Temple",
-        237 => "S.S. Winno",
-        72 | 88 | 104 | 123 | 250 | 267 => "Luca",
-        59 | 95 | 115 | 171 => "Mi'ihen Highroad",
-        92 | 93 | 119 | 128 | 131 => "Mushroom Rock Road",
-        82 => "Djose",
-        235 | 236 => "Moonflow",
-        243 => "Guadosalam",
-        140 | 162 | 263 => "Thunder Plains",
-        110 | 183 | 221 | 329 => "Macalania Woods",
-        54 | 192 | 215 => "Lake Macalania",
-        80 | 106 | 153 => "Macalania Temple",
-        129 | 130 | 136 | 137 => "Sanubia Desert",
-        280 => "Home",
-        194 | 211 | 255 | 374 => "Airship",
-        182 | 226 => "Bevelle",
-        198 | 209 => "Via Purifico",
-        208 => "Highbridge",
-        223 | 279 => "Calm Lands",
-        307 => "Monster Arena",
-        290 => "Remiem Temple",
-        56 | 266 => "Cavern of the Stolen Fayth",
-        244 | 259 | 272 | 285 => "Mt. Gagazet",
-        132 | 313 | 314 | 363 => "Zanarkand Ruins",
-        222 | 316 | 318 | 320 => "Zanarkand Dome",
-        203 | 322 | 327 => "Inside Sin",
-        _ => "another place",
+        49 | 63 => tr("Baaj Temple"),
+        64 | 71 => tr("Salvage Ship"),
+        19 | 60 | 67 | 70 => tr("Besaid"),
+        148 => tr("S.S. Liki"),
+        43 | 152 => tr("Kilika Port"),
+        18 => tr("Kilika Woods"),
+        65 | 96 => tr("Kilika Temple"),
+        237 => tr("S.S. Winno"),
+        72 | 88 | 104 | 123 | 250 | 267 => tr("Luca"),
+        59 | 95 | 115 | 171 => tr("Mi'ihen Highroad"),
+        92 | 93 | 119 | 128 | 131 => tr("Mushroom Rock Road"),
+        82 => tr("Djose"),
+        235 | 236 => tr("Moonflow"),
+        243 => tr("Guadosalam"),
+        140 | 162 | 263 => tr("Thunder Plains"),
+        110 | 183 | 221 | 329 => tr("Macalania Woods"),
+        54 | 192 | 215 => tr("Lake Macalania"),
+        80 | 106 | 153 => tr("Macalania Temple"),
+        129 | 130 | 136 | 137 => tr("Sanubia Desert"),
+        280 => tr("Home"),
+        194 | 211 | 255 | 374 => tr("Airship"),
+        182 | 226 => tr("Bevelle"),
+        198 | 209 => tr("Via Purifico"),
+        208 => tr("Highbridge"),
+        223 | 279 => tr("Calm Lands"),
+        307 => tr("Monster Arena"),
+        290 => tr("Remiem Temple"),
+        56 | 266 => tr("Cavern of the Stolen Fayth"),
+        244 | 259 | 272 | 285 => tr("Mt. Gagazet"),
+        132 | 313 | 314 | 363 => tr("Zanarkand Ruins"),
+        222 | 316 | 318 | 320 => tr("Zanarkand Dome"),
+        203 | 322 | 327 => tr("Inside Sin"),
+        _ => tr("another place"),
     }
 }
 

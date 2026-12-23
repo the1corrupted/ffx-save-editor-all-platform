@@ -33,6 +33,7 @@
 use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
+use crate::translate::tr;
 
 pub const BASE: usize = 17628;
 pub const RECORD_LEN: usize = 22;
@@ -58,7 +59,10 @@ pub fn record_offset(record: usize) -> usize {
 /// One row of the Java equipment list: its label and which raw record it edits.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListEntry {
+    /// In the user's language.
     pub label: String,
+    /// The number of a party slot, from 1. 0 for the others.
+    pub number: usize,
     pub record: usize,
     /// True for the 22 fixed aeon / Seymour / Magus Sisters records.
     pub fixed: bool,
@@ -67,24 +71,26 @@ pub struct ListEntry {
 /// The 200 entries in the Java editor's order.
 pub fn list() -> Vec<ListEntry> {
     let mut v = Vec::with_capacity(RECORDS);
-    for n in 0..12 {
-        v.push(ListEntry { label: format!("Slot {}", n + 1), record: n, fixed: false });
+    for n in 0..178 {
+        let record = if n < 12 { n } else { n + 22 };
+        v.push(ListEntry { label: tr!("Slot {slot}", slot = n + 1), number: n + 1, record, fixed: false });
     }
-    for n in 12..178 {
-        v.push(ListEntry { label: format!("Slot {}", n + 1), record: n + 22, fixed: false });
-    }
-    let named: [(&str, usize); 22] = [
-        ("Seymour Weapon", 572), ("Seymour Armor", 594), ("Valefor Weapon", 264), ("Valefor Armor", 286),
-        ("Ifrit Weapon", 308), ("Ifrit Armor", 330), ("Ixion Weapon", 352), ("Ixion Armor", 374),
-        ("Shiva Weapon", 396), ("Shiva Armor", 418), ("Bahamut Weapon", 440), ("Bahamut Armor", 462),
-        ("Anima Weapon", 484), ("Anima Armor", 506), ("Yojimbo Weapon", 528), ("Yojimbo Armor", 550),
-        ("Cindy Weapon", 616), ("Cindy Armor", 638), ("Sandy Weapon", 660), ("Sandy Armor", 682),
-        ("Mindy Weapon", 704), ("Mindy Armor", 726),
+    // Who it belongs to, and their weapon's record. The armor is the one after it.
+    let owners: [(&str, usize); 11] = [
+        ("Seymour", 26), ("Valefor", 12), ("Ifrit", 14), ("Ixion", 16), ("Shiva", 18), ("Bahamut", 20), ("Anima", 22), ("Yojimbo", 24),
+        ("Cindy", 28), ("Sandy", 30), ("Mindy", 32),
     ];
-    for (label, rel) in named {
-        v.push(ListEntry { label: label.to_string(), record: rel / RECORD_LEN, fixed: true });
+    for (who, record) in owners {
+        for armor in [false, true] {
+            v.push(ListEntry { label: gear_name(tr(who), armor), number: 0, record: record + armor as usize, fixed: true });
+        }
     }
     v
+}
+
+/// What to call the weapon or armor of someone whose gear has no names of its own.
+fn gear_name(who: &str, armor: bool) -> String {
+    if armor { tr!("{who} Armor", who) } else { tr!("{who} Weapon", who) }
 }
 
 /// A typed view of one record. Unknown bytes (+3, +7) are kept as they are.
@@ -189,12 +195,12 @@ impl Record {
                 return "-".into();
             }
             return match self.name_table().and_then(|t| t.get(self.raw[NAME] as usize)) {
-                Some(e) => e.name.to_string(),
-                None => format!("Unknown ({:#04x})", self.raw[NAME]),
+                Some(e) => tr(e.name).to_string(),
+                None => tr!("Unknown ({code})", code = format!("{:#04x}", self.raw[NAME])),
             };
         }
-        let who = tables::find_id(tables::PARTY_MEMBERS, owner).map(|e| e.name).unwrap_or("?");
-        format!("{who} {}", if self.is_armor() { "Armor" } else { "Weapon" })
+        let who = tables::find_id(tables::PARTY_MEMBERS, owner).map_or("?", |e| tr(e.name));
+        gear_name(who, self.is_armor())
     }
 }
 
@@ -204,7 +210,7 @@ fn is_ability(code: [u8; 2]) -> bool {
 }
 
 /// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
-fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
+pub(crate) fn percent_bonus(e: &Entry) -> Option<(&'static str, u32)> {
     let (name, percent) = e.name.strip_suffix('%')?.split_once(" +")?;
     Some((name, percent.parse().ok()?))
 }
@@ -272,17 +278,17 @@ pub fn set_equipped_on(save: &mut Save, record: usize, character: u8) -> Result<
             return Err(format!("character {character} is out of range"));
         }
         if !r.occupied() {
-            return Err("an empty slot can't be equipped".into());
+            return Err(tr("an empty slot can't be equipped").into());
         }
         if !can_equip_on(&r, character) {
-            return Err("an item can only be equipped on its own character".into());
+            return Err(tr("an item can only be equipped on its own character").into());
         }
     }
     let armor = r.is_armor();
     if let Some(old) = worn_by(save, record)?.filter(|&c| c != character as usize) {
         if !armor {
-            let who = crate::edit::CHARACTERS[old];
-            return Err(format!("{who} needs a weapon: equip another one on {who} first"));
+            let who = tr(crate::edit::CHARACTERS[old]);
+            return Err(tr!("{who} needs a weapon: equip another one on {who} first", who));
         }
         save.set(worn_offset(old, armor), &[NOBODY])?;
     }
@@ -302,7 +308,7 @@ pub fn set_equipped_on(save: &mut Save, record: usize, character: u8) -> Result<
 /// an item of the wrong type.
 fn check_type_change(save: &Save, record: usize, armor: bool) -> Result<(), String> {
     if Record::read(save, record)?.is_armor() != armor && worn_by(save, record)?.is_some() {
-        return Err("this item is equipped: take it off before switching between weapon and armor".into());
+        return Err(tr("this item is equipped: take it off before switching between weapon and armor").into());
     }
     Ok(())
 }
@@ -613,7 +619,7 @@ pub fn first_free_slot(save: &Save) -> Option<usize> {
 /// record starts from real, valid game data. It isn't worn by anyone. Returns its position in
 /// `list()`, or an error when every party slot is in use.
 pub fn add_copy(save: &mut Save, clip: &Record) -> Result<usize, String> {
-    let i = first_free_slot(save).ok_or("every equipment slot is in use")?;
+    let i = first_free_slot(save).ok_or(tr("every equipment slot is in use"))?;
     paste(save, list()[i].record, clip)?;
     Ok(i)
 }

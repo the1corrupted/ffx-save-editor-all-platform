@@ -9,6 +9,7 @@ use crate::format::Export;
 use crate::language::{self, Language};
 use crate::platform::Platform;
 use crate::save::Save;
+use crate::translate::{self, tr};
 use std::path::{Path, PathBuf};
 
 /// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
@@ -20,7 +21,7 @@ pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     if bak.exists() || !path.exists() {
         return Ok(None);
     }
-    std::fs::copy(path, &bak).map_err(|e| format!("backup failed: {e}"))?;
+    std::fs::copy(path, &bak).map_err(|e| tr!("backup failed: {why}", why = e))?;
     Ok(Some(bak))
 }
 
@@ -107,7 +108,7 @@ impl Session {
         let bytes = self.render();
         let mut msgs = vec![];
         if let Some(bak) = back_up(path)? {
-            msgs.push(format!("Backup written to {}", bak.display()));
+            msgs.push(tr!("Backup written to {path}", path = bak.display()));
         }
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
@@ -115,7 +116,7 @@ impl Session {
         self.on_disk = self.saved.clone();
         self.dirty = false;
         self.synced.clear();
-        msgs.push("Saved".to_string());
+        msgs.push(tr("Saved").to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)
     }
@@ -125,8 +126,8 @@ impl Session {
         if self.synced.is_empty() {
             return None;
         }
-        let list: Vec<String> = self.synced.iter().map(|&(ch, name)| format!("{} {name}", CHARACTERS[ch])).collect();
-        Some(format!("Switched on to match abilities and sphere grid: {}", list.join(", ")))
+        let list: Vec<String> = self.synced.iter().map(|&(ch, name)| tr!("{who} {ability}", who = tr(CHARACTERS[ch]), ability = tr(name))).collect();
+        Some(tr!("Switched on to match abilities and sphere grid: {abilities}", abilities = translate::list(&list)))
     }
 
     /// A status line naming the empty slots the last `render` cleared, if any.
@@ -135,7 +136,7 @@ impl Session {
             return None;
         }
         let list: Vec<String> = self.cleared.iter().map(|i| (i + 1).to_string()).collect();
-        Some(format!("Cleared a quantity on empty inventory slot(s) {}", list.join(", ")))
+        Some(tr!("Cleared a quantity on empty inventory slot(s) {slots}", slots = translate::list(&list)))
     }
 
     /// Build (but do not write) an export for another platform.

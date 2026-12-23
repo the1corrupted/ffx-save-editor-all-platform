@@ -20,6 +20,7 @@ mod first_screen;
 mod help;
 mod history;
 mod items;
+mod languages;
 mod low_hp_note;
 mod misc_tab;
 mod questions;
@@ -42,12 +43,15 @@ mod history_tests;
 #[cfg(test)]
 mod memory_tests;
 #[cfg(test)]
+mod translate_tests;
+#[cfg(test)]
 mod write_tests;
 
 use eframe::egui;
 use ffx_core::changes::Changes;
 use ffx_core::copying::Source;
 use ffx_core::session::Session;
+use ffx_core::translate::{msg, tr};
 use files::ExportResult;
 use history::{History, Move, Snapshot};
 use low_hp_note::Bubble;
@@ -64,13 +68,18 @@ enum Tab {
 impl Tab {
     const ALL: [Tab; 4] = [Tab::Characters, Tab::Equipment, Tab::Items, Tab::Misc];
 
-    /// Shown on the tab, and the title of its Help topic.
+    /// Shown on the tab.
     fn name(self) -> &'static str {
+        tr(self.title())
+    }
+
+    /// The name in English, which is also the title of the tab's Help topic.
+    fn title(self) -> &'static str {
         match self {
-            Tab::Characters => "Characters",
-            Tab::Equipment => "Equipment",
-            Tab::Items => "Items",
-            Tab::Misc => "Misc / Flags",
+            Tab::Characters => msg!("Characters"),
+            Tab::Equipment => msg!("Equipment"),
+            Tab::Items => msg!("Items"),
+            Tab::Misc => msg!("Misc / Flags"),
         }
     }
 }
@@ -186,7 +195,7 @@ impl App {
         self.chapter.new_save();
         self.blitz.clear_message();
         self.items.clear_message();
-        self.status = format!("{}: {}", if m == Move::Undo { "Undone" } else { "Redone" }, name.title);
+        self.status = if m == Move::Undo { tr!("Undone: {what}", what = name.title) } else { tr!("Redone: {what}", what = name.title) };
     }
 
     /// Put a name still being typed into the save.
@@ -202,7 +211,7 @@ impl App {
         let (Some(from), Some(s)) = (self.details.other(), self.session.as_mut()) else { return };
         match details_window::clone_value(what, from, &mut s.opened.save, &mut self.sphere.pending, &mut self.chars.mode_counts) {
             Ok(changed) => s.dirty |= changed,
-            Err(e) => self.status = format!("Could not clone it: {e}"),
+            Err(e) => self.status = tr!("Could not clone it: {why}", why = e),
         }
         self.chars.reload_name();
     }

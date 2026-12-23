@@ -16,6 +16,7 @@
 
 use crate::platform::Platform;
 use crate::save::{Save, SAVE_LEN};
+use crate::translate::tr;
 
 /// File sizes: Steam and Switch, decrypted PS3 / PS4 / Vita, and a PSU export.
 pub const HD_LEN: usize = 26880;
@@ -82,13 +83,13 @@ fn psu_data_offset(raw: &[u8]) -> Result<usize, String> {
         let data = pos + 512;
         if size == SAVE_LEN {
             if data + SAVE_LEN > raw.len() {
-                return Err("PSU save entry is truncated".into());
+                return Err(tr("PSU save entry is truncated").into());
             }
             return Ok(data);
         }
         pos = data + ((size + 1023) & !1023);
     }
-    Err("couldn't find a valid FFX save inside the PSU".into())
+    Err(tr("couldn't find a valid FFX save inside the PSU").into())
 }
 
 impl Container {
@@ -149,7 +150,7 @@ impl Container {
                     r.extend_from_slice(&self.raw[SAVE_LEN..SAVE_LEN + 40]);
                 }
             }
-            Format::Psu => return Err("creating PSU files is not supported".into()),
+            Format::Psu => return Err(tr("creating PSU files is not supported").into()),
         }
         r.resize(target.file_len(), 0);
         Ok(r)
@@ -158,10 +159,10 @@ impl Container {
     /// Convert this save for another platform.
     pub fn export(&self, save: &Save, target: Platform, switch_header: Option<[u8; 8]>) -> Result<Export, String> {
         if target == Platform::Ps4 {
-            return Err("exporting to PS4 isn't supported yet (the decrypted PS4 save size isn't known)".into());
+            return Err(tr("exporting to PS4 isn't supported yet (the decrypted PS4 save size isn't known)").into());
         }
         if target == self.platform {
-            return Err(format!("the source is already a {} save", target.name()));
+            return Err(tr!("the source is already a {platform} save", platform = target.name()));
         }
         let layout = target.layout();
         let mut out = save.clone();
@@ -170,16 +171,17 @@ impl Container {
         let bytes = self.render_as(layout, &out, switch_header)?;
 
         let mut notes = Vec::new();
-        for (role, p) in [("source", self.platform), ("target", target)] {
-            if !p.verified() {
-                notes.push(format!("{role} platform {}: {}", p.name(), p.verification_note()));
-            }
+        if !self.platform.verified() {
+            notes.push(tr!("source platform {platform}: {note}", platform = self.platform.name(), note = self.platform.verification_note()));
+        }
+        if !target.verified() {
+            notes.push(tr!("target platform {platform}: {note}", platform = target.name(), note = target.verification_note()));
         }
         if layout == self.format {
-            notes.push("both platforms share one file layout; only the file name and import steps differ".to_string());
+            notes.push(tr("both platforms share one file layout; only the file name and import steps differ").to_string());
         }
         if layout == Format::Switch && switch_header.is_none() && self.format != Format::Switch {
-            notes.push("no Switch header was available from the source, so the default was used (override with --switch-header)".to_string());
+            notes.push(tr("no Switch header was available from the source, so the default was used (override with --switch-header)").to_string());
         }
         Ok(Export { bytes, file_name: target.file_name(), instructions: target.instructions(), notes })
     }

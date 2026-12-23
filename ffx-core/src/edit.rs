@@ -9,6 +9,7 @@ use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
 use crate::tables::{self, Entry};
+use crate::translate::tr;
 
 /// A little-endian integer field. For per-character fields `offset` is Tidus's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,9 +22,9 @@ pub struct Stat {
 }
 
 impl Stat {
-    /// The label without "Base": "HP" for "Base HP".
+    /// The label without "Base": "HP" for "Base HP". In the user's language, so only for display.
     pub fn short(&self) -> &'static str {
-        self.label.trim_start_matches("Base ")
+        tr(self.label.trim_start_matches("Base "))
     }
 }
 
@@ -295,8 +296,8 @@ impl InventorySlot {
 
     pub fn name(&self) -> String {
         match self.entry() {
-            Some(e) => e.name.to_string(),
-            None => format!("Unknown ({}, {})", self.kind, self.index),
+            Some(e) => tr(e.name).to_string(),
+            None => tr!("Unknown ({code})", code = format!("{}, {}", self.kind, self.index)),
         }
     }
 }
@@ -330,7 +331,7 @@ pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), S
     }
     if mem[..] != [now.index, now.kind] {
         if let Some(i) = slot_holding(save, item)? {
-            return Err(format!("{} is already in slot {}", item.name, i + 1));
+            return Err(tr!("{item} is already in slot {slot}", item = tr(item.name), slot = i + 1));
         }
     }
     save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)
@@ -404,7 +405,7 @@ pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String>
         set_slot_quantity(save, i, q)?;
         return Ok(i);
     }
-    let i = slots.iter().position(|s| s.is_empty()).ok_or("the inventory is full (all 112 slots are used)")?;
+    let i = slots.iter().position(|s| s.is_empty()).ok_or(tr("the inventory is full (all 112 slots are used)"))?;
     set_slot_item(save, i, item)?;
     set_slot_quantity(save, i, qty)?;
     Ok(i)

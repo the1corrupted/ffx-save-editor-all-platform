@@ -13,6 +13,7 @@ use crate::edit::{CHARACTERS, CHARACTER_COUNT};
 use crate::misc::{name_offset, NAME_LANGUAGE, NAME_IS_DEFAULT};
 use crate::platform::Platform;
 use crate::save::Save;
+use crate::translate::tr;
 
 /// The save's language, in the header (outside the checksummed range).
 pub const LANGUAGE_OFFSET: usize = 12;
@@ -66,14 +67,14 @@ impl Language {
 
     pub fn name(self) -> &'static str {
         match self {
-            Language::English => "English",
-            Language::French => "French",
-            Language::German => "German",
-            Language::Italian => "Italian",
-            Language::Spanish => "Spanish",
-            Language::Japanese => "Japanese",
-            Language::TraditionalChinese => "Traditional Chinese",
-            Language::Korean => "Korean",
+            Language::English => tr("English"),
+            Language::French => tr("French"),
+            Language::German => tr("German"),
+            Language::Italian => tr("Italian"),
+            Language::Spanish => tr("Spanish"),
+            Language::Japanese => tr("Japanese"),
+            Language::TraditionalChinese => tr("Traditional Chinese"),
+            Language::Korean => tr("Korean"),
         }
     }
 
@@ -101,7 +102,7 @@ pub fn stored(save: &Save) -> u8 {
 pub fn stored_name(save: &Save) -> String {
     match Language::from_byte(stored(save)) {
         Some(l) => l.name().to_string(),
-        None => format!("unknown ({})", stored(save)),
+        None => tr!("unknown ({n})", n = stored(save)),
     }
 }
 
@@ -148,11 +149,11 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
 
 /// What to tell the user after writing a save in another language.
 pub fn note(lang: Language) -> String {
-    let mut s = format!("written as {} save data; set the game to the same language, or it resets the characters' names", lang.name());
-    if !lang.verified() {
-        s.push_str(" (this language's value hasn't been checked against a real save)");
+    if lang.verified() {
+        tr!("written as {language} save data; set the game to the same language, or it resets the characters' names", language = lang.name())
+    } else {
+        tr!("written as {language} save data; set the game to the same language, or it resets the characters' names (this language's value hasn't been checked against a real save)", language = lang.name())
     }
-    s
 }
 
 /// Japanese default names as the game stores them, from a save it wrote in Japanese. Slots that

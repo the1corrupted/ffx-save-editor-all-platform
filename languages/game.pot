@@ -1,0 +1,9162 @@
+# Words from the game. Please use the ones of its official translation.
+# Made by a test, see "Languages" in docs/DEVELOPMENT.md. Don't edit it: a translation goes in a .po file.
+msgid ""
+msgstr ""
+"Project-Id-Version: FFX Save Editor\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#. Character
+#. Blitzball player
+msgid "Tidus"
+msgstr ""
+
+#. Character
+msgid "Yuna"
+msgstr ""
+
+#. Character
+msgid "Auron"
+msgstr ""
+
+#. Character
+msgid "Kimahri"
+msgstr ""
+
+#. Character
+#. Blitzball player
+msgid "Wakka"
+msgstr ""
+
+#. Character
+msgid "Lulu"
+msgstr ""
+
+#. Character
+msgid "Rikku"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Seymour"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Valefor"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Ifrit"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Ixion"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Shiva"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Bahamut"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Anima"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Yojimbo"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Cindy"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Sandy"
+msgstr ""
+
+#. Character
+#. Fiend
+msgid "Mindy"
+msgstr ""
+
+#. Character
+msgid "Nobody"
+msgstr ""
+
+#. Stat
+#. Ability of a weapon or armor, without its percentage
+msgid "HP"
+msgstr ""
+
+#. Stat
+#. Ability of a weapon or armor, without its percentage
+msgid "MP"
+msgstr ""
+
+#. Stat
+#. Ability of a weapon or armor, without its percentage
+msgid "Strength"
+msgstr ""
+
+#. Stat
+#. Ability of a weapon or armor, without its percentage
+msgid "Defense"
+msgstr ""
+
+#. Stat
+#. Ability of a weapon or armor, without its percentage
+msgid "Magic"
+msgstr ""
+
+#. Stat
+msgid "Magic Defense"
+msgstr ""
+
+#. Stat
+msgid "Agility"
+msgstr ""
+
+#. Stat
+#. Ability
+#. Sphere grid node
+msgid "Luck"
+msgstr ""
+
+#. Stat
+msgid "Evasion"
+msgstr ""
+
+#. Stat
+msgid "Accuracy"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Potion"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Hi-Potion"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "X-Potion"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Mega-Potion"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Ether"
+msgstr ""
+
+#. Item
+msgid "Turbo Ether"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Phoenix Down"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Mega Phoenix"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Elixir"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Megalixir"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Antidote"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Soft"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Eye Drops"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Echo Screen"
+msgstr ""
+
+#. Item
+msgid "Holy Water"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Remedy"
+msgstr ""
+
+#. Item
+msgid "Power Distiller"
+msgstr ""
+
+#. Item
+msgid "Mana Distiller"
+msgstr ""
+
+#. Item
+msgid "Speed Distiller"
+msgstr ""
+
+#. Item
+msgid "Ability Distiller"
+msgstr ""
+
+#. Item
+msgid "Al Bhed Potion"
+msgstr ""
+
+#. Item
+msgid "Healing Water"
+msgstr ""
+
+#. Item
+msgid "Tetra Elemental"
+msgstr ""
+
+#. Item
+msgid "Antarctic Wind"
+msgstr ""
+
+#. Item
+msgid "Arctic Wind"
+msgstr ""
+
+#. Item
+msgid "Ice Gem"
+msgstr ""
+
+#. Item
+msgid "Bomb Fragment"
+msgstr ""
+
+#. Item
+msgid "Bomb Core"
+msgstr ""
+
+#. Item
+msgid "Fire Gem"
+msgstr ""
+
+#. Item
+msgid "Electro Marble"
+msgstr ""
+
+#. Item
+msgid "Lightning Marble"
+msgstr ""
+
+#. Item
+msgid "Lightning Gem"
+msgstr ""
+
+#. Item
+msgid "Fish Scale"
+msgstr ""
+
+#. Item
+msgid "Dragon Scale"
+msgstr ""
+
+#. Item
+msgid "Water Gem"
+msgstr ""
+
+#. Item
+#. Fiend
+msgid "Grenade"
+msgstr ""
+
+#. Item
+msgid "Frag Grenade"
+msgstr ""
+
+#. Item
+msgid "Sleeping Grenade"
+msgstr ""
+
+#. Item
+msgid "Dream Powder"
+msgstr ""
+
+#. Item
+msgid "Silence Grenade"
+msgstr ""
+
+#. Item
+msgid "Smoke Bomb"
+msgstr ""
+
+#. Item
+msgid "Shadow Gem"
+msgstr ""
+
+#. Item
+msgid "Shining Gem"
+msgstr ""
+
+#. Item
+msgid "Blessed Gem"
+msgstr ""
+
+#. Item
+msgid "Supreme Gem"
+msgstr ""
+
+#. Item
+msgid "Poison Gem"
+msgstr ""
+
+#. Item
+msgid "Silver Hourglass"
+msgstr ""
+
+#. Item
+msgid "Gold Hourglass"
+msgstr ""
+
+#. Item
+msgid "Candle of Life"
+msgstr ""
+
+#. Item
+msgid "Petrify Grenade"
+msgstr ""
+
+#. Item
+msgid "Farplane Shadow"
+msgstr ""
+
+#. Item
+msgid "Farplane Wind"
+msgstr ""
+
+#. Item
+msgid "Designer Wallet"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Dark Matter"
+msgstr ""
+
+#. Item
+msgid "Chocobo Feather"
+msgstr ""
+
+#. Item
+msgid "Chocobo Wing"
+msgstr ""
+
+#. Item
+msgid "Lunar Curtain"
+msgstr ""
+
+#. Item
+msgid "Light Curtain"
+msgstr ""
+
+#. Item
+msgid "Star Curtain"
+msgstr ""
+
+#. Item
+msgid "Healing Spring"
+msgstr ""
+
+#. Item
+msgid "Mana Spring"
+msgstr ""
+
+#. Item
+msgid "Stamina Spring"
+msgstr ""
+
+#. Item
+msgid "Soul Spring"
+msgstr ""
+
+#. Item
+msgid "Purifying Salt"
+msgstr ""
+
+#. Item
+msgid "Stamina Tablet"
+msgstr ""
+
+#. Item
+msgid "Mana Tablet"
+msgstr ""
+
+#. Item
+msgid "Twin Stars"
+msgstr ""
+
+#. Item
+msgid "Stamina Tonic"
+msgstr ""
+
+#. Item
+msgid "Mana Tonic"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Three Stars"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Power Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Mana Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Speed Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Ability Sphere"
+msgstr ""
+
+#. Item
+msgid "Fortune Sphere"
+msgstr ""
+
+#. Item
+msgid "Attribute Sphere"
+msgstr ""
+
+#. Item
+msgid "Special Sphere"
+msgstr ""
+
+#. Item
+msgid "Skill Sphere"
+msgstr ""
+
+#. Item
+msgid "Wht Magic Sphere"
+msgstr ""
+
+#. Item
+msgid "Blk Magic Sphere"
+msgstr ""
+
+#. Item
+msgid "Master Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Lv. 1 Key Sphere"
+msgstr ""
+
+#. Item
+msgid "Lv. 2 Key Sphere"
+msgstr ""
+
+#. Item
+msgid "Lv. 3 Key Sphere"
+msgstr ""
+
+#. Item
+msgid "Lv. 4 Key Sphere"
+msgstr ""
+
+#. Item
+msgid "HP Sphere"
+msgstr ""
+
+#. Item
+msgid "MP Sphere"
+msgstr ""
+
+#. Item
+msgid "Strength Sphere"
+msgstr ""
+
+#. Item
+msgid "Defense Sphere"
+msgstr ""
+
+#. Item
+msgid "Magic Sphere"
+msgstr ""
+
+#. Item
+msgid "Magic Def Sphere"
+msgstr ""
+
+#. Item
+msgid "Agility Sphere"
+msgstr ""
+
+#. Item
+msgid "Evasion Sphere"
+msgstr ""
+
+#. Item
+msgid "Accuracy Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Luck Sphere"
+msgstr ""
+
+#. Item
+msgid "Clear Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Return Sphere"
+msgstr ""
+
+#. Item
+msgid "Friend Sphere"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Teleport Sphere"
+msgstr ""
+
+#. Item
+msgid "Warp Sphere"
+msgstr ""
+
+#. Item
+msgid "Map"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Rename Card"
+msgstr ""
+
+#. Item
+msgid "Musk"
+msgstr ""
+
+#. Item
+msgid "Hypello Potion"
+msgstr ""
+
+#. Item
+msgid "Shining Thorn"
+msgstr ""
+
+#. Item
+msgid "Pendulum"
+msgstr ""
+
+#. Item
+msgid "Amulet"
+msgstr ""
+
+#. Item
+msgid "Door To Tomorrow"
+msgstr ""
+
+#. Item
+msgid "Wings to Discovery"
+msgstr ""
+
+#. Item
+msgid "Gambler's Spirit"
+msgstr ""
+
+#. Item
+#. Blitzball prize
+msgid "Underdog's Secret"
+msgstr ""
+
+#. Item
+msgid "Winning Formula"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Summon"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Grand Summon"
+msgstr ""
+
+#. Item
+msgid "Chaos Grenade"
+msgstr ""
+
+#. Item
+msgid "Black Hole"
+msgstr ""
+
+#. Item
+msgid "Sunburst"
+msgstr ""
+
+#. Item
+msgid "Super Elixir"
+msgstr ""
+
+#. Item
+msgid "Final Elixir"
+msgstr ""
+
+#. Item
+msgid "Ultra NulAll"
+msgstr ""
+
+#. Item
+msgid "Hyper Mighty G"
+msgstr ""
+
+#. Item
+msgid "Hyper Vitality"
+msgstr ""
+
+#. Item
+msgid "Trio of 9999"
+msgstr ""
+
+#. Item
+msgid "Miracle Drink"
+msgstr ""
+
+#. Item
+msgid "Hot Spurs"
+msgstr ""
+
+#. Item
+msgid "Eccentrick"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Requiem"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Sonic Wings"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Energy Ray"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Energy Blast"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Meteor Strike"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Hellfire"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Aerospark"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Thor's Hammer"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Heavenly Strike"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Diamond Dust"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Impulse"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Mega Flare"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Pain"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Oblivion"
+msgstr ""
+
+#. Item
+msgid "Wakizashi"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Zanmato"
+msgstr ""
+
+#. Item
+msgid "Cindy Mighty Guard"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Camisade"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Razzia"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Passado"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Delta Attack"
+msgstr ""
+
+#. Item
+msgid "Seed Burst"
+msgstr ""
+
+#. Item
+msgid "Bomb Self-Destruct"
+msgstr ""
+
+#. Item
+msgid "Ochu Earthquake"
+msgstr ""
+
+#. Item
+msgid "Berserk"
+msgstr ""
+
+#. Item
+msgid "Maelstrom"
+msgstr ""
+
+#. Item
+#. Overdrive
+msgid "Thrust Kick"
+msgstr ""
+
+#. Item
+msgid "Sand Worm Swallow"
+msgstr ""
+
+#. Item
+msgid "Sand Worm Earthquake"
+msgstr ""
+
+#. Item
+msgid "Confuse"
+msgstr ""
+
+#. Item
+msgid "Water Spurt"
+msgstr ""
+
+#. Item
+msgid "Sonic Wave"
+msgstr ""
+
+#. Item
+#. Look of a weapon or armor
+#. Fiend
+msgid "Rifle"
+msgstr ""
+
+#. Item
+#. Look of a weapon or armor
+msgid "Flamethrower"
+msgstr ""
+
+#. Item
+msgid "Wrong!"
+msgstr ""
+
+#. Item
+msgid "Electrocute"
+msgstr ""
+
+#. Item
+msgid "Splasher Self-Destruct"
+msgstr ""
+
+#. Item
+msgid "Emblem of Fate"
+msgstr ""
+
+#. Item
+msgid "Doze Ball"
+msgstr ""
+
+#. Item
+msgid "Blind Ball"
+msgstr ""
+
+#. Item
+msgid "Mute Ball"
+msgstr ""
+
+#. Item
+msgid "Blitzball Rush"
+msgstr ""
+
+#. Item
+msgid "Gatling Gun"
+msgstr ""
+
+#. Item
+msgid "Mana Beam"
+msgstr ""
+
+#. Item
+msgid "Guided Missiles"
+msgstr ""
+
+#. Item
+msgid "Mortibsorption"
+msgstr ""
+
+#. Item
+msgid "Dispel All"
+msgstr ""
+
+#. Item
+msgid "Cross Cleave"
+msgstr ""
+
+#. Item
+msgid "Blind"
+msgstr ""
+
+#. Item
+msgid "Sleep"
+msgstr ""
+
+#. Item
+msgid "Hellbiter"
+msgstr ""
+
+#. Item
+msgid "Mind Blast"
+msgstr ""
+
+#. Item
+msgid "Mega Death"
+msgstr ""
+
+#. Item
+msgid "Negation"
+msgstr ""
+
+#. Item
+msgid "Gravija"
+msgstr ""
+
+#. Item
+msgid "Giga-Graviton"
+msgstr ""
+
+#. Item
+#. Ability
+#. Sphere grid node
+msgid "Osmose"
+msgstr ""
+
+#. Item
+msgid "Curse"
+msgstr ""
+
+#. Item
+msgid "Jecht Beam"
+msgstr ""
+
+#. Item
+msgid "Jecht Bomber"
+msgstr ""
+
+#. Item
+msgid "Triumphant Grasp"
+msgstr ""
+
+#. Item
+msgid "Ultimate Jecht Shot"
+msgstr ""
+
+#. Item
+msgid "Lord Ochu falls asleep."
+msgstr ""
+
+#. Item
+msgid "Geosgaeno Swallow"
+msgstr ""
+
+#. Item
+msgid "Paean of the Heavens"
+msgstr ""
+
+#. Item
+msgid "Putrid Breath"
+msgstr ""
+
+#. Item
+msgid "Mega Gastric Juice"
+msgstr ""
+
+#. Item
+msgid "Gastric Juice Blast"
+msgstr ""
+
+#. Item
+msgid "Hyper Blaster"
+msgstr ""
+
+#. Item
+msgid "Space-Time Vorpal"
+msgstr ""
+
+#. Item
+msgid "99999 Needles"
+msgstr ""
+
+#. Item
+msgid "Hades Claws"
+msgstr ""
+
+#. Item
+msgid "Pop Fly"
+msgstr ""
+
+#. Item
+msgid "Fangs of Hell"
+msgstr ""
+
+#. Item
+msgid "Drain Touch"
+msgstr ""
+
+#. Item
+msgid "Poison Touch"
+msgstr ""
+
+#. Item
+msgid "Venemous Stab"
+msgstr ""
+
+#. Item
+msgid "Black Stare"
+msgstr ""
+
+#. Item
+msgid "Shockwave"
+msgstr ""
+
+#. Item
+msgid "Goodnight"
+msgstr ""
+
+#. Item
+msgid "Salvo"
+msgstr ""
+
+#. Item
+msgid "Shinryudan"
+msgstr ""
+
+#. Item
+msgid "Toxic Cloud"
+msgstr ""
+
+#. Item
+msgid "Condemn"
+msgstr ""
+
+#. Item
+msgid "Rainbow"
+msgstr ""
+
+#. Item
+msgid "Convergence"
+msgstr ""
+
+#. Item
+msgid "Slime"
+msgstr ""
+
+#. Item
+msgid "Contamination"
+msgstr ""
+
+#. Item
+msgid "Shining"
+msgstr ""
+
+#. Item
+msgid "Eraser"
+msgstr ""
+
+#. Item
+msgid "Ethereal Cannon"
+msgstr ""
+
+#. Item
+msgid "Ultra Spark"
+msgstr ""
+
+#. Item
+msgid "Armageddon"
+msgstr ""
+
+#. Item
+msgid "Dark Shiva Heavenly Strike"
+msgstr ""
+
+#. Item
+msgid "Dark Ixion Attack 1"
+msgstr ""
+
+#. Item
+msgid "Dark Ixion Attack 2"
+msgstr ""
+
+#. Item
+msgid "Thundaja"
+msgstr ""
+
+#. Item
+msgid "Dark Ixion Aerospark"
+msgstr ""
+
+#. Item
+msgid "Dark Bahamut Impulse"
+msgstr ""
+
+#. Item
+msgid "Dark Anima Attack"
+msgstr ""
+
+#. Item
+msgid "Dark Anima Pain"
+msgstr ""
+
+#. Item
+msgid "Dark Yojimbo Wakizashi"
+msgstr ""
+
+#. Item
+msgid "Extra 44 (Dispel Attack)"
+msgstr ""
+
+#. Item
+msgid "Dark Cindy Camisade"
+msgstr ""
+
+#. Item
+msgid "Dark Sandy Attack"
+msgstr ""
+
+#. Item
+msgid "Dark Sandy Razzia"
+msgstr ""
+
+#. Item
+msgid "Calamity"
+msgstr ""
+
+#. Item
+msgid "Dark Mindy Passado"
+msgstr ""
+
+#. Item
+msgid "Dark Cindy Delta Attack"
+msgstr ""
+
+#. Item
+msgid "Tera-Graviton"
+msgstr ""
+
+#. Item
+msgid "Penance Mighty Guard"
+msgstr ""
+
+#. Item
+msgid "Obliteration"
+msgstr ""
+
+#. Item
+msgid "Immolation"
+msgstr ""
+
+#. Item
+msgid "Judgment Day"
+msgstr ""
+
+#. Item
+msgid "Biora"
+msgstr ""
+
+#. Item
+msgid "Possess Valefor"
+msgstr ""
+
+#. Item
+msgid "Possess Ifrit"
+msgstr ""
+
+#. Item
+msgid "Possess Ixion"
+msgstr ""
+
+#. Item
+msgid "Possess Shiva"
+msgstr ""
+
+#. Item
+msgid "Possess Bahamut"
+msgstr ""
+
+#. Item
+msgid "Possess Anima"
+msgstr ""
+
+#. Item
+msgid "Possess Yojimbo"
+msgstr ""
+
+#. Item
+msgid "Possess Magus Sisters"
+msgstr ""
+
+#. Item
+#. Ability of a weapon or armor
+#. Look of a weapon or armor
+#. Blitzball technique
+msgid "Nothing"
+msgstr ""
+
+#. Key item
+msgid "Cloudy Mirror"
+msgstr ""
+
+#. Key item
+#. Look of a weapon or armor
+msgid "Celestial Mirror"
+msgstr ""
+
+#. Key item
+msgid "Withered Bouquet"
+msgstr ""
+
+#. Key item
+msgid "Flint"
+msgstr ""
+
+#. Key item
+msgid "Summoner's Soul"
+msgstr ""
+
+#. Key item
+msgid "Aeon's Soul"
+msgstr ""
+
+#. Key item
+msgid "Jecht's Sphere"
+msgstr ""
+
+#. Key item
+#. Look of a weapon or armor
+msgid "Rusty Sword"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Tidus Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Tidus Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Yuna Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Yuna Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Auron Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Auron Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Kimahri Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Kimahri Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Wakka Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Wakka Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Lulu Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Lulu Sigil"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Rikku Crest"
+msgstr ""
+
+#. Key item
+#. Blitzball prize
+msgid "Rikku Sigil"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer I"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer II"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer III"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer IV"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer V"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer VI"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer VII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer VIII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer IX"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer X"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XI"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XIII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XIV"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XV"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XVI"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XVII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XVIII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XIX"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XX"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXI"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXIII"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXIV"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXV"
+msgstr ""
+
+#. Key item
+msgid "Al Bhed Primer XXVI"
+msgstr ""
+
+#. Key item
+msgid "Blossom Crown"
+msgstr ""
+
+#. Key item
+msgid "Flower Scepter"
+msgstr ""
+
+#. Key item
+msgid "Mark of Conquest"
+msgstr ""
+
+#. Ability
+msgid "Attack"
+msgstr ""
+
+#. Ability
+msgid "Switch"
+msgstr ""
+
+#. Ability
+msgid "Item"
+msgstr ""
+
+#. Ability
+msgid "Weapon"
+msgstr ""
+
+#. Ability
+msgid "Armor"
+msgstr ""
+
+#. Ability
+msgid "Escape"
+msgstr ""
+
+#. Ability
+#. Weapon or armor
+msgid "Shield"
+msgstr ""
+
+#. Ability
+msgid "Boost"
+msgstr ""
+
+#. Ability
+msgid "Dismiss"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Sleep Attack"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Silence Attack"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Dark Attack"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Sleep Buster"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Silence Buster"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Dark Buster"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Zombie Attack"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Triple Foul"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Delay Attack"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Delay Buster"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Power"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Mana"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Speed"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Ability"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Power Break"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Magic Break"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Armor Break"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Mental Break"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Full Break"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Mug"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Nab Gil"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Quick Hit"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Steal"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Use"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Flee"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Pray"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Cheer"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Aim"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Focus"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Reflex"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Jinx"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Lancet"
+msgstr ""
+
+#. Ability
+msgid "Defend"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Guard"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Sentinel"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Spare Change"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Threaten"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Provoke"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Entrust"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Copycat"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Pilfer Gil"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Quick Pockets"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Doublecast"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Bribe"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Cure"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Cura"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Curaga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "NulBlaze"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "NulShock"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "NulTide"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "NulFrost"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Scan"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Esuna"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Life"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Full-Life"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Haste"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Hastega"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Slow"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Slowga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Shell"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Protect"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Reflect"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Dispel"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+#. Blitzball technique
+#. Blitzball prize
+msgid "Regen"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Holy"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Auto-Life"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Fire"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Thunder"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Water"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzard"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Fira"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Thundara"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Watera"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzara"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Firaga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Thundaga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Waterga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzaga"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Bio"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Demi"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Death"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Drain"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Flare"
+msgstr ""
+
+#. Ability
+#. Sphere grid node
+msgid "Ultima"
+msgstr ""
+
+#. Ability
+msgid "Attack (Valefor)"
+msgstr ""
+
+#. Ability
+msgid "Attack (Ifrit)"
+msgstr ""
+
+#. Ability
+msgid "Attack (Ixion)"
+msgstr ""
+
+#. Ability
+msgid "Attack (Shiva)"
+msgstr ""
+
+#. Ability
+msgid "Attack (Bahamut)"
+msgstr ""
+
+#. Ability
+msgid "Attack (Anima)"
+msgstr ""
+
+#. Ability
+msgid "Pay"
+msgstr ""
+
+#. Ability
+msgid "Dismiss (Yojimbo)"
+msgstr ""
+
+#. Ability
+msgid "Daigoro"
+msgstr ""
+
+#. Ability
+#. Look of a weapon or armor
+#. Fiend
+msgid "Kozuka"
+msgstr ""
+
+#. Ability
+msgid "Stand by"
+msgstr ""
+
+#. Ability
+msgid "Struggle"
+msgstr ""
+
+#. Ability
+msgid "Talk"
+msgstr ""
+
+#. Overdrive
+msgid "Swordplay"
+msgstr ""
+
+#. Overdrive
+msgid "Spiral Cut"
+msgstr ""
+
+#. Overdrive
+msgid "Slice & Dice"
+msgstr ""
+
+#. Overdrive
+msgid "Energy Rain"
+msgstr ""
+
+#. Overdrive
+msgid "Blitz Ace"
+msgstr ""
+
+#. Overdrive
+msgid "Bushido"
+msgstr ""
+
+#. Overdrive
+msgid "Dragon Fang"
+msgstr ""
+
+#. Overdrive
+msgid "Shooting Star"
+msgstr ""
+
+#. Overdrive
+msgid "Banishing Blade"
+msgstr ""
+
+#. Overdrive
+msgid "Tornado"
+msgstr ""
+
+#. Overdrive
+msgid "Ronso Rage"
+msgstr ""
+
+#. Overdrive
+msgid "Jump"
+msgstr ""
+
+#. Overdrive
+msgid "Fire Breath"
+msgstr ""
+
+#. Overdrive
+msgid "Seed Cannon"
+msgstr ""
+
+#. Overdrive
+msgid "Self-Destruct"
+msgstr ""
+
+#. Overdrive
+msgid "Stone Breath"
+msgstr ""
+
+#. Overdrive
+msgid "Aqua Breath"
+msgstr ""
+
+#. Overdrive
+msgid "Doom"
+msgstr ""
+
+#. Overdrive
+msgid "White Wind"
+msgstr ""
+
+#. Overdrive
+msgid "Bad Breath"
+msgstr ""
+
+#. Overdrive
+msgid "Mighty Guard"
+msgstr ""
+
+#. Overdrive
+msgid "Nova"
+msgstr ""
+
+#. Overdrive
+msgid "Slots"
+msgstr ""
+
+#. Overdrive
+msgid "Element Reels"
+msgstr ""
+
+#. Overdrive
+#. Blitzball prize
+msgid "Attack Reels"
+msgstr ""
+
+#. Overdrive
+#. Blitzball prize
+msgid "Status Reels"
+msgstr ""
+
+#. Overdrive
+#. Blitzball prize
+msgid "Aurochs Reels"
+msgstr ""
+
+#. Overdrive
+msgid "Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Fire Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Thunder Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Water Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Blizzard Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Fira Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Thundara Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Watera Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Blizzara Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Firaga Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Thundaga Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Waterga Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Blizzaga Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Bio Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Demi Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Death Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Drain Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Osmose Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Flare Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Ultima Fury"
+msgstr ""
+
+#. Overdrive
+msgid "Mix"
+msgstr ""
+
+#. Overdrive mode
+msgid "Stoic"
+msgstr ""
+
+#. Overdrive mode
+msgid "Warrior"
+msgstr ""
+
+#. Overdrive mode
+msgid "Comrade"
+msgstr ""
+
+#. Overdrive mode
+#. Weapon or armor
+msgid "Healer"
+msgstr ""
+
+#. Overdrive mode
+msgid "Tactician"
+msgstr ""
+
+#. Overdrive mode
+msgid "Victim"
+msgstr ""
+
+#. Overdrive mode
+msgid "Dancer"
+msgstr ""
+
+#. Overdrive mode
+#. Weapon or armor
+msgid "Avenger"
+msgstr ""
+
+#. Overdrive mode
+msgid "Slayer"
+msgstr ""
+
+#. Overdrive mode
+msgid "Hero"
+msgstr ""
+
+#. Overdrive mode
+msgid "Rook"
+msgstr ""
+
+#. Overdrive mode
+msgid "Victor"
+msgstr ""
+
+#. Overdrive mode
+msgid "Coward"
+msgstr ""
+
+#. Overdrive mode
+msgid "Ally"
+msgstr ""
+
+#. Overdrive mode
+msgid "Sufferer"
+msgstr ""
+
+#. Overdrive mode
+msgid "Daredevil"
+msgstr ""
+
+#. Overdrive mode
+msgid "Loner"
+msgstr ""
+
+#. Overdrive mode
+msgid "Aeons Only"
+msgstr ""
+
+#. Overdrive mode
+msgid "Boss"
+msgstr ""
+
+#. Ability of a weapon or armor
+#. Sphere grid node
+msgid "Empty"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Aeon Immunities"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Alchemy"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Haste"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Med"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Phoenix"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Potion"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Protect"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Reflect"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Regen"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Auto-Shell"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Beserk Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Beserkproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Break Damage Limit"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Break HP Limit"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Break MP Limit"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Capture"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Confuse Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Confuseproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Counterattack"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Curse Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Curseproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Dark Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Darkproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Darkstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Darktouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Death Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Deathproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Deathstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Deathtouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Defense +3%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Defense +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Defense +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Defense +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Distill Ability"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Distill Mana"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Distill Power"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Distill Speed"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Double AP"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Double Overdrive"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Evade & Counter"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Fire Eater"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Fire Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Fireproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Firestrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "First Strike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Gillionaire"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Half MP Cost"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "HP +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "HP +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "HP +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "HP +30%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "HP Stroll"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Ice Eater"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Ice Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Iceproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Icestrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Initiative"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Lightning Eater"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Lightning Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Lightningproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Lightningstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic +3%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Booster"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Counter"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Def +3%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Def +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Def +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Magic Def +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Master Thief"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "MP +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "MP +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "MP +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "MP +30%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "MP Stroll"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "No AP"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "No Encounters"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "One MP Cost"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Overdrive -> AP"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Pickpocket"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Piercing"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Poison Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Poisonproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Poisonstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Poisontouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Ribbon"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Sensor"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Silence Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Silenceproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Silencestrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Silencetouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Sleep Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Sleepproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Sleepstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Sleeptouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Slow Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Slowproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Slowstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Slowtouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Haste"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS NulBlaze"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS NulFrost"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS NulShock"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS NulTide"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Overdrive"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Protect"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Reflect"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Regen"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "SOS Shell"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Stone Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Stoneproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Stonestrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Stonetouch"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Strength +3%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Strength +5%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Strength +10%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Strength +20%"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Triple AP"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Triple Overdrive"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Water Eater"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Water Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Waterproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Waterstrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Zombie Ward"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Zombieproof"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Zombiestrike"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Zombietouch"
+msgstr ""
+
+#. Ability of a weapon or armor, without its percentage
+msgid "Magic Def"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Caladbolg"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Brotherhood"
+msgstr ""
+
+#. Weapon or armor
+msgid "Taming Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crystal Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Excalibur"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ragnarok"
+msgstr ""
+
+#. Weapon or armor
+msgid "Balmung"
+msgstr ""
+
+#. Weapon or armor
+msgid "Save the Queen"
+msgstr ""
+
+#. Weapon or armor
+msgid "Heartbreaker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lionheart"
+msgstr ""
+
+#. Weapon or armor
+msgid "Durandal"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ascalon"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ambitious"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hrunting"
+msgstr ""
+
+#. Weapon or armor
+msgid "Longsword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Astral Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Apocalypse"
+msgstr ""
+
+#. Weapon or armor
+msgid "Master Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Runemaster"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warlock"
+msgstr ""
+
+#. Weapon or armor
+msgid "Arc Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gilventure"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tri-Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Helter-Skelter"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vendetta"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lifesaver"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sonic Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vigilante"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dance Macabre"
+msgstr ""
+
+#. Weapon or armor
+msgid "Largamente"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gravestone"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sidewinder"
+msgstr ""
+
+#. Weapon or armor
+msgid "Nightmare"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage Masher"
+msgstr ""
+
+#. Weapon or armor
+msgid "Nightbringer"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Knight Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Double-Edge"
+msgstr ""
+
+#. Weapon or armor
+msgid "Razzmatazz"
+msgstr ""
+
+#. Weapon or armor
+msgid "Deathbringer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stunning Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Basilisk Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Poison Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lullaby Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Muted Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Twilight Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hunter's Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Flametongue"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ice Brand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lightning Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Liquid Steel"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Variable Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Force Saber"
+msgstr ""
+
+#. Weapon or armor
+msgid "Baroque Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Saber"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Steel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Enchanted Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fencing Saber"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Sword"
+msgstr ""
+
+#. Weapon or armor
+msgid "Slasher"
+msgstr ""
+
+#. Weapon or armor
+msgid "Endless Road"
+msgstr ""
+
+#. Weapon or armor
+msgid "Genji Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emblem"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crystal Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Aegis Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Golem Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Revive Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rescue Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Paladin Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dynasty Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magister Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Collector's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Treasure Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shield of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rainbow Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barrier Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buckler"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Defending Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Shield"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sanctuary"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Nirvana"
+msgstr ""
+
+#. Weapon or armor
+msgid "Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Herding Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Arc Arcana"
+msgstr ""
+
+#. Weapon or armor
+msgid "Abraxas"
+msgstr ""
+
+#. Weapon or armor
+msgid "Heavenly Axis"
+msgstr ""
+
+#. Weapon or armor
+msgid "Judgment"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seraphim Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Roses"
+msgstr ""
+
+#. Weapon or armor
+msgid "Nimbus Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wonder Wing"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wing Wand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wonder Wand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Laevatein"
+msgstr ""
+
+#. Weapon or armor
+msgid "Astral Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chaos Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magistral Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "El Dorado"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tri-Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wicked Wand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Nemesis Rod"
+msgstr ""
+
+#. Weapon or armor
+#. Fiend
+msgid "Defender"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Healing Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wind Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Conductor"
+msgstr ""
+
+#. Weapon or armor
+msgid "Punisher"
+msgstr ""
+
+#. Weapon or armor
+msgid "Impasse"
+msgstr ""
+
+#. Weapon or armor
+msgid "Calcite Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bizarre Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Staff of Thorns"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reticent Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Darkness Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Monk Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dual Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ominous Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Death Wand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Entangling Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Break Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Beladonna Wand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lullaby Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Silence"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Darkness"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Wisdom"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Fire"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Ice"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Lightning"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Water"
+msgstr ""
+
+#. Weapon or armor
+msgid "Malleable Staff"
+msgstr ""
+
+#. Weapon or armor
+msgid "Force Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ductile Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Full Metal Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Enchanted Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Striking"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rod of Beating"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiked Rod"
+msgstr ""
+
+#. Weapon or armor
+msgid "Solomon Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Arcane Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythical Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sophia Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Aegis Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sheltering Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Saviour Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Healing Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Forbidding Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fortitude Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Collector Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Treasure Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ring of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rainbow Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barrier Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Defending Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Ring"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Soft Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Ring"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Red Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tough Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Ring"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Seeker's Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wide Ring"
+msgstr ""
+
+#. Weapon or armor
+msgid "Holy Ring"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Masamune"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dull Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Beastmaster"
+msgstr ""
+
+#. Weapon or armor
+msgid "Conqueror"
+msgstr ""
+
+#. Weapon or armor
+msgid "Heaven's Cloud"
+msgstr ""
+
+#. Weapon or armor
+msgid "Muramasa"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alkaid"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peacemaker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Genji Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dragonkiller"
+msgstr ""
+
+#. Weapon or armor
+msgid "Painkiller"
+msgstr ""
+
+#. Weapon or armor
+msgid "Divider"
+msgstr ""
+
+#. Weapon or armor
+msgid "The Nameless"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ogrekiller"
+msgstr ""
+
+#. Weapon or armor
+msgid "Murasame"
+msgstr ""
+
+#. Weapon or armor
+msgid "Riot Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Master Ogre"
+msgstr ""
+
+#. Weapon or armor
+msgid "Master Djinn"
+msgstr ""
+
+#. Weapon or armor
+msgid "Matoya's Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Inducer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gilmonger"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ichimonji"
+msgstr ""
+
+#. Weapon or armor
+msgid "Corruptor"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ashura"
+msgstr ""
+
+#. Weapon or armor
+msgid "Kotetsu"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lifegiver"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sonic Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sentry"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assassin Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blockade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stillblade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Venomous Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dozing Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tacit Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dark Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ogre Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Djinn Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dual Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chaos Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Critical Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stunner"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gorgon Gaze"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spider's Kiss"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Slumber"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soundless Scream"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blurry Moon"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hunter's Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fire Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Frost Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Thunder Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Water Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shiranui"
+msgstr ""
+
+#. Weapon or armor
+msgid "Basara Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shimmering Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Blade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warblade"
+msgstr ""
+
+#. Weapon or armor
+msgid "Nodachi"
+msgstr ""
+
+#. Weapon or armor
+#. Fiend
+msgid "Katana"
+msgstr ""
+
+#. Weapon or armor
+msgid "Overlord"
+msgstr ""
+
+#. Weapon or armor
+msgid "Genji Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dragon Lord"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glutton"
+msgstr ""
+
+#. Weapon or armor
+msgid "Resistant"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warder"
+msgstr ""
+
+#. Weapon or armor
+msgid "Immortal"
+msgstr ""
+
+#. Weapon or armor
+msgid "Undefeated"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Battle Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Collector Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Treasure Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bracer of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rainbow Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barrier Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Defending Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Guardian Bracer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Solidity"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Spirit Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Taming Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Quadforce"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gungnir"
+msgstr ""
+
+#. Weapon or armor
+msgid "Luin"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gae Bolg"
+msgstr ""
+
+#. Weapon or armor
+msgid "Venus Gospel"
+msgstr ""
+
+#. Weapon or armor
+msgid "Highwind"
+msgstr ""
+
+#. Weapon or armor
+msgid "Berserker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Horn of the Ronso"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chariot"
+msgstr ""
+
+#. Weapon or armor
+msgid "Transmuter"
+msgstr ""
+
+#. Weapon or armor
+msgid "Kain's Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Astral Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chaos Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Giant Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Titan Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Eldritch Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shamanic Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prospector"
+msgstr ""
+
+#. Weapon or armor
+msgid "Trident"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vicious Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dragoon Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rebel Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Healer Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sonic Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Detector"
+msgstr ""
+
+#. Weapon or armor
+msgid "Thanatos Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Net Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rock Buster"
+msgstr ""
+
+#. Weapon or armor
+msgid "Venom Spike"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hypnos Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage Hunter"
+msgstr ""
+
+#. Weapon or armor
+msgid "Darkbringer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Twin Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Calamity Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Matador Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Web Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Break Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snakehead"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dream Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silent Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dusk Lance"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Hunter's Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Heat Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ice Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Thunder Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tidal Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shapeshifter"
+msgstr ""
+
+#. Weapon or armor
+msgid "Force Lance"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Halberd"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Full Metal Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Enchanted Lance"
+msgstr ""
+
+#. Weapon or armor
+msgid "Striking Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Heavy Spear"
+msgstr ""
+
+#. Weapon or armor
+msgid "Harpoon"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pride of the Ronso"
+msgstr ""
+
+#. Weapon or armor
+msgid "Genji Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sage's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crystal Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Aegis Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adamantite"
+msgstr ""
+
+#. Weapon or armor
+msgid "Orichalcum"
+msgstr ""
+
+#. Weapon or armor
+msgid "Safe Passage"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ronso Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Enhanced Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Collector Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Treasure Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Armlet of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rainbow Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barrier Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Defending Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Guardian Armlet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Acropolis"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "World Champion"
+msgstr ""
+
+#. Weapon or armor
+msgid "Official Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Catcher"
+msgstr ""
+
+#. Weapon or armor
+msgid "Four-on-One"
+msgstr ""
+
+#. Weapon or armor
+msgid "Grand Slam"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blowout"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rout"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tie Breaker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Winning Streak"
+msgstr ""
+
+#. Weapon or armor
+msgid "Scoring Spree"
+msgstr ""
+
+#. Weapon or armor
+msgid "Triple Score"
+msgstr ""
+
+#. Weapon or armor
+msgid "Double Score"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rookie Star"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buzzerbeater"
+msgstr ""
+
+#. Weapon or armor
+msgid "Overtime"
+msgstr ""
+
+#. Weapon or armor
+msgid "Penalty Master"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ace Striker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ace Wizard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Over the Top"
+msgstr ""
+
+#. Weapon or armor
+msgid "Halftime"
+msgstr ""
+
+#. Weapon or armor
+msgid "Free Agent"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tricolor"
+msgstr ""
+
+#. Weapon or armor
+msgid "Triple Penalty"
+msgstr ""
+
+#. Weapon or armor
+msgid "Turnover"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rematch"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Comeback"
+msgstr ""
+
+#. Weapon or armor
+msgid "Breakaway"
+msgstr ""
+
+#. Weapon or armor
+msgid "First Goal"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sudden Death"
+msgstr ""
+
+#. Weapon or armor
+msgid "Timeout"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stone Cold"
+msgstr ""
+
+#. Weapon or armor
+msgid "Violation"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sleeper"
+msgstr ""
+
+#. Weapon or armor
+msgid "Muffler"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blackout"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Play"
+msgstr ""
+
+#. Weapon or armor
+msgid "Virtuoso"
+msgstr ""
+
+#. Weapon or armor
+msgid "Double Header"
+msgstr ""
+
+#. Weapon or armor
+msgid "Double Penalty"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rough Play"
+msgstr ""
+
+#. Weapon or armor
+msgid "Delay of Game"
+msgstr ""
+
+#. Weapon or armor
+msgid "T.K.O."
+msgstr ""
+
+#. Weapon or armor
+msgid "Rulebreaker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dream Team"
+msgstr ""
+
+#. Weapon or armor
+msgid "Noisebreaker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blind Pass"
+msgstr ""
+
+#. Weapon or armor
+msgid "Scout"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fire Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ice Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Thunder Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Water Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "All-Rounder"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ovation"
+msgstr ""
+
+#. Weapon or armor
+msgid "Switch Hitter"
+msgstr ""
+
+#. Weapon or armor
+msgid "Trickster"
+msgstr ""
+
+#. Weapon or armor
+msgid "Striker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hyper Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Ball"
+msgstr ""
+
+#. Weapon or armor
+msgid "Center Forward"
+msgstr ""
+
+#. Weapon or armor
+msgid "Indomitable"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball technique
+#. Blitzball prize
+msgid "Super Goalie"
+msgstr ""
+
+#. Weapon or armor
+msgid "High Spirits"
+msgstr ""
+
+#. Weapon or armor
+msgid "Final Four"
+msgstr ""
+
+#. Weapon or armor
+msgid "Great Four"
+msgstr ""
+
+#. Weapon or armor
+msgid "The Guardian"
+msgstr ""
+
+#. Weapon or armor
+msgid "Automatic"
+msgstr ""
+
+#. Weapon or armor
+msgid "First Aid"
+msgstr ""
+
+#. Weapon or armor
+msgid "Keeper"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Ace"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Ace"
+msgstr ""
+
+#. Weapon or armor
+msgid "Best Play"
+msgstr ""
+
+#. Weapon or armor
+msgid "Great Play"
+msgstr ""
+
+#. Weapon or armor
+msgid "Benchwarmer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Triple Save"
+msgstr ""
+
+#. Weapon or armor
+msgid "Element Save"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Miracle Comeback"
+msgstr ""
+
+#. Weapon or armor
+msgid "Top Shape"
+msgstr ""
+
+#. Weapon or armor
+msgid "Miracle Save"
+msgstr ""
+
+#. Weapon or armor
+msgid "Last-Ditch"
+msgstr ""
+
+#. Weapon or armor
+msgid "Triple Guard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Off-Season"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hat Trick"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pep Talk"
+msgstr ""
+
+#. Weapon or armor
+msgid "Auto Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Danger Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Second Wind"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fast Break"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Energy Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Low Risk"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Guardian Armguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shutout"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Onion Knight"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moogle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Trapper Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Quartet"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul of Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Soul"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Master"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space King"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Force"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Energy"
+msgstr ""
+
+#. Weapon or armor
+msgid "Comet Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lord Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Power"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chaotic Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Warrior"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Mage"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mana Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cactuar Wizard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Space Bandit"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Trio"
+msgstr ""
+
+#. Weapon or armor
+msgid "Abaddon Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vengeful Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Raging Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Booster Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Swift Cactuar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cactuar Spy"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wicked Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Chronos Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stone Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Toxic Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dreamy Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mute Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dark Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magician Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Duo"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ominous Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fatal Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Late Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fossil Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Noxious Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sleepy Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Quiet Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blinding Cait Sith"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cactuar Scope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Fire Moomba"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ice Moomba"
+msgstr ""
+
+#. Weapon or armor
+msgid "Thunder Moomba"
+msgstr ""
+
+#. Weapon or armor
+msgid "Water Moomba"
+msgstr ""
+
+#. Weapon or armor
+msgid "Morphing Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Force"
+msgstr ""
+
+#. Weapon or armor
+msgid "Variable Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Mage"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moomba Warrior"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rune Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buster Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Attack Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stinger Mog"
+msgstr ""
+
+#. Weapon or armor
+msgid "Samantha Soul"
+msgstr ""
+
+#. Weapon or armor
+msgid "Minerva Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythical Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Draupnir"
+msgstr ""
+
+#. Weapon or armor
+msgid "Aegis Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Precious Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Imperial Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Auto Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Black Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Queen's Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magister Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Collector Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Treasure Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bangle of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rainbow Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shining Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Faerie Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barrier Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Platinum Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sapphire Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Power Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Savior Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serene Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vita Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Bangle"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Tough Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Guardian Bangle"
+msgstr ""
+
+#. Weapon or armor
+msgid "Eternity"
+msgstr ""
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Godhand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Iron Grip"
+msgstr ""
+
+#. Weapon or armor
+msgid "Deus Ex Machina"
+msgstr ""
+
+#. Weapon or armor
+msgid "Kaiser Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Victorix"
+msgstr ""
+
+#. Weapon or armor
+msgid "Unlimited"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warmonger"
+msgstr ""
+
+#. Weapon or armor
+msgid "Overload"
+msgstr ""
+
+#. Weapon or armor
+msgid "Override"
+msgstr ""
+
+#. Weapon or armor
+#. Blitzball technique
+#. Blitzball prize
+msgid "Golden Arm"
+msgstr ""
+
+#. Weapon or armor
+msgid "Golden Hand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ironside"
+msgstr ""
+
+#. Weapon or armor
+msgid "Battle Freak"
+msgstr ""
+
+#. Weapon or armor
+msgid "Infinity"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tempest Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spartan"
+msgstr ""
+
+#. Weapon or armor
+msgid "Brunhilde"
+msgstr ""
+
+#. Weapon or armor
+msgid "Valkyrie"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magical Rave"
+msgstr ""
+
+#. Weapon or armor
+msgid "Stickyfingers"
+msgstr ""
+
+#. Weapon or armor
+msgid "Rising Sun"
+msgstr ""
+
+#. Weapon or armor
+msgid "Typhoon Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Untouchable"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tit-for-Tat"
+msgstr ""
+
+#. Weapon or armor
+msgid "P-Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "M-Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "S-Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "A-Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Prism Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mirage Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Survivor"
+msgstr ""
+
+#. Weapon or armor
+msgid "Vanguard"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sonar"
+msgstr ""
+
+#. Weapon or armor
+msgid "Executioner"
+msgstr ""
+
+#. Weapon or armor
+msgid "Clockwork"
+msgstr ""
+
+#. Weapon or armor
+msgid "Colossus"
+msgstr ""
+
+#. Weapon or armor
+msgid "Manticore Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lights Out"
+msgstr ""
+
+#. Weapon or armor
+msgid "Jammer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Iron Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "The Ogre"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dual Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hurricane Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ninja Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Clock Hand"
+msgstr ""
+
+#. Weapon or armor
+msgid "Break Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Poison Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Daydreamer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tongue Holder"
+msgstr ""
+
+#. Weapon or armor
+msgid "Eye Poker"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hawkeye"
+msgstr ""
+
+#. Weapon or armor
+msgid "Hot Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ice Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shocking Fist"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tidal Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Flexible Arm"
+msgstr ""
+
+#. Weapon or armor
+msgid "Force Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Devastator"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buster Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Glove"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buster Claw"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buster Glove"
+msgstr ""
+
+#. Weapon or armor
+msgid "Barbed Knuckles"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dreadnought"
+msgstr ""
+
+#. Weapon or armor
+msgid "Atlas"
+msgstr ""
+
+#. Weapon or armor
+msgid "Celestial"
+msgstr ""
+
+#. Weapon or armor
+msgid "Invincible"
+msgstr ""
+
+#. Weapon or armor
+msgid "Armada"
+msgstr ""
+
+#. Weapon or armor
+msgid "Triumph"
+msgstr ""
+
+#. Weapon or armor
+msgid "Intrepid"
+msgstr ""
+
+#. Weapon or armor
+msgid "Goliath"
+msgstr ""
+
+#. Weapon or armor
+msgid "Argonaut"
+msgstr ""
+
+#. Weapon or armor
+msgid "Diamond Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ruby Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warlord"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dominator"
+msgstr ""
+
+#. Weapon or armor
+msgid "Buccaneer"
+msgstr ""
+
+#. Weapon or armor
+msgid "Corsair"
+msgstr ""
+
+#. Weapon or armor
+msgid "Targe of Hope"
+msgstr ""
+
+#. Weapon or armor
+msgid "Assault Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phantom Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Recovery Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Spiritual Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phoenix Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Curative Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Phalanx"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tercio"
+msgstr ""
+
+#. Weapon or armor
+msgid "Talisman"
+msgstr ""
+
+#. Weapon or armor
+msgid "Peaceful Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shaman Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Victorious"
+msgstr ""
+
+#. Weapon or armor
+msgid "Star Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Marching Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Moon Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Regen Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Haste Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reflect Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Shell Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Protect Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Centurion"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echelon"
+msgstr ""
+
+#. Weapon or armor
+msgid "Knight's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Wizard Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Elemental Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Reliant"
+msgstr ""
+
+#. Weapon or armor
+msgid "Crimson Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Snow Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Ochre Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Cerulean Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Medical Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Lucid Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Dauntless"
+msgstr ""
+
+#. Weapon or armor
+msgid "Light Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soul Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blessed Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soft Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Serum Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Alert Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Echo Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Bright Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Red Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "White Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Yellow Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Blue Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulTide Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulBlaze Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulShock Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "NulFrost Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Adept's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Tetra Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mythril Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Gold Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Emerald Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Soldier's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Silver Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Onyx Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Sorcery Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Warrior's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Glorious Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Metal Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Pearl Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Magic Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Seeker's Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Guardian Targe"
+msgstr ""
+
+#. Weapon or armor
+msgid "Impervious"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Red"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Runed"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Black"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Blue"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Yellow"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Ball"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Orange"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Pink"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Green"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Curved"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Hooked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Symmetric"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Dual Crescent"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Halberd"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Green"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Red"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Wrapped"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Twin Spike"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Banded"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Spiked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Moogle"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Cait Sith"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Moomba"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Cactuar"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll PuPu"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Spiked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Blocky"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Blue"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Seymour Staff"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Seymour Armor"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Yojimbo Dog"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Dark Yojimbo Dog"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Buster Sword"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Samurai Sword"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Saw"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Video Camera"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Megaphone"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Beer Bottle"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Jecht Sword"
+msgstr ""
+
+#. Sphere grid node
+msgid "HP +200"
+msgstr ""
+
+#. Sphere grid node
+msgid "HP +300"
+msgstr ""
+
+#. Sphere grid node
+msgid "MP +10"
+msgstr ""
+
+#. Sphere grid node
+msgid "MP +20"
+msgstr ""
+
+#. Sphere grid node
+msgid "MP +40"
+msgstr ""
+
+#. Sphere grid node
+msgid "Strength +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Strength +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Strength +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Strength +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Defense +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Defense +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Defense +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Defense +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic Defense +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic Defense +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic Defense +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Magic Defense +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Agility +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Agility +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Agility +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Agility +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Luck +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Luck +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Luck +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Luck +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Evasion +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Evasion +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Evasion +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Evasion +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Accuracy +1"
+msgstr ""
+
+#. Sphere grid node
+msgid "Accuracy +2"
+msgstr ""
+
+#. Sphere grid node
+msgid "Accuracy +3"
+msgstr ""
+
+#. Sphere grid node
+msgid "Accuracy +4"
+msgstr ""
+
+#. Sphere grid node
+msgid "Lv. 1 Lock"
+msgstr ""
+
+#. Sphere grid node
+msgid "Lv. 2 Lock"
+msgstr ""
+
+#. Sphere grid node
+msgid "Lv. 3 Lock"
+msgstr ""
+
+#. Sphere grid node
+msgid "Lv. 4 Lock"
+msgstr ""
+
+#. Sphere grid node
+msgid "Null"
+msgstr ""
+
+#. Place
+msgid "another place"
+msgstr ""
+
+#. Place
+msgid "Kilika Woods"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Besaid"
+msgstr ""
+
+#. Place
+msgid "Kilika Port"
+msgstr ""
+
+#. Place
+msgid "Baaj Temple"
+msgstr ""
+
+#. Place
+msgid "Lake Macalania"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Cavern of the Stolen Fayth"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mi'ihen Highroad"
+msgstr ""
+
+#. Place
+msgid "Salvage Ship"
+msgstr ""
+
+#. Place
+msgid "Kilika Temple"
+msgstr ""
+
+#. Place
+msgid "Luca"
+msgstr ""
+
+#. Place
+msgid "Macalania Temple"
+msgstr ""
+
+#. Place
+msgid "Djose"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mushroom Rock Road"
+msgstr ""
+
+#. Place
+msgid "Macalania Woods"
+msgstr ""
+
+#. Place
+msgid "Sanubia Desert"
+msgstr ""
+
+#. Place
+msgid "Zanarkand Ruins"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Thunder Plains"
+msgstr ""
+
+#. Place
+msgid "S.S. Liki"
+msgstr ""
+
+#. Place
+msgid "Bevelle"
+msgstr ""
+
+#. Place
+msgid "Airship"
+msgstr ""
+
+#. Place
+msgid "Via Purifico"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Inside Sin"
+msgstr ""
+
+#. Place
+msgid "Highbridge"
+msgstr ""
+
+#. Place
+msgid "Zanarkand Dome"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Calm Lands"
+msgstr ""
+
+#. Place
+msgid "Moonflow"
+msgstr ""
+
+#. Place
+msgid "S.S. Winno"
+msgstr ""
+
+#. Place
+msgid "Guadosalam"
+msgstr ""
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mt. Gagazet"
+msgstr ""
+
+#. Place
+msgid "Home"
+msgstr ""
+
+#. Place
+msgid "Remiem Temple"
+msgstr ""
+
+#. Place
+msgid "Monster Arena"
+msgstr ""
+
+#. Place in the Monster Arena
+msgid "Kilika"
+msgstr ""
+
+#. Place in the Monster Arena
+msgid "Djose Road"
+msgstr ""
+
+#. Place in the Monster Arena
+msgid "Macalania"
+msgstr ""
+
+#. Place in the Monster Arena
+msgid "Bikanel"
+msgstr ""
+
+#. Place in the Monster Arena
+msgid "Omega Ruins"
+msgstr ""
+
+#. Fiend
+msgid "Dingo"
+msgstr ""
+
+#. Fiend
+msgid "Condor"
+msgstr ""
+
+#. Fiend
+msgid "Water Flan"
+msgstr ""
+
+#. Fiend
+msgid "Dinonix"
+msgstr ""
+
+#. Fiend
+msgid "Killer Bee"
+msgstr ""
+
+#. Fiend
+msgid "Yellow Element"
+msgstr ""
+
+#. Fiend
+msgid "Ragora"
+msgstr ""
+
+#. Fiend
+msgid "Mi'ihen Fang"
+msgstr ""
+
+#. Fiend
+msgid "Ipiria"
+msgstr ""
+
+#. Fiend
+msgid "Floating Eye"
+msgstr ""
+
+#. Fiend
+msgid "White Element"
+msgstr ""
+
+#. Fiend
+msgid "Raldo"
+msgstr ""
+
+#. Fiend
+msgid "Vouivre"
+msgstr ""
+
+#. Fiend
+msgid "Bomb"
+msgstr ""
+
+#. Fiend
+msgid "Dual Horn"
+msgstr ""
+
+#. Fiend
+msgid "Raptor"
+msgstr ""
+
+#. Fiend
+msgid "Gandarewa"
+msgstr ""
+
+#. Fiend
+msgid "Thunder Flan"
+msgstr ""
+
+#. Fiend
+msgid "Red Element"
+msgstr ""
+
+#. Fiend
+msgid "Lamashtu"
+msgstr ""
+
+#. Fiend
+msgid "Funguar"
+msgstr ""
+
+#. Fiend
+msgid "Garuda"
+msgstr ""
+
+#. Fiend
+msgid "Garm"
+msgstr ""
+
+#. Fiend
+msgid "Simurgh"
+msgstr ""
+
+#. Fiend
+msgid "Bite Bug"
+msgstr ""
+
+#. Fiend
+msgid "Snow Flan"
+msgstr ""
+
+#. Fiend
+msgid "Bunyip"
+msgstr ""
+
+#. Fiend
+msgid "Basilisk"
+msgstr ""
+
+#. Fiend
+msgid "Ochu"
+msgstr ""
+
+#. Fiend
+msgid "Melusine"
+msgstr ""
+
+#. Fiend
+msgid "Aerouge"
+msgstr ""
+
+#. Fiend
+msgid "Buer"
+msgstr ""
+
+#. Fiend
+msgid "Gold Element"
+msgstr ""
+
+#. Fiend
+msgid "Kusariqqu"
+msgstr ""
+
+#. Fiend
+msgid "Larva"
+msgstr ""
+
+#. Fiend
+msgid "Iron Giant"
+msgstr ""
+
+#. Fiend
+msgid "Qactuar"
+msgstr ""
+
+#. Fiend
+msgid "Snow Wolf"
+msgstr ""
+
+#. Fiend
+msgid "Iguion"
+msgstr ""
+
+#. Fiend
+msgid "Wasp"
+msgstr ""
+
+#. Fiend
+msgid "Evil Eye"
+msgstr ""
+
+#. Fiend
+msgid "Ice Flan"
+msgstr ""
+
+#. Fiend
+msgid "Blue Element"
+msgstr ""
+
+#. Fiend
+msgid "Murussu"
+msgstr ""
+
+#. Fiend
+msgid "Mafdet"
+msgstr ""
+
+#. Fiend
+msgid "Xiphos"
+msgstr ""
+
+#. Fiend
+msgid "Chimera"
+msgstr ""
+
+#. Fiend
+msgid "Sand Wolf"
+msgstr ""
+
+#. Fiend
+msgid "Alcyone"
+msgstr ""
+
+#. Fiend
+msgid "Mushussu"
+msgstr ""
+
+#. Fiend
+msgid "Zu"
+msgstr ""
+
+#. Fiend
+msgid "Sand Worm"
+msgstr ""
+
+#. Fiend
+msgid "Cactuar"
+msgstr ""
+
+#. Fiend
+msgid "Skoll"
+msgstr ""
+
+#. Fiend
+msgid "Nebiros"
+msgstr ""
+
+#. Fiend
+msgid "Flame Flan"
+msgstr ""
+
+#. Fiend
+msgid "Shred"
+msgstr ""
+
+#. Fiend
+msgid "Anacondaur"
+msgstr ""
+
+#. Fiend
+msgid "Ogre"
+msgstr ""
+
+#. Fiend
+msgid "Coeurl"
+msgstr ""
+
+#. Fiend
+msgid "Chimera Brain"
+msgstr ""
+
+#. Fiend
+msgid "Malboro"
+msgstr ""
+
+#. Fiend
+msgid "Yowie"
+msgstr ""
+
+#. Fiend
+msgid "Imp"
+msgstr ""
+
+#. Fiend
+msgid "Dark Element"
+msgstr ""
+
+#. Fiend
+msgid "Nidhogg"
+msgstr ""
+
+#. Fiend
+msgid "Thorn"
+msgstr ""
+
+#. Fiend
+msgid "Valaha"
+msgstr ""
+
+#. Fiend
+msgid "Epaaj"
+msgstr ""
+
+#. Fiend
+msgid "Ghost"
+msgstr ""
+
+#. Fiend
+msgid "Tonberry"
+msgstr ""
+
+#. Fiend
+msgid "Bandersnatch"
+msgstr ""
+
+#. Fiend
+msgid "Ahriman"
+msgstr ""
+
+#. Fiend
+msgid "Dark Flan"
+msgstr ""
+
+#. Fiend
+msgid "Grat"
+msgstr ""
+
+#. Fiend
+msgid "Grendel"
+msgstr ""
+
+#. Fiend
+msgid "Bashura"
+msgstr ""
+
+#. Fiend
+msgid "Mandragora"
+msgstr ""
+
+#. Fiend
+msgid "Behemoth"
+msgstr ""
+
+#. Fiend
+msgid "Splasher"
+msgstr ""
+
+#. Fiend
+msgid "Achelous"
+msgstr ""
+
+#. Fiend
+msgid "Maelspike"
+msgstr ""
+
+#. Fiend
+msgid "Exoray"
+msgstr ""
+
+#. Fiend
+msgid "Wraith"
+msgstr ""
+
+#. Fiend
+msgid "Gemini 1"
+msgstr ""
+
+#. Fiend
+msgid "Gemini 2"
+msgstr ""
+
+#. Fiend
+msgid "Demonolith"
+msgstr ""
+
+#. Fiend
+msgid "Great Malboro"
+msgstr ""
+
+#. Fiend
+msgid "Barbatos"
+msgstr ""
+
+#. Fiend
+msgid "Adamantoise"
+msgstr ""
+
+#. Fiend
+msgid "Behemoth King"
+msgstr ""
+
+#. Fiend
+msgid "Zaurus"
+msgstr ""
+
+#. Fiend
+msgid "Floating Death"
+msgstr ""
+
+#. Fiend
+msgid "Black Element"
+msgstr ""
+
+#. Fiend
+msgid "Halma"
+msgstr ""
+
+#. Fiend
+msgid "Puroboros"
+msgstr ""
+
+#. Fiend
+msgid "Spirit"
+msgstr ""
+
+#. Fiend
+msgid "Machea"
+msgstr ""
+
+#. Fiend
+msgid "Master Coeurl"
+msgstr ""
+
+#. Fiend
+msgid "Master Tonberry"
+msgstr ""
+
+#. Fiend
+msgid "Varuna"
+msgstr ""
+
+#. Fiend
+msgid "Sahagin"
+msgstr ""
+
+#. Fiend
+msgid "Land Worm"
+msgstr ""
+
+#. Fiend
+msgid "Defender Z"
+msgstr ""
+
+#. Fiend
+msgid "Phlegyas"
+msgstr ""
+
+#. Fiend
+msgid "Remora"
+msgstr ""
+
+#. Fiend
+msgid "Octopus"
+msgstr ""
+
+#. Fiend
+msgid "Piranha"
+msgstr ""
+
+#. Fiend
+msgid "Vepar"
+msgstr ""
+
+#. Fiend
+msgid "Mech Guard"
+msgstr ""
+
+#. Fiend
+msgid "Mech Scouter"
+msgstr ""
+
+#. Fiend
+msgid "Mech Leader"
+msgstr ""
+
+#. Fiend
+msgid "Mech Gunner"
+msgstr ""
+
+#. Fiend
+msgid "Mech Hunter"
+msgstr ""
+
+#. Fiend
+msgid "Mech Defender"
+msgstr ""
+
+#. Fiend
+msgid "Ultima Weapon"
+msgstr ""
+
+#. Fiend
+msgid "Omega Weapon"
+msgstr ""
+
+#. Fiend
+msgid "Tros"
+msgstr ""
+
+#. Fiend
+msgid "Sinspawn Geneaux"
+msgstr ""
+
+#. Fiend
+msgid "Geneaux's Tentacle"
+msgstr ""
+
+#. Fiend
+msgid "Chocobo Eater"
+msgstr ""
+
+#. Fiend
+msgid "Neslug"
+msgstr ""
+
+#. Fiend
+msgid "Mortiphasm"
+msgstr ""
+
+#. Fiend
+msgid "Sinscale"
+msgstr ""
+
+#. Fiend
+msgid "Geosgaeno"
+msgstr ""
+
+#. Fiend
+msgid "Oblitzerator"
+msgstr ""
+
+#. Fiend
+msgid "Extractor"
+msgstr ""
+
+#. Fiend
+msgid "Sin"
+msgstr ""
+
+#. Fiend
+msgid "Sinspawn Echuilles"
+msgstr ""
+
+#. Fiend
+msgid "Sinspawn Gui"
+msgstr ""
+
+#. Fiend
+msgid "Evrae"
+msgstr ""
+
+#. Fiend
+msgid "Evrae Altana"
+msgstr ""
+
+#. Fiend
+msgid "Spherimorph"
+msgstr ""
+
+#. Fiend
+msgid "Crawler"
+msgstr ""
+
+#. Fiend
+msgid "Negator"
+msgstr ""
+
+#. Fiend
+msgid "Seymour Natus"
+msgstr ""
+
+#. Fiend
+msgid "Mortibody"
+msgstr ""
+
+#. Fiend
+msgid "Sanctuary Keeper"
+msgstr ""
+
+#. Fiend
+msgid "Spectral Keeper"
+msgstr ""
+
+#. Fiend
+msgid "Yunalesca"
+msgstr ""
+
+#. Fiend
+msgid "Seymour Omnis"
+msgstr ""
+
+#. Fiend
+msgid "Braska's Final Aeon"
+msgstr ""
+
+#. Fiend
+msgid "Crane"
+msgstr ""
+
+#. Fiend
+msgid "Biran Ronso"
+msgstr ""
+
+#. Fiend
+msgid "Yenke Ronso"
+msgstr ""
+
+#. Fiend
+msgid "Left Fin"
+msgstr ""
+
+#. Fiend
+msgid "Right Fin"
+msgstr ""
+
+#. Fiend
+msgid "Sinspawn Genais"
+msgstr ""
+
+#. Fiend
+msgid "Guado Guardian"
+msgstr ""
+
+#. Fiend
+msgid "Seymour Flux"
+msgstr ""
+
+#. Fiend
+msgid "Mortiorchis"
+msgstr ""
+
+#. Fiend
+msgid "Kimahri Weapon"
+msgstr ""
+
+#. Fiend
+msgid "Circle"
+msgstr ""
+
+#. Fiend
+msgid "Cid"
+msgstr ""
+
+#. Fiend
+msgid "Worker"
+msgstr ""
+
+#. Fiend
+msgid "Lord Ochu"
+msgstr ""
+
+#. Fiend
+msgid "Sahagin Chief"
+msgstr ""
+
+#. Fiend
+msgid "Klikk"
+msgstr ""
+
+#. Fiend
+msgid "Sinspawn Ammes"
+msgstr ""
+
+#. Fiend
+msgid "Head"
+msgstr ""
+
+#. Fiend
+msgid "Arm"
+msgstr ""
+
+#. Fiend
+msgid "Gate Lock"
+msgstr ""
+
+#. Fiend
+msgid "Tanker"
+msgstr ""
+
+#. Fiend
+msgid "Monster 172"
+msgstr ""
+
+#. Fiend
+msgid "Yu Pagoda"
+msgstr ""
+
+#. Fiend
+msgid "Tentacle"
+msgstr ""
+
+#. Fiend
+msgid "Yu Yevon"
+msgstr ""
+
+#. Fiend
+msgid "Gemini"
+msgstr ""
+
+#. Fiend
+msgid "YAT-99"
+msgstr ""
+
+#. Fiend
+msgid "YAT-97"
+msgstr ""
+
+#. Fiend
+msgid "YKT-63"
+msgstr ""
+
+#. Fiend
+msgid "YKT-11"
+msgstr ""
+
+#. Fiend
+msgid "Warrior Monk"
+msgstr ""
+
+#. Fiend
+msgid "Fallen Monk"
+msgstr ""
+
+#. Fiend
+msgid "PuPu"
+msgstr ""
+
+#. Fiend
+msgid "Magic Urn"
+msgstr ""
+
+#. Fiend
+msgid "Wendigo"
+msgstr ""
+
+#. Fiend
+msgid "Sandragora"
+msgstr ""
+
+#. Fiend
+msgid "Defender X"
+msgstr ""
+
+#. Fiend
+msgid "Aqua Flan"
+msgstr ""
+
+#. Fiend
+msgid "Maze Larva"
+msgstr ""
+
+#. Fiend
+msgid "Cave Iguion"
+msgstr ""
+
+#. Fiend
+msgid "Swamp Mafdet"
+msgstr ""
+
+#. Fiend
+msgid "Bat Eye"
+msgstr ""
+
+#. Fiend
+msgid "Isaaru"
+msgstr ""
+
+#. Fiend
+msgid "Mira"
+msgstr ""
+
+#. Fiend
+msgid "Belgemine"
+msgstr ""
+
+#. Fiend
+msgid "Mimic"
+msgstr ""
+
+#. Fiend
+msgid "Dummy"
+msgstr ""
+
+#. Fiend
+msgid "Mimic Parts"
+msgstr ""
+
+#. Fiend
+msgid "Fire Rifle"
+msgstr ""
+
+#. Fiend
+msgid "Koma Inu"
+msgstr ""
+
+#. Fiend
+msgid "Shuriken"
+msgstr ""
+
+#. Fiend
+msgid "Nishida"
+msgstr ""
+
+#. Fiend
+msgid "Sword"
+msgstr ""
+
+#. Fiend
+msgid "Nemesis"
+msgstr ""
+
+#. Fiend
+msgid "Catastrophe"
+msgstr ""
+
+#. Fiend
+msgid "None"
+msgstr ""
+
+#. Fiend
+msgid "Earth Eater"
+msgstr ""
+
+#. Fiend
+msgid "Ultima Buster"
+msgstr ""
+
+#. Fiend
+msgid "Greater Sphere"
+msgstr ""
+
+#. Fiend
+msgid "Th'uban"
+msgstr ""
+
+#. Fiend
+msgid "Shinryu"
+msgstr ""
+
+#. Fiend
+msgid "Tanket"
+msgstr ""
+
+#. Fiend
+msgid "Vidatu"
+msgstr ""
+
+#. Fiend
+msgid "Fenrir"
+msgstr ""
+
+#. Fiend
+msgid "Jumbo Flan"
+msgstr ""
+
+#. Fiend
+msgid "Ornitholestes"
+msgstr ""
+
+#. Fiend
+msgid "Pteryx"
+msgstr ""
+
+#. Fiend
+msgid "Hornet"
+msgstr ""
+
+#. Fiend
+msgid "One-Eye"
+msgstr ""
+
+#. Fiend
+msgid "Stratoavis"
+msgstr ""
+
+#. Fiend
+msgid "Abyss Worm"
+msgstr ""
+
+#. Fiend
+msgid "Juggernaut"
+msgstr ""
+
+#. Fiend
+msgid "Fafnir"
+msgstr ""
+
+#. Fiend
+msgid "Malboro Menace"
+msgstr ""
+
+#. Fiend
+msgid "Kottos"
+msgstr ""
+
+#. Fiend
+msgid "Nega Elemental"
+msgstr ""
+
+#. Fiend
+msgid "Catoblepas"
+msgstr ""
+
+#. Fiend
+msgid "Chimerageist"
+msgstr ""
+
+#. Fiend
+msgid "Coeurlregina"
+msgstr ""
+
+#. Fiend
+msgid "Ironclad"
+msgstr ""
+
+#. Fiend
+msgid "Jormungand"
+msgstr ""
+
+#. Fiend
+msgid "Abaddon"
+msgstr ""
+
+#. Fiend
+msgid "Bomb King"
+msgstr ""
+
+#. Fiend
+msgid "Cactuar King"
+msgstr ""
+
+#. Fiend
+msgid "Vorban"
+msgstr ""
+
+#. Fiend
+msgid "Sleep Sprout"
+msgstr ""
+
+#. Fiend
+msgid "Don Tonberry"
+msgstr ""
+
+#. Fiend
+msgid "Espada"
+msgstr ""
+
+#. Fiend
+msgid "Vulture"
+msgstr ""
+
+#. Fiend
+msgid "Monster 84"
+msgstr ""
+
+#. Fiend
+msgid "Penance"
+msgstr ""
+
+#. Fiend
+msgid "Right Arm"
+msgstr ""
+
+#. Fiend
+msgid "Left Arm"
+msgstr ""
+
+#. Fiend
+msgid "Unknown"
+msgstr ""
+
+#. Blitzball team
+msgid "Undecided"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Besaid Aurochs"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Luca Goers"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Kilika Beasts"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Al Bhed Psyches"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Ronso Fangs"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Guado Glories"
+msgstr ""
+
+#. Blitzball player
+msgid "Datto"
+msgstr ""
+
+#. Blitzball player
+msgid "Letty"
+msgstr ""
+
+#. Blitzball player
+msgid "Jassu"
+msgstr ""
+
+#. Blitzball player
+msgid "Botta"
+msgstr ""
+
+#. Blitzball player
+msgid "Keepa"
+msgstr ""
+
+#. Blitzball player
+msgid "Bickson"
+msgstr ""
+
+#. Blitzball player
+msgid "Abus"
+msgstr ""
+
+#. Blitzball player
+msgid "Graav"
+msgstr ""
+
+#. Blitzball player
+msgid "Doram"
+msgstr ""
+
+#. Blitzball player
+msgid "Balgerda"
+msgstr ""
+
+#. Blitzball player
+msgid "Raudy"
+msgstr ""
+
+#. Blitzball player
+msgid "Larbeight"
+msgstr ""
+
+#. Blitzball player
+msgid "Isken"
+msgstr ""
+
+#. Blitzball player
+msgid "Vuroja"
+msgstr ""
+
+#. Blitzball player
+msgid "Kulukan"
+msgstr ""
+
+#. Blitzball player
+msgid "Deim"
+msgstr ""
+
+#. Blitzball player
+msgid "Nizarut"
+msgstr ""
+
+#. Blitzball player
+msgid "Eigaar"
+msgstr ""
+
+#. Blitzball player
+msgid "Blappa"
+msgstr ""
+
+#. Blitzball player
+msgid "Berrik"
+msgstr ""
+
+#. Blitzball player
+msgid "Judda"
+msgstr ""
+
+#. Blitzball player
+msgid "Lakkam"
+msgstr ""
+
+#. Blitzball player
+msgid "Nimrook"
+msgstr ""
+
+#. Blitzball player
+msgid "Basik Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Argai Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Gazna Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Nuvy Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Irga Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Zamzi Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Giera Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Zazi Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Nav Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Auda Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Pah Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Noy Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Rin"
+msgstr ""
+
+#. Blitzball player
+msgid "Tatts"
+msgstr ""
+
+#. Blitzball player
+msgid "Kyou"
+msgstr ""
+
+#. Blitzball player
+msgid "Shuu"
+msgstr ""
+
+#. Blitzball player
+msgid "Nedus"
+msgstr ""
+
+#. Blitzball player
+msgid "Biggs"
+msgstr ""
+
+#. Blitzball player
+msgid "Wedge"
+msgstr ""
+
+#. Blitzball player
+msgid "Ropp"
+msgstr ""
+
+#. Blitzball player
+msgid "Linna"
+msgstr ""
+
+#. Blitzball player
+msgid "Mep"
+msgstr ""
+
+#. Blitzball player
+msgid "Zalitz"
+msgstr ""
+
+#. Blitzball player
+msgid "Naida"
+msgstr ""
+
+#. Blitzball player
+msgid "Durren"
+msgstr ""
+
+#. Blitzball player
+msgid "Jumal"
+msgstr ""
+
+#. Blitzball player
+msgid "Svanda"
+msgstr ""
+
+#. Blitzball player
+msgid "Vilucha"
+msgstr ""
+
+#. Blitzball player
+msgid "Shaami"
+msgstr ""
+
+#. Blitzball player
+msgid "Zev Ronso"
+msgstr ""
+
+#. Blitzball player
+msgid "Yuma Guado"
+msgstr ""
+
+#. Blitzball player
+msgid "Kiyuri"
+msgstr ""
+
+#. Blitzball player
+msgid "Brother"
+msgstr ""
+
+#. Blitzball player
+msgid "Mifurey"
+msgstr ""
+
+#. Blitzball player
+msgid "Miyu"
+msgstr ""
+
+#. Blitzball player
+msgid "Noname1"
+msgstr ""
+
+#. Blitzball player
+msgid "Noname2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Jecht Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Jecht Shot 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Sphere Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Invisible Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle 3"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Tackle Slip"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Tackle Slip 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Venom"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Venom 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Nap"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Nap 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Wither"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Wither 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Drain"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Drain 2"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Spin Ball"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Grip Gloves"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Elite Defense"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Brawler"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Pile Venom"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Pile Wither"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Good Morning!"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Hi-Risk"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Gamble"
+msgstr ""
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Aurochs Spirit"
+msgstr ""
+
+#. Blitzball prize
+msgid "Random"
+msgstr ""
+
+#. Blitzball prize
+msgid "Tech Find"
+msgstr ""
+
+#. Blitzball prize
+msgid "Normal"
+msgstr ""
+
+#. Blitzball prize
+msgid "Counter"
+msgstr ""
+
+#. Blitzball prize
+msgid "Center Attack"
+msgstr ""
+
+#. Blitzball prize
+msgid "Right Side"
+msgstr ""
+
+#. Blitzball prize
+msgid "Left Side"
+msgstr ""
+
+#. Blitzball prize
+msgid "Flat Line"
+msgstr ""
+
+#. Blitzball prize
+msgid "Double Sides"
+msgstr ""
+
+#. Blitzball prize
+msgid "All-Out Defense"
+msgstr ""
+
+#. Blitzball prize
+msgid "Mark Mode"
+msgstr ""
+
+#. Blitzball prize
+msgid "Free"
+msgstr ""
+
+#. Blitzball prize
+msgid "(blank)"
+msgstr ""

@@ -11,6 +11,7 @@ use crate::misc::{BATTLES_FOUGHT, GIL};
 use crate::save::Save;
 use crate::stat_caps;
 use crate::tables;
+use crate::translate::tr;
 
 /// Healing, revival and cures. Without Elixir, Megalixir and Turbo Ether, which are too rare to hand out.
 pub const ITEMS: [&str; 13] = [
@@ -126,7 +127,7 @@ pub(crate) fn add_items(save: &mut Save, items: &[(&'static str, u32)]) -> Resul
     for &(name, add) in items {
         let item = tables::find_name(tables::ITEMS, name).ok_or_else(|| format!("unknown item {name}"))?;
         if held(save, name) + add > MAX_HELD {
-            return Err(format!("the inventory has no room for {add} {name}"));
+            return Err(tr!("the inventory has no room for {n} {item}", n = add, item = tr(name)));
         }
         edit::add_item(save, item, add as u8)?;
     }
