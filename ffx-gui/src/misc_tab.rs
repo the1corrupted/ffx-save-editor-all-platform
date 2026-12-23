@@ -1,6 +1,7 @@
 //! Misc / Flags tab: whole-save numbers, story and sidequest flags, optional bosses, and the
 //! global overdrive / special-ability unlocks.
 
+use crate::unmapped_view;
 use crate::widgets::{self, card_fill, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::actions::{self, MISC_ACTIONS};
@@ -29,6 +30,7 @@ pub struct State {
     heights: Vec<f32>,
     /// (width, column cap): a card was wider than its column at this width, so use fewer.
     col_cap: Option<(f32, usize)>,
+    pub unmapped: unmapped_view::State,
 }
 
 fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) -> bool {
@@ -97,6 +99,9 @@ fn run_action(save: &mut Save, i: usize) -> bool {
 }
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    if st.unmapped.is_open() {
+        return unmapped_view::show(ui, &mut st.unmapped, save);
+    }
     let mut dirty = false;
     if let Some(i) = st.confirm {
         let a = &MISC_ACTIONS[i];
@@ -191,6 +196,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             }
         });
 
+        ui.add_space(GAP);
+        unmapped_view::advanced(ui, &mut st.unmapped);
         ui.add_space(GAP);
     });
     if dirty {
