@@ -281,6 +281,54 @@ fn comparing_two_saves_writes_nothing() {
     assert!(folder.untouched());
 }
 
+/// Closing Details drops the other save, whichever way it is closed. Its tabs keep it.
+#[test]
+fn closing_details_unloads_the_other_save() {
+    use details_window::tests::{compare_with, loaded};
+    let folder = Folder::new("unload", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    let start = |app: &mut App| {
+        app.open(&folder.dir.join("ffx_002"));
+        compare_with(&mut app.details, &folder.dir.join("ffx_001"));
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![])
+    };
+    let at = |ts: &[Target], label: &str| ts.iter().find(|t| t.label == label).unwrap_or_else(|| panic!("no {label}")).rect.center();
+
+    let shown = start(&mut app);
+    let shown = tap(&ctx, &mut app, at(&shown, "File"));
+    assert!(loaded(&app.details), "another tab");
+    let shown = tap(&ctx, &mut app, at(&shown, "Compare"));
+    assert!(shown.iter().any(|t| t.label == "Swap"), "still there");
+
+    let close = |app: &mut App| {
+        let mut input = egui::RawInput { screen_rect: Some(SCREEN), ..Default::default() };
+        input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+        let _ = ctx.run(input, |ctx| app.frame(ctx));
+    };
+    let ways: [(&str, &dyn Fn(&mut App)); 3] = [
+        ("the window's own button", &close),
+        ("the Details button", &|app| app.details.open = false),
+        ("no save open any more", &|app| app.session = None),
+    ];
+    for (way, close) in ways {
+        start(&mut app);
+        assert!(loaded(&app.details));
+        close(&mut app);
+        frame(&ctx, &mut app, vec![]);
+        assert!(!app.details.open && !loaded(&app.details), "{way}");
+    }
+    // Opened again, it starts empty.
+    app.open(&folder.dir.join("ffx_002"));
+    app.details.open = true;
+    frame(&ctx, &mut app, vec![]);
+    let shown = frame(&ctx, &mut app, vec![]);
+    assert!(shown.iter().any(|t| t.label == details_window::CHOOSE) && shown.iter().all(|t| t.label != "Swap"));
+    assert!(folder.untouched());
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]

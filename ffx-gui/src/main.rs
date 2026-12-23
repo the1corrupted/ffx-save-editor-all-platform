@@ -1080,6 +1080,10 @@ impl App {
                 self.details.open = false;
             }
         }
+        // However it was closed.
+        if !self.details.open {
+            self.details.unload();
+        }
 
         if let Some(r) = &self.export_result {
             let mut open = true;

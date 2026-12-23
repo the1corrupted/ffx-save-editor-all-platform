@@ -32,6 +32,11 @@ impl State {
         self.open = true;
         self.tab = Tab::Unsaved;
     }
+
+    /// Forget the other save and what was found in it, once the window is closed.
+    pub fn unload(&mut self) {
+        self.compare = Compare::default();
+    }
 }
 
 pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes) {
@@ -316,6 +321,12 @@ pub mod tests {
 
     pub fn result(st: &State) -> Option<&Comparison> {
         st.compare.made.as_ref()?.result.as_ref().ok()
+    }
+
+    /// Whether anything of the other save is in memory.
+    pub fn loaded(st: &State) -> bool {
+        let c = &st.compare;
+        c.other.is_some() || c.made.is_some() || c.error.is_some()
     }
 
     pub fn error(st: &State) -> Option<&str> {
