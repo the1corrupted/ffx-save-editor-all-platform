@@ -241,13 +241,15 @@ Moves your save to another point in the story, forward or back. **You are here**
 
 Use **Save As** afterwards with an unused slot, so your original save stays as it is.
 
-## If your party is too weak
+## If you are behind
 
-When you skip ahead, the editor compares your party with the sphere levels expected at that point. If someone is behind, you choose how to catch up:
+When you skip ahead, the editor compares your sphere levels and supplies with what you would normally have at that point. If you are short of something, you choose how to catch up:
 
 - **Do it yourself** adds nothing.
 - **Add levels and spheres** gives you both, to spend on the grid in the game.
-- **Auto-build** spends the levels for you, along with any you had saved up.
+- **Auto-build** spends the levels for you, along with any you had saved up, and tops up your supplies.
   - Each character follows their own path first, then the one they usually take next.
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
+  - Gil, healing items and the number of battles are raised to match that point. Nothing is taken away, and you see the list before you choose. Rare items such as Elixirs aren't added.
+  - More battles also make your aeons stronger.
   - The new nodes wait in the Sphere Grid window until you save. **Discard** there takes them back.
