@@ -28,6 +28,7 @@ mod write_tests;
 
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::changes::Changes;
+use ffx_core::copying::Source;
 use ffx_core::edit::{self, WrongGauge};
 use ffx_core::language::{self, Language};
 use ffx_core::new_save;
@@ -98,7 +99,7 @@ struct App {
     confirm_close: bool,
     /// The user chose to close anyway (or saved first), so let the next close through.
     allow_close: bool,
-    /// A file that opened but doesn't look like an FFX save, waiting for "Open anyway".
+    /// A file that opened but may be damaged, waiting for "Open anyway".
     suspect: Option<(Session, String)>,
     /// The save just opened has items on more than one inventory line; warn about them.
     warn_duplicates: bool,
@@ -204,7 +205,7 @@ impl App {
         match Session::open(p, None) {
             Ok(s) => match s.opened.detection.suspect.clone() {
                 Some(why) => {
-                    self.status = format!("{} doesn't look like a Final Fantasy X save", p.display());
+                    self.status = format!("{} may be damaged", p.display());
                     self.suspect = Some((s, why));
                 }
                 None => self.show_session(s),
@@ -286,6 +287,17 @@ impl App {
         if let Some(s) = self.session.as_mut() {
             s.dirty |= characters::commit_name(&self.chars, &mut s.opened.save);
         }
+    }
+
+    /// Copy one value from the save Details compares with into the open one.
+    fn clone_value(&mut self, what: Source) {
+        self.apply_name();
+        let (Some(from), Some(s)) = (self.details.other(), self.session.as_mut()) else { return };
+        match details_window::clone_value(what, from, &mut s.opened.save, &mut self.sphere.pending, &mut self.chars.mode_counts) {
+            Ok(changed) => s.dirty |= changed,
+            Err(e) => self.status = format!("Could not clone it: {e}"),
+        }
+        self.chars.reload_name();
     }
 
     /// Edits held outside the save until something applies them: the sphere grid's staged
@@ -1154,13 +1166,25 @@ impl App {
         }
 
         if self.details.open {
+            let open = self.details.other().and_then(|_| self.snapshot()).map(|now| {
+                let mut save = now.applied();
+                characters::commit_name(&self.chars, &mut save);
+                details_window::Open { save, counts: now.counts }
+            });
             if let Some(s) = self.session.as_ref() {
                 let st = &mut self.details;
-                let close = window(ctx, "details", "File details", [640.0, 620.0], Some([420.0, 240.0]), |ui| details_window::show(ui, st, s, &changes));
+                let close = window(ctx, "details", "File details", [640.0, 620.0], Some([420.0, 240.0]), |ui| details_window::show(ui, st, s, &changes, open.as_ref()));
                 st.open &= !close;
             } else {
                 self.details.open = false;
             }
+        }
+        if let Some(what) = self.details.wanted.take() {
+            self.clone_value(what);
+        }
+        // However it was closed.
+        if !self.details.open {
+            self.details.unload();
         }
 
         if let Some(r) = &self.export_result {
@@ -1180,11 +1204,11 @@ impl App {
         if let Some((s, why)) = self.suspect.as_ref() {
             let name = s.path.display().to_string();
             let mut choice = None;
-            widgets::dialog(ctx, "This doesn't look like a Final Fantasy X save", |ui| {
+            widgets::dialog(ctx, "This save may be damaged", |ui| {
                 ui.set_max_width(460.0);
                 ui.label(RichText::new(&name).strong());
                 ui.label(why);
-                ui.label(RichText::new("If you open it anyway, the editor may show nonsense values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
+                ui.label(RichText::new("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).").color(MUTED));
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {
                         choice = Some(false);

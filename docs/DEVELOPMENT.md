@@ -41,6 +41,11 @@ Details › Compare uses `changes::compare`, which has the same fields but lists
 its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
 abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
 
+A line whose value can be cloned has a `copying::Source`, and `copying::copy` does it with the functions of the value's
+own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
+same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
+have none, as every save sets them to the maximum.
+
 ## Undo and redo
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
@@ -204,14 +209,16 @@ shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting 
 
 ### Opening a file
 
-This port added a check for files that only look right by size; it is not taken from the Java
-source. If the save data is blank, or its checksum doesn't match (a PS2 save may also
-have no checksum, both fields zero), the app asks before opening it ("Open anyway" / "Cancel"), and the command-line tool
-refuses to write it unless you pass `--force`.
+This port added checks for files that only look right by size; they are not taken from the Java
+source. `detect::open` refuses a file, whatever its checksum, if less than half of its item codes and less than half of
+its auto-ability codes are in the tables. Real saves have 100% of both, random data under 1%. If the contents make
+sense but the checksum doesn't match (a PS2 save may also have no checksum, both fields zero), the app asks before
+opening it ("Open anyway" / "Cancel"), and the command-line tool refuses to write it unless you pass `--force`.
 
 Detection order: file size, then the embedded CRC (tells Steam from Switch), then the file
 name (tells PS3 from Vita), then an "is it still encrypted" check for PlayStation saves.
-If a 26,880-byte file can't be verified, pass `--from steam` or `--from switch`.
+If neither checksum of a 26,880-byte file fits, what surrounds the save and where its items and equipment are decide
+between Steam and Switch. If they can't, pass `--from steam` or `--from switch`.
 
 ### CRC
 

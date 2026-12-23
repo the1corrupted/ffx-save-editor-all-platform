@@ -7,11 +7,17 @@
 //!   3. File name (`SAVES`, `dataNNNN.bin`, `ffx_NNN`), used only to separate PS3 from Vita.
 //!   4. Encryption check: decrypted PlayStation saves end with zero bytes.
 //!
+//!   5. The contents (`sense`). A file whose items and equipment mostly aren't in the game is refused, whatever its
+//!      size and checksum. One that makes sense but fails its checksum is a damaged save: see `Detection::suspect`.
+//!
 //! Every test that ran is recorded in `Detection::checks` so the result can be explained.
 
 use crate::format::{Container, Format, HD_LEN, PSU_LEN, PS_LEN};
+use crate::edit::{self, INVENTORY_SLOTS};
+use crate::equipment::{Record, AUTO_ABILITY_SLOTS, RECORDS};
 use crate::platform::Platform;
 use crate::save::{crc_status, CrcStatus, Save, SAVE_LEN};
+use crate::tables;
 use std::path::Path;
 
 pub struct Check {
@@ -29,8 +35,7 @@ pub struct Detection {
     pub warnings: Vec<String>,
     /// A weak guess used only to suggest a `--from` value when `format` is `None`.
     pub guess: Option<Platform>,
-    /// Set by [`open`] when the save data doesn't look like a Final Fantasy X save at all (blank,
-    /// or a checksum that doesn't match). Front ends should confirm before showing or writing it.
+    /// Set by [`open`] when the save data makes sense but its checksum doesn't match, as in a damaged save. Front ends should confirm before showing or writing it.
     pub suspect: Option<String>,
 }
 
@@ -93,6 +98,22 @@ fn detect_pc_or_switch(raw: &[u8], d: &mut Detection) {
             let any_zero = raw[SAVE_LEN..SAVE_LEN + 9].contains(&0);
             d.guess = Some(if switch_tail || (any_zero && !steam_tail) { Platform::Switch } else { Platform::Steam });
             d.platforms = vec![Platform::Steam, Platform::Switch];
+            // A damaged save still has what surrounds it, or its items and equipment in one of the two places.
+            let total = |data| if makes_sense(data) { sense(data).iter().sum::<usize>() } else { 0 };
+            let (steam, switch) = (total(&raw[..SAVE_LEN]), total(&raw[8..8 + SAVE_LEN]));
+            let found = match (steam_tail, switch_tail) {
+                (true, false) if steam > 0 => Some(true),
+                (false, true) if switch > 0 => Some(false),
+                _ if steam != switch => Some(steam > switch),
+                _ => None,
+            };
+            if let Some(is_steam) = found {
+                let (format, platform) = if is_steam { (Format::Pc, Platform::Steam) } else { (Format::Switch, Platform::Switch) };
+                d.checks.push(Check { name: "padding, items and equipment", ok: true, detail: format!("as in a {} save", platform.name()) });
+                d.format = Some(format);
+                d.platforms = vec![platform];
+                return;
+            }
             d.warnings.push("Steam and Switch saves share a size and neither CRC validated".to_string());
         }
     }
@@ -170,31 +191,57 @@ impl Detection {
 /// Detect, resolve and parse in one step.
 pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<Opened, String> {
     let mut detection = detect(&raw, file_name)?;
+    if detection.format.is_none() && !makes_sense(&raw[..SAVE_LEN]) && !makes_sense(&raw[8..8 + SAVE_LEN]) {
+        return Err(NO_SAVE.into());
+    }
     let (format, platform) = detection.resolve(forced)?;
     let (container, save) = Container::open(raw, format, platform)?;
+    if !makes_sense(&save.buf) {
+        return Err(NO_SAVE.into());
+    }
     detection.suspect = plausibility(&save, format.has_crc());
     add_edition_checks(&mut detection, &save, platform);
     Ok(Opened { container, save, detection, platform })
 }
 
-/// The right size alone doesn't make a file a save: random data or a blank file of 25,848 or
-/// 26,872 bytes passes the size test. Real saves are never uniform, and a CRC that is present must
-/// match (a PS2 save may have both CRC fields at zero, which proves nothing either way).
+const NO_SAVE: &str = "it isn't a Final Fantasy X save. It has the right size, but not the contents: most of its items and equipment aren't in the game";
+
+/// How much of the inventory or of the equipment has to be in the game, in percent. Real saves have all of it, and
+/// random data under 1%. In between is room for damage.
+const SENSE: usize = 50;
+
+/// How many of the item codes, and of the equipment's ability codes, in some save data are ones the game has, in
+/// percent. Zeros count as neither, so a blank file has none.
+fn sense(data: &[u8]) -> [usize; 2] {
+    let s = Save { buf: data.to_vec() };
+    let percent = |table: &'static [tables::Entry], codes: Vec<[u8; 2]>| {
+        let known = codes.iter().filter(|&code| *code != [0, 0] && tables::find_memory(table, code).is_some()).count();
+        (100 * known).checked_div(codes.iter().filter(|&code| *code != [0, 0]).count()).unwrap_or(0)
+    };
+    let items = (0..INVENTORY_SLOTS).filter_map(|i| edit::inventory_slot(&s, i).ok()).map(|i| [i.index, i.kind]);
+    let records = (0..RECORDS).filter_map(|i| Record::read(&s, i).ok());
+    let abilities = records.flat_map(|r| (0..AUTO_ABILITY_SLOTS).map(move |i| r.auto_ability_code(i)));
+    [percent(tables::ITEMS, items.collect()), percent(tables::AUTO_ABILITIES, abilities.collect())]
+}
+
+/// One of the two is enough, as damage to a file is often one block of it.
+fn makes_sense(data: &[u8]) -> bool {
+    sense(data).iter().any(|&percent| percent >= SENSE)
+}
+
+/// Real saves are never without a matching CRC, but for a PS2 save that has both CRC fields at zero, which proves
+/// nothing either way.
 fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
     let b = &save.buf;
-    if b.iter().all(|&x| x == b[0]) {
-        return Some(format!("Every byte of the save data is {:#04x}, so the file is blank, not a Final Fantasy X save.", b[0]));
-    }
     match crc_status(b) {
         CrcStatus::Mismatch { stored, .. } if !has_crc => Some(format!(
             "The checksum fields of this PS2 save hold {:#06x}/{:#06x}, which don't match its data. \
-             It may not be a Final Fantasy X save, or it is damaged.",
+             The save may be damaged.",
             stored.0, stored.1
         )),
         CrcStatus::Mismatch { stored, computed } => Some(format!(
             "The save's checksum doesn't match (stored {:#06x}/{:#06x}, computed {computed:#06x}). \
-             This may not be a Final Fantasy X save, or it is damaged or was edited by a tool that \
-             didn't update the checksum.",
+             It may be damaged, or was edited by a tool that didn't update the checksum.",
             stored.0, stored.1
         )),
         _ => None,
@@ -228,7 +275,7 @@ mod tests {
     use crate::format::SWITCH_HEADER_FFXED;
 
     fn finalized() -> Save {
-        let mut s = Save { buf: (0..SAVE_LEN).map(|i| (i * 31 % 253) as u8).collect() };
+        let mut s = Save { buf: LATER[..SAVE_LEN].to_vec() };
         s.finalize(true);
         s
     }
@@ -247,35 +294,76 @@ mod tests {
         r
     }
 
+    /// Random bytes, the same ones for the same seed.
+    fn noise(seed: u64, len: usize) -> Vec<u8> {
+        let mut random = crate::sphere::SplitMix(seed);
+        (0..len).map(|_| random.below(256) as u8).collect()
+    }
+
+    const EACH_LAYOUT: [(usize, &str); 5] = [(SAVE_LEN, "ffx_001"), (PS_LEN, "SAVES"), (PS_LEN, "data0001.bin"), (PS_LEN, "x"), (HD_LEN, "ffx_001")];
+
     #[test]
-    fn junk_of_the_right_size_is_flagged() {
-        // Random-looking bytes: the size passes, the checksum doesn't.
-        let mut x: u32 = 0x1234_5678;
-        let noise: Vec<u8> = (0..SAVE_LEN)
-            .map(|_| {
-                x ^= x << 13;
-                x ^= x >> 17;
-                x ^= x << 5;
-                x as u8
-            })
-            .collect();
-        let op = open(noise, "ffx_001", None).unwrap();
-        assert!(op.detection.suspect.as_deref().unwrap().contains("checksum fields"));
-        // A blank file.
-        let op = open(vec![0u8; SAVE_LEN], "ffx_001", None).unwrap();
-        assert!(op.detection.suspect.as_deref().unwrap().contains("blank"));
-        // A real save, and a PS2-style buffer with both CRC fields left at zero, are fine.
-        let s = finalized();
-        assert!(open(steam_file(&s), "ffx_001", None).unwrap().detection.suspect.is_none());
-        let mut ps2 = s.buf.clone();
-        for o in [26, 27, 25844, 25845] {
-            ps2[o] = 0;
+    fn random_data_is_refused() {
+        let others = [(0, "ffx_001"), (1, "ffx_001"), (SAVE_LEN - 1, "ffx_001"), (SAVE_LEN + 1, "ffx_001"), (HD_LEN + 1, "ffx_001"), (PSU_LEN, "ffx_001"), (PSU_LEN, "save.psu"), (0x840000, "card.ps2")];
+        for seed in 1..=10 {
+            for (len, name) in EACH_LAYOUT.into_iter().chain(others) {
+                assert!(open(noise(seed, len), name, None).is_err(), "{len} bytes of seed {seed} as {name}");
+            }
+            for (len, name) in EACH_LAYOUT {
+                // Behind the header of a real save, and with everything around the save as it should be.
+                let mut s = Save { buf: noise(seed, SAVE_LEN) };
+                s.buf[..64].copy_from_slice(&LATER[..64]);
+                let bad = s.buf.clone();
+                s.finalize(true);
+                let good = s.buf.clone();
+                s.finalize(false);
+                for (crc, data) in [("wrong", bad), ("right", good), ("no", s.buf)] {
+                    let mut raw = data;
+                    raw.resize(len, 0);
+                    for forced in [None, Some(Platform::Steam), Some(Platform::Ps2)] {
+                        let e = open(raw.clone(), name, forced).err().unwrap_or_else(|| panic!("{len} bytes of seed {seed} as {name} with {crc} checksum"));
+                        assert!(e.contains("isn't a Final Fantasy X save") || forced.is_some(), "{e}");
+                    }
+                }
+            }
         }
-        assert!(open(ps2, "ffx_001", None).unwrap().detection.suspect.is_none());
-        // The real saves in the test fixtures.
-        for (raw, name) in [(LATER, "ffx_012"), (EARLY, "ffx_000")] {
-            assert_eq!(open(raw.to_vec(), name, None).unwrap().detection.suspect, None, "{name}");
+        for (len, name) in EACH_LAYOUT {
+            for b in [0, 5, 0xFF] {
+                assert!(open(vec![b; len], name, None).is_err(), "blank");
+            }
         }
+    }
+
+    /// Damage leaves most of a save in place, so it opens, with the question or warning that `suspect` brings.
+    #[test]
+    fn a_damaged_save_still_opens() {
+        let mut noticed = 0;
+        for real in [EARLY, LATER] {
+            let s = Save { buf: real[..SAVE_LEN].to_vec() };
+            assert_eq!(sense(&s.buf), [100, 100]);
+            let blocks = (64..SAVE_LEN - 1000).step_by(500).map(|at| at..at + 1000);
+            let one_byte = 16000..16001;
+            for damage in blocks.chain(std::iter::once(one_byte)) {
+                let mut s = Save { buf: s.buf.clone() };
+                s.buf[damage.clone()].copy_from_slice(&noise(4, damage.len()));
+                let ps = [&s.buf[..], &[0; 1024]].concat();
+                for (raw, name, platform) in [(steam_file(&s), "ffx_001", Platform::Steam), (switch_file(&s), "ffx_001", Platform::Switch), (s.buf.clone(), "ffx_001", Platform::Ps2), (ps, "SAVES", Platform::Ps3)] {
+                    let op = open(raw, name, None).unwrap();
+                    assert_eq!(op.platform, platform, "{damage:?}");
+// The game's checksum is weak and misses some of the damage.
+                    let missed = is_valid(crc_status(&s.buf));
+                    noticed += usize::from(!missed);
+                    assert_eq!(op.detection.suspect.is_none(), missed, "{damage:?}");
+                    assert!(op.save.buf == s.buf);
+                }
+            }
+            // Fine, and so is a PS2 save without a checksum.
+            assert_eq!(open(real.to_vec(), "ffx_001", None).unwrap().detection.suspect, None);
+            let mut s = s;
+            s.finalize(false);
+            assert_eq!(open(s.buf, "ffx_001", None).unwrap().detection.suspect, None);
+        }
+        assert!(noticed > 300, "{noticed}");
     }
 
     #[test]

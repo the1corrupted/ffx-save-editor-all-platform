@@ -127,7 +127,7 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
 fn import(path: &std::path::Path, save: &mut Save) -> Result<(), String> {
     let from = ffx_core::session::Session::open(path, None)?;
     if from.opened.detection.suspect.is_some() {
-        return Err("Nothing imported: that file doesn't look like a Final Fantasy X save.".into());
+        return Err("Nothing imported: that save's checksum doesn't match, so it may be damaged.".into());
     }
     blitz::import_players(save, &from.opened.save)
 }
