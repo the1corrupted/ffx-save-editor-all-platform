@@ -7,9 +7,11 @@ use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
 use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
+use ffx_core::copying::{self, Source};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
+use ffx_core::supplies::{Shortfall, Supplies};
 use ffx_core::tables::{self, Entry};
 use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, sphere, unmapped};
 use std::collections::BTreeSet;
@@ -130,6 +132,17 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("An aeon's ability", &["edit::set_character_flag"], |a| abilities_of(a, VALEFOR, 3)),
         in_save(&["actions::only_tidus_in_party"], actions::only_tidus_in_party),
         in_save(&["actions::set_activation_everyone"], |s| actions::set_activation_everyone(s, 17)),
+        // Compare and Chapter Skip.
+        edit("Clone a value", &["copying::copy"], |a| {
+            let mut other = save(a).clone();
+            edit::set_affection(&mut other, AURON, 88).unwrap();
+            copying::copy(Source::Affection(AURON), &other, &mut a.session.as_mut().unwrap().opened.save, &mut a.chars.mode_counts).unwrap();
+        }),
+        in_save(&["supplies::give"], |s| {
+            let mut goal = Supplies::read(s);
+            goal.gil += 1000;
+            Shortfall::new(s, &goal).give(s)
+        }),
         // Items.
         in_save(&["edit::add_item"], |s| edit::add_item(s, tables::ITEMS.iter().find(|e| e.code[0] == 0x20 && edit::inventory(s).unwrap().iter().all(|i| !e.matches_memory(&[i.index, i.kind]))).unwrap(), 5)),
         in_save(&["edit::set_slot_quantity"], |s| {
@@ -192,6 +205,12 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor_linked"], |s| eq::set_armor_linked(s, spare(s, true), false)),
         in_save(&["equipment::add_copy"], |s| eq::add_copy(s, &Record::read(s, spare(s, false))?)),
         in_save(&["equipment::paste"], |s| eq::paste(s, spare(s, false), &Record::read(s, spare(s, true))?)),
+        in_save(&["equipment::empty_repeated_abilities"], |s| {
+            let i = spare(s, false);
+            let same = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            (0..2).try_for_each(|slot| eq::set_auto_ability(s, i, slot, same))?;
+            eq::empty_repeated_abilities(s, i)
+        }),
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Misc / Flags.
