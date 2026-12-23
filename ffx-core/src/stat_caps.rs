@@ -374,14 +374,14 @@ mod tests {
         assert_eq!([hp, mp].map(|st| recommended_base(&s, st, st.max)), [Some(80599), Some(8659)]);
         // With it there is room again.
         let worn = (0..eq::RECORDS).find(|&r| Record::read(&s, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
-        let break_hp = crate::tables::AUTO_ABILITIES.iter().find(|e| e.name == "Break HP Limit").unwrap();
+        let break_hp = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "Break HP Limit").unwrap();
         eq::set_auto_ability(&mut s, worn, 0, break_hp).unwrap();
         assert_eq!(over_now(&s, 0, hp), None);
         edit::write_stat(&mut s, hp, 0, 99999).unwrap();
         let o = over_now(&s, 0, hp).unwrap();
         assert_eq!((o.total.limit, o.break_armor, o.highest), (HP_CAP_BREAK, true, Some(80599)));
         // HP +30% on top: what Max Stats sets is still fine.
-        let plus = crate::tables::AUTO_ABILITIES.iter().find(|e| e.name == "HP +30%").unwrap();
+        let plus = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "HP +30%").unwrap();
         eq::set_auto_ability(&mut s, worn, 1, plus).unwrap();
         for (base, over) in [(80599, false), (80600, true)] {
             edit::write_stat(&mut s, hp, 0, base).unwrap();

@@ -2,7 +2,7 @@
 //! Most of it is also marked beside its field. Nothing here changes the save until a button is clicked.
 
 use crate::widgets::{REVIEW, WARN};
-use crate::{characters, equipment, items, name_list};
+use crate::{characters, equipment, items, App, Tab};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use ffx_core::abilities;
 use ffx_core::aeon;
@@ -62,13 +62,23 @@ pub enum Action {
     Go(Place),
 }
 
+/// "Tidus", "Tidus and Lulu", "Tidus, Yuna and Lulu", "Tidus, Yuna and 3 others".
+fn name_list(names: &[&str]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [a, b] => format!("{a} and {b}"),
+        [a, b, c] => format!("{a}, {b} and {c}"),
+        [a, b, rest @ ..] => format!("{a}, {b} and {} others", rest.len()),
+    }
+}
+
 /// "Tidus and Lulu are low on HP", for those whose current HP or MP isn't at the maximum.
 pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     let names: Vec<_> = off.iter().map(|m| CHARACTERS[m.ch]).collect();
-    let one = match names.len() {
-        0 => return None,
-        n => n == 1,
-    };
+    if names.is_empty() {
+        return None;
+    }
     let what = match (off.iter().any(|m| m.hp), off.iter().any(|m| m.mp)) {
         (true, true) => "HP and MP",
         (true, false) => "HP",
@@ -76,9 +86,9 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     };
     let problem = if off.iter().any(|m| m.over) {
         let dont = if what == "HP and MP" { "don't" } else { "doesn't" };
-        format!("{} {what} that {dont} match the maximum", if one { "has" } else { "have" })
+        format!("{} {what} that {dont} match the maximum", has(names.len()))
     } else {
-        format!("{} low on {what}", if one { "is" } else { "are" })
+        format!("{} low on {what}", if names.len() == 1 { "is" } else { "are" })
     };
     Some(format!("{} {problem}", name_list(&names)))
 }
@@ -86,12 +96,7 @@ pub fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
 /// "Tidus and Lulu have an overdrive gauge the game never uses".
 pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| CHARACTERS[w.ch]).collect();
-    let have = match names.len() {
-        0 => return None,
-        1 => "has",
-        _ => "have",
-    };
-    Some(format!("{} {have} an overdrive gauge the game never uses", name_list(&names)))
+    (!names.is_empty()).then(|| format!("{} {} an overdrive gauge the game never uses", name_list(&names), has(names.len())))
 }
 
 /// "255 / 100 will be corrected to 100 / 100"
@@ -421,4 +426,83 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(eg
     });
     let response = if open || !tip { r.response } else { r.response.on_hover_text(button_tip(list)) };
     Some((response, action))
+}
+
+impl App {
+    pub fn warnings(&mut self, ui: &mut egui::Ui) {
+        let Some(s) = self.session.as_ref() else { return };
+        let shown = self.sphere.pending.shown(&s.opened.save);
+        let list = list(&shown);
+        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges))) {
+            self.low_hp = None;
+        }
+        // The bubble and the hover text would cover each other.
+        let Some((button, action)) = menu(ui, &shown, &list, self.low_hp.is_none()) else { return };
+        if button.clicked() || self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), button.rect)) {
+            self.low_hp = None;
+        }
+        match action {
+            Some(Action::Fix(f)) => self.fix(f),
+            Some(Action::Go(p)) => self.go_to(p),
+            None => {}
+        }
+    }
+
+    /// Run the button of one warning.
+    pub fn fix(&mut self, fix: Fix) {
+        let Some(s) = self.session.as_mut() else { return };
+        let save = &mut s.opened.save;
+        let (done, result) = match fix {
+            Fix::HpMp => ("Current HP and MP now match the maximum".to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
+            Fix::Gauges => ("The overdrive gauges now have values the game uses".to_string(), edit::fix_gauges(save).map(|_| ())),
+            Fix::Stat { ch, stat } => {
+                let done = format!("{}'s {} now adds up to {}", edit::CHARACTERS[ch], stat.short(), stat.max);
+                let result = self.sphere.pending.fix_stat(save, ch, stat);
+                match stat.label {
+                    "Base HP" | "Base MP" if ch < sphere::PARTY => {
+                        (format!("{}'s {} is now {}", edit::CHARACTERS[ch], stat.label.replace("Base", "base"), edit::read_stat(save, stat, ch).unwrap_or(0)), result)
+                    }
+                    _ => (done, result),
+                }
+            }
+            Fix::BlitzSlots => ("The technique slots now match the levels".to_string(), blitzball::fix_slots(save)),
+            Fix::AeonBonus => {
+                ("The aeons' bonuses now just reach the maximum".to_string(), self.sphere.pending.fix_aeons(save))
+            }
+            Fix::AeonAbilities => {
+                ("Removed the abilities the game normally doesn't give".to_string(), abilities::remove_unexpected(save))
+            }
+            Fix::RepeatedAbilities(record) => {
+                ("Emptied the slots with a repeated ability".to_string(), eq::empty_repeated_abilities(save, record))
+            }
+            Fix::Combine => ("Combined the duplicate inventory lines".to_string(), edit::combine_duplicates(save)),
+        };
+        self.status = match result {
+            Ok(()) => {
+                s.dirty = true;
+                done
+            }
+            Err(e) => format!("Could not fix this: {e}"),
+        };
+    }
+
+    /// Show what a warning is about.
+    pub fn go_to(&mut self, place: Place) {
+        match place {
+            Place::Character(ch) => {
+                self.tab = Tab::Characters;
+                self.chars.ch = ch;
+            }
+            Place::Equipment(record) => {
+                self.tab = Tab::Equipment;
+                self.equip.select(record);
+            }
+            Place::Item(name) => {
+                self.tab = Tab::Items;
+                self.items.find(name);
+            }
+            Place::SphereGrid => self.sphere.open = true,
+            Place::Blitzball => self.blitz.open = true,
+        }
+    }
 }

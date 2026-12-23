@@ -94,11 +94,19 @@ pub struct Group {
 }
 
 pub const GAME_TIME: usize = 252;
-pub(crate) const GIL: usize = 15752;
 pub const BATTLES_FOUGHT: usize = 15700;
+pub(crate) const GIL: usize = 15752;
+
+/// The game time in seconds.
+pub fn game_time(save: &Save) -> u32 {
+    save.uint(GAME_TIME, 4).unwrap_or(0)
+}
 
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
 static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
+
+/// The field for the party's gil.
+pub static GIL_FIELD: &Field = &GROUPS[0].fields[0];
 
 pub static GROUPS: &[Group] = &[
     Group {
@@ -184,10 +192,8 @@ pub fn set_character_name(save: &mut Save, ch: usize, name: &str) -> Result<(), 
         return Err(format!("names are limited to {NAME_MAX_CHARS} characters"));
     }
     save.set_text(name_offset(ch), name)?;
-    let slot = name_offset(ch);
-    // Anything else in these two bytes is a leftover (PS2-size saves don't use them).
-    if crate::language::Language::from_byte(save.u8(slot + NAME_LANGUAGE)?).is_some() && save.u8(slot + NAME_IS_DEFAULT)? == 1 {
-        save.set(slot + NAME_IS_DEFAULT, &[0])?;
+    if crate::language::name_marks(save, ch).is_some() {
+        save.set(name_offset(ch) + NAME_IS_DEFAULT, &[0])?;
     }
     Ok(())
 }

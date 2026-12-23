@@ -263,7 +263,7 @@ impl CatchUp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, fill_inventory, later};
     use crate::supplies::free_slots;
     use crate::tables;
 
@@ -344,21 +344,12 @@ mod tests {
 
     #[test]
     fn only_spheres_with_room_are_offered() {
-        let item = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        let item = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
         let all = CatchUp::new(&early(), &goal(&later()));
         assert!(all.no_room.is_empty());
         // Every slot holds something else, except a stack of Mana Spheres.
         let mut s = early();
-        let empty = tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap();
-        for i in 0..edit::INVENTORY_SLOTS {
-            edit::set_slot_item(&mut s, i, empty).unwrap();
-        }
-        let wanted = |e: &tables::Entry| NODE_SPHERES.contains(&e.name) || KEY_SPHERES.contains(&e.name);
-        let others = tables::ITEMS.iter().filter(|e| e.code.len() == 2 && e.memory_bytes()[..] != edit::EMPTY_SLOT && !wanted(e));
-        for (i, e) in others.take(edit::INVENTORY_SLOTS).enumerate() {
-            edit::set_slot_item(&mut s, i, e).unwrap();
-            edit::set_slot_quantity(&mut s, i, 1).unwrap();
-        }
+        fill_inventory(&mut s, &[&NODE_SPHERES[..], &KEY_SPHERES].concat());
         assert_eq!(free_slots(&s), 0);
         edit::set_slot_item(&mut s, 50, item("Mana Sphere")).unwrap();
         let c = CatchUp::new(&s, &goal(&later()));
@@ -370,7 +361,7 @@ mod tests {
         c.give(&mut s).unwrap();
         assert!(codes(&s) == before, "no item is replaced");
         // One free slot takes one more kind.
-        edit::set_slot_item(&mut s, 7, empty).unwrap();
+        edit::empty_slot(&mut s, 7).unwrap();
         s.buf[SPHERE_LEVEL] = 0;
         let c = CatchUp::new(&s, &goal(&later()));
         assert!(c.spheres.iter().any(|x| x.0 == "Power Sphere"));
@@ -437,7 +428,7 @@ mod tests {
 
     #[test]
     fn having_more_than_needed_of_one_kind_is_fine() {
-        let (mut s, item) = (early(), |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap());
+        let (mut s, item) = (early(), |n: &str| tables::find_name(tables::ITEMS, n).unwrap());
         edit::add_item(&mut s, item("Power Sphere"), 99).unwrap();
         let mut target = later();
         target.buf[SPHERE_LEVEL] = 0;

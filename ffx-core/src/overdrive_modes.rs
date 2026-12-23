@@ -32,6 +32,12 @@ fn counter(ch: usize, i: usize) -> (usize, usize) {
     (char_offset(c.offset, ch), c.size)
 }
 
+/// How many more times the character has to do the action of mode `i` to learn it.
+pub(crate) fn left(s: &Save, ch: usize, i: usize) -> Result<u32, String> {
+    let (off, size) = counter(ch, i);
+    s.uint(off, size)
+}
+
 /// The counters of modes that the editor marked as learned, from before it did, by character and mode
 /// (an index into `OVERDRIVE_MODE_FLAGS`). They aren't in the save, so they last until another one is opened.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -45,7 +51,7 @@ impl Counts {
         if on {
             self.remember(s, ch, i)?;
             s.set_uint(off, size, 0)?;
-        } else if s.uint(off, size)? == 0 {
+        } else if left(s, ch, i)? == 0 {
             let count = self.0.remove(&(ch, i)).unwrap_or_else(|| start(ch, i));
             s.set_uint(off, size, count)?;
         }
@@ -69,8 +75,7 @@ impl Counts {
 
     fn remember(&mut self, s: &Save, ch: usize, i: usize) -> Result<(), String> {
         if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
-            let (off, size) = counter(ch, i);
-            self.0.insert((ch, i), s.uint(off, size)?);
+            self.0.insert((ch, i), left(s, ch, i)?);
         }
         Ok(())
     }
@@ -83,8 +88,7 @@ mod tests {
     use crate::fixtures::{early, later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 
     fn count(s: &Save, ch: usize, i: usize) -> u32 {
-        let c = &OVERDRIVE_MODE_COUNTERS[i];
-        s.uint(char_offset(c.offset, ch), c.size).unwrap()
+        left(s, ch, i).unwrap()
     }
 
     /// Counters only go down, so no save can have more left than a new game.

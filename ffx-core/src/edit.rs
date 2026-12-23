@@ -49,8 +49,11 @@ pub const AURON: usize = 2;
 pub const KIMAHRI: usize = 3;
 pub const WAKKA: usize = 4;
 pub const LULU: usize = 5;
+pub const RIKKU: usize = 6;
 pub const SEYMOUR: usize = 7;
-const YOJIMBO: usize = 14;
+pub const VALEFOR: usize = 8;
+pub const SHIVA: usize = 11;
+pub const YOJIMBO: usize = 14;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
@@ -69,6 +72,8 @@ pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
 pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
 pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
 pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
+
+pub const POISON_DAMAGE: Stat = stat("Poison Damage %", 22083, 1, 255);
 
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
@@ -90,7 +95,7 @@ pub static CHARACTER_STATS: &[Stat] = &[
     SPHERE_LEVELS_USED,
     ABILITY_POINTS,
     ENEMIES_DEFEATED,
-    stat("Poison Damage %", 22083, 1, 255),
+    POISON_DAMAGE,
 ];
 
 /// Base HP to Accuracy: the stats the sphere grid adds to. `max` is the game's highest limit.
@@ -218,7 +223,7 @@ pub fn set_overdrive_mode(save: &mut Save, ch: usize, v: u8) -> Result<(), Strin
 }
 
 /// Characters from this one on are aeons.
-pub const FIRST_AEON: usize = 8;
+pub const FIRST_AEON: usize = VALEFOR;
 
 /// Whether the game's Aeons menu won't teach them anything: Yojimbo and the Magus Sisters are grayed out there.
 pub fn has_fixed_abilities(ch: usize) -> bool {
@@ -327,7 +332,8 @@ pub fn set_slot_item(save: &mut Save, slot: usize, item: &Entry) -> Result<(), S
     save.set(ITEM_CODES_OFFSET + 2 * slot, &mem)
 }
 
-fn empty_slot(save: &mut Save, slot: usize) -> Result<(), String> {
+/// Take whatever is in a slot out of it.
+pub(crate) fn empty_slot(save: &mut Save, slot: usize) -> Result<(), String> {
     save.set(ITEM_CODES_OFFSET + 2 * slot, &EMPTY_SLOT)?;
     save.set(ITEM_QUANTITIES_OFFSET + slot, &[0])
 }
@@ -427,7 +433,7 @@ pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, fill_inventory, later};
     use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES, OVERDRIVE_MODE_COUNTERS};
 
     fn stat_named(n: &str) -> &'static Stat {
@@ -479,7 +485,7 @@ mod tests {
     #[test]
     fn add_item_stacks_or_takes_the_first_empty_slot() {
         let mut s = later();
-        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
         // Potion is already in slot 1 of this save with 97.
         assert_eq!(add_item(&mut s, find("Potion"), 5).unwrap(), 0);
         assert_eq!(inventory_slot(&s, 0).unwrap().quantity, 99);
@@ -496,15 +502,8 @@ mod tests {
     #[test]
     fn add_item_refuses_a_full_inventory() {
         let mut s = later();
-        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
-        // Fill every slot with a different item, leaving out the Elixir.
-        for i in 0..INVENTORY_SLOTS {
-            s.set(ITEM_CODES_OFFSET + 2 * i, &EMPTY_SLOT).unwrap();
-        }
-        let others = tables::ITEMS.iter().filter(|e| e.memory_bytes() != EMPTY_SLOT && e.name != "Elixir");
-        for (i, e) in others.take(INVENTORY_SLOTS).enumerate() {
-            set_slot_item(&mut s, i, e).unwrap();
-        }
+        let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
+        fill_inventory(&mut s, &["Elixir"]);
         assert!(add_item(&mut s, find("Elixir"), 1).is_err());
         // An item already there still stacks.
         assert_eq!(add_item(&mut s, find("Potion"), 1).unwrap(), 0);
@@ -513,7 +512,7 @@ mod tests {
     #[test]
     fn an_item_cannot_be_put_on_a_second_line() {
         let mut s = later();
-        let find = |n: &str| tables::ITEMS.iter().find(|e| e.name == n).unwrap();
+        let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
         let empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
         let before = s.buf.clone();
         // Potion is in slot 1.
@@ -663,7 +662,7 @@ mod tests {
     #[test]
     fn inventory_editing_round_trips() {
         let mut s = early();
-        let elixir = tables::ITEMS.iter().find(|e| e.name == "Elixir").unwrap();
+        let elixir = tables::find_name(tables::ITEMS, "Elixir").unwrap();
         set_slot_item(&mut s, 0, elixir).unwrap();
         assert_eq!(set_slot_quantity(&mut s, 0, 250).unwrap(), 99);
         let slot = inventory_slot(&s, 0).unwrap();

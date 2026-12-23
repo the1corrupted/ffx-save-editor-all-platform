@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
+use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
 pub const OK: Color32 = Color32::from_rgb(106, 190, 120);
@@ -143,6 +144,15 @@ pub fn dialog(ctx: &egui::Context, title: &str, add: impl FnOnce(&mut Ui)) {
     egui::Window::new(title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, add);
 }
 
+/// A system dialog to pick a file, starting in `folder` or wherever the system likes.
+pub fn file_dialog(title: impl Into<String>, folder: Option<&Path>) -> rfd::FileDialog {
+    let d = rfd::FileDialog::new().set_title(title);
+    match folder {
+        Some(f) => d.set_directory(f),
+        None => d,
+    }
+}
+
 /// Integer drag field. Returns the new value when the user changed it.
 /// A stored value above the editor's limit is shown as it is (never clamped just by being drawn);
 /// the limit applies only to values the user types or drags.
@@ -180,8 +190,7 @@ pub fn entry_name(table: &[Entry], e: &Entry) -> String {
 
 /// Label for a code that may not be in the table.
 pub fn entry_label(table: &'static [Entry], mem: &[u8]) -> String {
-    let found = if mem.len() == 1 { tables::find_id(table, mem[0]) } else { tables::find_memory(table, mem) };
-    match found {
+    match tables::find_memory(table, mem) {
         Some(e) => entry_name(table, e),
         None => format!("Unknown ({})", mem.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")),
     }
@@ -561,4 +570,32 @@ pub fn list_row(ui: &mut Ui, selected: bool, text: impl Into<egui::WidgetText>) 
 pub fn dot(ui: &mut Ui, c: Color32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
     ui.painter().circle_filled(r.center(), 4.0, c);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Clicking a list row far from its text, near the right edge of its cell, still selects it.
+    #[test]
+    fn list_rows_are_clickable_across_their_cell() {
+        let ctx = egui::Context::default();
+        let click = |pressed, pos| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        let pos = egui::pos2(190.0, 10.0);
+        let mut clicked = false;
+        for events in [vec![], vec![egui::Event::PointerMoved(pos), click(true, pos)], vec![click(false, pos)]] {
+            let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 100.0))), events, ..Default::default() };
+            let _ = ctx.run(raw, |ctx| {
+                egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.set_max_width(200.0);
+                        let row = list_row(ui, false, "Ifrit");
+                        assert_eq!(row.rect.width(), 200.0);
+                        clicked |= row.clicked();
+                    });
+                });
+            });
+        }
+        assert!(clicked);
+    }
 }

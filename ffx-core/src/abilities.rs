@@ -73,6 +73,11 @@ pub fn all() -> &'static [GridAbility] {
     })
 }
 
+/// The ability on the sphere grid that this flag is for, if there is one.
+pub fn with_flag(flag: &Flag) -> Option<&'static GridAbility> {
+    all().iter().find(|a| a.flag == flag)
+}
+
 /// The nodes on this save's grid that teach an ability. The game's grids have one per ability, but an
 /// edited grid can have several or none.
 fn nodes(s: &Save, a: &GridAbility) -> Result<Vec<usize>, String> {
