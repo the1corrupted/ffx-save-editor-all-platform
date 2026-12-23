@@ -125,12 +125,12 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
     save.buf[ENGLISH_OPTION_BIT] &= !1;
 
     let mut custom = vec![];
-    for ch in 0..CHARACTER_COUNT {
+    for (ch, who) in CHARACTERS.iter().enumerate() {
         let slot = name_offset(ch);
         let marks = name_marks(save, ch).filter(|_| !from_ps2);
         if lang == Language::English && has_japanese_name(save, ch) {
             // The game does this too, but until then the name would be unreadable.
-            let _ = save.set_text(slot, CHARACTERS[ch]);
+            let _ = save.set_text(slot, who);
         }
         let is_default = marks.is_some_and(|(_, default)| default) || is_default_name(save, ch);
         // A custom name keeps its own language if it has one: the game converts names between

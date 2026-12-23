@@ -1,3 +1,5 @@
+//! The command-line tool, `ffx-save-editor`. Run it without arguments for its commands.
+
 use ffx_core::chapter;
 use ffx_core::detect::{self, Detection, Opened};
 use ffx_core::edit::{self, CHARACTERS};
