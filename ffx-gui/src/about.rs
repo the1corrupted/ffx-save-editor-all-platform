@@ -1,6 +1,7 @@
 //! The About window's text: the third-party notices (Markdown) and the Apache-2.0 licence
 //! (plain text with hard line breaks), shown as formatted text rather than raw source.
 
+use crate::widgets;
 use eframe::egui::{self, RichText, Ui};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 use ffx_core::translate::tr;
@@ -12,7 +13,7 @@ const REPO: &str = "https://github.com/the1corrupted/ffx-save-editor-all-platfor
 /// rows would run off the side of the window.
 fn notices() -> String {
     let md = include_str!("../../THIRD_PARTY_NOTICES.md").replace("](LICENSE)", &format!("]({REPO}/blob/main/LICENSE)"));
-    tables_to_lists(&md)
+    widgets::two_headings(&tables_to_lists(&md))
 }
 
 /// Rewrite each Markdown table as a bullet list: the first cell in bold, then each other cell
@@ -53,7 +54,7 @@ pub struct State {
 }
 
 pub fn show(ui: &mut Ui, st: &mut State) {
-    ui.label(RichText::new(concat!("FFX Save Editor ", env!("CARGO_PKG_VERSION"))).strong().size(16.0));
+    ui.label(RichText::new(concat!("FFX Save Editor ", env!("CARGO_PKG_VERSION"))).heading().strong());
     ui.hyperlink(REPO);
     ui.separator();
     egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {

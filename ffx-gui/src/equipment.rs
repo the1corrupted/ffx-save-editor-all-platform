@@ -86,8 +86,10 @@ pub const NOT_PARTY_LOOK: &str = msg!("Not one of the party's normal weapon or a
      freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). \
      Pick a look from the top of the list.");
 
-/// Width of the equipment list panel, in points.
-pub const LIST_W: f32 = 200.0;
+/// Width of the equipment list panel.
+pub const LIST_W: f32 = 214.0;
+/// Its column of slot numbers.
+const SLOT_W: f32 = 30.0;
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
@@ -112,7 +114,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             // the selection, the bold "worn" rows or the Add row's text change.
             let mut clicked: Option<usize> = None;
             ui.spacing_mut().button_padding.x = 6.0;
-            let item_w = (ui.available_width() - 28.0 - 8.0).max(120.0);
+            let item_w = (ui.available_width() - SLOT_W - 8.0).max(120.0);
             let cell = |ui: &mut Ui, add: &mut dyn FnMut(&mut Ui)| {
                 ui.horizontal(|ui| {
                     ui.set_min_width(item_w);
@@ -120,7 +122,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     add(ui);
                 });
             };
-            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(28.0).show(ui, |ui| {
+            egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(SLOT_W).show(ui, |ui| {
                 ui.label(RichText::new(tr("Slot")).color(MUTED));
                 cell(ui, &mut |ui| {
                     ui.label(RichText::new(tr("Item")).color(MUTED));
@@ -156,8 +158,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     let mut rt = RichText::new(&name);
                     if !r.occupied() {
                         rt = rt.color(MUTED).italics();
-                    }
-                    if r.equipped_on() != 0xFF {
+                    } else if r.equipped_on() != 0xFF {
                         rt = rt.strong();
                     }
                     cell(ui, &mut |ui| {
@@ -203,7 +204,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                 let slot = if entry.fixed { entry.label.clone() } else { tr!("Equipment slot {slot}", slot = entry.number) };
                 ui.heading(RichText::new(slot).strong());
                 let item = if r.occupied() { label(&r) } else { tr("Empty").into() };
-                ui.label(RichText::new(item).size(16.0).color(ACCENT));
+                ui.label(RichText::new(item).heading().color(ACCENT));
                 ui.label(RichText::new(tr!("record {n}", n = rec)).color(MUTED));
             });
             ui.horizontal(|ui| {

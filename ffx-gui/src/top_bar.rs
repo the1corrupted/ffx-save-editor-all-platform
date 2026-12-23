@@ -37,11 +37,11 @@ impl App {
                 for t in Tab::ALL {
                     let n = t.name();
                     let selected = self.tab == t;
-                    let text = RichText::new(n).size(15.0);
+                    let text = RichText::new(n);
                     // Selected: filled accent. Others: outlined chips that light up on hover, so
                     // they read as clickable tabs rather than labels.
                     let b = if selected {
-                        egui::Button::new(text.strong().color(Color32::WHITE)).fill(ACCENT.linear_multiply(0.55)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
+                        egui::Button::new(text.color(Color32::WHITE)).fill(ACCENT.linear_multiply(0.55)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
                     } else {
                         egui::Button::new(text.color(Color32::from_gray(200))).fill(Color32::from_rgb(38, 42, 52)).stroke(egui::Stroke::new(1.0_f32, Color32::from_gray(90)))
                     }
@@ -60,7 +60,7 @@ impl App {
     }
 
     fn bar_buttons(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new(tr("FFX Save Editor")).size(18.0).strong().color(ACCENT));
+        ui.label(RichText::new(tr("FFX Save Editor")).heading().color(ACCENT));
         ui.add_space(12.0);
         if ui.button(tr("Open…")).clicked() {
             self.pick_file(None);
@@ -238,7 +238,7 @@ fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
         .stroke(egui::Stroke::new(1.0_f32, c))
         .corner_radius(10.0)
         .inner_margin(egui::Margin::symmetric(8, 2))
-        .show(ui, |ui| ui.label(RichText::new(text).color(c).small().strong()))
+        .show(ui, |ui| ui.label(RichText::new(text).color(c).small()))
         .response
 }
 

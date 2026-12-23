@@ -192,7 +192,8 @@ pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
     sync_party_header(s)
 }
 
-/// Put someone else, or nobody, in a party-order slot. Whoever is then in no slot is turned off, unless it is an aeon.
+/// Put someone else, or nobody, in a party-order slot. Whoever goes in is enabled, and whoever is then in no slot is
+/// turned off, unless it is an aeon.
 /// After an emptied slot, everyone moves up.
 pub fn change_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
     let old = edit::party_member(s, slot)?;
@@ -207,6 +208,9 @@ pub fn change_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
         close_gaps(s)?;
     } else {
         edit::set_party_member(s, slot, id)?;
+        if id as usize <= SEYMOUR {
+            edit::set_activation(s, id as usize, edit::ENABLED)?;
+        }
     }
     if !members(s).contains(&old) {
         turn_off(s, old as usize)?;
@@ -660,11 +664,12 @@ mod tests {
         change_party_slot(&mut s, 1, NO).unwrap();
         assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 8)), (vec![0, 5, NO, NO], valefor));
         // Seymour is turned off too, but to another value.
-        for (before, after) in [(17, 16), (0, 0)] {
+        for before in [17, 16, 0] {
             edit::set_activation(&mut s, SEYMOUR, before).unwrap();
             change_party_slot(&mut s, 2, 7).unwrap();
+            assert_eq!(edit::activation(&s, SEYMOUR), Ok(17), "going in enables him");
             change_party_slot(&mut s, 2, NO).unwrap();
-            assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, SEYMOUR)), (vec![0, 5, NO, NO], Ok(after)));
+            assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, SEYMOUR)), (vec![0, 5, NO, NO], Ok(16)));
         }
         // Whoever is in another slot too is still in the party.
         edit::set_party_member(&mut s, 2, 5).unwrap();
