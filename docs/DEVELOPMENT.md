@@ -336,10 +336,18 @@ Written by a skip:
 | 4652-7211 | blitzball; kept if both saves are at story 610 or later |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined |
+| 25604, 25704 | Rikku's and Shiva's names, see below |
 
 15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
+name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
+names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
+default name or back, and leaves any other name alone. The default is the English name for the English and European
+versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
+so those stay and the user is told.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -369,6 +377,29 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### Supplies
+
+`ffx_core::supplies` holds the gil, battles and healing items of each chapter, at the end of its `level` line in the table.
+Auto-build raises what is lower and never takes anything away. Gil and items are what the developer save holds at
+that point; both together, because the gil falls when the developers spend it:
+
+| Saves | Gil | Why |
+|---|---|---|
+| 14 to 15 | 2,449 to 2,320 | not known |
+| 25 to 26 | 6,075 to 4,275 | potions, Phoenix Downs and cures for Luca, and 100 to O'aka |
+| 32 to 33 | 5,245 to 2,309 | more of the same |
+| 52 to 53 | 56,177 to 47,481 | probably equipment: few items change |
+| 82 to 83 | 276,130 to 249,289 | probably equipment: few items change |
+| 88 to 89 | 349,682 to 89,682 | Yojimbo: exactly 260,000, and he has joined |
+| 90 to 91 | 89,682 to 74,303 | Phoenix Downs, Holy Water and others |
+
+Item counts jump around save 86, when the developers collected monsters (98 battles, Mega-Potions from 22 to 82), and
+Potions drop to 0 at save 91. The battle count (15700) only rises, from 3 to 692.
+
+The aeons follow the battle count: `aeon::AT_LEAST` has a step at 60 battles and then every 30 up to 600. In the
+developer saves two more values rise with every battle: each character's own battles (22108) and enemies defeated
+(22112). Both are left alone, as nothing is known to depend on them. Not tested in the game yet: a save with a raised battle count.
+
 #### New Game+
 
 `chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the
@@ -391,7 +422,7 @@ a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A ne
 saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
-primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
+primer count at 3212 is recounted. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 

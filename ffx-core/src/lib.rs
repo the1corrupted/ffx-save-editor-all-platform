@@ -27,6 +27,7 @@ pub mod save;
 pub mod saves_folder;
 pub mod tables;
 pub mod strength;
+pub mod supplies;
 pub mod text;
 pub mod unmapped;
 

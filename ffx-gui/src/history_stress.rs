@@ -271,6 +271,7 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         // Chapter skip.
         edit("Catch up", &["strength::give", "strength::change_levels"], |a| change(a, |s| chapter::all().pop().unwrap().catch_up(s).give(s))),
+        edit("Supplies", &["supplies::give"], |a| change(a, |s| chapter::all().pop().unwrap().shortfall(s).give(s))),
         edit("Chapter Skip", &["chapter::apply"], |a| change(a, |s| { chapter::all()[60].apply(s); Ok(()) })),
         in_save(&["chapter::new_game_plus"], chapter::new_game_plus),
         // The sphere grid's Actions menu, which changes the save at once.
