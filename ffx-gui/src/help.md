@@ -136,7 +136,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **To replace someone**, pick another name from the top of the list in their slot. It offers mainline characters who are **Enabled** but not in the party. Whoever you replace is turned off.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
 - **To change the order**, press **↔** to swap two neighbors. In a party of three or more, you can also pick someone from another slot, below the line in the list, and the two trade places. Swapping doesn't change anyone's **Activation**.
-- **Override** shows all 18 slots and offers everyone. Aeons keep their activation whether you add them or take them out. **Aeons as party members haven't been tested**, so try it on a copy.
+- **Override** shows all 18 slots and offers everyone. Aeons keep their activation whether you add them or take them out. **Use aeons in the party at your own risk:** Bahamut could fight, but may get only one turn, and a story battle took him out of the party.
 - **Gray ⚠:** something in the party is unusual, such as someone who isn't enabled, an aeon, or an empty slot among the first three with someone behind it. If someone is in it twice, **Fix** keeps the first slot.
 
 # Equipment
