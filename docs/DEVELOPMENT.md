@@ -536,6 +536,22 @@ A kind never goes past 99 or onto a second line; `over_limit` says that more was
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
 
+#### Omega Ruins
+
+Number 111 isn't in the table. `chapter::omega_ruins` makes it from point 105 (airship, story 2970), whose list of
+destinations already has the ruins (3265 bit 2, confirmed in the game), and the values in `OMEGA_RUINS`: room 258,
+entrance 2, map 590 and what else changed on arrival. They come from comparing a save at point 105 with one the game
+wrote after flying there from it. What the walk and a battle had changed is left out: position (220-233), affection, explored map,
+battles, gil, AP and fiends met. The meaning of 76, 82, 244, 246, 268, 1166, 3136 and 3471-3477 isn't known.
+
+Its story progress is lower than that of 106 to 110, so `Chapter::bonus` marks it, and `closest` only picks it for a
+save in the ruins (rooms 258 and 271).
+
+The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
+level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
+nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
+is chosen too. Equipment isn't part of Auto-build. Not tested in the game yet.
+
 #### Supplies
 
 `ffx_core::supplies` holds the gil, battles and healing items of each chapter, at the end of its `level` line in the table.

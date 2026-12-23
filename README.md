@@ -296,6 +296,10 @@ far had one. If you have a save with one, sharing it would help confirm it.
 **Chapter Skip**, to the right of the tabs, moves the open save to another point of the story. It lists 110 points
 from Baaj Temple to the inside of Sin, each with the place, story progress and who has joined.
 
+Number 111 is a bonus area, the **Omega Ruins**. It isn't part of the story: a skip sets the story to 2970, when the
+airship can fly there and the battle with Sin hasn't started. It has the highest goals of all: 850 battles instead of
+the 692 at 110, with the level, gil and items raised in step.
+
 The list opens at the point your save has most likely reached, marked **You are here** in green. This is a
 guess from its story progress, room and flags.
 
