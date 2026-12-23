@@ -87,6 +87,11 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    the next number up, such as `ffx_004` for `ffx_003`. If that file already exists, it gets the
    same `.bak` copy. **Revert** reloads the file and
    drops your edits.
+5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).
+   Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
+   number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
+   they undo your typing first. Undo never changes a file, so save again if you undo something that is already
+   saved. The last 200 steps are kept until you open another save.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
 2 items`. Hover it for the names, or click it for the full list in **Details**, where
@@ -99,13 +104,13 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a stat total over its limit, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, HP or MP that needs Break Limit armor, abilities that don't fit an item,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item,
   someone unusual in the party order, a sphere grid from another release, or odd blitzball data.
 
-**Fix** for a stat works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
+**Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
 lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
 correct wrong overdrive gauges by themselves, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
 
@@ -131,12 +136,13 @@ is a save.
   Abilities are a list of what the character knows, with tabs for Skill, Special, White Magic and
   Black Magic: **×** removes one, **Add ability…** offers the rest, and **Learn all** adds everything on the
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
+  For Yojimbo, Cindy, Sandy and Mindy a gray ⚠ says that the game normally doesn't let their abilities be changed.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
   has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
-  kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul, with the resulting
-  stat beside it, because the game works out the rest from Yuna.
+  kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul. The base before it is
+  worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. For the others, the part from the sphere grid stands before the base stat, with the total after it. An aeon's bonus can't take the total over the limit.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
@@ -170,6 +176,8 @@ is a save.
 * **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
   optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
   flags, and the global overdrive and special-ability unlocks.
+  **Advanced** at the bottom leads to **Unmapped values**: raw values with their address that have no field
+  of their own. We only kind of know what they do, so try changes on a copy.
 
 A value shown in amber is above the editor's normal limit. It is left exactly as stored until you
 change it. A checkbox shown half-ticked controls several flags that currently disagree in the save.
@@ -230,7 +238,13 @@ from your save.
 * Node colours follow the usual guides: red Strength / Magic, blue Defense / Magic Defense, yellow
   Agility / Accuracy / Evasion / Luck, green HP / MP, pink abilities, red-rimmed locks, grey empty.
 
-**Details**, beside the file name, also says which release of the game the save looks like it came from,
+**Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
+what a save would change. **Compare** lists what differs between the open file and another save, from the one with
+less game time to the one with more. It has every value, also those the editor has no field for, with their
+addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
+two. Neither file is changed.
+
+**File** also says which release of the game the save looks like it came from,
 and warns if a save seems to have been converted from another release.
 
 ## Blitzball

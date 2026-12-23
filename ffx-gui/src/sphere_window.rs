@@ -6,7 +6,7 @@
 
 use crate::widgets::{self, card, offset_tip, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, FontId, Pos2, RichText, Stroke, Ui, Vec2};
-use ffx_core::{abilities, actions};
+use ffx_core::{abilities, actions, aeon};
 use ffx_core::auto_build::Build;
 use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
@@ -192,7 +192,7 @@ impl Map {
 
 /// Changes made on the map, held until the file is saved. Several characters can share a node (after a Friend
 /// Sphere, for example), so activation is staged per node and character.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Pending {
     /// (save node, character) -> activated
     act: BTreeMap<(usize, usize), bool>,
@@ -210,8 +210,13 @@ pub struct Pending {
 }
 
 /// The stats `Pending` puts back on Discard: the base stats, and the current and most HP and MP that go with them.
-fn kept_stats() -> impl Iterator<Item = &'static Stat> {
-    CHARACTER_STATS.iter().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label)).chain([&stat_caps::MAX_HP, &stat_caps::MAX_MP])
+fn kept_stats() -> impl Iterator<Item = Stat> {
+    CHARACTER_STATS.iter().copied().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label)).chain(edit::BASE_STATS.iter().map(aeon::total_stat))
+}
+
+/// The character whose sphere grid nodes count for `ch`: Yuna for the aeons.
+fn whose_nodes(ch: usize) -> usize {
+    if ch >= edit::FIRST_AEON { 1 } else { ch }
 }
 
 impl Pending {
@@ -382,7 +387,7 @@ impl Pending {
         for ch in build.built() {
             self.keep_stats(save, &new, ch);
             for stat in kept_stats() {
-                edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+                edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
             }
         }
         Ok(())
@@ -400,7 +405,7 @@ impl Pending {
         let new = new.ok_or("nothing was fixed")?;
         self.keep_stats(save, &new, ch);
         for stat in kept_stats() {
-            edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+            edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
         }
         Ok(())
     }
@@ -408,7 +413,7 @@ impl Pending {
     /// Remember one character's stats before Max Stats or Auto-build replaces them with those in `new`, if nodes it
     /// counts on are only pending. After a second time, the first "before" still holds.
     pub fn keep_stats(&mut self, save: &Save, new: &Save, ch: usize) {
-        if !self.act.iter().any(|(&(_, c), &on)| c == ch && on) {
+        if !self.act.iter().any(|(&(_, c), &on)| c == whose_nodes(ch) && on) {
             return;
         }
         self.remember(save, new, ch);
@@ -416,7 +421,7 @@ impl Pending {
 
     /// Note one character's stats in `save`, about to become those in `new`, for Discard to put back.
     fn remember(&mut self, save: &Save, new: &Save, ch: usize) {
-        let read = |s: &Save| kept_stats().map(|st| edit::read_stat(s, st, ch).unwrap_or(0)).collect::<Vec<_>>();
+        let read = |s: &Save| kept_stats().map(|st| edit::read_stat(s, &st, ch).unwrap_or(0)).collect::<Vec<_>>();
         let (old, new) = (read(save), read(new));
         let kept = self.stats.entry(ch).or_insert_with(|| old.iter().map(|&v| (v, v)).collect());
         for (k, (old, new)) in kept.iter_mut().zip(old.into_iter().zip(new)) {
@@ -439,14 +444,25 @@ impl Pending {
         let list = stat_caps::mismatched(&new);
         for ch in list.iter().map(|m| m.ch) {
             stat_caps::fill(&mut new, ch)?;
-            if !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == ch) {
+            if !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == whose_nodes(ch)) {
                 self.remember(save, &new, ch);
             }
             for stat in kept_stats() {
-                edit::write_stat(save, stat, ch, edit::read_stat(&new, stat, ch)?)?;
+                edit::write_stat(save, &stat, ch, edit::read_stat(&new, &stat, ch)?)?;
             }
         }
         Ok(list)
+    }
+
+    /// Lower the aeons' bonuses that are over the limit with the pending changes.
+    pub fn fix_aeons(&mut self, save: &mut Save) -> Result<(), String> {
+        let mut new = self.applied(save).ok_or("could not apply the pending sphere grid changes")?;
+        for t in aeon::fix(&mut new)? {
+            for stat in [*t.stat, aeon::total_stat(t.stat)] {
+                edit::write_stat(save, &stat, t.ch, edit::read_stat(&new, &stat, t.ch)?)?;
+            }
+        }
+        Ok(())
     }
 
     /// Drop everything pending. Stats worked out from the pending nodes go back to what
@@ -455,8 +471,8 @@ impl Pending {
         let mut changed = false;
         for (ch, kept) in std::mem::take(self).stats {
             for (stat, (before, after)) in kept_stats().zip(kept) {
-                if before != after && edit::read_stat(save, stat, ch) == Ok(after) {
-                    changed |= edit::write_stat(save, stat, ch, before).is_ok();
+                if before != after && edit::read_stat(save, &stat, ch) == Ok(after) {
+                    changed |= edit::write_stat(save, &stat, ch, before).is_ok();
                 }
             }
         }
@@ -563,6 +579,14 @@ impl State {
         self.msg.clear();
         self.node = self.node.min(grid.node_count() - 1);
         self.grid_map = Map::parse(sphere::map_text(grid));
+    }
+
+    /// Undo or redo changed `save`; these are the pending changes that go with it.
+    pub fn restore(&mut self, save: &Save, pending: Pending) {
+        // First, as loading another grid's map drops what is pending.
+        self.ensure_map(Grid::read(save).unwrap_or(Grid::Original));
+        self.pending = pending;
+        self.msg.clear();
     }
 }
 
@@ -1431,5 +1455,109 @@ mod tests {
         p.fix_hp_mp(&mut save).unwrap();
         assert!(names(&p, &save).is_empty());
         assert!(!p.discard(&mut save) && names(&p, &save).is_empty());
+    }
+
+    /// Both Fix buttons go by the same maximum: resetting a base fills HP and MP to what is left, pending nodes included.
+    #[test]
+    fn a_reset_base_and_low_hp_use_the_same_maximum() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let (hp, mp) = (&edit::BASE_STATS[0], &edit::BASE_STATS[1]);
+        let mut p = Pending::default();
+        for kind in [34, 36] {
+            let node = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(kind) && sphere::activated(&save, n, 0) == Ok(false)).unwrap();
+            p.toggle(&save, node, 0);
+        }
+        edit::write_stat(&mut save, hp, 0, 20_000).unwrap();
+        edit::write_stat(&mut save, mp, 0, 1_500).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
+        assert_eq!(now(&save), (9999, 999));
+        for stat in [hp, mp] {
+            p.fix_stat(&mut save, 0, stat).unwrap();
+            assert!(p.mismatched(&save).is_empty(), "{} doesn't leave the other warning behind", stat.label);
+        }
+        let new = p.applied(&save).unwrap();
+        let bonus = |s: &Stat| stat_caps::sphere_bonus(&new, 0, s.label);
+        assert!(bonus(hp) > 400 && bonus(mp) > 120, "the pending nodes count");
+        let full = (520 + bonus(hp), 12 + bonus(mp));
+        assert_eq!(now(&save), full);
+        save.set_uint(22056, 4, 1).unwrap();
+        save.set_uint(22060, 4, 1).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), stat_caps::maximum(&new, 0).unwrap()), (full, full));
+    }
+
+    /// A pending node of Yuna's raises the aeons' maximum: the check, Fix, Max Stats and Discard all go along.
+    #[test]
+    fn aeons_follow_yunas_pending_nodes() {
+        const VALEFOR: usize = edit::FIRST_AEON;
+        let start = fixtures::save(fixtures::LATER);
+        let (mut save, mut p) = (start.clone(), Pending::default());
+        // With 420 battles done, her stats count only once they are higher than in this save.
+        let hp = &edit::BASE_STATS[0];
+        edit::write_stat(&mut save, hp, 1, 8000).unwrap();
+        p.fix_hp_mp(&mut save).unwrap();
+        assert!(p.mismatched(&save).is_empty());
+        let before = save.clone();
+        let most = |s: &Save, p: &Pending| stat_caps::maximum(&p.applied(s).unwrap(), VALEFOR).unwrap().0;
+        let was = most(&save, &p);
+        let node = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(34) && sphere::activated(&save, n, 1) == Ok(false)).unwrap();
+        p.toggle(&save, node, 1);
+        assert!(most(&save, &p) > was);
+        assert!(p.mismatched(&save).iter().any(|m| m.ch == VALEFOR && m.hp && !m.over));
+        p.fix_hp_mp(&mut save).unwrap();
+        assert!(p.mismatched(&save).is_empty());
+        assert_eq!(save.uint(edit::char_offset(22056, VALEFOR), 4), Ok(most(&save, &p)));
+        assert!(crate::characters::max_stats(&mut save, &mut p, &[VALEFOR]));
+        let own = aeon::OwnStats::read(&p.applied(&save).unwrap());
+        assert_eq!(edit::read_stat(&save, hp, VALEFOR), Ok(99999 - own.base(VALEFOR, hp).unwrap()));
+
+        // One point more is too much, and Fix takes just that off.
+        let full = edit::read_stat(&save, hp, VALEFOR).unwrap();
+        edit::write_stat(&mut save, hp, VALEFOR, full + 1).unwrap();
+        p.fix_aeons(&mut save).unwrap();
+        assert_eq!(edit::read_stat(&save, hp, VALEFOR), Ok(full));
+        p.discard(&mut save);
+        for stat in &edit::BASE_STATS[..2] {
+            assert_eq!(edit::read_stat(&save, stat, VALEFOR), edit::read_stat(&before, stat, VALEFOR));
+        }
+        assert_eq!(save.uint(edit::char_offset(22056, VALEFOR), 4), before.uint(edit::char_offset(22056, VALEFOR), 4));
+        assert!(p.mismatched(&save).is_empty());
+    }
+
+    /// Break Limit armor put on or taken off, with nodes still pending: current HP and MP are flagged as under or over
+    /// the new maximum, and Fix brings them to it.
+    #[test]
+    fn current_hp_and_mp_follow_the_break_limit_armor() {
+        use ffx_core::equipment::{self as eq, Record};
+        let mut save = fixtures::save(fixtures::LATER);
+        let mut p = Pending::default();
+        assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
+        let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
+        let ability = |name: &str| ffx_core::tables::AUTO_ABILITIES.iter().find(|e| e.name == name).unwrap();
+        let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
+        let stops = |s: &Save, p: &Pending| {
+            let new = p.applied(s).unwrap();
+            edit::BASE_STATS[..2].iter().filter(|st| stat_caps::over_now(&new, 0, st).is_some_and(|o| o.needs_armor())).count()
+        };
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((9999, 999), 0, 2));
+
+        let old = save.clone();
+        eq::set_auto_ability(&mut save, worn, 0, ability("Break HP Limit")).unwrap();
+        eq::set_auto_ability(&mut save, worn, 1, ability("Break MP Limit")).unwrap();
+        let m = p.mismatched(&save);
+        assert!(m.len() == 1 && m[0].hp && m[0].mp && !m[0].over, "{m:?}");
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((99999, 9999), 0, 0));
+
+        // Off again: the save from before, with the high HP and MP kept.
+        let high = std::mem::replace(&mut save, old);
+        for stat in kept_stats().filter(|s| s.label.ends_with(" HP") || s.label.ends_with(" MP")) {
+            edit::write_stat(&mut save, &stat, 0, edit::read_stat(&high, &stat, 0).unwrap()).unwrap();
+        }
+        let m = p.mismatched(&save);
+        assert!(m.len() == 1 && m[0].hp && m[0].mp && m[0].over, "{m:?}");
+        p.fix_hp_mp(&mut save).unwrap();
+        assert_eq!((now(&save), p.mismatched(&save).len(), stops(&save, &p)), ((9999, 999), 0, 2));
     }
 }

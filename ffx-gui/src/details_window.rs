@@ -1,0 +1,324 @@
+//! The Details window: what the open file is, what a save would change in it, and how it differs from
+//! another save. One tab each, so that only one list shows at a time.
+
+use crate::misc_tab::{clock, GAME_TIME_OFFSET};
+use crate::sphere_window::cat;
+use crate::unmapped_view;
+use crate::widgets::{card_fill_with_note, ACCENT, MUTED, OK, WARN};
+use eframe::egui::{self, RichText, Ui};
+use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
+use ffx_core::detect;
+use ffx_core::save::Save;
+use ffx_core::session::Session;
+use std::path::{Path, PathBuf};
+
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Tab {
+    #[default]
+    File,
+    Unsaved,
+    Compare,
+}
+
+#[derive(Default)]
+pub struct State {
+    pub open: bool,
+    tab: Tab,
+    compare: Compare,
+}
+
+impl State {
+    pub fn show_unsaved(&mut self) {
+        self.open = true;
+        self.tab = Tab::Unsaved;
+    }
+}
+
+pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes) {
+    ui.horizontal(|ui| {
+        // The same page tabs as in the Blitzball window.
+        let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, RichText::new(name).size(15.0));
+        let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
+        page(Tab::File, "File".into());
+        page(Tab::Unsaved, format!("Unsaved changes ({count})"));
+        page(Tab::Compare, "Compare".into());
+    });
+    ui.separator();
+    if st.tab == Tab::Compare {
+        st.compare.header(ui, s, !unsaved.is_empty());
+    }
+    // One scroll position per tab.
+    egui::ScrollArea::vertical().id_salt(st.tab as usize).auto_shrink([false; 2]).show(ui, |ui| match st.tab {
+        Tab::File => file(ui, s),
+        Tab::Unsaved if unsaved.is_empty() => {
+            ui.label(RichText::new("Nothing to save.").color(MUTED));
+        }
+        Tab::Unsaved => changes_list(ui, unsaved, true),
+        Tab::Compare => st.compare.list(ui),
+    });
+}
+
+/// What the file is, and how that was found out.
+fn file(ui: &mut Ui, s: &Session) {
+    let o = &s.opened;
+    ui.label(format!("Platform: {}", o.platform.name()));
+    ui.label(format!("Layout: {:?}", o.container.format));
+    if !o.platform.verified() {
+        ui.colored_label(WARN, o.platform.verification_note());
+    }
+    ui.separator();
+    ui.label(RichText::new("Detection checks").strong());
+    for c in &o.detection.checks {
+        let (m, col) = if c.ok { ("✔", OK) } else { ("–", MUTED) };
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(col, m);
+            ui.label(format!("{}: {}", c.name, c.detail));
+        });
+    }
+    for w in &o.detection.warnings {
+        ui.colored_label(WARN, w);
+    }
+}
+
+/// The height a list may take before it scrolls by itself.
+const LIST_HEIGHT: f32 = 280.0;
+
+/// A titled list that can be folded. Learning everything makes thousands of lines, so a long list scrolls by
+/// itself and only draws what is in view.
+fn folding_list(ui: &mut Ui, title: &str, count: usize, unfolded: bool, row_height: f32, mut row: impl FnMut(&mut Ui, usize)) {
+    egui::CollapsingHeader::new(RichText::new(format!("{title} ({count})")).strong()).id_salt((title, unfolded)).default_open(unfolded).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt(title).max_height(LIST_HEIGHT).min_scrolled_height(LIST_HEIGHT).auto_shrink([false, true]).show_rows(ui, row_height, count, |ui, rows| {
+            for i in rows {
+                row(ui, i);
+            }
+        });
+    });
+}
+
+/// The app's font has no "→".
+fn arrows(text: &str) -> String {
+    text.replace('→', "➡")
+}
+
+fn changes_list(ui: &mut Ui, changes: &Changes, unfolded: bool) {
+    for (title, lines) in changes.groups() {
+        let height = ui.text_style_height(&egui::TextStyle::Body);
+        folding_list(ui, &title, lines.len(), unfolded, height, |ui, i| {
+            let Line { sign, text } = lines[i];
+            let color = match sign {
+                Sign::Up => OK,
+                Sign::Down => cat::RED,
+                Sign::Other => MUTED,
+            };
+            ui.add(egui::Label::new(RichText::new(format!("{} {}", sign.mark(), arrows(text))).color(color)).truncate());
+        });
+    }
+}
+
+// ------------------------------------------------------------------ comparing two files
+
+pub const CHOOSE: &str = "Choose a save…";
+
+/// A comparison with more lines than this starts out folded, so that it reads as an overview.
+const MOST_UNFOLDED: usize = 60;
+
+/// The other file. It is only ever read.
+struct Other {
+    path: PathBuf,
+    save: Save,
+    /// Why it may not be a save at all.
+    suspect: Option<String>,
+}
+
+/// One of the two files, as the header names it.
+struct Side<'a> {
+    path: &'a Path,
+    save: &'a Save,
+    open: bool,
+}
+
+impl Side<'_> {
+    fn seconds(&self) -> u32 {
+        self.save.uint(GAME_TIME_OFFSET, 4).unwrap_or(0)
+    }
+
+    fn name(&self) -> String {
+        let name = self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        if self.open { format!("{name} (open)") } else { name }
+    }
+
+    fn label(&self, ui: &mut Ui) {
+        ui.label(RichText::new(self.name()).strong()).on_hover_text(self.path.display().to_string());
+        ui.label(RichText::new(clock(self.seconds())).color(MUTED)).on_hover_text("Game time");
+    }
+}
+
+/// A comparison, and the two saves it was made from.
+struct Made {
+    before: Save,
+    after: Save,
+    result: Result<Comparison, String>,
+}
+
+#[derive(Default)]
+struct Compare {
+    other: Option<Other>,
+    /// Why the file last chosen couldn't be read.
+    error: Option<String>,
+    /// Compare in the direction opposite to game time.
+    swapped: bool,
+    made: Option<Made>,
+}
+
+impl Compare {
+    fn choose(&mut self, path: &Path) {
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let read = std::fs::read(path).map_err(|e| e.to_string()).and_then(|raw| detect::open(raw, name, None));
+        match read {
+            Ok(o) => *self = Compare { other: Some(Other { path: path.to_path_buf(), save: o.save, suspect: o.detection.suspect }), ..Default::default() },
+            Err(e) => self.error = Some(format!("Could not read {}: {e}", path.display())),
+        }
+    }
+
+    fn choose_button(&mut self, ui: &mut Ui, s: &Session) {
+        if ui.button(CHOOSE).on_hover_text("It is only read, never changed.").clicked() {
+            let mut d = rfd::FileDialog::new().set_title("Compare with");
+            if let Some(dir) = self.other.as_ref().map_or(&s.path, |o| &o.path).parent() {
+                d = d.set_directory(dir);
+            }
+            if let Some(p) = d.pick_file() {
+                self.choose(&p);
+            }
+        }
+    }
+
+    /// Which files are compared, and the buttons.
+    fn header(&mut self, ui: &mut Ui, s: &Session, unsaved: bool) {
+        if self.other.is_none() {
+            ui.label("See what differs between the open file and another save.");
+            ui.label(RichText::new("To find out what a value does: save in the game, do one thing, save in another slot, and compare the two.").color(MUTED));
+        }
+        let mut swap = false;
+        if let Some(other) = &self.other {
+            let (a, b) = (Side { path: &other.path, save: &other.save, open: false }, Side { path: &s.path, save: &s.on_disk, open: true });
+            // From the earlier one to the later one, so that "+" is what was gained in between.
+            let (from, to) = if (a.seconds() <= b.seconds()) != self.swapped { (a, b) } else { (b, a) };
+            if self.made.as_ref().is_none_or(|m| m.before.buf != from.save.buf || m.after.buf != to.save.buf) {
+                self.made = Some(Made { before: from.save.clone(), after: to.save.clone(), result: changes::compare(from.save, to.save) });
+            }
+            ui.horizontal_wrapped(|ui| {
+                from.label(ui);
+                ui.label(RichText::new("➡").color(ACCENT));
+                to.label(ui);
+            });
+            if let Some(why) = &other.suspect {
+                ui.colored_label(WARN, why);
+            }
+            if unsaved {
+                ui.label(RichText::new("This compares the files, so your unsaved changes aren't in it.").color(MUTED));
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            self.choose_button(ui, s);
+            if let Some(Made { result: Ok(c), .. }) = &self.made {
+                swap = ui.button("Swap").on_hover_text("Compare in the other direction").clicked();
+                if ui.add_enabled(!c.is_empty(), egui::Button::new("Copy list")).on_hover_text("Copy every difference as text").clicked() {
+                    ui.ctx().copy_text(c.text());
+                }
+            }
+        });
+        if let Some(e) = &self.error {
+            ui.colored_label(WARN, e);
+        }
+        self.swapped ^= swap;
+        ui.add_space(4.0);
+    }
+
+    fn list(&self, ui: &mut Ui) {
+        let c = match self.made.as_ref().map(|m| &m.result) {
+            None => return,
+            Some(Err(e)) => {
+                ui.colored_label(WARN, e);
+                return;
+            }
+            Some(Ok(c)) => c,
+        };
+        if c.is_empty() {
+            ui.label("These two saves are the same.");
+            return;
+        }
+        let lines: usize = c.changes.groups().iter().map(|(_, lines)| lines.len()).sum();
+        let unfolded = lines + c.unmapped.len() <= MOST_UNFOLDED;
+        if !c.changes.is_empty() {
+            card_fill_with_note(ui, "Differences", &[], "", |ui| changes_list(ui, &c.changes, unfolded));
+        }
+        if !c.unmapped.is_empty() {
+            card_fill_with_note(ui, "Unmapped values", &[], "What the editor has no field for", |ui| {
+                let (named, unknown): (Vec<_>, Vec<_>) = c.unmapped.iter().partition(|r| !r.name().is_empty());
+                for (title, rows) in [(unmapped_view::HAS_IDEA, named), (unmapped_view::NOBODY_KNOWS, unknown)] {
+                    if !rows.is_empty() {
+                        raw_list(ui, title, &rows, unfolded);
+                    }
+                }
+            });
+        }
+    }
+}
+
+/// Addresses as Misc / Flags › Advanced shows them, the numbers, then what is known.
+fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
+    let height = ui.text_style_height(&egui::TextStyle::Body).max(ui.text_style_height(&egui::TextStyle::Monospace));
+    let number = |r: &RawChange, v: u32| if r.value.is_some_and(|k| k.float) { r.text(v) } else { v.to_string() };
+    let width = rows.iter().map(|r| number(r, r.old).len()).max().unwrap_or(0);
+    folding_list(ui, title, rows.len(), unfolded, height, |ui, i| {
+        let r = rows[i];
+        let row = ui.scope(|ui| {
+            ui.spacing_mut().interact_size.y = height;
+            ui.horizontal(|ui| {
+                ui.allocate_ui(egui::vec2(unmapped_view::ADDRESS, height), |ui| {
+                    ui.set_min_width(unmapped_view::ADDRESS);
+                    ui.label(RichText::new(r.address()).monospace().size(12.0));
+                });
+                ui.label(RichText::new(format!("{:>width$} ➡ {}", number(r, r.old), number(r, r.new))).monospace().color(cat::TEXT));
+                // One bit alone is most likely a switch.
+                let mut about = vec![r.name().to_string()];
+                if r.bits.count_ones() == 1 {
+                    about.push(r.switches());
+                }
+                about.retain(|t| !t.is_empty());
+                ui.add(egui::Label::new(RichText::new(about.join(" · ")).color(MUTED)).truncate());
+            });
+        });
+        row.response.on_hover_ui(|ui| raw_tip(ui, r));
+    });
+}
+
+fn raw_tip(ui: &mut Ui, r: &RawChange) {
+    let name = if r.name().is_empty() { "Unknown value" } else { r.name() };
+    ui.label(RichText::new(name).strong());
+    ui.label(crate::widgets::offset_tip(r.offset, r.size));
+    ui.label(format!("{} ➡ {}", r.text(r.old), r.text(r.new)));
+    ui.label(r.switches());
+    if let Some(v) = r.value.filter(|v| !v.note.is_empty()) {
+        ui.label(RichText::new(&v.note).color(MUTED));
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+
+    /// Open the window at the comparison with `path`.
+    pub fn compare_with(st: &mut State, path: &Path) {
+        *st = State { open: true, tab: Tab::Compare, ..Default::default() };
+        st.compare.choose(path);
+    }
+
+    pub fn result(st: &State) -> Option<&Comparison> {
+        st.compare.made.as_ref()?.result.as_ref().ok()
+    }
+
+    pub fn error(st: &State) -> Option<&str> {
+        st.compare.error.as_deref()
+    }
+}

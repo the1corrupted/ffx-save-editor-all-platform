@@ -34,6 +34,7 @@ COPYRIGHT = {
 MIT_EXTRA = {
     "FFX-Sphere-Grid-viewer": ROOT / "ffx-gui/assets/source/game_layout/LICENSE-FFX-Sphere-Grid-viewer",
     "FFX-RNG-tracker": ROOT / "ffx-core/tools/LICENSE-FFX-RNG-tracker",
+    "FFXDataParser": ROOT / "ffx-core/tools/LICENSE-FFXDataParser",
 }
 
 about = subprocess.run(

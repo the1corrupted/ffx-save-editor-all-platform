@@ -35,6 +35,8 @@ pub fn next_slot(name: &str) -> Option<String> {
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
+    /// The save exactly as it is in the file, without what `open` matched. For comparing it with another file.
+    pub on_disk: Save,
     /// The save as it was last opened or saved, for the Discard buttons to go back to.
     pub saved: Save,
     pub dirty: bool,
@@ -53,8 +55,9 @@ impl Session {
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let mut opened = detect::open(raw, name, forced)?;
         let language = language::default_choice(&opened.save);
+        let on_disk = opened.save.clone();
         let synced = abilities::sync(&mut opened.save)?;
-        Ok(Session { path: path.to_path_buf(), saved: opened.save.clone(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
+        Ok(Session { path: path.to_path_buf(), on_disk, saved: opened.save.clone(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
     }
 
     /// A language was picked that saving in place would write. For a PS2 save the choice only
@@ -105,6 +108,7 @@ impl Session {
         std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
         self.saved = self.opened.save.clone();
+        self.on_disk = self.saved.clone();
         self.dirty = false;
         self.synced.clear();
         msgs.push("Saved".to_string());
@@ -167,7 +171,9 @@ mod tests {
         assert!(s.dirty);
         assert_eq!(s.synced_note().unwrap(), "Switched on to match abilities and sphere grid: Tidus Cheer, Lulu Focus");
         assert_eq!(std::fs::read(&p).unwrap(), crate::fixtures::KEYSPHERE_BEFORE);
+        assert!(s.on_disk.buf[..] == crate::fixtures::KEYSPHERE_BEFORE[..s.on_disk.buf.len()], "kept as it is in the file");
         s.save().unwrap();
+        assert!(s.on_disk.buf == s.saved.buf);
         let again = Session::open(&p, None).unwrap();
         assert!(!again.dirty && again.synced_note().is_none());
         std::fs::remove_dir_all(&dir).unwrap();

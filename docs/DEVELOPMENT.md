@@ -34,6 +34,21 @@ Tests worth knowing about:
 `ffx-core/src/changes.rs` compares `Session::saved` (the save as last opened or saved) with the open save, with the
 pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
 its area; until then it shows as "other changes". `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one go in `ignore_derived`.
+An unmapped value (below) is listed with its address. If more than 50 of them differ, a chapter skip or bulk action
+did it, and they are "other changes" together.
+
+Details › Compare uses `changes::compare`, which has the same fields but lists every other differing value with
+its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
+abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
+
+## Undo and redo
+
+`ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
+of the last 200 steps. `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered
+without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
+thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
+isn't a step. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+`click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
 
 ## Lookup tables and generators
 
@@ -171,6 +186,24 @@ Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 
 | +14 to +21 | four auto-abilities, 2 bytes each |
 
 Every other single field is in `misc::GROUPS`, `misc_flags` and `flags`.
+
+### Unmapped values
+
+`ffx_core::unmapped` lists the values no other part of the editor covers; Misc / Flags › Advanced › Unmapped values
+shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting a note to reach one, on purpose.
+
+* The list is worked out, not written down: `changes::mapped_bits` runs the comparison behind the unsaved changes and
+  notes every bit it looks at. All the rest is unmapped, except `MANAGED`: checksums, editor stamp, language, and
+  spare bits in lists the editor covers. So a new field in `changes.rs` leaves the list by itself. If it
+  covers a whole entry of `NAMED`, delete that entry; a test says so.
+* `NAMED` and `PER_CHARACTER` hold what someone has an idea about. "Partly understood" means that FFXDataParser names
+  it without a question mark, or that real saves show it. "Guess" covers its names with a question mark and
+  everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte. For bytes
+  a chapter skip writes, the note says at which chapter they first change.
+* If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
+* From comparing saves: monsters met and defeated (17484, 17548, one bit for each monster number), and in the character
+  block AP earned in total (+16, guess), effects of worn abilities (+70 to +72), battles taken part in (+76) and
+  times knocked out (+88, guess). None of the values has been edited and then tested in the game.
 
 ### Opening a file
 
@@ -413,7 +446,8 @@ marker at 16,384 was kept exactly as Java wrote it.
 ### Desktop app: fields and write rules
 
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
-is the app and its files: Open, Save, Save As, Export, Revert, Help, and About at the right. The second is the
+has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
+apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
 open save: name, platform, state, Details and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
@@ -428,11 +462,27 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   equipped. The value itself was never changed. The triangle is gray where only the armor is missing.
   A small gray one marks a base stat above `stat_caps::over_base_max`: the limit less every node of the stat on
   the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
-  limit on their own.
-  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). Verified for Strength: one use on Valefor
-  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. The other nine are assumed to work the same way. The tab
-  shows the total beside each bonus. An edit writes both, as the game does. The aeon's own part is the total less the
-  bonus when the save was opened; if the total is below the bonus (stale) or at the limit, it isn't known and shows as "?".
+  limit on their own. Base HP and MP of Tidus to Rikku go by `stat_caps::over_now` instead:
+  base plus activated nodes, times the armor's HP +% / MP +%, against the limit for the armor they wear. It is the
+  calculation of `stat_caps::maximum` without the cut-off. `highest` is the largest base that stays within the limit. Fix
+  resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
+  starting value is never flagged. A higher one, as after Max Stats, gets a line without Fix (`OverNow::needs_armor`): only
+  Break armor is missing. With that armor on, a base up to what Max Stats sets is not flagged, whatever HP +% is worn too.
+  The Stats card shows sphere grid + base = total for Tidus to Seymour (`stat_caps::total`). The field is the base. HP and MP include the
+  armor they wear, which the hover text spells out.
+  An aeon's base stats are only the bonus from Aeon's Soul (`ffx_core::aeon`). One use on Valefor
+  took 22040 from 0 to 1 and the total at 22075 from 18 to 19. All ten bonuses were then edited on Valefor and checked in the
+  game, which adds each one and works the totals out again when it loads the save.
+  `aeon::OwnStats` works out the part before the bonus as the game does, from Yuna's stats and the number of battles. The tables are
+  from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
+  game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's. Three things are not confirmed: the
+  17 battle rows other than 0, 420 and 600, that Yuna's HP over 9999 and MP over 999 add nothing (both from the FAQ alone), and whether HP +% / MP +%
+  on Yuna's armor counts (the editor counts it).
+  The tab shows base + bonus = total and follows unsaved edits and pending nodes of Yuna's. An edit writes the bonus and the
+  stored total, as the game does. The field, Max Stats and Fix (`aeon::fix`) stop at the limit less the base, so no
+  points are wasted. The game stops at the limit by itself: Bahamut's Strength of 129 + 200 showed as 255.
+  So a bonus that is too high is only a gray warning. An aeon's most HP and MP are base + bonus too, without
+  nodes or armor and up to 99999 and 9999 (over 9999 HP was seen in the game, over 999 MP was not).
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
@@ -515,8 +565,8 @@ Rules the GUI follows so it only ever writes what you changed:
   does (also current HP/MP, sphere levels 99/101, a full overdrive gauge where Java wrote 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
-  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. A base stat is
-  at least 1, for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
+  where Java wrote 99999 and 9999. Java wrote those limits as the base stats. Aeons get the highest bonus instead (`aeon::max_bonuses`). A base stat is
+  at least 1 (HP and MP: `stat_caps::start_base`), for grids whose nodes pass the limit on their own. In the GUI the nodes wait as pending
   grid changes while the stats go into the open save, and `Pending` keeps the old base and current
   HP/MP and base stats, so Discard puts those back with the nodes.
   Get All Abilities and Remove All Abilities set and clear the 85 abilities of the sphere grid, and node
@@ -628,9 +678,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku, if
-  their activation isn't 0, get current HP and MP at the maximum. Aeons are left out because the game saves
-  0 as their base HP and MP and works out the rest from Yuna. `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
+  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
