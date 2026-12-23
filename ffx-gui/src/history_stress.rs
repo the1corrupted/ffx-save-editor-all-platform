@@ -64,6 +64,8 @@ pub fn faulty() -> Vec<u8> {
     let mut s = fixtures::save(&file);
     edit::write_stat(&mut s, &edit::CHARACTER_STATS[0], YUNA, 1).unwrap();
     edit::write_stat(&mut s, &edit::OVERDRIVE_GAUGE_MAX, YUNA, 7).unwrap();
+    // Ifrit's Hellfire.
+    s.set_bit(15802, 1, false).unwrap();
     let strength = edit::BASE_STATS.iter().find(|s| s.label == "Strength").unwrap();
     edit::write_stat(&mut s, strength, TIDUS, 255).unwrap();
     edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
@@ -91,6 +93,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
         edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
+        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
         edit("Fix a stat", &["pending::fix_stat", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
@@ -205,7 +208,7 @@ pub fn one_of_each() -> Vec<Edit> {
             })
         }),
         edit("A story flag", &[], |a| change(a, |s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].java_checked(s)?))),
-        edit("An overdrive", &[], |a| change(a, |s| s.set_bit(flags::OVERDRIVES[0].offset, flags::OVERDRIVES[0].bit, !s.bit(flags::OVERDRIVES[0].offset, flags::OVERDRIVES[0].bit)?))),
+        edit("An overdrive", &[], |a| change(a, |s| s.set_bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit, !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
         edit("An unmapped value", &["unmapped::write"], |a| {
             change(a, |s| {
                 let v = unmapped::at(697).unwrap();

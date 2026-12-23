@@ -9,6 +9,7 @@ use ffx_core::aeon;
 use ffx_core::blitzball;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
+use ffx_core::overdrives::{self, Missing};
 use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow};
@@ -27,6 +28,7 @@ const LIST_H: f32 = 360.0;
 pub enum Fix {
     HpMp,
     Gauges,
+    Overdrives,
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
@@ -102,6 +104,15 @@ pub fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     (!names.is_empty()).then(|| trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who))
 }
 
+/// "Tidus and Ifrit are missing an overdrive that is always on in the game".
+pub fn overdrive_text(missing: &[Missing]) -> Option<String> {
+    let names: Vec<_> = missing.iter().map(|m| tr(CHARACTERS[m.ch])).collect();
+    let who = name_list(&names);
+    (!names.is_empty()).then(|| {
+        trn!(names.len(), "{who} is missing an overdrive that is always on in the game", "{who} are missing an overdrive that is always on in the game", who)
+    })
+}
+
 /// "255 / 100 will be corrected to 100 / 100"
 pub fn gauge_fix(w: &WrongGauge) -> String {
     tr!("{gauge} / {max} will be corrected to {new_gauge} / {new_max}", gauge = w.stored.0, max = w.stored.1, new_gauge = w.fixed.0, new_max = w.fixed.1)
@@ -112,6 +123,7 @@ pub fn list(save: &Save) -> Vec<Warning> {
     let mut out = vec![];
     hp_mp(save, &mut out);
     gauges(save, &mut out);
+    missing_overdrives(save, &mut out);
     stats(save, &mut out);
     aeons(save, &mut out);
     aeon_abilities(save, &mut out);
@@ -164,7 +176,7 @@ fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
     let off = stat_caps::mismatched(save);
     let Some(text) = hp_mp_text(&off) else { return };
     let names: Vec<_> = off.iter().map(|m| tr(CHARACTERS[m.ch])).collect();
-    out.push(Warning { text, tip: list_of(&names), soft: true, place: Place::Character(off[0].ch), fix: Some(Fix::HpMp) });
+    out.push(Warning { text, tip: translate::list(&names), soft: true, place: Place::Character(off[0].ch), fix: Some(Fix::HpMp) });
 }
 
 fn gauges(save: &Save, out: &mut Vec<Warning>) {
@@ -172,6 +184,17 @@ fn gauges(save: &Save, out: &mut Vec<Warning>) {
     let Some(text) = gauge_text(&wrong) else { return };
     let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
     out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
+}
+
+fn missing_overdrives(save: &Save, out: &mut Vec<Warning>) {
+    let missing = overdrives::missing(save);
+    let Some(text) = overdrive_text(&missing) else { return };
+    let line = |m: &Missing| {
+        let names: Vec<_> = m.flags.iter().map(|f| tr(f.label)).collect();
+        tr!("{who}: {overdrives} will be turned on", who = tr(CHARACTERS[m.ch]), overdrives = translate::list(&names))
+    };
+    let tip: Vec<_> = missing.iter().map(line).collect();
+    out.push(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(missing[0].ch), fix: Some(Fix::Overdrives) });
 }
 
 fn stats(save: &Save, out: &mut Vec<Warning>) {
@@ -208,7 +231,7 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
         }
         if !nodes_alone.is_empty() {
             out.push(Warning {
-                text: tr!("{who}: the sphere grid alone goes over the maximum for {stats}", who, stats = list_of(&nodes_alone)),
+                text: tr!("{who}: the sphere grid alone goes over the maximum for {stats}", who, stats = translate::list(&nodes_alone)),
                 tip: tr("A lower base stat doesn't change that. The game likely stops at the maximum.").into(),
                 soft: false,
                 place: Place::Character(ch),
@@ -259,11 +282,6 @@ pub fn over_now(save: &Save, stat: &Stat, o: &OverNow) -> (String, String) {
     (text, tip)
 }
 
-/// Names with commas between them.
-fn list_of(names: &[&str]) -> String {
-    translate::list(names)
-}
-
 /// Aeon's Soul bonuses over the limit.
 fn aeons(save: &Save, out: &mut Vec<Warning>) {
     let list = aeon::too_high(save);
@@ -294,9 +312,9 @@ fn aeon_abilities(save: &Save, out: &mut Vec<Warning>) {
         let (who, known) = (tr(CHARACTERS[*ch]), known.iter().map(|a| tr(a.flag.label)).collect::<Vec<_>>());
         // Learn all gives 85.
         if known.len() > 12 {
-            tr!("{who}: {abilities} and {n} more", who, abilities = list_of(&known[..10]), n = known.len() - 10)
+            tr!("{who}: {abilities} and {n} more", who, abilities = translate::list(&known[..10]), n = known.len() - 10)
         } else {
-            tr!("{who}: {text}", who, text = list_of(&known))
+            tr!("{who}: {text}", who, text = translate::list(&known))
         }
     };
     out.push(Warning {
@@ -369,6 +387,7 @@ impl Fix {
         match self {
             Fix::HpMp => tr("Sets their current HP and MP to the maximum, armor included. Saving does this too.").into(),
             Fix::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too.").into(),
+            Fix::Overdrives => tr("Turns them back on. Saving does this too.").into(),
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
@@ -465,7 +484,7 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let shown = self.sphere.pending.shown(&s.opened.save);
         let list = list(&shown);
-        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges))) {
+        if !list.iter().any(|w| matches!(w.fix, Some(Fix::HpMp | Fix::Gauges | Fix::Overdrives))) {
             self.low_hp = None;
         }
         // The bubble and the hover text would cover each other.
@@ -487,6 +506,7 @@ impl App {
         let (done, result) = match fix {
             Fix::HpMp => (tr("Current HP and MP now match the maximum").to_string(), self.sphere.pending.fix_hp_mp(save).map(|_| ())),
             Fix::Gauges => (tr("The overdrive gauges now have values the game uses").to_string(), edit::fix_gauges(save).map(|_| ())),
+            Fix::Overdrives => (tr("The missing overdrives are on again").to_string(), overdrives::fix(save).map(|_| ())),
             Fix::Stat { ch, stat } => {
                 let (who, stat_name) = (tr(CHARACTERS[ch]), stat.short());
                 let result = self.sphere.pending.fix_stat(save, ch, stat);

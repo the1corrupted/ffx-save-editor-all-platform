@@ -4,6 +4,7 @@
 //! is from guides to the Monster Arena.
 
 use crate::misc::{num_max, Field, Group};
+use crate::translate::{list, tr};
 
 /// How many of each fiend were captured, one byte each.
 pub(crate) const CAPTURED: usize = 16972;
@@ -248,7 +249,7 @@ static NAMES: [&str; 361] = [
 /// "1 Raldo, 2 Bunyip, ...": the monsters of the eight bits in byte `part` of a list with one bit for each monster.
 pub(crate) fn names_of_bits(part: usize) -> String {
     let named = NAMES.iter().enumerate().skip(8 * part).take(8).filter(|(_, name)| !name.is_empty());
-    named.map(|(i, name)| format!("{} {name}", i % 8)).collect::<Vec<_>>().join(", ")
+    list(&named.map(|(i, name)| format!("{} {}", i % 8, tr(name))).collect::<Vec<_>>())
 }
 
 #[cfg(test)]

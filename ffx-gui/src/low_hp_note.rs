@@ -4,12 +4,13 @@ use crate::warnings;
 use crate::widgets::REVIEW;
 use eframe::egui::{self, RichText};
 use ffx_core::edit::{self, WrongGauge};
+use ffx_core::overdrives::{self, Missing};
 use ffx_core::save::Save;
 use ffx_core::stat_caps::{self, Mismatch};
 use ffx_core::translate::tr;
 
 /// A note under the ⚠ button, shown once when a save is opened with someone's HP or MP over
-/// or under the maximum, or with a wrong overdrive gauge. It goes away by itself, or when it or the button is clicked.
+/// or under the maximum, with a wrong overdrive gauge, or without an overdrive that is always on. It goes away by itself, or when it or the button is clicked.
 pub struct Bubble {
     pub text: String,
     /// When it first showed, in egui's time.
@@ -20,7 +21,7 @@ impl Bubble {
     const SECONDS: f64 = 20.0;
 
     pub fn new(save: &Save) -> Option<Bubble> {
-        let notes: Vec<_> = [Self::text(&stat_caps::mismatched(save)), Self::gauges(&edit::wrong_gauges(save))].into_iter().flatten().collect();
+        let notes: Vec<_> = [Self::text(&stat_caps::mismatched(save)), Self::gauges(&edit::wrong_gauges(save)), Self::overdrives(&overdrives::missing(save))].into_iter().flatten().collect();
         (!notes.is_empty()).then(|| Bubble { text: notes.join("\n\n"), since: None })
     }
 
@@ -30,6 +31,10 @@ impl Bubble {
 
     fn gauges(wrong: &[WrongGauge]) -> Option<String> {
         Some(tr!("{problem}. Saving or exporting this will correct them to known safe values.", problem = warnings::gauge_text(wrong)?))
+    }
+
+    fn overdrives(missing: &[Missing]) -> Option<String> {
+        Some(tr!("{problem}. Saving or exporting this will turn it back on.", problem = warnings::overdrive_text(missing)?))
     }
 
     /// Draw it with its tip on `target`. Returns true once it is over.

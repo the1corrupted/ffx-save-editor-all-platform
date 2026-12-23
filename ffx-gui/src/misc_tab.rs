@@ -33,7 +33,8 @@ pub struct State {
     pub unmapped: unmapped_view::State,
 }
 
-fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) -> bool {
+/// Rows of a name and its value. `filter` is what was typed to search in an open list.
+pub fn fields(ui: &mut Ui, filter: &mut String, save: &mut Save, id: &str, fs: &[Field]) -> bool {
     let mut dirty = false;
     egui::Grid::new(id).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         for f in fs {
@@ -57,7 +58,7 @@ fn fields(ui: &mut Ui, st: &mut State, save: &mut Save, id: &str, fs: &[Field]) 
                     }
                 }
                 Kind::Choice(t) => {
-                    if let Some(e) = widgets::table_combo(ui, (id, f.offset), t, &[v as u8], 140.0, &mut st.combo_filter, offset_tip(f.offset, 1)) {
+                    if let Some(e) = widgets::table_combo(ui, (id, f.offset), t, &[v as u8], 140.0, filter, offset_tip(f.offset, 1)) {
                         dirty |= f.write(save, e.id() as u32).is_ok();
                     }
                 }
@@ -72,7 +73,7 @@ fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
     let mut dirty = false;
     card_fill(ui, tr(g.title), |ui| {
         if !g.fields.is_empty() {
-            dirty |= fields(ui, st, save, g.title, g.fields);
+            dirty |= fields(ui, &mut st.combo_filter, save, g.title, g.fields);
         }
         for f in g.flags {
             dirty |= widgets::multi_flag(ui, save, f);
@@ -88,7 +89,7 @@ fn arena(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for area in ARENA {
             let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
             egui::CollapsingHeader::new(tr!("{place} ({done} of {n})", place = tr(area.title), done, n = area.fields.len())).id_salt(area.title).show(ui, |ui| {
-                dirty |= fields(ui, st, save, area.title, area.fields);
+                dirty |= fields(ui, &mut st.combo_filter, save, area.title, area.fields);
             });
         }
     });
@@ -105,6 +106,14 @@ fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usiz
             }
         }
     });
+    dirty
+}
+
+fn overdrive_list(ui: &mut Ui, save: &mut Save, cols: usize) -> bool {
+    let mut dirty = false;
+    let min_col = ui.spacing().interact_size.x;
+    let all: Vec<usize> = (0..OVERDRIVES.len()).collect();
+    widgets::columns_grid(ui, "ods", &all, cols, min_col, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
     dirty
 }
 
@@ -193,11 +202,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             Some(g) => group(ui, st, save, g),
                             None if i == arena_card => arena(ui, st, save),
                             None if i == GROUPS.len() => card_fill(ui, tr("Overdrives (all characters)"), |ui| {
-                                ui.label(RichText::new(tr("Global unlock bits carried over from the Java editor; their early-game meaning is unverified.")).small().color(MUTED));
-                                single_bits(ui, save, "ods", OVERDRIVES, bit_cols)
+                                ui.label(RichText::new(tr("The same switches as on the Characters tab, plus the battle commands.")).small().color(MUTED));
+                                overdrive_list(ui, save, bit_cols)
                             }),
                             None => card_fill(ui, tr("Special Abilities (all characters)"), |ui| {
-                                ui.label(RichText::new(tr("Aeon and Yojimbo commands; unverified like the overdrives above.")).small().color(MUTED));
+                                ui.label(RichText::new(tr("Aeon and Yojimbo commands; their early-game meaning is unverified.")).small().color(MUTED));
                                 single_bits(ui, save, "specials", SPECIAL_ABILITIES, bit_cols)
                             }),
                         };

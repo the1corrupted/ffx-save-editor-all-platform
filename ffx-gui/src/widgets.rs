@@ -4,6 +4,8 @@
 use crate::sphere_window::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag};
+use ffx_core::flags::OVERDRIVES;
+use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
 use ffx_core::translate::{self, msg, tr, trn};
@@ -511,6 +513,19 @@ pub fn bit_checkbox(ui: &mut Ui, label: &str, on: bool, off: usize, bit: usize) 
     let byte = off + bit / 8;
     let r = ui.checkbox(&mut v, label).on_hover_text(bit_tip(byte, bit % 8));
     (r.changed()).then_some(v)
+}
+
+/// Checkbox for one of `OVERDRIVES`, by its place in the list. It can't be unticked while its owner would be left without.
+/// Returns true if the save was changed.
+pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, i: usize) -> bool {
+    let f = &OVERDRIVES[i];
+    let Ok(on) = save.bit(f.offset, f.bit) else { return false };
+    if overdrives::must_stay(save, i) {
+        let tip = format!("{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit as usize));
+        ui.add_enabled(false, egui::Checkbox::new(&mut true, tr(f.label))).on_disabled_hover_text(tip);
+        return false;
+    }
+    bit_checkbox(ui, tr(f.label), on, f.offset, f.bit).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
 }
 
 /// Checkbox for a Java multi-bit flag; shows a mixed state and a marker for Java special handlers.

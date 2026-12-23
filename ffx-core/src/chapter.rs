@@ -115,7 +115,7 @@ impl Chapter {
 
     /// Characters and aeons who have joined at this point.
     pub fn joined(&self) -> Vec<&'static str> {
-        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| CHARACTERS[c]).collect()
+        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| tr(CHARACTERS[c])).collect()
     }
 
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
