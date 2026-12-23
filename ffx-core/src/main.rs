@@ -280,6 +280,9 @@ fn run() -> Result<(), String> {
             }
             commit(&mut op, &file, &o)?;
             println!("moved to {} (story {})", c.place(), c.story());
+            if let Some(note) = c.missing_names(&op.save) {
+                println!("note: {note}");
+            }
         }
         "get" => {
             let off = num(arg(1)?)?;

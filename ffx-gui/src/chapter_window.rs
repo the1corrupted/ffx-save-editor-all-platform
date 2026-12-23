@@ -23,7 +23,7 @@ pub struct State {
     /// the levels spent on the grid.
     asking: Option<(CatchUp, Build)>,
     /// Shown after a skip, until another chapter is picked.
-    done: Option<&'static str>,
+    done: Option<String>,
 }
 
 /// The save moved to a chapter.
@@ -55,7 +55,11 @@ impl State {
             }
         };
         self.error = None;
-        self.done = Some(if build.is_some() { DONE_BUILT } else { DONE });
+        let mut done = String::from(if build.is_some() { DONE_BUILT } else { DONE });
+        if let Some(note) = c.missing_names(&moved) {
+            done = format!("{done} {note}");
+        }
+        self.done = Some(done);
         // Nothing stays selected, so the row turns green: the save is there now.
         self.selected = None;
         Some(Skip { save: moved, chapter: &self.chapters[i], build })
@@ -110,7 +114,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     egui::TopBottomPanel::bottom("chapter_actions").show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new("Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added.").small());
-        ui.label(RichText::new("Keeps: stats, sphere grid, equipment, items, gil, play time and names.").small());
+        ui.label(RichText::new("Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them.").small());
         if let Some(i) = st.selected {
             ui.add_space(4.0);
             compare(ui, &st.chapters[i], save);
@@ -124,7 +128,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
             let label = c.map_or("Pick a chapter".to_string(), |c| format!("Chapter skip to {}: {}", c.number, c.place()));
             go = ui.add_enabled(c.is_some() && st.done.is_none(), egui::Button::new(label)).clicked();
             if let Some(d) = &st.done {
-                ui.colored_label(ACCENT, *d);
+                ui.colored_label(ACCENT, d);
             }
         });
     });
@@ -353,7 +357,7 @@ mod tests {
             assert_eq!(s.unspent, 0, "levels saved up are spent too");
             assert_eq!(s.level() + (CHARACTERS[c] == "Kimahri") as u32, skip.chapter.goal.level, "{}", CHARACTERS[c]);
         }
-        assert_eq!(st.done, Some(DONE_BUILT));
+        assert_eq!(st.done.as_deref(), Some(DONE_BUILT));
     }
 
     #[test]

@@ -313,10 +313,18 @@ Written by a skip:
 | 4652-7211 | blitzball; kept if both saves are at story 610 or later |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined |
+| 25604, 25704 | Rikku's and Shiva's names, see below |
 
 15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
+name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
+names are the same in all 110. `NAMED_FROM` in `chapter.rs` holds the two story values. A skip turns "????" into the
+default name or back, and leaves any other name alone. The default is the English name for the English and European
+versions, and the Japanese one if the save has Japanese names. The names in Korean and Chinese saves aren't known,
+so those stay and the user is told.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -368,7 +376,7 @@ a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A ne
 saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
-primer count at 3212 is recounted. Tidus is the only one who has joined. As with a skip back, gear stays
+primer count at 3212 is recounted. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 

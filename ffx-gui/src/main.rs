@@ -463,6 +463,7 @@ impl App {
             }
             s.opened.save = moved;
             s.dirty = true;
+            self.chars.reload_name();
             self.status = status;
             self.edit_name = Some("Chapter Skip".into());
         }
@@ -1107,7 +1108,14 @@ impl App {
                 Tab::Characters => characters::show(ui, &mut self.chars, save, saved, &mut self.sphere.pending),
                 Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
                 Tab::Items => items::show(ui, &mut self.items, save),
-                Tab::Misc => misc_tab::show(ui, &mut self.misc, save),
+                Tab::Misc => {
+                    let changed = misc_tab::show(ui, &mut self.misc, save);
+                    // New Game+ renames characters.
+                    if changed {
+                        self.chars.reload_name();
+                    }
+                    changed
+                }
             };
             s.dirty |= changed;
         });
