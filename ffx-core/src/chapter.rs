@@ -7,6 +7,8 @@
 //!
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
 //! only lists what changes from one point to the next, so the editor needs nothing from the game.
+//!
+//! Number 111, the Omega Ruins, isn't in the table: `omega_ruins` makes it from chapter 105.
 
 use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
@@ -75,10 +77,48 @@ const OPENING: &[(usize, usize, u32)] = &[
     (OPENING_PLAYED, 1, 0),
 ];
 
-/// One point of the story.
+/// Number 111 starts from this chapter, the airship with the Omega Ruins on its list of destinations.
+const BEFORE_OMEGA: usize = 105;
+/// Where the Omega Ruins differ from it: (offset, size, value). From a save made near the entrance, reached from
+/// chapter 105 by the airship, without what the walk and a battle had changed.
+const OMEGA_RUINS: &[(usize, usize, u32)] = &[
+    (PLACE_NAMES[0], 2, 317),
+    (PLACE_NAMES[1], 2, 317),
+    (ROOM, 2, OMEGA_ROOMS[0]),
+    (ROOMS[1], 2, OMEGA_ROOMS[0]),
+    (ROOMS[2], 2, OMEGA_ROOMS[0]),
+    (MAP_ROOMS[0], 2, 590),
+    (MAP_ROOMS[1], 2, 590),
+    (ROOMS_BEFORE[0], 2, 382), // the airship in flight
+    (ROOMS_BEFORE[1], 2, 382),
+    (MAP_ROOMS_BEFORE[0], 2, 401),
+    (MAP_ROOMS_BEFORE[1], 2, 401),
+    (ENTRANCE, 1, 2),
+    (3220, 2, OMEGA_ROOMS[0]), // the room once more
+    // What these mean isn't known.
+    (76, 1, 2),
+    (82, 1, 15),
+    (244, 2, 763),
+    (246, 2, 506),
+    (268, 1, 2),
+    (1166, 1, 125),
+    (3136, 1, 2),
+    (3471, 4, 0),
+    (3475, 3, 0),
+];
+/// The Omega Ruins up to the Ultima Weapon, and the part behind it.
+const OMEGA_ROOMS: [u32; 2] = [258, 271];
+/// Battles to have fought there. Chapter 110 has 692, and the levels, gil, items and Key Spheres rise in step.
+const OMEGA_BATTLES: u32 = 850;
+/// The play time shown for it, in minutes. The last chapter is at 63 hours.
+const OMEGA_MINUTES: u32 = 70 * 60;
+
+/// One point of the story, or a bonus area.
 pub struct Chapter {
-    /// 1 to 110, in story order.
+    /// 1 to 110, in story order, then 111 for the Omega Ruins.
     pub number: usize,
+    /// Not a part of the story. Its story progress is lower than that of the chapters before it in the list.
+    pub bonus: bool,
     /// Only the bytes the table covers are set; the others are 0 and never used.
     save: Save,
     /// How strong the party should be.
@@ -193,7 +233,8 @@ pub fn current_place(save: &Save) -> &'static str {
     place(save.uint(ROOM, 2).unwrap_or(0))
 }
 
-/// The chapter `save` most likely is at, as an index into `chapters` (in story order): the last one
+/// The chapter `save` most likely is at, as an index into `chapters` (in story order, bonus areas last). A bonus
+/// area only counts if the save is in it, and then always. Otherwise it is the last chapter
 /// its story progress has reached. If several share that progress, one in the same room wins, then
 /// the one whose flags are most like the save's. If none is in the same room but the very next
 /// chapter is, the save is just short of that one. A save from before the first chapter counts as
@@ -201,6 +242,10 @@ pub fn current_place(save: &Save) -> &'static str {
 pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
     let mine = story(save);
     let room = save.uint(ROOM, 2).unwrap_or(0);
+    if let Some(i) = chapters.iter().position(|c| c.bonus && c.place() == place(room)) {
+        return Some(i);
+    }
+    let chapters = &chapters[..chapters.iter().position(|c| c.bonus).unwrap_or(chapters.len())];
     let next = chapters.iter().position(|c| c.story() > mine);
     let end = next.unwrap_or(chapters.len());
     let Some(last) = end.checked_sub(1) else { return next };
@@ -211,9 +256,21 @@ pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
     Some(just_short.unwrap_or(best))
 }
 
-/// Every chapter, in story order.
+/// Every chapter, in story order, then the Omega Ruins.
 pub fn all() -> Vec<Chapter> {
-    parse(TABLE).expect("the built-in chapter table is valid")
+    let mut chapters = parse(TABLE).expect("the built-in chapter table is valid");
+    chapters.push(omega_ruins(&chapters).expect("chapters 105 and 110 are in the table"));
+    chapters
+}
+
+/// Number 111, at the entrance of the Omega Ruins.
+fn omega_ruins(chapters: &[Chapter]) -> Option<Chapter> {
+    let last = chapters.last()?;
+    let mut save = chapters.iter().find(|c| c.number == BEFORE_OMEGA)?.save.clone();
+    for &(off, size, v) in OMEGA_RUINS {
+        save.set_uint(off, size, v).ok()?;
+    }
+    Some(Chapter { number: last.number + 1, bonus: true, save, goal: last.goal.with_battles(OMEGA_BATTLES), minutes: OMEGA_MINUTES })
 }
 
 /// For each byte of a save, the first chapter where the table changes it: its number and place. `None` if it stays
@@ -280,7 +337,7 @@ fn parse(table: &str) -> Result<Vec<Chapter>, String> {
     }
     heads
         .into_iter()
-        .map(|(number, minutes, goal, buf)| Ok(Chapter { number, save: Save::from_bytes(&buf)?, goal, minutes }))
+        .map(|(number, minutes, goal, buf)| Ok(Chapter { number, bonus: false, save: Save::from_bytes(&buf)?, goal, minutes }))
         .collect()
 }
 
@@ -320,6 +377,7 @@ pub(crate) fn place(room: u32) -> &'static str {
         132 | 313 | 314 | 363 => tr("Zanarkand Ruins"),
         222 | 316 | 318 | 320 => tr("Zanarkand Dome"),
         203 | 322 | 327 => tr("Inside Sin"),
+        258 | 271 => tr("Omega Ruins"),
         _ => tr("another place"),
     }
 }
@@ -331,7 +389,7 @@ mod tests {
     use crate::misc::{character_name, name_offset, set_character_name, NAME_SLOT};
 
     fn at(number: usize, save: Save) -> Chapter {
-        Chapter { number, save, goal: Goal::default(), minutes: 0 }
+        Chapter { number, bonus: false, save, goal: Goal::default(), minutes: 0 }
     }
 
     /// A stand-in chapter, with a different value in every byte that matters.
@@ -430,8 +488,9 @@ mod tests {
     #[test]
     fn the_built_in_table_is_complete() {
         let all = all();
-        assert_eq!(all.iter().map(|c| c.number).collect::<Vec<_>>(), (1..=110).collect::<Vec<_>>());
-        assert!(all.windows(2).all(|w| w[0].story() <= w[1].story() && w[0].goal.level <= w[1].goal.level && w[0].minutes <= w[1].minutes));
+        assert_eq!(all.iter().map(|c| c.number).collect::<Vec<_>>(), (1..=111).collect::<Vec<_>>());
+        assert_eq!(all.iter().filter(|c| c.bonus).map(|c| c.number).collect::<Vec<_>>(), [111]);
+        assert!(all[..110].windows(2).all(|w| w[0].story() <= w[1].story() && w[0].goal.level <= w[1].goal.level && w[0].minutes <= w[1].minutes));
         assert!(all.iter().all(|c| c.place() != place(9999)));
         let c = &all[17];
         assert_eq!((c.place(), c.story()), ("Kilika Temple", 333));
@@ -446,12 +505,57 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_omega_ruins_come_last() {
+        let all = all();
+        let c = &all[110];
+        assert_eq!((c.place(), c.story(), c.room(), c.play_time().as_str()), ("Omega Ruins", 2970, 258, "70:00"));
+        assert!(c.save.bit(crate::actions::AIRSHIP_DESTINATIONS, 2).unwrap(), "the airship can go back there");
+        assert!(c.joined() == all[104].joined());
+        // Only the bytes listed differ from the airship.
+        let listed: Vec<usize> = OMEGA_RUINS.iter().flat_map(|&(off, size, _)| off..off + size).collect();
+        assert!((0..SAVE_LEN).all(|i| listed.contains(&i) || c.save.buf[i] == all[104].save.buf[i]));
+        assert!(listed.iter().all(|i| covered().binary_search(i).is_ok()));
+        // Saves late in the story aren't taken for it, although its story progress is lower. In the ruins they are.
+        let mut s = later();
+        for (from, want) in [(104, 104), (105, 105), (109, 109)] {
+            all[from].apply(&mut s);
+            assert_eq!(closest(&all, &s), Some(want));
+            for room in OMEGA_ROOMS {
+                let mut there = s.clone();
+                there.set_uint(ROOM, 2, room).unwrap();
+                assert_eq!(closest(&all, &there), Some(110));
+            }
+        }
+    }
+
+    /// Everything rises with the battles, from 692 in chapter 110 to 850.
+    #[test]
+    fn the_omega_ruins_have_the_strongest_party() {
+        let all = all();
+        let (last, omega) = (&all[109].goal, &all[110].goal);
+        assert_eq!((last.level, last.supplies.battles, last.supplies.gil), (119, 692, 476_275));
+        assert_eq!((omega.level, omega.supplies.battles, omega.supplies.gil), (146, 850, 585_019));
+        assert_eq!((last.keys, omega.keys), ([12, 17, 18, 1], [14, 20, 22, 1]));
+        assert_eq!(last.supplies.items, [0, 78, 34, 98, 18, 46, 21, 45, 22, 26, 7, 38, 75]);
+        assert_eq!(omega.supplies.items, [0, 95, 41, 99, 22, 56, 25, 55, 27, 31, 8, 46, 92]);
+        assert_eq!(last.joined, omega.joined);
+        // Auto-build gets everyone there, with more nodes than at 110.
+        for grid in crate::new_save::GRIDS {
+            let start = crate::new_save::build(grid).unwrap();
+            let [less, more] = [109, 110].map(|i| all[i].auto_build(&start).unwrap().routes);
+            for (l, m) in less.iter().zip(&more) {
+                assert!(m.used == l.used + 27 && m.left == 0 && m.nodes.len() > l.nodes.len());
+            }
+        }
+    }
+
     /// Most values have no known meaning, so a changed one wouldn't be noticed otherwise.
     #[test]
     fn no_value_in_the_table_was_changed() {
         let expected: Vec<&str> = include_str!("../tests/chapter_checksums.txt").lines().collect();
         let sums = |all: &[Chapter]| all.iter().map(|c| format!("{} {:016x}", c.number, checksum(&c.save, c.minutes, &c.goal))).collect::<Vec<_>>();
-        let all = all();
+        let all = parse(TABLE).unwrap();
         assert_eq!(expected.len(), all.len());
         for (have, want) in sums(&all).iter().zip(&expected) {
             assert_eq!(have, want, "chapter table changed; restore src/chapters.txt");

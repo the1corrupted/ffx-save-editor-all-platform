@@ -1560,6 +1560,11 @@ msgid "Keeps: stats, sphere grid, equipment, items, gil, play time and names. Ri
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#, python-brace-format
+msgid "A bonus area, not part of the story. The story is set to {story}, when the airship can go there but the battle with Sin hasn't started."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
 msgid "Pick a chapter"
 msgstr ""
 
@@ -1574,6 +1579,10 @@ msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 msgid "You are here"
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Bonus area"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -1593,11 +1602,15 @@ msgid "Your party"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Auto-build tops up to"
+msgid "What the developers' last save, inside Sin, held, raised in step with the number of battles. The level is too. Whatever you have more of stays."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 msgid "What the developers' own save held at this point. Whatever you have more of stays."
+msgstr ""
+
+#: ffx-gui/src/chapter_window.rs
+msgid "Auto-build tops up to"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs

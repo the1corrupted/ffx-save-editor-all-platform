@@ -101,6 +101,7 @@
 
 - The list is built into the editor. None of the game's own files are opened.
 - **You are here** marks the point your save has most likely reached, judged by its story progress, room and flags.
+- **111, Omega Ruins**, is a bonus area. It sets the story to just before the battle with Sin and has the highest goals for the party.
 - A skip replaces the place, story progress, flags, opened chests and party. Stats, sphere grid, equipment, items, gil, play time and names stay yours.
 - Key items and Al Bhed primers from that point are added to yours.
 - Blitzball data is replaced, unless your save and the chosen point are both after the Luca tournament.
