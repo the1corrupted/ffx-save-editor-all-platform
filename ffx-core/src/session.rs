@@ -25,8 +25,7 @@ pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
     Ok(Some(bak))
 }
 
-/// The highest number the editor gives a save. The game's load screen leaves out files with a number that is too high:
-/// it lists 130 but not 212, and a guide says that it handles 200 saves. 199 itself isn't confirmed.
+/// The highest number the editor gives a save. The game's load screen lists `ffx_199` but not `ffx_200`.
 pub(crate) const LAST_SLOT: u16 = 199;
 
 /// What the game calls the file of a save slot: `ffx_003`.

@@ -82,7 +82,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
    grid, at Baaj Temple with only Tidus. It goes into the same folder under the first free number from `ffx_001`, and never
    replaces a file. Without a detected folder it asks where to put it.
-   The game doesn't list saves with too high a number, so the editor stops at `ffx_199`.
+   The game doesn't list saves above `ffx_199`, so the editor stops there.
 
    ![The first screen, with the two shortcuts](docs/screenshots/first_screen.png)
 

@@ -604,8 +604,7 @@ Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1;
 the game writes its own. Tested in the Steam version: both grids load, and the Standard one can be played.
 
 `free_name` starts at `ffx_001`, because `ffx_000` is the game's autosave, and stops at `session::LAST_SLOT`.
-The game's load screen lists `ffx_130` but not `ffx_212`; the same file loads as `ffx_112`. The limit of 199 comes from
-[a Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=688855344) that says the game handles 200 saves, and isn't confirmed in the game. The file is made with
+The load screen of the Steam version lists `ffx_199` but not `ffx_200` (checked in the game). The file is made with
 `create_new`, so one that appears in the meantime isn't replaced either.
 
 #### Auto-build
