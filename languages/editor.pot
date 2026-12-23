@@ -1788,6 +1788,10 @@ msgid "Lists the main characters who are enabled and not in another slot. To add
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Picking someone from the rest of the party swaps the two."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Lists the main characters and Seymour, if they aren't in the party. Picking one adds and enables them."
 msgstr ""
 
@@ -1830,7 +1834,7 @@ msgid "This character is inactivated. In the game's own saves, everyone in the p
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Aeons as party members may work in the game, but this is untested. Keep a copy of your save."
+msgid "Aeon in the party: use at own risk."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1870,7 +1874,7 @@ msgid "PARTY ORDER"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot already is never listed."
+msgid "Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot changes places when you pick them."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1883,7 +1887,7 @@ msgid "Swap slots {a} and {b}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lists everyone who isn't in another slot."
+msgid "Lists everyone. Whoever is in another slot is under Swap with."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1897,7 +1901,11 @@ msgid "Characters"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Aeons (untested)"
+msgid "Swap with"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Aeons (use at own risk)"
 msgstr ""
 
 #: ffx-gui/src/characters.rs

@@ -33,6 +33,7 @@ as in the game's own saves where he is alone. To bring someone back, set their A
 const ACTIVATION_TIP: &str = msg!("Tidus to Rikku: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
 const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first main character in the party as they are, because the party can't be empty.");
 const PARTY_LIST_TIP: &str = msg!("Lists the main characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled.");
+const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party swaps the two.");
 const PARTY_ADD_TIP: &str = msg!("Lists the main characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A main character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
@@ -84,7 +85,7 @@ pub fn party_caution(save: &Save, slot: usize) -> Option<&'static str> {
             _ => Some(tr("This character is inactivated. In the game's own saves, everyone in the party is enabled. Set their Activation to Enabled, or take them out of the party order.")),
         },
         _ if (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize)) => {
-            Some(tr("Aeons as party members may work in the game, but this is untested. Keep a copy of your save."))
+            Some(tr("Aeon in the party: use at own risk."))
         }
         _ => Some(tr("Only the seven main characters normally fill the party.")),
     }
@@ -146,7 +147,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(12.0);
             ui.checkbox(&mut st.party_override, RichText::new(tr("Override")).small()).on_hover_text(
                 tr("Show all 18 slots and let them hold anyone: disabled and inactivated characters, Seymour, the aeons and the Magus Sisters. \
-                 Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot already is never listed."),
+                 Without it, an empty slot at the end takes the main characters and Seymour. Whoever is in another slot changes places when you pick them."),
             );
             ui.add_space(12.0);
             dirty |= all_characters_menu(ui, &mut st.mode_counts, save, grid);
@@ -160,7 +161,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.horizontal(|ui| {
                 for slot in 0..shown {
                     if slot > 0 {
-                        // Whoever is in another slot isn't listed, so this is how two of them change places.
+                        // For neighbors. The lists swap any two, if there are more than two.
                         let can_swap = edit::can_swap_party_slots(save, slot - 1, slot);
                         let swap = ui.add_enabled(can_swap, egui::Button::new(RichText::new("↔").color(MUTED)).frame(false));
                         let swap = swap.on_disabled_hover_text(tr("Only two slots that both hold someone can be swapped."));
@@ -178,24 +179,28 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         .filter(|&id| id == cur || if id == edit::NOBODY { edit::can_empty_party_slot(slot) } else if anyone { !edit::in_other_party_slot(save, slot, id) } else { edit::can_join_party(save, slot, id) })
                         .collect();
                     let tip = format!("{}\n{}", offset_tip(off, 1), match (anyone, cur) {
-                        (true, _) => tr("Lists everyone who isn't in another slot."),
+                        (true, _) => tr("Lists everyone. Whoever is in another slot is under Swap with."),
                         (_, edit::NOBODY) => tr(PARTY_ADD_TIP),
                         _ => tr(PARTY_LIST_TIP),
                     });
                     let tip = format!("{tip}\n{}", tr(PARTY_LEAVE_TIP));
+                    let swaps = edit::party_swaps(save, slot);
+                    let tip = if swaps.is_empty() { tip } else { format!("{tip}\n{}", tr(PARTY_SWAP_TIP)) };
                     let tip = if edit::can_empty_party_slot(slot) { tip } else { format!("{tip}\n{}", tr("The first slot can't be empty, so Nobody isn't listed.")) };
-                    let keep = |e: &Entry| offered.contains(&e.id());
-                    let picked = if anyone {
-                        let groups = [tr("Characters"), tr("Aeons (untested)")].map(|title| widgets::Group { title, warn: None });
-                        let is_aeon = |e: &Entry| (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(e.id() as usize));
-                        // An entry in no group isn't listed.
-                        let group = |e: &Entry| if keep(e) { is_aeon(e) as usize } else { usize::MAX };
-                        widgets::grouped_combo(ui, ("party_any", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, &groups, group)
-                    } else {
-                        widgets::table_combo_where(ui, ("party", slot), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, keep)
+                    // Without Override, a line sets the rest of the party apart.
+                    let titles = if anyone { [tr("Characters"), tr("Swap with"), tr("Aeons (use at own risk)")] } else { [""; 3] };
+                    let groups = titles.map(|title| widgets::Group { title, warn: None });
+                    let is_aeon = |id: u8| (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize));
+                    let group = |e: &Entry| match e.id() {
+                        id if swaps.contains(&id) => 1,
+                        id if !offered.contains(&id) => usize::MAX,
+                        id if anyone && is_aeon(id) => 2,
+                        _ => 0,
                     };
+                    // An open list keeps its size, so the long one with Override has an id of its own.
+                    let picked = widgets::grouped_combo(ui, ("party", slot, anyone), tables::PARTY_MEMBERS, &[cur], 92.0, &mut st.combo_filter, tip, &groups, group);
                     if let Some(e) = picked {
-                        dirty |= actions::change_party_slot(save, slot, e.id()).is_ok();
+                        dirty |= actions::pick_for_party_slot(save, slot, e.id()).is_ok();
                     }
                     // The save is kept as it is; flag someone who wouldn't normally be here.
                     if let Some(why) = party_caution(save, slot) {
