@@ -212,8 +212,8 @@ To prepare a release, bump `version` in both crates' `Cargo.toml` and run `cargo
 shows this version. Once that is on `main`, push a version tag:
 
 ```
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 Creating the release (with a new tag) on GitHub's website works too. The workflow builds the
