@@ -718,7 +718,10 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
   in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
   Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
-  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation.
+  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation, and
+  `actions::change_party_slot` the other way around. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
+  12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
+  Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
