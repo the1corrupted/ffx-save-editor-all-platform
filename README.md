@@ -87,6 +87,11 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    the next number up, such as `ffx_004` for `ffx_003`. If that file already exists, it gets the
    same `.bak` copy. **Revert** reloads the file and
    drops your edits.
+5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).
+   Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
+   number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
+   they undo your typing first. Undo never changes a file, so save again if you undo something that is already
+   saved. The last 200 steps are kept until you open another save.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
 2 items`. Hover it for the names, or click it for the full list in **Details**, where

@@ -101,8 +101,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     .inner
 }
 
+/// The two kinds of values. Details › Compare sorts them the same way.
+pub const HAS_IDEA: &str = "Someone has an idea";
+pub const NOBODY_KNOWS: &str = "Nobody knows";
+
 fn groups(ui: &mut Ui, st: &mut State) {
-    for (title, unknown) in [("Someone has an idea", false), ("Nobody knows", true)] {
+    for (title, unknown) in [(HAS_IDEA, false), (NOBODY_KNOWS, true)] {
         ui.label(RichText::new(title).small().strong().color(MUTED));
         for (i, g) in GROUPS.iter().enumerate().filter(|(_, g)| g.is_unknown() == unknown) {
             let count = unmapped::values().iter().filter(|v| v.group == i).count();
@@ -124,7 +128,7 @@ fn matches(v: &Value, search: &str) -> bool {
     v.name.to_lowercase().contains(&q) || address.is_some_and(|a| (v.offset..v.offset + v.size).contains(&a))
 }
 
-const ADDRESS: f32 = 104.0;
+pub const ADDRESS: f32 = 104.0;
 const NUMBER: f32 = 92.0;
 const BIT: f32 = 24.0;
 const SURE: f32 = 116.0;

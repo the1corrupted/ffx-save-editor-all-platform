@@ -7,6 +7,7 @@ use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_O
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
+use std::collections::HashSet;
 
 /// Why an item belongs on one line, seen in the game with two lines of Power Spheres.
 pub const ONE_LINE: &str = "The game keeps one line of up to 99 per item. It shows the wrong count for a second line on the sphere grid, and Sort in the item menu deletes that line.";
@@ -51,6 +52,11 @@ impl State {
     /// List only the lines of this item.
     pub fn find(&mut self, name: String) {
         self.search = name;
+    }
+
+    /// Undo or redo changed the save: the last edit's message no longer applies.
+    pub fn clear_message(&mut self) {
+        self.add_msg.clear();
     }
 }
 
@@ -127,7 +133,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         card(ui, "Inventory", |ui| {
             // Each item goes on one line only, so the lists leave out what other lines hold.
             let slots = edit::inventory(save).unwrap_or_default();
-            let held = |e: &tables::Entry| slots.iter().any(|s| !s.is_empty() && e.matches_memory(&[s.index, s.kind]));
+            // Worked out once, as every line's list asks for every item.
+            let on_a_line = |e: &&tables::Entry| slots.iter().any(|s| !s.is_empty() && e.matches_memory(&[s.index, s.kind]));
+            let taken: HashSet<&[u8]> = tables::ITEMS.iter().filter(on_a_line).map(|e| e.code).collect();
+            let held = |e: &tables::Entry| taken.contains(e.code);
             let q = st.search.to_lowercase();
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {

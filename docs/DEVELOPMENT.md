@@ -41,6 +41,15 @@ Details › Compare uses `changes::compare`, which has the same fields but lists
 its address, named by `unmapped::at`. It compares the two files as they are on disk (`Session::on_disk`), before
 abilities and sphere grid nodes are matched, so nothing shows that the game didn't write. The save with less game time comes first.
 
+## Undo and redo
+
+`ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
+of the last 200 steps. `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered
+without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
+thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
+isn't a step. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+`click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+
 ## Lookup tables and generators
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
@@ -434,7 +443,8 @@ marker at 16,384 was kept exactly as Java wrote it.
 ### Desktop app: fields and write rules
 
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
-is the app and its files: Open, Save, Save As, Export, Revert, Help, and About at the right. The second is the
+has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
+apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
 open save: name, platform, state, Details and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
@@ -666,7 +676,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
-  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Revert or opening another save does too.
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

@@ -3,8 +3,9 @@
 
 use crate::misc_tab::{clock, GAME_TIME_OFFSET};
 use crate::sphere_window::cat;
+use crate::unmapped_view;
 use crate::widgets::{card_fill_with_note, ACCENT, MUTED, OK, WARN};
-use eframe::egui::{self, Color32, RichText, Ui};
+use eframe::egui::{self, RichText, Ui};
 use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
 use ffx_core::detect;
 use ffx_core::save::Save;
@@ -35,10 +36,12 @@ impl State {
 
 pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes) {
     ui.horizontal(|ui| {
-        ui.selectable_value(&mut st.tab, Tab::File, "File");
+        // The same page tabs as in the Blitzball window.
+        let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, RichText::new(name).size(15.0));
         let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
-        ui.selectable_value(&mut st.tab, Tab::Unsaved, format!("Unsaved changes ({count})"));
-        ui.selectable_value(&mut st.tab, Tab::Compare, COMPARE);
+        page(Tab::File, "File".into());
+        page(Tab::Unsaved, format!("Unsaved changes ({count})"));
+        page(Tab::Compare, "Compare".into());
     });
     ui.separator();
     if st.tab == Tab::Compare {
@@ -114,8 +117,6 @@ fn changes_list(ui: &mut Ui, changes: &Changes, unfolded: bool) {
 
 // ------------------------------------------------------------------ comparing two files
 
-/// The name of the tab.
-pub const COMPARE: &str = "Compare";
 pub const CHOOSE: &str = "Choose a save…";
 
 /// A comparison with more lines than this starts out folded, so that it reads as an overview.
@@ -254,7 +255,7 @@ impl Compare {
         if !c.unmapped.is_empty() {
             card_fill_with_note(ui, "Unmapped values", &[], "What the editor has no field for", |ui| {
                 let (named, unknown): (Vec<_>, Vec<_>) = c.unmapped.iter().partition(|r| !r.name().is_empty());
-                for (title, rows) in [("Partly known", named), ("Unknown", unknown)] {
+                for (title, rows) in [(unmapped_view::HAS_IDEA, named), (unmapped_view::NOBODY_KNOWS, unknown)] {
                     if !rows.is_empty() {
                         raw_list(ui, title, &rows, unfolded);
                     }
@@ -264,19 +265,21 @@ impl Compare {
     }
 }
 
-/// Addresses and numbers in columns, then what is known.
+/// Addresses as Misc / Flags › Advanced shows them, the numbers, then what is known.
 fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
     let height = ui.text_style_height(&egui::TextStyle::Body).max(ui.text_style_height(&egui::TextStyle::Monospace));
     let number = |r: &RawChange, v: u32| if r.value.is_some_and(|k| k.float) { r.text(v) } else { v.to_string() };
     let width = rows.iter().map(|r| number(r, r.old).len()).max().unwrap_or(0);
     folding_list(ui, title, rows.len(), unfolded, height, |ui, i| {
         let r = rows[i];
-        let mono = |text: String, color: Color32| RichText::new(text).monospace().color(color);
         let row = ui.scope(|ui| {
             ui.spacing_mut().interact_size.y = height;
             ui.horizontal(|ui| {
-                ui.label(mono(format!("{:>5} 0x{:04X}", r.offset, r.offset), MUTED));
-                ui.label(mono(format!("{:>width$} ➡ {}", number(r, r.old), number(r, r.new)), cat::TEXT));
+                ui.allocate_ui(egui::vec2(unmapped_view::ADDRESS, height), |ui| {
+                    ui.set_min_width(unmapped_view::ADDRESS);
+                    ui.label(RichText::new(r.address()).monospace().size(12.0));
+                });
+                ui.label(RichText::new(format!("{:>width$} ➡ {}", number(r, r.old), number(r, r.new))).monospace().color(cat::TEXT));
                 // One bit alone is most likely a switch.
                 let mut about = vec![r.name().to_string()];
                 if r.bits.count_ones() == 1 {

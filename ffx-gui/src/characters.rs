@@ -50,7 +50,7 @@ pub struct State {
     combo_filter: String,
     party_override: bool,
     /// The counters of overdrive modes marked as learned here.
-    mode_counts: Counts,
+    pub mode_counts: Counts,
 }
 
 impl State {

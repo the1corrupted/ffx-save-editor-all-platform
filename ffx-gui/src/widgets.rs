@@ -59,6 +59,33 @@ impl SaveAll {
     }
 }
 
+/// The space between the buttons of the top bar, wide enough that a click just beside one doesn't hit the next.
+pub const BAR_GAP: f32 = 12.0;
+
+/// A line with the wider space that sets groups of buttons apart.
+pub fn divider(ui: &mut Ui) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(BAR_GAP, 16.0), egui::Sense::hover());
+    ui.painter().vline(r.center().x, r.y_range(), egui::Stroke::new(1.0_f32, Color32::from_gray(70)));
+}
+
+/// A button with a curved arrow: to the left for undo, or to the right for redo. As high as the buttons with text.
+pub fn arrow_button(ui: &mut Ui, enabled: bool, name: &str, right: bool) -> egui::Response {
+    ui.add_enabled_ui(enabled, |ui| {
+        let size = egui::vec2(36.0, ui.spacing().interact_size.y);
+        let r = ui.add(egui::Button::new("").min_size(size));
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
+        let color = ui.style().interact(&r).fg_stroke.color;
+        let at = |x: f32, y: f32| r.rect.center() + egui::vec2(if right { -x } else { x }, y);
+        let stroke = egui::Stroke::new(1.75_f32, color);
+        // From the tip along the top, round the bend and a little way back.
+        let bend = [at(-6.0, -2.5), at(8.5, -5.0), at(8.5, 6.5), at(-1.5, 5.5)];
+        ui.painter().add(egui::epaint::CubicBezierShape::from_points_stroke(bend, false, Color32::TRANSPARENT, stroke));
+        ui.painter().add(egui::Shape::line(vec![at(-2.5, -6.5), at(-6.5, -2.5), at(-2.5, 1.5)], stroke));
+        r
+    })
+    .inner
+}
+
 /// A titled card.
 pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     card_with_note(ui, title, &[], "", add)

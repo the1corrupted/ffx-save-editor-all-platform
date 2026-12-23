@@ -34,7 +34,7 @@ fn counter(ch: usize, i: usize) -> (usize, usize) {
 
 /// The counters of modes that the editor marked as learned, from before it did, by character and mode
 /// (an index into `OVERDRIVE_MODE_FLAGS`). They aren't in the save, so they last until another one is opened.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Counts(HashMap<(usize, usize), u32>);
 
 impl Counts {
