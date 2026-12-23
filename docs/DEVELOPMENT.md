@@ -555,7 +555,8 @@ save in the ruins (rooms 258 and 271).
 The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
 level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
 nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
-is chosen too. Equipment isn't part of Auto-build. Not tested in the game yet.
+is chosen too. Equipment isn't part of Auto-build. Confirmed in the game: a save
+moved there loads and can leave to the airship.
 
 #### Supplies
 
