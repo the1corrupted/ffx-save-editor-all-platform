@@ -135,6 +135,7 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
+- **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Party
 
@@ -168,6 +169,9 @@ Aeons don't use the sphere grid or armor, so they can go over 9999 HP without Br
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Actions** take effect as soon as you click them. Only **New Game+** asks first. Use **Undo** to take one back.
 - The **play time** shown beside the file name is changed here, under **General**, **Game Time**.
+- **Monster Arena Captures** is how many of each fiend you have caught, up to 10. **Capture All Monsters** sets them all to 10.
+- **Rikku's Successful Steals** and **Gil Spent on Bribes** each count towards an achievement.
+- Not every value on this page has been tried in the game, so test bigger changes on a copy.
 - **New Game+** starts the story over from the opening.
   - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
   - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
