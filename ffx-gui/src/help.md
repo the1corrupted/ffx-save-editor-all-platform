@@ -13,7 +13,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 - **Save** writes your changes from every tab and window at once.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
-- **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. After that, **Save As** suggests a free number, and **Generate me a save** asks you to move a save you don't need to another folder if every number is taken.
+- **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
 - **Saving also corrects a few things.** A note tells you when you open a save that needs it. Everyone who has joined, except Seymour, gets full HP and MP. An overdrive gauge with an impossible value is fixed. Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
 
 ## Taking changes back
