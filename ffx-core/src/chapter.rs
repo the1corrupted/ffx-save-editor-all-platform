@@ -674,8 +674,8 @@ mod tests {
             all[57].apply(&mut s);
             assert_eq!(&s.buf[shiva..][..want.len()], want);
         }
-        // Rikku's name is known in Korean and Chinese, Shiva's isn't.
-        for (language, rikku) in [(9, [0x2d, 0xa0, 0x2c, 0xd4, 0]), (10, [0x2f, 0xda, 0x2c, 0x84, 0])] {
+        // Rikku's name is known in Korean and Chinese, Shiva's only in Korean.
+        for (language, rikku, shivas) in [(9, [0x2d, 0xa0, 0x2c, 0xd4, 0], Some([0xa2, 0xfb, 0])), (10, [0x2f, 0xda, 0x2c, 0x84, 0], None)] {
             let mut s = later();
             s.buf[language::LANGUAGE_OFFSET] = language;
             s.buf[name_offset(6)..][..5].copy_from_slice(&rikku);
@@ -684,6 +684,11 @@ mod tests {
             assert!([6, 11].into_iter().all(|ch| language::is_unnamed(&s, ch)));
             all[57].apply(&mut s);
             assert_eq!(s.buf[name_offset(6)..][..5], rikku);
+            if let Some(name) = shivas {
+                assert_eq!(s.buf[shiva..][..3], name);
+                assert_eq!(all[57].missing_names(&s), None);
+                continue;
+            }
             assert!(language::is_unnamed(&s, 11));
             let note = all[57].missing_names(&s).unwrap();
             assert!(note.contains("Shiva") && !note.contains("Rikku"), "{note}");

@@ -175,6 +175,7 @@ const JAPANESE_NAMES: [&[u8]; CHARACTER_COUNT] = [
 ];
 
 /// Korean and Chinese default names, also from saves the game wrote. Shiva wasn't named yet in them.
+/// Her Korean name is from a screenshot of the game: both of its characters are in other names here (Seymour and Ixion, Bahamut).
 const KOREAN_NAMES: [&[u8]; CHARACTER_COUNT] = [
     &[0x2c, 0xea, 0x8f],
     &[0x2c, 0x76, 0xcd, 0x9e],
@@ -187,7 +188,7 @@ const KOREAN_NAMES: [&[u8]; CHARACTER_COUNT] = [
     &[0x2c, 0x86, 0x2c, 0x31, 0x2c, 0xef],
     &[0x8e, 0x2c, 0xe3, 0xa4, 0xe1],
     &[0x2d, 0xaa, 0xa2, 0x2c, 0xed],
-    &[],
+    &[0xa2, 0xfb],
     &[0xfb, 0x95, 0xb5, 0xe1],
     &[0x94, 0x98, 0xaf],
     &[0xbd, 0x2e, 0x45, 0xbb],

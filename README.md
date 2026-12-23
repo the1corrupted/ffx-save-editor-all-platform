@@ -317,7 +317,7 @@ for saves from every platform.
   replaced too, unless your save and the chosen point are both after the Luca tournament.
 * **Keeps:** stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are the exception: they are
   called "????" until the story names them, so a skip writes or removes their default name. If you renamed them, your
-  name stays. For Korean and Chinese saves their default names aren't known, so the skip leaves them as they are.
+  name stays. In Traditional Chinese saves Shiva's default name isn't known, so a skip leaves hers as it is.
   Auto-build, below, adds to some of these.
 
 When you pick a point, the window compares your party with the level expected there. This game shows no
