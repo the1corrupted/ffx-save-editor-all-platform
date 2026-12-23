@@ -315,3 +315,41 @@ fn the_top_bar_leaves_room_between_its_buttons() {
         assert!(names[8].1 .1 <= width);
     }
 }
+
+/// The play time in the file's row follows unsaved edits, and stays in the row and clear of the rest of it, also in
+/// the smallest window and with the longest text.
+#[test]
+fn the_play_time_follows_edits_and_undo() {
+    let mut t = Test::new("undo-play-time");
+    let shown = |t: &mut Test, width: f32| {
+        let mut texts = vec![];
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))), ..Default::default() };
+            let out = t.ctx.run(input, |ctx| t.app.frame(ctx));
+            let nodes = out.platform_output.accesskit_update.unwrap().nodes;
+            texts = nodes.iter().filter_map(|(_, n)| Some((n.value().or(n.label())?.to_string(), n.bounds()?))).collect::<Vec<_>>();
+        }
+        let find = |start: &str| texts.iter().find(|(l, _)| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}")).clone();
+        let ((time, at), (_, details), (_, language)) = (find("Play time: "), find("Details"), find("Detected language: "));
+        assert!(at.x0 > details.x1 && at.y0 < details.y1 && at.y1 > details.y0, "{width}: beside Details");
+        assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
+        time
+    };
+    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
+    let old = shown(&mut t, 1180.0);
+    assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
+    for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
+        let s = t.app.session.as_mut().unwrap();
+        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
+        s.dirty = true;
+        t.frame(vec![]);
+        for width in [900.0, 1180.0] {
+            assert_eq!(shown(&mut t, width), text);
+        }
+        t.undo();
+        assert_eq!(shown(&mut t, 1180.0), old);
+        t.redo();
+        assert_eq!(shown(&mut t, 1180.0), text);
+        t.undo();
+    }
+}
