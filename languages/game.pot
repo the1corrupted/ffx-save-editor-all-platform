@@ -7575,6 +7575,11 @@ msgid "Mt. Gagazet"
 msgstr ""
 
 #. Place
+#. Place in the Monster Arena
+msgid "Omega Ruins"
+msgstr ""
+
+#. Place
 msgid "Home"
 msgstr ""
 
@@ -7600,10 +7605,6 @@ msgstr ""
 
 #. Place in the Monster Arena
 msgid "Bikanel"
-msgstr ""
-
-#. Place in the Monster Arena
-msgid "Omega Ruins"
 msgstr ""
 
 #. Fiend

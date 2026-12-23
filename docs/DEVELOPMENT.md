@@ -19,6 +19,11 @@ cargo run --release -p ffx-core -- info ffx_001
 
 On Linux the GUI needs the usual X11/Wayland libraries (for example `libxkbcommon-x11-0`, `libgl1`).
 
+On Wayland, `startup.rs` opens the window through X11 if `DISPLAY` is set, and starts over on Wayland if that fails.
+winit 0.30 has no file drops on Wayland. Listening for them beside winit doesn't work either: KWin 5.27 to at least 6.4
+tells only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. Try Wayland again
+once eframe uses a winit that reports drops there. `FFX_WINDOW_SYSTEM=wayland` skips X11.
+
 ## Finding your way
 
 To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
@@ -509,7 +514,8 @@ versions, and the Japanese one if the save has Japanese names. The names in Kore
 so those stay and the user is told.
 
 Skips tested in the Steam version: Kilika Temple (story 333) to the first point in Luca, with its cutscene; Kilika Woods (360) to Djose;
-Luca to Lake Macalania, see Auto-build; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
+Luca to Lake Macalania, see Auto-build; Baaj Temple (chapter 1) to inside Sin (chapter 110) with Auto-build, where the names, HP,
+MP, gil and items are right, but the grid, the aeons and a battle were not checked; and back from Kilika Temple to Besaid (218), up to boarding the S.S. Liki.
 
 Going back uses the same copy, so the result is the same as reaching that chapter directly, apart from
 the combined bits (and blitzball, if both sides are after the tournament). Key items from later chapters
@@ -538,6 +544,22 @@ stack or empty slot to go to is reported (`no_room`), not added.
 A kind never goes past 99 or onto a second line; `over_limit` says that more was needed. Tested in the
 Steam version with Power Sphere lines of 30 and 99: the item menu lists both, the game's sphere grid
 shows 30 for each, and auto sort keeps the 99 and deletes the other.
+
+#### Omega Ruins
+
+Number 111 isn't in the table. `chapter::omega_ruins` makes it from point 105 (airship, story 2970), whose list of
+destinations already has the ruins (3265 bit 2, confirmed in the game), and the values in `OMEGA_RUINS`: room 258,
+entrance 2, map 590 and what else changed on arrival. They come from comparing a save at point 105 with one the game
+wrote after flying there from it. What the walk and a battle had changed is left out: position (220-233), affection, explored map,
+battles, gil, AP and fiends met. The meaning of 76, 82, 244, 246, 268, 1166, 3136 and 3471-3477 isn't known.
+
+Its story progress is lower than that of 106 to 110, so `Chapter::bonus` marks it, and `closest` only picks it for a
+save in the ruins (rooms 258 and 271).
+
+The goal is that of point 110 raised to 850 battles, a number chosen for this stop. `Goal::with_battles` multiplies
+level, gil, items and Key Spheres by 850/692 and rounds down, so level 119 becomes 146. Items stop at 99. The aeons gain
+nothing from the battles themselves, because their growth ends at 600, only from Yuna's stats. The time shown, 70 hours,
+is chosen too. Equipment isn't part of Auto-build. Not tested in the game yet.
 
 #### Supplies
 
@@ -604,11 +626,11 @@ comes from:
 `FIXED` has about 60 bytes, mostly from 15692 to 15848, whose meaning isn't known. They are the same in all early saves.
 Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1; the Steam version always has 1 in byte
 4, and what byte 0 counts isn't known. Rikku and Shiva are "????". Names are English and marked as default, so
-the game writes its own. A save on the Standard grid was tested in the Steam version: it loads, and the opening scene and first
-battle work. The Expert grid is not tested yet.
+the game writes its own. Tested in the Steam version: both grids load, and the Standard one can be played.
 
-`free_name` starts at `ffx_001` in case the game uses `ffx_000` for itself. The file is made with `create_new`, so one
-that appears in the meantime isn't replaced either.
+`free_name` starts at `ffx_001`, because `ffx_000` is the game's autosave, and stops at `session::LAST_SLOT`.
+The load screen of the Steam version lists `ffx_199` but not `ffx_200` (checked in the game). The file is made with
+`create_new`, so one that appears in the meantime isn't replaced either.
 
 #### Auto-build
 

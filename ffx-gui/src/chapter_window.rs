@@ -126,6 +126,9 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
         ui.label(RichText::new(tr("Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.")).small());
         if let Some(i) = st.selected {
             ui.add_space(4.0);
+            if st.chapters[i].bonus {
+                ui.label(tr!("A bonus area, not part of the story. The story is set to {story}, when the airship can go there but the battle with Sin hasn't started.", story = st.chapters[i].story()));
+            }
             compare(ui, &st.chapters[i], save);
         }
         ui.add_space(4.0);
@@ -169,6 +172,12 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                                 let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
                                 if is_here && title == "Place" {
                                     let mark = RichText::new(tr("You are here")).strong().color(if selected { egui::Color32::WHITE } else { OK });
+                                    in_cell(ui, width, |ui| {
+                                        ui.add(egui::Label::new(text).selectable(false));
+                                        ui.add(egui::Label::new(mark).selectable(false));
+                                    });
+                                } else if c.bonus && title == "Place" {
+                                    let mark = RichText::new(tr("Bonus area")).small().color(if selected { egui::Color32::WHITE } else { MUTED });
                                     in_cell(ui, width, |ui| {
                                         ui.add(egui::Label::new(text).selectable(false));
                                         ui.add(egui::Label::new(mark).selectable(false));
@@ -236,14 +245,20 @@ fn compare(ui: &mut Ui, c: &Chapter, save: &Save) {
         }
         ui.end_row();
     });
-    compare_supplies(ui, &c.goal.supplies, &Supplies::read(save));
+    compare_supplies(ui, c, &Supplies::read(save));
 }
 
 /// What Auto-build tops the save up to at a chapter, with what it is short of in yellow.
-fn compare_supplies(ui: &mut Ui, goal: &Supplies, mine: &Supplies) {
+fn compare_supplies(ui: &mut Ui, c: &Chapter, mine: &Supplies) {
+    let goal = &c.goal.supplies;
+    let tip = if c.bonus {
+        tr("What the developers' last save, inside Sin, held, raised in step with the number of battles. The level is too. Whatever you have more of stays.")
+    } else {
+        tr("What the developers' own save held at this point. Whatever you have more of stays.")
+    };
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 14.0;
-        ui.label(tr("Auto-build tops up to")).on_hover_text(tr("What the developers' own save held at this point. Whatever you have more of stays."));
+        ui.label(tr("Auto-build tops up to")).on_hover_text(tip);
         let numbers = [(tr!("{n} gil", n = thousands(goal.gil)), goal.gil, mine.gil), (tr!("{n} battles", n = thousands(goal.battles)), goal.battles, mine.battles)];
         let items = ITEMS.iter().zip(goal.items).zip(mine.items).map(|((name, n), have)| (tr!("{n} {item}", n = thousands(n), item = tr(name)), n, have));
         for (text, n, have) in numbers.into_iter().chain(items).filter(|(_, n, _)| *n > 0) {

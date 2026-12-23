@@ -161,6 +161,16 @@ impl Goal {
         out
     }
 
+    /// What to have after this many battles, if everything grows in step with them. Rounded down, with at most 99 of an
+    /// item. Who has joined and the kinds of spheres stay.
+    pub(crate) fn with_battles(&self, battles: u32) -> Goal {
+        let now = &self.supplies;
+        let grown = |n: u32| (n as u64 * battles as u64 / now.battles.max(1) as u64) as u32;
+        let held = |n: u32| grown(n).min(MAX_HELD);
+        let supplies = Supplies { gil: grown(now.gil), battles, items: now.items.map(held) };
+        Goal { level: grown(self.level), keys: self.keys.map(held), supplies, ..self.clone() }
+    }
+
     /// The levels each character is short of this goal. Characters who haven't joined by then aren't.
     pub fn gaps(&self, mine: &Save) -> [u32; PARTY] {
         let have = player(mine);

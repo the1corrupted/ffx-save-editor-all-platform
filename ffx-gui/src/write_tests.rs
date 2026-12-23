@@ -520,6 +520,35 @@ fn generating_a_save_adds_one_file() {
     assert!(folder.untouched(), "the other files");
 }
 
+/// With every number up to 199 taken, a new save and Save As both warn first, and nothing is written.
+#[test]
+fn a_full_folder_gives_a_warning() {
+    let names: Vec<_> = (1..=199).map(|n| format!("ffx_{n:03}")).collect();
+    let files: Vec<_> = names.iter().map(|n| (n.as_str(), fixtures::LATER)).collect();
+    let folder = Folder::new("full", &files);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let press = |app: &mut App, label: &str| {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    press(&mut app, GENERATE);
+    press(&mut app, "Expert");
+    assert!(app.full_folder.as_ref().is_some_and(|f| !f.save_as) && app.session.is_none());
+    press(&mut app, "OK");
+    assert!(app.full_folder.is_none());
+    app.open(&folder.dir.join("ffx_199"));
+    press(&mut app, "Save As…");
+    assert!(app.full_folder.as_ref().is_some_and(|f| f.save_as));
+    press(&mut app, "Cancel");
+    assert!(app.full_folder.is_none());
+    assert!(folder.untouched());
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]
