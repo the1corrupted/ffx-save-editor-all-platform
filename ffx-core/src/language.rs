@@ -188,7 +188,7 @@ fn name_bytes(slot: &[u8]) -> &[u8] {
     &slot[..slot.iter().position(|&b| b == 0).unwrap_or(slot.len())]
 }
 
-fn is_default_name(ch: usize, slot: &[u8]) -> bool {
+pub(crate) fn is_default_name(ch: usize, slot: &[u8]) -> bool {
     let name = name_bytes(slot);
     name.is_empty() || name == UNKNOWN_NAME || name == JAPANESE_NAMES[ch] || name == crate::text::encode(CHARACTERS[ch])
 }

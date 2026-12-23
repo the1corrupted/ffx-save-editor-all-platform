@@ -7,6 +7,7 @@ use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
 use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
+use ffx_core::copying::Source;
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
@@ -298,11 +299,38 @@ pub fn one_of_each() -> Vec<Edit> {
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
         Edit { name: "Move someone".into(), ..on_grid(&["pending::set_position"], |p, s| p.set_position(s, YUNA, 21)) },
     ];
+    // Details › Compare.
+    type Kind = fn(Source) -> bool;
+    let clones: [(&str, Kind); 7] = [
+        ("Clone a stat", |w| matches!(w, Source::Stat(..))),
+        ("Clone a name", |w| matches!(w, Source::Name(_))),
+        ("Clone an ability", |w| matches!(w, Source::Ability(..))),
+        ("Clone an overdrive mode", |w| matches!(w, Source::LearnedMode(..))),
+        ("Clone an item", |w| matches!(w, Source::Items { .. })),
+        ("Clone a key item", |w| matches!(w, Source::KeyItem(_))),
+        ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
+    ];
+    all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
     for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }
     all
+}
+
+/// Clone the first value of a kind that isn't the same in the early save, with the button's own code.
+fn clone_one(a: &mut App, kind: fn(Source) -> bool) {
+    let other = fixtures::save(fixtures::EARLY);
+    let now = a.snapshot().unwrap().applied();
+    let found = ffx_core::changes::compare(&other, &now).unwrap().changes;
+    let differs = |&what: &Source| {
+        let mut new = now.clone();
+        ffx_core::copying::copy(what, &other, &mut new, &mut a.chars.mode_counts.clone()).is_ok() && new.buf != now.buf
+    };
+    let what = found.groups().iter().flat_map(|(_, lines)| lines.iter()).filter_map(|l| l.source).filter(|&w| kind(w)).find(differs);
+    a.details.set_other(other);
+    a.clone_value(what.unwrap());
+    a.details.unload();
 }
 
 /// A stat node this character hasn't activated.
