@@ -183,11 +183,72 @@ pub fn empty_repeated_party_members(s: &mut Save) -> R {
     sync_party_header(s)
 }
 
+/// Set a character's activation. For a main character the party order follows, as the two agree in every real save:
+/// enabling adds them after the last member, anything else takes them out and moves everyone behind them up.
+pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
+    if !can_set_activation(s, ch, v) {
+        return Err(format!("{} is the only one in the party", edit::CHARACTERS[ch]));
+    }
+    edit::set_activation(s, ch, v)?;
+    if ch >= SEYMOUR {
+        return Ok(());
+    }
+    if v == edit::ENABLED { join_party(s, ch as u8)? } else { leave_party(s, ch as u8)? }
+    sync_party_header(s)
+}
+
+/// Whether this activation leaves someone in the party.
+pub fn can_set_activation(s: &Save, ch: usize, v: u8) -> bool {
+    let party = members(s);
+    let alone = party.contains(&(ch as u8)) && party.iter().all(|&id| id as usize == ch);
+    ch >= SEYMOUR || v == edit::ENABLED || !alone
+}
+
+/// Everyone in the party order, without the empty slots.
+fn members(s: &Save) -> Vec<u8> {
+    (0..CHARACTER_COUNT).filter_map(|slot| edit::party_member(s, slot).ok()).filter(|&id| id != edit::NOBODY).collect()
+}
+
+fn join_party(s: &mut Save, id: u8) -> R {
+    if members(s).contains(&id) {
+        return Ok(());
+    }
+    let empty = |slot: &usize| edit::party_member(s, *slot) == Ok(edit::NOBODY);
+    // Right after the last member. If they are in the very last slot, any empty one will do.
+    let after = (0..CHARACTER_COUNT).rev().take_while(empty).last();
+    let slot = after.or_else(|| (0..CHARACTER_COUNT).find(empty)).ok_or("The party order is full")?;
+    edit::set_party_member(s, slot, id)
+}
+
+fn leave_party(s: &mut Save, id: u8) -> R {
+    while let Some(slot) = (0..CHARACTER_COUNT).find(|&slot| edit::party_member(s, slot) == Ok(id)) {
+        close_slot(s, slot)?;
+        // With slot 4 empty, as in many saves, that can leave slot 3 empty.
+        while let Some(gap) = edit::party_gap(s) {
+            close_slot(s, gap)?;
+        }
+    }
+    Ok(())
+}
+
+/// Move everyone behind a party-order slot up by one.
+fn close_slot(s: &mut Save, slot: usize) -> R {
+    for i in slot..CHARACTER_COUNT - 1 {
+        let next = edit::party_member(s, i + 1)?;
+        edit::set_party_member(s, i, next)?;
+    }
+    edit::set_party_member(s, CHARACTER_COUNT - 1, edit::NOBODY)
+}
+
 /// Java ComboActionButtonPanel type 5 ("Set Activation", options Enabled / Disabled /
 /// Inactivated = 17 / 16 / 0), `FFXSaveEditor.a(byte)`: writes the byte at 22072 + 148·k for
 /// every k while the offset is at most 24588, which is all 18 characters.
+///
+/// Java left the party order alone. Here it follows, and the first main character in it stays as they are when
+/// the others are turned off, so that the party isn't empty.
 pub fn set_activation_everyone(s: &mut Save, v: u8) -> R {
-    (0..CHARACTER_COUNT).try_for_each(|ch| edit::set_activation(s, ch, v))
+    let stays = members(s).into_iter().map(usize::from).find(|&ch| ch < SEYMOUR).filter(|_| v != edit::ENABLED);
+    (0..CHARACTER_COUNT).filter(|&ch| Some(ch) != stays).try_for_each(|ch| set_activation(s, ch, v))
 }
 
 // ------------------------------------------------------------------ items
@@ -505,21 +566,68 @@ mod tests {
         assert_eq!(s.get(5, 7).unwrap(), [0, 5, 0xFF, 0xFF, 0xFF, 1, 0xFF]);
     }
 
-    #[test]
-    fn set_activation_everyone_matches_java_offsets() {
-        let mut s = later();
-        let before = s.buf.clone();
-        set_activation_everyone(&mut s, 16).unwrap();
-        let offs: Vec<usize> = (0..).map(|k| 22072 + 148 * k).take_while(|&o| o <= 24588).collect();
-        assert_eq!(offs.len(), 18);
-        for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
-            if offs.contains(&o) {
-                assert_eq!(*y, 16);
-            } else {
-                assert_eq!(x, y, "offset {o}");
-            }
-        }
+    /// The first slots of the party order.
+    fn order(s: &Save) -> Vec<u8> {
+        s.get(PARTY_ORDER_OFFSET, 8).unwrap().to_vec()
     }
+
+    #[test]
+    fn the_party_order_follows_the_activation() {
+        const NO: u8 = edit::NOBODY;
+        const KIMAHRI: usize = 3;
+        let mut s = later();
+        only_tidus_in_party(&mut s).unwrap();
+        assert!(!can_set_activation(&s, TIDUS, 0) && set_activation(&mut s, TIDUS, 0).is_err(), "the last one stays");
+        assert_eq!((order(&s)[0], edit::activation(&s, TIDUS)), (0, Ok(17)));
+        set_activation(&mut s, KIMAHRI, 17).unwrap();
+        set_activation(&mut s, 1, 17).unwrap();
+        // Again changes nothing.
+        set_activation(&mut s, KIMAHRI, 17).unwrap();
+        assert_eq!(order(&s), [0, 3, 1, NO, NO, NO, NO, NO]);
+        // The header has the same.
+        assert_eq!(s.get(HEADER_PARTY.start, 7).unwrap(), &order(&s)[..7]);
+        set_activation(&mut s, TIDUS, 16).unwrap();
+        assert_eq!(order(&s), [3, 1, NO, NO, NO, NO, NO, NO]);
+        assert_eq!(s.get(HEADER_PARTY.start, 7).unwrap(), &order(&s)[..7]);
+
+        // A real order with an empty slot 4: whoever is behind it moves up too.
+        s.set(PARTY_ORDER_OFFSET, &[0, 1, 2, NO, 4, 5]).unwrap();
+        set_activation(&mut s, 1, 0).unwrap();
+        assert_eq!(order(&s), [0, 2, 4, 5, NO, NO, NO, NO]);
+        // Later gaps stay where they are for those in front of them.
+        s.set(PARTY_ORDER_OFFSET, &[0, 1, 2, NO, 4, 5]).unwrap();
+        set_activation(&mut s, 5, 0).unwrap();
+        assert_eq!(order(&s), [0, 1, 2, NO, 4, NO, NO, NO]);
+        set_activation(&mut s, 5, 17).unwrap();
+        assert_eq!(order(&s), [0, 1, 2, NO, 4, 5, NO, NO]);
+        // Seymour and the aeons don't join by themselves.
+        let before = order(&s);
+        (SEYMOUR..CHARACTER_COUNT).for_each(|ch| set_activation(&mut s, ch, 17).unwrap());
+        assert_eq!(order(&s), before);
+        // With the very last slot taken, there is still room.
+        edit::set_party_member(&mut s, 17, 8).unwrap();
+        set_activation(&mut s, 6, 17).unwrap();
+        assert_eq!(order(&s), [0, 1, 2, 6, 4, 5, NO, NO]);
+    }
+
+    #[test]
+    fn set_activation_everyone_keeps_someone_in_the_party() {
+        let mut s = later();
+        let first = edit::party_member(&s, 0).unwrap();
+        let activations = |s: &Save| -> Vec<u8> { (0..CHARACTER_COUNT).map(|ch| edit::activation(s, ch).unwrap()).collect() };
+        for v in [16, 0] {
+            set_activation_everyone(&mut s, v).unwrap();
+            assert!(activations(&s).iter().enumerate().all(|(ch, &a)| a == if ch == first as usize { 17 } else { v }));
+            assert_eq!(order(&s)[..2], [first, edit::NOBODY]);
+        }
+        set_activation_everyone(&mut s, 17).unwrap();
+        assert_eq!(activations(&s), [17; CHARACTER_COUNT]);
+        let mut party = members(&s);
+        assert_eq!(party[0], first);
+        party.sort();
+        assert_eq!(party, [0, 1, 2, 3, 4, 5, 6]);
+    }
+
     #[test]
     fn apply_syncs_already_hold_on_real_saves() {
         for mut s in [early(), later()] {

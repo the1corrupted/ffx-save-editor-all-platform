@@ -721,6 +721,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   abilities of the sphere grid, the overdrive modes the character can learn with their counters (times left until learned, falling to 0; see `edit::listed_overdrive_modes`), and the 18-slot party order.
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
   in it twice, it is never empty, and Seymour and the aeons are never in it. So the lists offer the enabled main characters who aren't in another slot.
+  Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
+  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation.
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
@@ -838,7 +840,8 @@ Rules the GUI follows so it only ever writes what you changed:
   sphere grid ability nodes; in Java only Remove did that), Get All Overdrive Modes, and the all-character versions plus
   Max All Stats, Only Tidus In Party and Set Activation: Enabled / Disabled /
   Inactivated write 17 / 16 / 0 at 22072 + 148 x k for all 18 characters, as Java's
-  ComboActionButtonPanel "Set Activation" does. Max Stats sets the fields Java
+  ComboActionButtonPanel "Set Activation" does. Unlike Java, the party order follows, and turning everyone off leaves the
+  first main character in the party enabled. Max Stats sets the fields Java
   does (also current HP/MP, sphere levels 99/101, a full overdrive gauge where Java wrote 255, kills 10000 and AP 0), but for Tidus
   to Rikku it also activates every stat node and takes what the nodes add off the base stats, so base
   plus nodes is 99999 HP, 9999 MP and 255. Current HP and MP get the real maximum (`stat_caps::fill`),
