@@ -44,11 +44,34 @@ abilities and sphere grid nodes are matched, so nothing shows that the game didn
 ## Undo and redo
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
-of the last 200 steps. `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered
-without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
+step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
+(`MIN_STEPS`). A step is about 26 KB, or up to 420 KB with the whole sphere grid pending for everyone.
+`App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
-isn't a step. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
+isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
+writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `main.rs` does).
 `click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+
+`history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
+again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:
+
+* A new public function that takes `&mut Save`, or a new one of `Pending` that takes `&mut self`, belongs in `one_of_each`, or in `NO_EDIT` with the reason.
+* A new field belongs in `every_field`, unless it is in a table that is gone through there already. Bytes that are only
+  worked out from others belong in `WORKED_OUT`.
+
+`history_endurance.rs` goes on for longer. A short random sequence of edits, Undo, Redo, Revert, Discard, Save and Open
+runs with the other tests. The rest takes minutes, so run it by hand after changing the history (Linux; the one in a real window needs a display):
+
+```
+xvfb-run -a cargo test --release -p ffx-gui endurance -- --ignored --nocapture --test-threads 1
+```
+
+It does every value of every field, random sequences checked against a record of their own, the largest edits until the history
+is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
+sphere grid pending for everyone, and about 250 of those fill the 100 MB.
+
+`memory_tests.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
+Anything new that is kept for the open save belongs in `App::show_session`, which resets it.
 
 ## Lookup tables and generators
 
@@ -373,6 +396,27 @@ primer count at 3212 is recounted. Tidus is the only one who has joined, and Rik
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 
+#### A new save
+
+`ffx_core::new_save` ("Generate me a save" on the first screen) starts from 25,848 zeros and applies chapter 1. The rest
+comes from:
+
+| Part | Basis |
+|------|-------|
+| base HP and MP, overdrive mode counters | `stat_caps` and `overdrive_modes`, which had them already |
+| aeons' stats | worked out from Yuna's with `aeon::OwnStats` |
+| sphere grid nodes | the layout data in `ffx-gui/assets/source/game_layout`; the activated ones follow from the abilities |
+| other stats, abilities, equipment, settings, positions on the Standard grid | what `tests/fixtures/ffx_000.work`, a Steam save from early in the story, still has from the start. A test compares them |
+| positions on the Expert grid, byte 3 of the equipment records (who has joined), 11 Potions, 3 Phoenix Downs, 300 gil | developer save 1 |
+
+`FIXED` has about 60 bytes, mostly from 15692 to 15848, whose meaning isn't known. They are the same in all early saves.
+Battles, kills, monsters met and similar counts start at 0. Bytes 0 and 4 are 1; the Steam version always has 1 in byte
+4, and what byte 0 counts isn't known. Rikku and Shiva are "????". Names are English and marked as default, so
+the game writes its own. Not yet tested in the game.
+
+`free_name` starts at `ffx_001` in case the game uses `ffx_000` for itself. The file is made with `create_new`, so one
+that appears in the meantime isn't replaced either.
+
 #### Auto-build
 
 `ffx_core::auto_build` spends the levels a character is short of a chapter's goal on the save's own grid. It
@@ -453,7 +497,7 @@ marker at 16,384 was kept exactly as Java wrote it.
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
 has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
 apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
-open save: name, platform, state, Details and language. The third is the tabs, with the editors
+open save: name, platform, state, Details, play time and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
 
 * **Characters**: name (up to 16 characters, one byte each, in a fixed 20-byte slot from 25484; a rename also clears the slot's "default name" mark, see Save language; the list always shows the original name, with a renamed character's save name beside it), activation, overdrive mode,
@@ -517,6 +561,9 @@ that open their own window (Sphere Grid, Chapter Skip) at the right. Hover any c
   unless "Show all abilities" was ticked. A stored ability that didn't fit got a gray warning
   triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
+  The lists leave out what the item's other slots hold. A save with the same ability twice on one item gets
+  a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
+  get a plain note and no warning, because the game makes such items itself.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
   16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves

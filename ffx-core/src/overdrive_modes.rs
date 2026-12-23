@@ -22,7 +22,7 @@ const START: [[u32; PARTY_MODES]; 7] = [
 ];
 
 /// The counter of mode `i` in a new game. Seymour joins with every mode learned, so his are 0.
-fn start(ch: usize, i: usize) -> u32 {
+pub(crate) fn start(ch: usize, i: usize) -> u32 {
     START.get(ch).and_then(|modes| modes.get(i)).copied().unwrap_or(0)
 }
 
@@ -34,7 +34,7 @@ fn counter(ch: usize, i: usize) -> (usize, usize) {
 
 /// The counters of modes that the editor marked as learned, from before it did, by character and mode
 /// (an index into `OVERDRIVE_MODE_FLAGS`). They aren't in the save, so they last until another one is opened.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Counts(HashMap<(usize, usize), u32>);
 
 impl Counts {

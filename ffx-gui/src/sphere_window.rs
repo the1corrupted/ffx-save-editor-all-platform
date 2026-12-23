@@ -236,6 +236,15 @@ impl Pending {
         self.act.len() + self.pos.len() + self.types.len()
     }
 
+    /// Roughly how much memory it takes. The maps leave some room in between.
+    pub fn memory(&self) -> usize {
+        fn entries<T>(n: usize) -> usize {
+            n * size_of::<T>() * 3 / 2
+        }
+        let stats: usize = self.stats.values().map(|v| size_of_val(&v[..])).sum();
+        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.links.len()) + entries::<(usize, u8)>(self.types.len()) + stats
+    }
+
     /// Node type as it will be after saving.
     pub fn node_type(&self, save: &Save, node: usize) -> Option<u8> {
         self.types.get(&node).copied().or_else(|| sphere::node_type(save, node).ok())

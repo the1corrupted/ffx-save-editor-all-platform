@@ -102,6 +102,10 @@ impl Chapter {
         place(self.room())
     }
 
+    pub(crate) fn minutes(&self) -> u32 {
+        self.minutes
+    }
+
     /// Roughly how long it takes to get here, as h:mm.
     pub fn play_time(&self) -> String {
         format!("{}:{:02}", self.minutes / 60, self.minutes % 60)
