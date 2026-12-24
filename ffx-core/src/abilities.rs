@@ -9,8 +9,9 @@
 //! aeons, who aren't on the grid, and those with no node on this save's grid (the
 //! International-only ones on the Original grid, for example).
 
-use crate::edit::{character_flag, has_fixed_abilities, set_character_flag, CHARACTER_COUNT};
+use crate::edit::{character_flag, has_fixed_abilities, set_character_flag, CHARACTER_COUNT, LULU};
 use crate::flags::{Flag, CHARACTER_ABILITIES};
+use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::SPHERE_GRID_NODES;
@@ -159,7 +160,7 @@ pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(
 }
 
 /// Switch on whichever side is missing where a party member's abilities and activated nodes differ.
-/// Nothing is ever switched off. Returns the character and ability of each repair.
+/// Lulu also gets the Fury of each spell she knows. Nothing is ever switched off. Returns the character and ability of each repair.
 pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
     let mut fixed = vec![];
     let grid = on_grid(s)?;
@@ -171,6 +172,7 @@ pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
             }
         }
     }
+    fixed.extend(overdrives::sync(s)?.into_iter().map(|f| (LULU, f.label)));
     Ok(fixed)
 }
 

@@ -4,7 +4,7 @@
 use crate::sphere_window::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag};
-use ffx_core::flags::OVERDRIVES;
+use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -576,20 +576,67 @@ fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Option<
 }
 
 /// Checkbox for one of `OVERDRIVES`, by its place in the list. It can't be unticked while its owner would be left without.
-/// `owner` goes at the top of the hover text, unless it is empty. Returns true if the save was changed.
-pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, i: usize, owner: &str) -> bool {
+/// Lulu's Furies follow her spells, so they are only shown: as they will be after saving (`shown`, the save with the pending
+/// grid changes), against `saved`. `owner` goes at the top of the hover text, unless it is empty. Returns true if the save
+/// was changed.
+pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, i: usize, owner: &str) -> bool {
     let f = &OVERDRIVES[i];
-    let mut tip = bit_tip(f.offset, f.bit);
-    if !owner.is_empty() {
-        tip = format!("{owner}\n{tip}");
+    let owner = if owner.is_empty() { String::new() } else { format!("{owner}\n") };
+    if let Some(spell) = overdrives::spell_of(i) {
+        fury(ui, shown, saved, i, spell, &owner);
+        return false;
     }
     let Ok(on) = save.bit(f.offset, f.bit) else { return false };
     if overdrives::must_stay(save, i) {
-        let tip = format!("{}\n{tip}", tr("Always on. In the game, nobody is ever without an overdrive."));
-        ui.add_enabled(false, egui::Checkbox::new(&mut true, tr(f.label))).on_disabled_hover_text(tip);
+        always_on(ui, f, &owner);
         return false;
     }
-    checkbox_with_tip(ui, tr(f.label), on, tip).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
+    checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
+}
+
+/// The grayed-out checkbox of an overdrive that has to stay.
+fn always_on(ui: &mut Ui, f: &Flag, owner: &str) {
+    let tip = format!("{owner}{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit));
+    ui.add_enabled(false, egui::Checkbox::new(&mut true, tr(f.label))).on_disabled_hover_text(tip);
+}
+
+/// One of Lulu's Furies: a check mark if it is unlocked, and nothing to click.
+fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: &str) {
+    let f = &OVERDRIVES[i];
+    if overdrives::is_stand_in(shown, i) {
+        return always_on(ui, f, owner);
+    }
+    let on = overdrives::is_on(shown, i);
+    let (state, color) = match (overdrives::is_on(saved, i), on) {
+        (true, true) => (Unlock::On, ui.visuals().strong_text_color()),
+        (false, false) => (Unlock::Off, MUTED),
+        (false, true) => (Unlock::TurningOn, Unlock::TurningOn.color()),
+        (true, false) => (Unlock::TurningOff, Unlock::TurningOff.color()),
+    };
+    let earned = overdrives::is_earned(shown, i);
+    let why = match (on, earned) {
+        (true, true) => tr!("Unlocked, because Lulu knows {spell}.", spell = tr(spell.label)),
+        (true, false) => tr!("Lulu doesn't know {spell}, but the save has this Fury. The ⚠ list has a Fix.", spell = tr(spell.label)),
+        (false, _) => tr!("Lulu unlocks this with {spell}, on the sphere grid or under Abilities.", spell = tr(spell.label)),
+    };
+    let mut tip = format!("{owner}{why}\n{}", bit_tip(f.offset, f.bit));
+    if matches!(state, Unlock::TurningOn | Unlock::TurningOff) {
+        tip = format!("{}\n{tip}", tr(NOT_SAVED));
+    }
+    ui.horizontal(|ui| {
+        // The mark is where the other overdrives have their checkbox.
+        ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
+        let size = egui::vec2(ui.spacing().icon_width, ui.spacing().interact_size.y);
+        let r = ui.allocate_exact_size(size, egui::Sense::hover()).0;
+        if on {
+            let at = |x: f32, y: f32| r.center() + egui::vec2(x, y);
+            ui.painter().add(egui::Shape::line(vec![at(-4.0, 0.0), at(-1.0, 3.5), at(4.0, -3.5)], egui::Stroke::new(1.5_f32, color)));
+        }
+        ui.label(RichText::new(tr(f.label)).color(color)).on_hover_text(tip);
+        if on && !earned {
+            review(ui, &why);
+        }
+    });
 }
 
 /// Checkbox for a Java multi-bit flag; shows a mixed state and a marker for Java special handlers.

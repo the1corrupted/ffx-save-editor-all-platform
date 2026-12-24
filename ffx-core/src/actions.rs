@@ -13,6 +13,7 @@ use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
 use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc;
+use crate::overdrives;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 use crate::monsters;
@@ -128,10 +129,12 @@ pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
 }
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
-/// bytes 15794..=15800 to 0xFF, and bits 15801.0-2.
+/// bytes 15794..=15800 to 0xFF, and bits 15801.0-2. Unlike Java, it leaves out the Furies of spells Lulu doesn't know.
 fn get_all_overdrives(s: &mut Save) -> R {
-    for f in OVERDRIVES {
-        s.set_bit(f.offset, f.bit, true)?;
+    for (i, f) in OVERDRIVES.iter().enumerate() {
+        if overdrives::is_earned(s, i) {
+            s.set_bit(f.offset, f.bit, true)?;
+        }
     }
     for b in 3..=7 {
         s.set_bit(15793, b, true)?;

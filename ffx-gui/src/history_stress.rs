@@ -66,6 +66,8 @@ pub fn faulty() -> Vec<u8> {
     edit::write_stat(&mut s, &edit::OVERDRIVE_GAUGE_MAX, YUNA, 7).unwrap();
     // Ifrit's Hellfire.
     s.set_bit(15802, 1, false).unwrap();
+    // Ultima Fury, without the spell.
+    s.set_bit(15793, 2, true).unwrap();
     let strength = edit::BASE_STATS.iter().find(|s| s.label == "Strength").unwrap();
     edit::write_stat(&mut s, strength, TIDUS, 255).unwrap();
     edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
@@ -96,6 +98,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
         edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
         edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
+        edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
         edit("Fix a stat", &["pending::fix_stat", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),

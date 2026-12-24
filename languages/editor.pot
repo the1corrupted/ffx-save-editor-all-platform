@@ -2029,6 +2029,10 @@ msgid "Overdrives"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Each Fury is unlocked by the Black Magic spell of the same name."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Overdrive Modes"
 msgstr ""
 
@@ -3810,6 +3814,14 @@ msgid "{who}: {overdrives} will be turned on"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Lulu has a Fury for a spell she doesn't know"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Lulu has Furies for spells she doesn't know"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{who}: {stat} {total}, maximum {max}"
 msgstr ""
@@ -3968,6 +3980,10 @@ msgid "Turns them back on. Saving does this too."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Turns them off. To use one, teach Lulu its spell instead."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Lowers each bonus to the highest that still counts."
 msgstr ""
 
@@ -4039,6 +4055,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "The missing overdrives are on again"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Lulu's Furies now match her spells"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4119,6 +4139,21 @@ msgstr ""
 
 #: ffx-gui/src/widgets.rs
 msgid "Always on. In the game, nobody is ever without an overdrive."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Unlocked, because Lulu knows {spell}."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Lulu doesn't know {spell}, but the save has this Fury. The ⚠ list has a Fix."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Lulu unlocks this with {spell}, on the sphere grid or under Abilities."
 msgstr ""
 
 #: ffx-gui/src/widgets.rs

@@ -295,7 +295,10 @@ impl App {
             Tab::Characters => characters::show(ui, &mut self.chars, save, saved, &mut self.sphere.pending),
             Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
             Tab::Items => items::show(ui, &mut self.items, save),
-            Tab::Misc => misc_tab::show(ui, &mut self.misc, save),
+            Tab::Misc => {
+                let shown = self.sphere.pending.shown(save);
+                misc_tab::show(ui, &mut self.misc, save, &shown, saved)
+            }
         };
         s.dirty |= changed;
     }
@@ -351,7 +354,7 @@ mod tests {
                                     0 => characters::show(ui, &mut chars, &mut save, &saved, &mut Default::default()),
                                     1 => equipment::show(ui, &mut equip, &mut save, &mut status),
                                     2 => items::show(ui, &mut items_st, &mut save),
-                                    _ => misc_tab::show(ui, &mut misc_st, &mut save),
+                                    _ => misc_tab::show(ui, &mut misc_st, &mut save, &saved, &saved),
                                 };
                                 assert!(!changed, "tab {tab} reported a change without input");
                             });

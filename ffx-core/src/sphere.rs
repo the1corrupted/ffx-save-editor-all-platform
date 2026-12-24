@@ -536,8 +536,8 @@ mod tests {
             let mut a = Vec::new();
             let mut b = Vec::new();
             let mut moved = 0;
-            // What characters know follows their activated nodes (tested in `abilities`).
-            let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12;
+            // What characters know follows their activated nodes (tested in `abilities`), and Lulu's Furies follow that.
+            let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12 || (15791..=15793).contains(&o);
             for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
                 if x != y && !known(o) {
                     assert!((NODES..NODES + 2 * NODE_SLOTS).contains(&o) && (o - NODES).is_multiple_of(2), "offset {o} changed");

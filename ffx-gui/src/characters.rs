@@ -390,7 +390,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
 
                 if beside {
                     ui.vertical(|ui| {
-                        dirty |= overdrives_card(ui, &mut st.combo_filter, save, ch);
+                        dirty |= overdrives_card(ui, &mut st.combo_filter, save, saved, grid, ch);
                         dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                         dirty |= abilities_card(ui, st, save, saved, grid, ch);
                     });
@@ -399,7 +399,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(10.0);
 
             if !beside {
-                dirty |= overdrives_card(ui, &mut st.combo_filter, save, ch);
+                dirty |= overdrives_card(ui, &mut st.combo_filter, save, saved, grid, ch);
                 dirty |= overdrive_modes_card(ui, &mut st.mode_counts, save, ch);
                 dirty |= abilities_card(ui, st, save, saved, grid, ch);
                 ui.add_space(10.0);
@@ -579,7 +579,7 @@ pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch
 }
 
 /// The character's overdrives, with the space below the card. Yojimbo has none in the list, but his compatibility.
-fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, ch: usize) -> bool {
+fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, on_disk: &Save, grid: &Pending, ch: usize) -> bool {
     let mut dirty = false;
     if ch == edit::YOJIMBO {
         card_fill(ui, tr("Compatibility"), |ui| {
@@ -589,8 +589,13 @@ fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, ch: usize)
         });
     } else {
         let list: Vec<usize> = overdrives::of(ch).collect();
+        let shown = grid.shown(save);
         card_fill(ui, tr("Overdrives"), |ui| {
-            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i, ""));
+            if ch == edit::LULU {
+                ui.label(RichText::new(tr("Each Fury is unlocked by the Black Magic spell of the same name.")).small().color(MUTED));
+                ui.add_space(2.0);
+            }
+            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, &shown, on_disk, i, ""));
         });
     }
     ui.add_space(2.0);
@@ -778,6 +783,36 @@ mod tests {
         grid.prune(&save);
         grid.discard(&mut save);
         assert!(save.buf == before);
+    }
+
+    /// Lulu's Fury waits with the grid change that teaches its spell, and one always stays.
+    #[test]
+    fn a_fury_waits_with_its_spell() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let start = save.buf.clone();
+        let mut grid = Pending::default();
+        let fury = |s: &Save, name: &str| overdrives::of(edit::LULU).any(|i| ffx_core::flags::OVERDRIVES[i].label == name && overdrives::is_on(s, i));
+        let ultima: Vec<_> = abilities::all().iter().filter(|a| a.flag.label == "Ultima").copied().collect();
+        set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true);
+        assert!(save.buf == start && fury(&grid.shown(&save), "Ultima Fury"));
+        grid.discard(&mut save);
+        assert!(!fury(&grid.shown(&save), "Ultima Fury"));
+        // The same from the node itself.
+        let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(ultima[0].node)).unwrap();
+        grid.toggle(&save, node, edit::LULU);
+        assert!(fury(&grid.shown(&save), "Ultima Fury"));
+        grid.apply(&mut save).unwrap();
+        assert!(fury(&save, "Ultima Fury"));
+        grid.toggle(&save, node, edit::LULU);
+        assert!(!fury(&grid.shown(&save), "Ultima Fury"));
+
+        set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), false);
+        grid.apply(&mut save).unwrap();
+        let on: Vec<_> = overdrives::of(edit::LULU).filter(|&i| overdrives::is_on(&save, i)).collect();
+        assert_eq!(on, [overdrives::of(edit::LULU).start]);
+        set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), true);
+        grid.apply(&mut save).unwrap();
+        assert!(overdrives::of(edit::LULU).all(|i| overdrives::is_on(&save, i)));
     }
 
     /// Abilities on the grid wait as pending grid changes; the others are written at once.

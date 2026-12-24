@@ -333,14 +333,14 @@ fn story(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     columns(ui, st, save, &left, &[airship, |ui, st, save| group(ui, st, save, &misc::SAVE_SPHERE_TIPS)])
 }
 
-fn commands(ui: &mut Ui, save: &mut Save) -> bool {
+fn commands(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save) -> bool {
     const CELL: f32 = 150.0;
     let mut dirty = action_card(ui, save, tr("Overdrives"), tr("(all characters)"), &actions::ALL_OVERDRIVES, |ui, save| {
         let mut dirty = false;
         let all: Vec<usize> = (0..OVERDRIVES.len()).collect();
         columns_grid_fill(ui, "overdrives", &all, CELL, |ui, &i| {
             let owners: Vec<_> = overdrives::owners(i).map(|ch| tr(CHARACTERS[ch])).collect();
-            dirty |= widgets::overdrive_checkbox(ui, save, i, &translate::list(&owners));
+            dirty |= widgets::overdrive_checkbox(ui, save, shown, saved, i, &translate::list(&owners));
         });
         dirty
     });
@@ -396,7 +396,8 @@ fn page_list(ui: &mut Ui, st: &mut State) {
     });
 }
 
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+/// `shown` is the save with the pending grid changes, `saved` as it was last opened or saved.
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) -> bool {
     if st.unmapped.is_open() {
         return unmapped_view::show(ui, &mut st.unmapped, save);
     }
@@ -405,7 +406,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     ui.add_space(2.0);
     ui.separator();
     egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));
-    egui::CentralPanel::default().show_inside(ui, |ui| dirty |= page(ui, st, save));
+    egui::CentralPanel::default().show_inside(ui, |ui| dirty |= page(ui, st, save, shown, saved));
     if dirty {
         // The Java Misc dialog's Apply copies the game time to 16-19 and refreshes Rikku's
         // wetsuit model in bytes 5-11.
@@ -414,7 +415,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     dirty
 }
 
-fn page(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn page(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) -> bool {
     // Each page keeps its own scroll position.
     egui::ScrollArea::vertical().id_salt(st.page).auto_shrink([false; 2]).show(ui, |ui| {
         // Keep clear of the scroll bar, which floats over the content's right edge.
@@ -425,7 +426,7 @@ fn page(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             Page::MonsterArena => arena(ui, st, save),
             Page::Minigames => minigames(ui, st, save),
             Page::Story => story(ui, st, save),
-            Page::Commands => commands(ui, save),
+            Page::Commands => commands(ui, save, shown, saved),
             Page::Records => records(ui, st, save),
             Page::Advanced => {
                 unmapped_view::advanced(ui, &mut st.unmapped);
