@@ -5,9 +5,9 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder. If there are several, it takes the one with the latest save.
-- **Generate me a save** makes a new save. While a save is open, the same menu is under **New** at the top. It never replaces a save you have.
-  - **New game** starts at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is a Steam save in English. Both kinds load in the game. The Standard one has been played into the first battle so far.
-  - **New Game+** starts the story over with what you have earned in another save. See below.
+- **Generate me a save** makes a new save and never replaces one you have. While a save is open, the same menu is under **New** at the top.
+- **New game** starts at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is a Steam save in English. Both kinds load in the game. The Standard one has been played into the first battle so far.
+- **New Game+** starts the story over with what you have earned in another save. See below.
 - **Unsaved changes:** if you open or make another save, the editor asks whether to save them first.
 - **"This save may be damaged"** means the file's contents don't match its built-in check. You can still open it, but keep a copy of the original.
 
