@@ -280,6 +280,7 @@ pub fn one_of_each() -> Vec<Edit> {
         on_grid(&["pending::walk_and_open"], |p, s| p.walk_and_open(s, TIDUS, 300)),
         on_grid(&["pending::clear_trails"], |p, s| p.clear_trails(s, TIDUS)),
         on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
+        on_grid(&["pending::reset", "sphere::reset_nodes"], |p, s| p.reset(s).unwrap()),
         on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
         edit("Learn an ability", &["pending::edit", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
@@ -372,7 +373,7 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 12] = [
+const NO_EDIT: [(&str, &str); 13] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("actions::sync_copies", "runs when the file is written"),
@@ -380,6 +381,7 @@ const NO_EDIT: [(&str, &str); 12] = [
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
     ("trails::walk", "writes the pending changes when the file is written"),
     ("sphere::walk", "writes what Auto-build walked when the file is written"),
+    ("sphere::change_types", "writes the pending changes when the file is written"),
     ("sphere::change_nodes", "writes the pending changes when the file is written"),
     ("sphere::set_position", "writes the pending changes when the file is written"),
     ("sphere::set_travelled", "writes the pending changes when the file is written"),
