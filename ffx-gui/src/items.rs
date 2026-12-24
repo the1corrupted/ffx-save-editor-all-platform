@@ -3,7 +3,7 @@
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::bundles::{self, Bundle, BUNDLES};
+use ffx_core::bundles::{self, Bundle, BUNDLES, MISC};
 use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
 use ffx_core::item_groups::{self, ITEM_GROUPS};
@@ -136,18 +136,18 @@ fn amount(name: &str, n: u32) -> String {
     tr!("{n} × {item}", n, item = tr(name))
 }
 
-/// The submenu of a bundle: all of it, then each item, in columns so that the spheres fit too. Returns true if the save was
+/// A bundle in its submenu: all of it, then each item, in up to three columns of `min_rows` or more, which fit in the smallest window. Returns true if the save was
 /// changed.
-fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle) -> bool {
-    const ROWS: usize = 10;
+fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, min_rows: usize) -> bool {
     const COLUMN_W: f32 = 160.0;
+    let rows = bundle.items.len().div_ceil(3).max(min_rows);
     let mut dirty = false;
     if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), vec![], tr(ADDS), bundles::blocked(save, bundle.items)) {
         dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
     }
     ui.separator();
     ui.horizontal_top(|ui| {
-        for column in bundle.items.chunks(ROWS) {
+        for column in bundle.items.chunks(rows) {
             ui.allocate_ui_with_layout(egui::vec2(COLUMN_W, 0.0), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
                 for item in column {
                     let (name, one) = (item.0, std::slice::from_ref(item));
@@ -199,8 +199,17 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     });
     ui.separator();
     for bundle in &BUNDLES {
-        ui.menu_button(tr(bundle.name), |ui| dirty |= bundle_menu(ui, st, save, bundle));
+        ui.menu_button(tr(bundle.name), |ui| dirty |= bundle_menu(ui, st, save, bundle, 10));
     }
+    ui.menu_button(tr("Misc"), |ui| {
+        for (i, bundle) in MISC.iter().enumerate() {
+            if i > 0 {
+                ui.separator();
+            }
+            ui.label(RichText::new(tr(bundle.name)).color(widgets::ACCENT));
+            dirty |= bundle_menu(ui, st, save, bundle, 5);
+        }
+    });
     ui.separator();
     if st.chapters.is_empty() {
         st.chapters = chapter::all();

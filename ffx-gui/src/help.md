@@ -178,7 +178,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
   - **Set owned items to 99** fills up what you already have.
   - **Clear Inventory** removes every item but the key items.
 - **Sort by** puts the items in order of type, from weak to strong or backwards. This moves them to other slots in the save, so the game shows them in that order too.
-- Below that, **Actions** has the menus **Potions**, **Remedies** and **Spheres**. Each entry adds that many of one item to what you have, up to 99, and **All of these** adds the whole list. An entry is grayed out if there is no empty slot for a new item, or if you have 99 already.
+- Below that, **Actions** has the menus **Healing**, **Remedies**, **Attack items**, **Spheres** and **Misc** (support items, distillers and Hypello Potion). Each entry adds that many of one item to what you have, up to 99, and **All of these** adds the whole list. An entry is grayed out if there is no empty slot for a new item, or if you have 99 already.
 - **Add suggested missing items** finds where your save is in the story and adds what you lack there, by the same table as Chapter Skip: healing items, cures and Key Spheres, and the Power, Mana, Speed and Ability Spheres for the sphere levels your party hasn't spent. It doesn't add gil, battles or sphere levels.
 
 # Misc / Flags

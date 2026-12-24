@@ -918,7 +918,7 @@ Rules the GUI follows so it only ever writes what you changed:
   if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
   asks first), and the gentler "Set owned items to 99". Added in the port: Clear Inventory, which also
   asks; Sort by type (`edit::sort_by_type`), which moves the items to other slots, as the list always shows the slots in
-  the game's order; and three bundles (`bundles`). Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
+  the game's order; and six bundles (`bundles`), two of them under Misc. Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
   has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.
   Add suggested missing items (`Chapter::missing_items`) gives the healing items and Key Spheres of the closest chapter,
   and spheres for the unspent levels, split by kind as in "Add levels and spheres". Not Fortune Spheres, gil, battles or levels. Auto-build and generated saves use it too.

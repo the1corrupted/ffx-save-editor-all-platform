@@ -163,7 +163,7 @@ msgid "Tournament: a round is being played, but the bracket doesn't fit it. {why
 msgstr ""
 
 #: ffx-core/src/bundles.rs
-msgid "Potions"
+msgid "Healing"
 msgstr ""
 
 #: ffx-core/src/bundles.rs
@@ -180,12 +180,38 @@ msgstr ""
 
 #: ffx-core/src/bundles.rs
 #: ffx-core/src/item_groups.rs
+msgid "Attack items"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To damage or weaken enemies"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#: ffx-core/src/item_groups.rs
 #: ffx-gui/src/chapter_window.rs
 msgid "Spheres"
 msgstr ""
 
 #: ffx-core/src/bundles.rs
 msgid "Every sphere for the sphere grid"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#: ffx-core/src/item_groups.rs
+msgid "Support items"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To strengthen or protect the party"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Distillers and other"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Items with one narrow use"
 msgstr ""
 
 #: ffx-core/src/bundles.rs
@@ -331,6 +357,7 @@ msgid "Party changes"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#: ffx-gui/src/items.rs
 msgid "Misc"
 msgstr ""
 
@@ -877,14 +904,6 @@ msgstr ""
 
 #: ffx-core/src/item_groups.rs
 msgid "Medicine"
-msgstr ""
-
-#: ffx-core/src/item_groups.rs
-msgid "Attack items"
-msgstr ""
-
-#: ffx-core/src/item_groups.rs
-msgid "Support items"
 msgstr ""
 
 #: ffx-core/src/item_groups.rs
