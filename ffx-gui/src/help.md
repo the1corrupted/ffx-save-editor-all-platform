@@ -239,6 +239,7 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 - **Dashed red ring:** will be locked.
 - **Dashed yellow ring:** will have new contents.
 - **Dashed trail:** will be drawn.
+- **The line at the bottom** sums up what is marked. Click it for the full list in File details.
 - **Discard** drops all marked nodes, new contents and moves. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 Most of the **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that. Only **Reset All Nodes** and clearing trails wait for a save.
