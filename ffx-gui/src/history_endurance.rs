@@ -149,7 +149,9 @@ impl Random {
             _ => {
                 let (node, ch) = (self.seed.below(sphere::NODE_SLOTS), self.seed.below(sphere::PARTY));
                 let s = &app.session.as_ref().unwrap().opened.save;
-                if self.seed.below(4) == 0 {
+                if self.seed.below(12) == 0 {
+                    app.sphere.pending.set_contents(s, node, if sphere::node_type(s, node) == Ok(sphere::EMPTY_NODE) { 35 } else { sphere::EMPTY_NODE });
+                } else if self.seed.below(4) == 0 {
                     app.sphere.pending.set_position(s, ch, node as u32);
                 } else if !app.sphere.pending.toggle_lock(s, node) {
                     app.sphere.pending.toggle(s, node, ch);
@@ -178,7 +180,7 @@ impl Random {
             980..=985 => {
                 app.revert();
                 self.recorded(app, "Revert");
-                assert!(!app.unsaved() || !app.session.as_ref().unwrap().synced.is_empty());
+                assert!(!app.unsaved() || app.session.as_ref().unwrap().changed_by_opening());
                 self.done[3] += 1;
             }
             986..=992 => {

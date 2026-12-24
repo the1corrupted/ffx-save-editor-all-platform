@@ -220,7 +220,7 @@ impl App {
     fn go(&mut self, m: Move) {
         let Some((to, name)) = self.history.go(m) else { return };
         let Some(s) = self.session.as_mut() else { return };
-        s.dirty = to.save.buf != s.saved.buf || !s.synced.is_empty();
+        s.dirty = to.save.buf != s.saved.buf || s.changed_by_opening();
         s.opened.save = to.save;
         s.language = to.language;
         self.sphere.restore(&s.opened.save, to.pending);

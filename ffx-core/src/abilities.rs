@@ -15,6 +15,7 @@ use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::SPHERE_GRID_NODES;
+use crate::trails;
 use crate::translate::tr;
 use std::sync::OnceLock;
 
@@ -101,9 +102,16 @@ fn any_active(s: &Save, nodes: &[usize], ch: usize) -> Result<bool, String> {
     Ok(false)
 }
 
-/// Teach a character an ability or take it away, on the sphere grid too. If several nodes teach it,
+/// Teach a character an ability or take it away, on the sphere grid too, trails included. If several nodes teach it,
 /// learning activates the first and forgetting turns all of them off.
 pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
+    let before = trails::nodes(s);
+    set_alone(s, ch, a, on)?;
+    trails::follow(s, &before)
+}
+
+/// `set` without the trails.
+fn set_alone(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
     set_character_flag(s, a.flag, ch, on)?;
     if ch >= PARTY {
         return Ok(());
@@ -145,8 +153,15 @@ fn on_grid(s: &Save) -> Result<Vec<(bool, u8)>, String> {
 }
 
 /// Make any change to the grid, then let what each character knows follow it: an ability whose last
-/// active node went is forgotten, one that gained an active node is learned.
+/// active node went is forgotten, one that gained an active node is learned. Their trails follow too.
 pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+    let before = trails::nodes(s);
+    grid_edit_alone(s, change)?;
+    trails::follow(s, &before)
+}
+
+/// `grid_edit` without the trails.
+pub(crate) fn grid_edit_alone(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
     let before = on_grid(s)?;
     change(s)?;
     let after = on_grid(s)?;
@@ -167,13 +182,58 @@ pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
     for ch in 0..PARTY {
         for (a, &(exists, active)) in all().iter().zip(&grid) {
             if exists && character_flag(s, a.flag, ch)? != (active >> ch & 1 == 1) {
-                set(s, ch, a, true)?;
+                // Without trails: a new game has none, and `trails::fill_in` adds those a save is missing.
+                set_alone(s, ch, a, true)?;
                 fixed.push((ch, a.flag.label));
             }
         }
     }
     fixed.extend(overdrives::sync(s)?.into_iter().map(|f| (LULU, f.label)));
     Ok(fixed)
+}
+
+/// An ability whose nodes aren't where the game has them.
+#[derive(Debug, Clone)]
+pub struct Misplaced {
+    pub ability: &'static GridAbility,
+    /// The nodes that teach it now. None if it is gone from the grid.
+    pub nodes: Vec<usize>,
+    /// The node that does in the game.
+    pub home: usize,
+}
+
+/// The abilities that are on several nodes, on the wrong one, or missing from the save's grid. The game has each on
+/// one node and never moves it.
+pub fn misplaced(s: &Save) -> Vec<Misplaced> {
+    let layout = sphere::new_game_types(Grid::of(s));
+    let place = |ability: &'static GridAbility| {
+        let home = layout.iter().position(|&t| t == ability.node)?;
+        let nodes = nodes(s, ability).ok()?;
+        (nodes != [home]).then_some(Misplaced { ability, nodes, home })
+    };
+    all().iter().filter_map(place).collect()
+}
+
+/// Put every ability back on its node in the game, for whoever knows it. A node that held one by mistake gets what the
+/// game has there, unlocked for nobody. Where that was a lock it is left empty, so that nothing closes.
+pub fn put_back(s: &mut Save) -> Result<(), String> {
+    let wrong = misplaced(s);
+    let layout = sphere::new_game_types(Grid::read(s)?);
+    let mut known = vec![];
+    for m in &wrong {
+        let mut bits = 0;
+        for ch in 0..PARTY {
+            bits |= u8::from(character_flag(s, m.ability.flag, ch)?) << ch;
+        }
+        known.push(bits);
+    }
+    grid_edit(s, |s| {
+        for n in wrong.iter().flat_map(|m| m.nodes.iter().filter(|&&n| n != m.home)) {
+            let t = if sphere::is_lock(layout[*n]) { sphere::EMPTY_NODE } else { layout[*n] };
+            s.set(sphere::node_offset(*n), &[t, 0])?;
+        }
+        wrong.iter().zip(&known).try_for_each(|(m, &bits)| s.set(sphere::node_offset(m.home), &[m.ability.node, bits]))
+    })
 }
 
 /// What Yojimbo and the Magus Sisters know but can't have from the game, for each of them who does.
@@ -240,6 +300,44 @@ mod tests {
         assert_eq!(Kind::ALL.map(count), [22, 22, 22, 19]);
         for (name, kind) in [("Full Break", Kind::Skill), ("Nab Gil", Kind::Skill), ("Pilfer Gil", Kind::Special), ("Doublecast", Kind::Special), ("Scan", Kind::WhiteMagic), ("Auto-Life", Kind::WhiteMagic), ("Blizzard", Kind::BlackMagic), ("Ultima", Kind::BlackMagic)] {
             assert_eq!(ability(name).kind, kind, "{name}");
+        }
+    }
+
+    /// Copies, moved abilities and missing ones all go back, and whoever knew them still does.
+    #[test]
+    fn abilities_go_back_where_the_game_has_them() {
+        for file in [early(), later(), save(KEYSPHERE_AFTER)] {
+            assert!(misplaced(&file).is_empty());
+            let types = |s: &Save| (0..sphere::NODE_SLOTS).map(|n| node_type(s, n).unwrap()).collect::<Vec<_>>();
+            let list = |s: &Save| misplaced(s).into_iter().map(|m| (m.ability.flag.label, m.nodes, m.home)).collect::<Vec<_>>();
+            let (ultima, holy, flare) = (node(&file, "Ultima"), node(&file, "Holy"), node(&file, "Flare"));
+            let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(node_type(&file, n).unwrap()) && file.buf[sphere::node_offset(n) + 1] == 0).unwrap();
+            let mut s = file.clone();
+            set(&mut s, 3, ability("Flare"), true).unwrap();
+            // A copy of Ultima, with Holy and Flare in each other's place.
+            set_node_type(&mut s, stat, ability("Ultima").node).unwrap();
+            set_activated(&mut s, stat, 5, true);
+            set_node_type(&mut s, holy, ability("Flare").node).unwrap();
+            set_node_type(&mut s, flare, ability("Holy").node).unwrap();
+            let knew = |s: &Save, name| (0..PARTY).filter(|&ch| knows(s, ch, name)).collect::<Vec<_>>();
+            let before = ["Ultima", "Holy", "Flare"].map(|n| knew(&s, n));
+            let mut nodes = vec![ultima, stat];
+            nodes.sort();
+            let mut found = list(&s);
+            found.sort();
+            let mut want = vec![("Flare", vec![holy], flare), ("Holy", vec![flare], holy), ("Ultima", nodes, ultima)];
+            want.sort();
+            assert_eq!(found, want);
+            put_back(&mut s).unwrap();
+            assert!(list(&s).is_empty() && types(&s) == types(&file));
+            assert_eq!(["Ultima", "Holy", "Flare"].map(|n| knew(&s, n)), before);
+            assert_eq!(mismatches(&s), []);
+
+            // Gone from the grid.
+            sphere::delete_ability_nodes(&mut s).unwrap();
+            assert!(misplaced(&s).iter().all(|m| m.nodes.is_empty()) && !misplaced(&s).is_empty());
+            put_back(&mut s).unwrap();
+            assert!(types(&s) == types(&file));
         }
     }
 

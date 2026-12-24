@@ -417,7 +417,7 @@ mod tests {
         let mut s = later();
         s.buf[SPENT] = SPENT_CAP as u8;
         for l in 0..110 {
-            sphere::set_travelled(&mut s, l, 0).unwrap();
+            sphere::set_travelled(&mut s, l, 0, true).unwrap();
         }
         let links = (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&s, l, 0).unwrap()).count() as u32;
         assert_eq!((party(&s)[0].spent, player(&s)[0].spent), (SPENT_CAP, links));

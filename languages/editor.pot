@@ -322,6 +322,13 @@ msgid "{who}: {text}"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{n} missing trail"
+msgid_plural "{n} missing trails"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
 #: ffx-gui/src/files.rs
 msgid "Save as"
 msgstr ""
@@ -957,6 +964,11 @@ msgstr ""
 #: ffx-core/src/session.rs
 #: ffx-gui/src/widgets.rs
 msgid "Saved"
+msgstr ""
+
+#: ffx-core/src/session.rs
+#, python-brace-format
+msgid "Filled in missing sphere grid trails for {names}"
 msgstr ""
 
 #: ffx-core/src/session.rs
@@ -3245,6 +3257,10 @@ msgid "Node {i}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
+msgid "Abilities stay on their nodes, because the game has each of them in one place. Tick this to change them anyway."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
 msgid "Keep the lock"
 msgstr ""
 
@@ -3333,7 +3349,7 @@ msgid "Fit the whole grid in the view"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan."
+msgid "Click a node to unlock / lock it for the selected character. Right-click it for more. Drag: pan. Wheel: zoom."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3347,11 +3363,59 @@ msgid "{name}  ·  map node {n}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "The path to {who} stops here. Click to open the lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
 msgid "Lock removed (like a Key Sphere): it becomes an empty node."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 msgid "Lock put back."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Nobody can stand on a lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Move {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Unlock for:"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Change back to {node}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Open lock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like a Clear Sphere in the game: the node becomes empty for the whole party."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Loses it: {names}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Clear node"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Fill with:"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like the game's spheres: the node changes for the whole party, and each character still has to unlock it."
 msgstr ""
 
 #: ffx-gui/src/status_bar.rs
@@ -3840,6 +3904,35 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{ability}: missing, belongs on node {home}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{ability}: on node {nodes}, belongs on node {home}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{ability}: on nodes {nodes}, belongs only on node {home}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Sphere grid: {abilities} not where the game has it"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The game has each ability on one node and never moves it. How it handles anything else is untested."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{max} is the recommended maximum. See Help."
 msgstr ""
 
@@ -3945,6 +4038,10 @@ msgid "Keeps each character's first slot and empties the later ones."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots."
 msgstr ""
 
@@ -4034,6 +4131,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Everyone is in the party only once now"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The abilities are back on their nodes"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

@@ -10,7 +10,7 @@ use crate::aeon::{self, OwnStats};
 use crate::chapter;
 use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
 use crate::equipment::{self as eq, NOBODY};
-use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
 use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
@@ -162,21 +162,18 @@ static FIXED: &[(usize, &[u8])] = &[
 ];
 
 /// Where Tidus to Rikku stand on the grid.
-fn positions(grid: Grid) -> [u32; sphere::PARTY] {
+pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
     match grid {
         Grid::Expert => [43, 9, 38, 13, 24, 19, 80],
         _ => [0, 341, 540, 637, 56, 224, 448],
     }
 }
 
-/// The type of every node, from the game's own layout data (see `sphere::map_text`), one hex number per line.
-fn nodes(grid: Grid) -> Result<Vec<u8>, String> {
-    let list = match grid {
-        Grid::Standard => include_str!("../../ffx-gui/assets/source/game_layout/dat10.csv"),
-        Grid::Expert => include_str!("../../ffx-gui/assets/source/game_layout/dat11.csv"),
-        Grid::Original => return Err("only the first PS2 release has the Original grid".into()),
-    };
-    list.split_whitespace().map(|n| u8::from_str_radix(n, 16).map_err(|e| format!("node {n}: {e}"))).collect()
+/// Whether a new game has this character know what nodes of this type teach.
+pub(crate) fn starts_with(ch: usize, node_type: u8) -> bool {
+    // A flag's bit can be in a later byte.
+    let known = |f: &Flag| START[ch].known[f.offset - KNOWN + f.bit / 8] >> (f.bit % 8) & 1 == 1;
+    abilities::all().iter().any(|a| a.node == node_type && known(a.flag))
 }
 
 /// A new save at Baaj Temple with a full checksum, in English.
@@ -215,9 +212,12 @@ fn write_names(s: &mut Save) -> Result<(), String> {
 }
 
 fn write_grid(s: &mut Save, grid: Grid) -> Result<(), String> {
+    if !grid.is_international() {
+        return Err("only the first PS2 release has the Original grid".into());
+    }
     s.set_bit(sphere::GRID_FLAGS, 6, grid == Grid::Standard)?;
     s.set_bit(sphere::GRID_FLAGS, 7, grid == Grid::Expert)?;
-    for (i, &t) in nodes(grid)?.iter().enumerate() {
+    for (i, &t) in sphere::new_game_types(grid).iter().enumerate() {
         s.set(sphere::node_offset(i), &[t])?;
     }
     positions(grid).iter().enumerate().try_for_each(|(ch, &node)| sphere::set_position(s, ch, node))

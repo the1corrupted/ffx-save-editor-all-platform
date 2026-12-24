@@ -1218,6 +1218,13 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     // Cindy can't learn Cure in the game.
     let cure = ffx_core::abilities::all().iter().find(|a| a.flag.label == "Cure").unwrap();
     ffx_core::abilities::set(&mut odd, 15, cure, true).unwrap();
+    // Ultima on a second node, and Flare gone from the grid.
+    let on_node = |s: &ffx_core::save::Save, name: &str| {
+        let a = ffx_core::abilities::all().iter().find(|a| a.flag.label == name).unwrap();
+        (a.node, (0..860).find(|&n| ffx_core::sphere::node_type(s, n) == Ok(a.node)).unwrap())
+    };
+    let ((ultima, _), (_, flare)) = (on_node(&odd, "Ultima"), on_node(&odd, "Flare"));
+    ffx_core::sphere::set_node_type(&mut odd, flare, ultima).unwrap();
     odd.finalize(true);
 
     let folder = Folder::new("warnings", &[("ffx_012", &odd.buf)]);
@@ -1232,7 +1239,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20,000 goes over 9,999", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
+    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20,000 goes over 9,999", "can freeze a battle", "Sphere grid: Flare and Ultima not where the game has it", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
