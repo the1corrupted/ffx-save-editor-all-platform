@@ -13,7 +13,7 @@
 //! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
 //! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
 
-use crate::edit::{self, Stat, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
+use crate::edit::{self, Stat, BASE_HP, BASE_MP, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
 use crate::misc::BATTLES_FOUGHT;
 use crate::save::Save;
 use crate::stat_caps::{self, MAX_HP, MAX_MP};
@@ -23,9 +23,9 @@ const TOTAL_AFTER: usize = 35;
 
 /// Where the total of one of the `BASE_STATS` is stored.
 pub fn total_stat(stat: &Stat) -> Stat {
-    match stat.label {
-        "Base HP" => MAX_HP,
-        "Base MP" => MAX_MP,
+    match *stat {
+        BASE_HP => MAX_HP,
+        BASE_MP => MAX_MP,
         _ => Stat { offset: stat.offset + TOTAL_AFTER, ..*stat },
     }
 }
@@ -140,7 +140,7 @@ impl OwnStats {
     /// An aeon's most HP and MP, with the bonuses in `save`.
     pub fn hp_and_mp(&self, save: &Save, ch: usize) -> Result<(u32, u32), String> {
         let total = |stat| self.total(ch, stat, edit::read_stat(save, stat, ch)?).ok_or("not an aeon".to_string());
-        Ok((total(&BASE_STATS[0])?, total(&BASE_STATS[1])?))
+        Ok((total(&BASE_HP)?, total(&BASE_MP)?))
     }
 }
 
@@ -151,6 +151,11 @@ pub fn write_bonus(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, bonu
         edit::write_stat(save, &total_stat(stat), ch, total)?;
     }
     Ok(())
+}
+
+/// Set a stat typed in or cloned: an aeon's base stat is the bonus, with the total that goes with it.
+pub fn set_stat(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, v: u32) -> Result<(), String> {
+    if ch >= FIRST_AEON && BASE_STATS.contains(stat) { write_bonus(save, own, ch, stat, v) } else { edit::write_stat(save, stat, ch, v).map(drop) }
 }
 
 /// Bring every bonus of an aeon to the game's limit and no further.
@@ -208,7 +213,7 @@ mod tests {
     #[test]
     fn a_bonus_is_written_like_the_game_does() {
         let (mut s, after) = (save(crate::fixtures::AEON_SOUL_BEFORE), save(crate::fixtures::AEON_SOUL_AFTER));
-        let strength = &BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         let own = OwnStats::read(&s);
         write_bonus(&mut s, &own, VALEFOR, strength, 1).unwrap();
         let block = |s: &Save| s.get(edit::char_offset(22032, VALEFOR), 148).unwrap().to_vec();
@@ -228,7 +233,7 @@ mod tests {
             }
             assert_eq!(too_high(&s), []);
         }
-        assert_eq!(OwnStats::read(&later()).total(0, &BASE_STATS[2], 0), None, "Tidus has real base stats");
+        assert_eq!(OwnStats::read(&later()).total(0, &edit::STRENGTH, 0), None, "Tidus has real base stats");
     }
 
     /// What the game's status screens showed for a much stronger Yuna and edited bonuses.
@@ -237,7 +242,7 @@ mod tests {
         let mut s = early();
         s.set_uint(BATTLES_FOUGHT, 4, 678).unwrap();
         for (stat, total) in BASE_STATS.iter().zip([9975, 994, 7, 17, 168, 141, 156, 43, 142, 3]) {
-            let nodes = stat_caps::sphere_bonus(&s, YUNA, stat.label);
+            let nodes = stat_caps::sphere_bonus(&s, YUNA, stat);
             edit::write_stat(&mut s, stat, YUNA, total - nodes).unwrap();
         }
         let shown = [
@@ -259,9 +264,9 @@ mod tests {
             (18626, 371), (9283, 0), (32260, 427), (26606, 298), (19122, 530),
         ];
         for (ch, ((hp, mp), most)) in (FIRST_AEON..).zip(bonuses.into_iter().zip(listed)) {
-            assert_eq!((own.total(ch, &BASE_STATS[0], hp), own.total(ch, &BASE_STATS[1], mp)), (Some(most.0), Some(most.1)), "{ch}");
+            assert_eq!((own.total(ch, &edit::BASE_HP, hp), own.total(ch, &edit::BASE_MP, mp)), (Some(most.0), Some(most.1)), "{ch}");
         }
-        let strength = &BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         assert_eq!(own.base(BAHAMUT, strength), Some(129));
         assert_eq!(too_high(&s), [TooHigh { ch: BAHAMUT, stat: strength, bonus: 200, full: 126 }]);
         fix(&mut s).unwrap();
@@ -295,7 +300,7 @@ mod tests {
             let mut s = start.clone();
             (0..CHARACTER_COUNT).for_each(|ch| crate::actions::max_stats(&mut s, ch).unwrap());
             let (own, before) = (OwnStats::read(&s), OwnStats::read(&start));
-            assert_eq!(own.base(VALEFOR, &BASE_STATS[7]), Some(255), "Yuna's Luck");
+            assert_eq!(own.base(VALEFOR, &edit::LUCK), Some(255), "Yuna's Luck");
             for ch in FIRST_AEON..CHARACTER_COUNT {
                 for stat in BASE_STATS {
                     assert!(own.base(ch, stat) >= before.base(ch, stat));

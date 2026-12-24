@@ -9,8 +9,9 @@
 //! aeons, who aren't on the grid, and those with no node on this save's grid (the
 //! International-only ones on the Original grid, for example).
 
-use crate::edit::{character_flag, has_fixed_abilities, set_character_flag, CHARACTER_COUNT};
+use crate::edit::{character_flag, has_fixed_abilities, set_character_flag, CHARACTER_COUNT, LULU};
 use crate::flags::{Flag, CHARACTER_ABILITIES};
+use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::SPHERE_GRID_NODES;
@@ -91,30 +92,14 @@ fn nodes(s: &Save, a: &GridAbility) -> Result<Vec<usize>, String> {
     Ok(found)
 }
 
-fn any_active(s: &Save, nodes: &[usize], ch: usize) -> Result<bool, String> {
-    for &i in nodes {
-        if sphere::activated(s, i, ch)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Teach a character an ability or take it away, on the sphere grid too. If several nodes teach it,
-/// learning activates the first and forgetting turns all of them off.
+/// Teach a character an ability or take it away, on the sphere grid too. If several nodes teach it, all of them
+/// go on or off.
 pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
     set_character_flag(s, a.flag, ch, on)?;
     if ch >= PARTY {
         return Ok(());
     }
-    let nodes = nodes(s, a)?;
-    if !on {
-        return nodes.iter().try_for_each(|&i| sphere::write_bit(s, i, ch, false));
-    }
-    match nodes.first() {
-        Some(&i) if !any_active(s, &nodes, ch)? => sphere::write_bit(s, i, ch, true),
-        _ => Ok(()),
-    }
+    nodes(s, a)?.iter().try_for_each(|&i| sphere::write_bit(s, i, ch, on))
 }
 
 /// Whether what a character knows about an ability differs from `from` and `restore` can put it back.
@@ -159,7 +144,7 @@ pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(
 }
 
 /// Switch on whichever side is missing where a party member's abilities and activated nodes differ.
-/// Nothing is ever switched off. Returns the character and ability of each repair.
+/// Lulu also gets the Fury of each spell she knows. Nothing is ever switched off. Returns the character and ability of each repair.
 pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
     let mut fixed = vec![];
     let grid = on_grid(s)?;
@@ -171,7 +156,52 @@ pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
             }
         }
     }
+    fixed.extend(overdrives::sync(s)?.into_iter().map(|f| (LULU, f.label)));
     Ok(fixed)
+}
+
+/// An ability whose nodes aren't where the game has them.
+#[derive(Debug, Clone)]
+pub struct Misplaced {
+    pub ability: &'static GridAbility,
+    /// The nodes that teach it now. None if it is gone from the grid.
+    pub nodes: Vec<usize>,
+    /// The node that does in the game.
+    pub home: usize,
+}
+
+/// The abilities that are on several nodes, on the wrong one, or missing from the save's grid. The game has each on
+/// one node and never moves it.
+pub fn misplaced(s: &Save) -> Vec<Misplaced> {
+    let layout = sphere::new_game_types(Grid::of(s));
+    let place = |ability: &'static GridAbility| {
+        let home = layout.iter().position(|&t| t == ability.node)?;
+        let nodes = nodes(s, ability).ok()?;
+        (nodes != [home]).then_some(Misplaced { ability, nodes, home })
+    };
+    all().iter().filter_map(place).collect()
+}
+
+/// Put every ability back on its node in the game, for whoever knows it. A node that held one by mistake gets what the
+/// game has there, unlocked for nobody. Where that was a lock it is left empty, so that nothing closes.
+pub fn put_back(s: &mut Save) -> Result<(), String> {
+    let wrong = misplaced(s);
+    let layout = sphere::new_game_types(Grid::read(s)?);
+    let mut known = vec![];
+    for m in &wrong {
+        let mut bits = 0;
+        for ch in 0..PARTY {
+            bits |= u8::from(character_flag(s, m.ability.flag, ch)?) << ch;
+        }
+        known.push(bits);
+    }
+    grid_edit(s, |s| {
+        for n in wrong.iter().flat_map(|m| m.nodes.iter().filter(|&&n| n != m.home)) {
+            let t = if sphere::is_lock(layout[*n]) { sphere::EMPTY_NODE } else { layout[*n] };
+            s.set(sphere::node_offset(*n), &[t, 0])?;
+        }
+        wrong.iter().zip(&known).try_for_each(|(m, &bits)| s.set(sphere::node_offset(m.home), &[m.ability.node, bits]))
+    })
 }
 
 /// What Yojimbo and the Magus Sisters know but can't have from the game, for each of them who does.
@@ -194,15 +224,11 @@ pub fn remove_unexpected(s: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later, save, set_activated, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
+    use crate::fixtures::{early, grid_ability, later, save, set_activated, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
     use crate::sphere::{node_type, set_node_type, SplitMix, CATEGORIES, EMPTY_NODE};
 
-    fn ability(name: &str) -> &'static GridAbility {
-        all().iter().find(|a| a.flag.label == name).unwrap()
-    }
-
     fn knows(s: &Save, ch: usize, name: &str) -> bool {
-        character_flag(s, ability(name).flag, ch).unwrap()
+        character_flag(s, grid_ability(name).flag, ch).unwrap()
     }
 
     /// Only the added abilities go: Shield, Boost and Dismiss, and what the other aeons know, stay.
@@ -212,10 +238,10 @@ mod tests {
             assert!(unexpected(&file).is_empty());
             let mut s = file.clone();
             for (ch, name) in [(13, "Ultima"), (14, "Ultima"), (14, "Cure"), (17, "Steal")] {
-                set(&mut s, ch, ability(name), true).unwrap();
+                set(&mut s, ch, grid_ability(name), true).unwrap();
             }
             let mut want = file.clone();
-            set(&mut want, 13, ability("Ultima"), true).unwrap();
+            set(&mut want, 13, grid_ability("Ultima"), true).unwrap();
             let found: Vec<_> = unexpected(&s).into_iter().map(|(ch, l)| (ch, l.iter().map(|a| a.flag.label).collect::<Vec<_>>())).collect();
             assert_eq!(found, [(14, vec!["Cure", "Ultima"]), (17, vec!["Steal"])]);
             remove_unexpected(&mut s).unwrap();
@@ -225,7 +251,7 @@ mod tests {
 
     /// The node that teaches an ability in an unedited grid.
     fn node(s: &Save, name: &str) -> usize {
-        nodes(s, ability(name)).unwrap()[0]
+        nodes(s, grid_ability(name)).unwrap()[0]
     }
 
     fn mismatches(s: &Save) -> Vec<(usize, &'static str)> {
@@ -237,7 +263,45 @@ mod tests {
         let count = |k| all().iter().filter(|a| a.kind == k).count();
         assert_eq!(Kind::ALL.map(count), [22, 22, 22, 19]);
         for (name, kind) in [("Full Break", Kind::Skill), ("Nab Gil", Kind::Skill), ("Pilfer Gil", Kind::Special), ("Doublecast", Kind::Special), ("Scan", Kind::WhiteMagic), ("Auto-Life", Kind::WhiteMagic), ("Blizzard", Kind::BlackMagic), ("Ultima", Kind::BlackMagic)] {
-            assert_eq!(ability(name).kind, kind, "{name}");
+            assert_eq!(grid_ability(name).kind, kind, "{name}");
+        }
+    }
+
+    /// Copies, moved abilities and missing ones all go back, and whoever knew them still does.
+    #[test]
+    fn abilities_go_back_where_the_game_has_them() {
+        for file in [early(), later(), save(KEYSPHERE_AFTER)] {
+            assert!(misplaced(&file).is_empty());
+            let types = |s: &Save| (0..sphere::NODE_SLOTS).map(|n| node_type(s, n).unwrap()).collect::<Vec<_>>();
+            let list = |s: &Save| misplaced(s).into_iter().map(|m| (m.ability.flag.label, m.nodes, m.home)).collect::<Vec<_>>();
+            let (ultima, holy, flare) = (node(&file, "Ultima"), node(&file, "Holy"), node(&file, "Flare"));
+            let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(node_type(&file, n).unwrap()) && file.buf[sphere::node_offset(n) + 1] == 0).unwrap();
+            let mut s = file.clone();
+            set(&mut s, 3, grid_ability("Flare"), true).unwrap();
+            // A copy of Ultima, with Holy and Flare in each other's place.
+            set_node_type(&mut s, stat, grid_ability("Ultima").node).unwrap();
+            set_activated(&mut s, stat, 5, true);
+            set_node_type(&mut s, holy, grid_ability("Flare").node).unwrap();
+            set_node_type(&mut s, flare, grid_ability("Holy").node).unwrap();
+            let knew = |s: &Save, name| (0..PARTY).filter(|&ch| knows(s, ch, name)).collect::<Vec<_>>();
+            let before = ["Ultima", "Holy", "Flare"].map(|n| knew(&s, n));
+            let mut nodes = vec![ultima, stat];
+            nodes.sort();
+            let mut found = list(&s);
+            found.sort();
+            let mut want = vec![("Flare", vec![holy], flare), ("Holy", vec![flare], holy), ("Ultima", nodes, ultima)];
+            want.sort();
+            assert_eq!(found, want);
+            put_back(&mut s).unwrap();
+            assert!(list(&s).is_empty() && types(&s) == types(&file));
+            assert_eq!(["Ultima", "Holy", "Flare"].map(|n| knew(&s, n)), before);
+            assert_eq!(mismatches(&s), []);
+
+            // Gone from the grid.
+            sphere::delete_ability_nodes(&mut s).unwrap();
+            assert!(misplaced(&s).iter().all(|m| m.nodes.is_empty()) && !misplaced(&s).is_empty());
+            put_back(&mut s).unwrap();
+            assert!(types(&s) == types(&file));
         }
     }
 
@@ -248,7 +312,7 @@ mod tests {
         assert_eq!(types, (42..=126).collect::<Vec<u8>>());
         let rest: Vec<&str> = CHARACTER_ABILITIES.iter().map(|f| f.label).filter(|l| all().iter().all(|a| a.flag.label != *l)).collect();
         assert_eq!(rest, ["Attack", "Switch", "Item", "Weapon", "Armor", "Escape", "Shield", "Boost", "Dismiss", "Defend"]);
-        assert_eq!([ability("Aim").node, ability("Focus").node, ability("Reflex").node], [65, 63, 64]);
+        assert_eq!([grid_ability("Aim").node, grid_ability("Focus").node, grid_ability("Reflex").node], [65, 63, 64]);
     }
 
     #[test]
@@ -277,7 +341,7 @@ mod tests {
     fn sync_switches_on_whichever_side_is_missing() {
         let mut s = early();
         let (holy, ultima) = (node(&s, "Holy"), node(&s, "Ultima"));
-        set_character_flag(&mut s, ability("Holy").flag, 4, true).unwrap();
+        set_character_flag(&mut s, grid_ability("Holy").flag, 4, true).unwrap();
         sphere::write_bit(&mut s, ultima, 5, true).unwrap();
         assert_eq!(sync(&mut s).unwrap(), [(4, "Holy"), (5, "Ultima")]);
         assert!(sphere::activated(&s, holy, 4).unwrap() && knows(&s, 5, "Ultima"));
@@ -289,14 +353,14 @@ mod tests {
         let mut s = early();
         let before = s.buf.clone();
         let n = node(&s, "Ultima");
-        set(&mut s, 5, ability("Ultima"), true).unwrap();
+        set(&mut s, 5, grid_ability("Ultima"), true).unwrap();
         assert!(sphere::activated(&s, n, 5).unwrap());
         set_activated(&mut s, n, 5, false);
         assert!(!knows(&s, 5, "Ultima"));
         assert!(s.buf == before);
         set_activated(&mut s, n, 5, true);
         assert!(knows(&s, 5, "Ultima"));
-        set(&mut s, 5, ability("Ultima"), false).unwrap();
+        set(&mut s, 5, grid_ability("Ultima"), false).unwrap();
         assert!(s.buf == before);
     }
 
@@ -305,7 +369,7 @@ mod tests {
         for ch in [7, 14] {
             let mut s = early();
             let grid = s.buf[sphere::NODES..sphere::LINKS].to_vec();
-            set(&mut s, ch, ability("Protect"), true).unwrap();
+            set(&mut s, ch, grid_ability("Protect"), true).unwrap();
             assert!(knows(&s, ch, "Protect"));
             all().iter().for_each(|a| set(&mut s, ch, a, true).unwrap());
             assert!(s.buf[sphere::NODES..sphere::LINKS] == grid);
@@ -318,14 +382,14 @@ mod tests {
         let mut s = early();
         let n = node(&s, "Full Break");
         set_node_type(&mut s, n, EMPTY_NODE).unwrap();
-        set(&mut s, 0, ability("Full Break"), true).unwrap();
+        set(&mut s, 0, grid_ability("Full Break"), true).unwrap();
         assert!(knows(&s, 0, "Full Break") && !sphere::activated(&s, n, 0).unwrap());
         assert_eq!(mismatches(&s), []);
         // Another change to the grid doesn't take it away, and a node for it comes activated.
         let cheer = node(&s, "Cheer");
         set_node_type(&mut s, cheer, EMPTY_NODE).unwrap();
         assert!(knows(&s, 0, "Full Break"));
-        set_node_type(&mut s, n, ability("Full Break").node).unwrap();
+        set_node_type(&mut s, n, grid_ability("Full Break").node).unwrap();
         assert!(sphere::activated(&s, n, 0).unwrap());
     }
 
@@ -334,15 +398,15 @@ mod tests {
         let mut s = early();
         let n = node(&s, "Flee");
         set_activated(&mut s, n, 0, true);
-        set_node_type(&mut s, n, ability("Holy").node).unwrap();
+        set_node_type(&mut s, n, grid_ability("Holy").node).unwrap();
         assert!(!knows(&s, 0, "Flee") && knows(&s, 0, "Holy"));
         // Holy is on two nodes now: it is known while either is on, and forgetting turns off both.
-        let other = nodes(&s, ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
+        let other = nodes(&s, grid_ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
         set_activated(&mut s, other, 0, true);
         set_activated(&mut s, n, 0, false);
         assert!(knows(&s, 0, "Holy"));
         set_activated(&mut s, n, 0, true);
-        set(&mut s, 0, ability("Holy"), false).unwrap();
+        set(&mut s, 0, grid_ability("Holy"), false).unwrap();
         assert!(!sphere::activated(&s, n, 0).unwrap() && !sphere::activated(&s, other, 0).unwrap());
     }
 

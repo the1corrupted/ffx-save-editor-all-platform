@@ -9,7 +9,9 @@
 //! `docs/DEVELOPMENT.md` under "Blitzball".
 
 use crate::save::Save;
+use crate::bits::FlagState;
 use crate::chapter;
+use crate::misc_flags::JECHT_SHOT_CHALLENGE;
 use crate::tables::{BLITZ_PLAYERS, BLITZ_TEAMS, BLITZ_TECHNIQUES};
 use crate::translate::{tr, trn};
 use std::ops::Range;
@@ -42,6 +44,7 @@ const ON_FIELD: usize = 6;
 pub const POSITIONS: [&str; ROSTER] = ["Left forward", "Right forward", "Midfielder", "Left defense", "Right defense", "Goalkeeper", "Bench 1", "Bench 2"];
 
 pub const TECHS: usize = 60;
+pub const JECHT_SHOT: usize = 1;
 pub const TECH_SLOTS: usize = 5;
 /// The level at which each technique slot opens. The first two hold for every player in the saves
 /// checked; the others come from a published guide.
@@ -69,6 +72,7 @@ const BRACKET: usize = 5784;
 pub(crate) const BRACKET_LEN: usize = 14;
 /// Lines drawn on the bracket for matches already won.
 pub(crate) const MARKERS: usize = 5958;
+pub(crate) const MARKERS_LEN: usize = 14;
 
 /// A number kept for each player or each team.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -269,6 +273,16 @@ pub fn can_learn(p: usize, tech: usize) -> bool {
         60 => p == WAKKA,
         _ => (1..=TECHS).contains(&tech),
     }
+}
+
+/// Whether Tidus knows the Jecht Shot though the story says he never won the challenge for it. No real save has this.
+pub fn jecht_shot_unearned(s: &Save) -> bool {
+    knows(s, TIDUS, JECHT_SHOT) && JECHT_SHOT_CHALLENGE.state(s) != Ok(FlagState::On)
+}
+
+/// Turn on the story flag that goes with the Jecht Shot.
+pub fn win_jecht_shot_challenge(s: &mut Save) -> R {
+    JECHT_SHOT_CHALLENGE.write(s, true).map(drop)
 }
 
 /// Whether there is a Tech Find for a technique: not for the Jecht Shots and Aurochs Spirit.
@@ -740,9 +754,17 @@ fn settle(s: &mut Save, from: u8) -> R {
 /// contracts, experience, goals, salaries and tech finds. League and tournament standings, prizes
 /// and the total games won stay.
 pub fn import_players(s: &mut Save, from: &Save) -> R {
-    for r in [3252..3258, 4652..5132, 5266..5686, 5702..5750, 5974..6034, 6036..6156, 6356..6716, 6732..7212] {
-        let data = from.get(r.start, r.len())?.to_vec();
-        s.set(r.start, &data)?;
+    let stats = [CONTRACT, LEVEL, EXPERIENCE, LEAGUE_GOALS, TOURNAMENT_GOALS, SALARY].map(|stat| (stat.offset, stat.size * PLAYERS));
+    let others = [
+        (TEAM_SIZE, TEAMS.len()),
+        (KNOWN[0], TECH_BYTES),
+        (EQUIPPED, TECH_SLOTS * PLAYERS),
+        (SLOTS, PLAYERS),
+        (ROSTERS, ROSTER * TEAMS.len()),
+        (FOUND[0], TECH_BYTES),
+    ];
+    for (start, len) in others.into_iter().chain(stats) {
+        s.set(start, from.get(start, len)?)?;
     }
     Ok(())
 }
@@ -793,6 +815,17 @@ pub fn problems(s: &Save) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// The ranges Java copies.
+    #[test]
+    fn an_import_copies_every_byte_java_does() {
+        let mut s = crate::fixtures::later();
+        let other = Save { buf: s.buf.iter().map(|b| !b).collect() };
+        let before = s.clone();
+        import_players(&mut s, &other).unwrap();
+        let ranges = [3252..3258, 4652..5132, 5266..5686, 5702..5750, 5974..6034, 6036..6156, 6356..6716, 6732..7212];
+        assert_eq!(changed(&before, &s), ranges.into_iter().flatten().collect::<Vec<_>>());
+    }
+
     #[test]
     fn techniques_are_sorted_by_name() {
         for t in 1..=TECHS {
@@ -805,6 +838,29 @@ mod tests {
                 _ => TechKind::Special,
             };
             assert_eq!(TechKind::of(t), want, "{name}");
+        }
+    }
+
+    /// The flag comes on the ship and the technique in Luca, so the technique is never alone.
+    #[test]
+    fn the_jecht_shot_comes_with_its_story_flag() {
+        assert_eq!((JECHT_SHOT_CHALLENGE.label, tech_name(JECHT_SHOT)), ("Jecht Shot Challenge Success", "Jecht Shot"));
+        let states = states();
+        assert!(states.iter().any(|s| knows(s, TIDUS, JECHT_SHOT)) && states.iter().any(|s| !knows(s, TIDUS, JECHT_SHOT)));
+        for s in states {
+            assert!(!jecht_shot_unearned(&s), "story {}", chapter::story(&s));
+            let mut t = s.clone();
+            set_known(&mut t, TIDUS, JECHT_SHOT, true).unwrap();
+            // Either bit of the flag missing counts.
+            for b in JECHT_SHOT_CHALLENGE.bits {
+                let mut t = t.clone();
+                b.write(&mut t, false).unwrap();
+                assert!(jecht_shot_unearned(&t));
+                let before = t.clone();
+                win_jecht_shot_challenge(&mut t).unwrap();
+                assert!(!jecht_shot_unearned(&t) && knows(&t, TIDUS, JECHT_SHOT));
+                assert!(changed(&before, &t).iter().all(|i| JECHT_SHOT_CHALLENGE.bits.iter().any(|b| b.offset == *i)));
+            }
         }
     }
 

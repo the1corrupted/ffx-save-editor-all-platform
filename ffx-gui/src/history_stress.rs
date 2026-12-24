@@ -5,7 +5,7 @@
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
-use crate::warnings::Fix;
+use crate::warnings::{Fix, OnSave};
 use crate::{characters, fixtures, App};
 use ffx_core::copying::Source;
 use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
@@ -13,7 +13,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, sphere, unmapped};
+use ffx_core::{abilities, arrange, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, shortcuts, sphere, unmapped};
 use std::collections::BTreeSet;
 
 pub struct Edit {
@@ -54,7 +54,7 @@ fn another<'a>(table: &'a [Entry], now: &[u8]) -> &'a Entry {
 
 /// Party gear nobody wears.
 fn spare(s: &Save, armor: bool) -> usize {
-    let free = |&i: &usize| Record::read(s, i).is_ok_and(|r| r.occupied() && r.equipped_on() == eq::NOBODY && r.owner() < 7 && r.is_armor() == armor);
+    let free = |&i: &usize| Record::read(s, i).is_ok_and(|r| r.occupied() && r.equipped_on() == edit::NOBODY && r.owner() < 7 && r.is_armor() == armor);
     (0..eq::RECORDS).find(free).unwrap()
 }
 
@@ -62,17 +62,21 @@ fn spare(s: &Save, armor: bool) -> usize {
 pub fn faulty() -> Vec<u8> {
     let mut file = fixtures::LATER.to_vec();
     let mut s = fixtures::save(&file);
-    edit::write_stat(&mut s, &edit::CHARACTER_STATS[0], YUNA, 1).unwrap();
+    edit::write_stat(&mut s, &edit::CURRENT_HP, YUNA, 1).unwrap();
     edit::write_stat(&mut s, &edit::OVERDRIVE_GAUGE_MAX, YUNA, 7).unwrap();
     // Ifrit's Hellfire.
     s.set_bit(15802, 1, false).unwrap();
+    // Ultima Fury, without the spell.
+    s.set_bit(15793, 2, true).unwrap();
     let strength = edit::BASE_STATS.iter().find(|s| s.label == "Strength").unwrap();
     edit::write_stat(&mut s, strength, TIDUS, 255).unwrap();
     edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
     edit::set_character_flag(&mut s, abilities::all()[0].flag, YOJIMBO, true).unwrap();
     s.set(blitz::SLOTS + 20, &[5]).unwrap();
+    // Tidus knows the Jecht Shot in this save.
+    misc_flags::JECHT_SHOT_CHALLENGE.write(&mut s, false).unwrap();
     let member = edit::party_member(&s, 0).unwrap();
-    edit::set_party_member(&mut s, 6, member).unwrap();
+    s.set(edit::PARTY_ORDER_OFFSET + 6, &[member]).unwrap();
     let first = s.get(edit::ITEM_CODES_OFFSET, 2).unwrap().to_vec();
     s.set(edit::ITEM_CODES_OFFSET + 2, &first).unwrap();
     s.set(blitz::TOURNAMENT_STATUS, &[23]).unwrap();
@@ -83,6 +87,9 @@ pub fn faulty() -> Vec<u8> {
     // A bit on an empty node, which the game never leaves.
     let empty = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&s, n) == Ok(sphere::EMPTY_NODE)).unwrap();
     s.set_bit(sphere::node_offset(empty) + 1, AURON, true).unwrap();
+    // The same ability on two nodes.
+    let stat = (0..sphere::NODE_SLOTS).rfind(|&n| sphere::is_stat(sphere::node_type(&s, n).unwrap())).unwrap();
+    s.set(sphere::node_offset(stat), &[abilities::all()[5].node]).unwrap();
     s.finalize(true);
     file[..SAVE_LEN].copy_from_slice(&s.buf);
     file
@@ -94,29 +101,33 @@ pub fn one_of_each() -> Vec<Edit> {
     let mut all = vec![
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
-        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
-        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
-        edit("Fix a stat", &["pending::fix_stat", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
+        edit("Fix the Jecht Shot's flag", &["blitzball::win_jecht_shot_challenge"], |a| a.fix(Fix::JechtShot)),
+        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Saving(OnSave::Gauges))),
+        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Saving(OnSave::Overdrives))),
+        edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
+        edit("Fix a stat", &["pending::fix_stat", "pending::edit_with_stats", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
+        edit("Fix the misplaced abilities", &["pending::stage", "abilities::put_back"], |a| a.fix(Fix::MisplacedAbilities)),
         edit("Combine duplicates", &["edit::combine_duplicates"], |a| a.fix(Fix::Combine)),
-        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::HpMp)),
+        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::Saving(OnSave::HpMp))),
         // Characters.
-        in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::CHARACTER_STATS[5], AURON, 77)),
+        in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
-        in_save(&["edit::set_party_member", "actions::sync_party_header"], |s| {
-            edit::set_party_member(s, 3, 13)?;
-            actions::sync_party_header(s)
+        in_save(&["actions::set_party"], |s| {
+            let mut order = std::array::from_fn(|slot| edit::party_member(s, slot).unwrap());
+            order[3] = 13;
+            actions::set_party(s, order)
         }),
-        in_save(&["actions::pick_for_party_slot", "actions::change_party_slot"], |s| actions::pick_for_party_slot(s, 1, edit::NOBODY)),
+        in_save(&["actions::pick_for_party_slot"], |s| actions::pick_for_party_slot(s, 1, edit::NOBODY)),
         in_save(&["actions::swap_party_members"], |s| actions::swap_party_members(s, 0, 1)),
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
-        in_save(&["aeon::write_bonus"], |s| {
+        in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
-            aeon::write_bonus(s, &own, VALEFOR + 1, &edit::BASE_STATS[3], 9)
+            aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)
         }),
         edit("Learn an overdrive mode", &["overdrive_modes::set_learned"], |a| {
             let s = &mut a.session.as_mut().unwrap().opened.save;
@@ -125,11 +136,11 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("An overdrive mode's count", &["overdrive_modes::set_count"], |a| {
             a.chars.mode_counts.set_count(&mut a.session.as_mut().unwrap().opened.save, AURON, 6, 123).unwrap();
         }),
-        in_save(&["actions::get_all_overdrive_modes"], |s| actions::get_all_overdrive_modes(s, 3)),
+        edit("One character's overdrive modes", &["actions::get_all_overdrive_modes"], |a| {
+            actions::get_all_overdrive_modes(&mut a.session.as_mut().unwrap().opened.save, &mut a.chars.mode_counts, 3).unwrap();
+        }),
         edit("Get all overdrive modes", &["actions::get_all_overdrive_modes_everyone"], |a| {
-            let s = &mut a.session.as_mut().unwrap().opened.save;
-            a.chars.mode_counts.remember_all(s, 0..edit::CHARACTER_COUNT).unwrap();
-            actions::get_all_overdrive_modes_everyone(s).unwrap();
+            actions::get_all_overdrive_modes_everyone(&mut a.session.as_mut().unwrap().opened.save, &mut a.chars.mode_counts).unwrap();
         }),
         edit("An aeon's ability", &["edit::set_character_flag"], |a| abilities_of(a, VALEFOR, 3)),
         in_save(&["actions::only_tidus_in_party"], actions::only_tidus_in_party),
@@ -140,15 +151,13 @@ pub fn one_of_each() -> Vec<Edit> {
             let n = edit::inventory_slot(s, 0)?.quantity;
             edit::set_slot_quantity(s, 0, if n == 50 { 51 } else { 50 })
         }),
+        in_save(&["edit::sort_by_type"], |s| edit::sort_by_type(s, !edit::is_sorted_by_type(s, true))),
         in_save(&["edit::set_slot_item"], |s| edit::set_slot_item(s, 0, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap())),
         in_save(&["edit::max_owned_quantities"], edit::max_owned_quantities),
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
-        edit("A key item", &["bits::write", "actions::sync_primer_count"], |a| {
-            change(a, |s| {
-                misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].java_checked(s)?)?;
-                actions::sync_primer_count(s)
-            })
-        }),
+        in_save(&["edit::clear_inventory"], edit::clear_inventory),
+        in_save(&["bundles::add", "edit::add_items"], |s| bundles::add(s, bundles::BUNDLES[0].items)),
+        edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].java_checked(s)?))),
         in_save(&["actions::get_all_key_items"], actions::get_all_key_items),
         // Equipment.
         in_save(&["equipment::set_damage_formula"], |s| eq::set_damage_formula(s, spare(s, false), 99)),
@@ -157,6 +166,16 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_auto_ability"], |s| {
             let i = spare(s, false);
             eq::set_auto_ability(s, i, 0, another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0)))
+        }),
+        in_save(&["equipment::reset_attack_and_critical"], |s| {
+            eq::set_critical(s, spare(s, false), 50)?;
+            eq::reset_attack_and_critical(s)?;
+            eq::set_critical(s, spare(s, false), 51)
+        }),
+        in_save(&["equipment::reset_damage_formulas"], |s| {
+            eq::set_damage_formula(s, spare(s, false), 17)?;
+            eq::reset_damage_formulas(s)?;
+            eq::set_damage_formula(s, spare(s, false), 2)
         }),
         in_save(&["equipment::empty_repeated_abilities"], |s| {
             let i = spare(s, false);
@@ -201,19 +220,18 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         in_save(&["equipment::set_armor_linked"], |s| eq::set_armor_linked(s, spare(s, true), false)),
         in_save(&["equipment::add_copy"], |s| eq::add_copy(s, &Record::read(s, spare(s, false))?)),
+        in_save(&["arrange::sort"], |s| arrange::sort(s, arrange::SortBy::Character, true)),
+        in_save(&["shortcuts::add"], |s| shortcuts::pieces(0)?[0].add(s)),
         in_save(&["equipment::paste"], |s| eq::paste(s, spare(s, false), &Record::read(s, spare(s, true))?)),
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
+        // Last, because the ones above need an item that nobody wears.
+        in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
-        edit("Game time", &["actions::sync_misc_header"], |a| {
-            change(a, |s| {
-                misc::GROUPS[0].fields[1].write(s, 654_321)?;
-                actions::sync_misc_header(s)
-            })
-        }),
+        edit("Game time", &[], |a| change(a, |s| misc::PLAY_TIME_FIELD.write(s, 654_321))),
         edit("A story flag", &[], |a| change(a, |s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].java_checked(s)?))),
-        edit("An overdrive", &[], |a| change(a, |s| s.set_bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit, !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
+        edit("An overdrive", &["overdrives::set_on"], |a| change(a, |s| overdrives::set_on(s, &flags::OVERDRIVES[2], !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
         edit("An unmapped value", &["unmapped::write"], |a| {
             change(a, |s| {
                 let v = unmapped::at(697).unwrap();
@@ -256,15 +274,19 @@ pub fn one_of_each() -> Vec<Edit> {
         // Changes that wait on the sphere grid.
         on_grid(&["pending::clean_empty"], |p, s| assert!(p.clean_empty(s) > 0)),
         on_grid(&["pending::toggle"], |p, s| p.toggle(s, stat_node(s, AURON), AURON)),
-        on_grid(&["pending::set_active"], |p, s| p.set_active(s, stat_node(s, 3), 3, true)),
+        on_grid(&["pending::switch"], |p, s| p.switch(s, stat_node(s, 3), 3, true)),
         on_grid(&["pending::toggle_lock"], |p, s| assert!(p.toggle_lock(s, (0..sphere::NODE_SLOTS).find(|&n| sphere::is_lock(sphere::node_type(s, n).unwrap())).unwrap()))),
-        on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
-        edit("Learn an ability", &["pending::stage", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
+        on_grid(&["pending::move_to"], |p, s| p.move_to(s, AURON, 5, true)),
+        on_grid(&["pending::walk_and_open"], |p, s| p.walk_and_open(s, TIDUS, 300)),
+        on_grid(&["pending::clear_trails"], |p, s| p.clear_trails(s, TIDUS)),
+        on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
+        on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
+        edit("Learn an ability", &["pending::edit", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();
             characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS);
         }),
-        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_stats"], |a| {
+        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_route"], |a| {
             characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
         }),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
@@ -300,7 +322,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // Still pending at the end.
         edit("Two stat nodes", &[], |a| change(a, |s| [20, 21].into_iter().try_for_each(|n| sphere::set_node_type(s, n, 2)))),
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
-        Edit { name: "Move someone".into(), ..on_grid(&["pending::set_position"], |p, s| p.set_position(s, YUNA, 21)) },
+        Edit { name: "Move someone".into(), ..on_grid(&["pending::move_to"], |p, s| p.move_to(s, YUNA, 21, false)) },
     ];
     // Details › Compare.
     type Kind = fn(Source) -> bool;
@@ -314,7 +336,7 @@ pub fn one_of_each() -> Vec<Edit> {
         ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
     ];
     all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
-    for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
+    for a in actions::MISC_ACTIONS {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }
@@ -350,10 +372,14 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 8] = [
+const NO_EDIT: [(&str, &str); 12] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
+    ("actions::sync_copies", "runs when the file is written"),
+    ("actions::sync_wetsuit", "goes along with an edit under Misc / Flags"),
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
+    ("trails::walk", "writes the pending changes when the file is written"),
+    ("sphere::walk", "writes what Auto-build walked when the file is written"),
     ("sphere::change_nodes", "writes the pending changes when the file is written"),
     ("sphere::set_position", "writes the pending changes when the file is written"),
     ("sphere::set_travelled", "writes the pending changes when the file is written"),
@@ -394,6 +420,27 @@ fn nothing_is_left_out() {
     assert!(missing.is_empty(), "add an edit to `one_of_each` for {missing:?}");
     let gone: Vec<_> = listed.difference(&found).collect();
     assert!(gone.is_empty(), "no longer in the code: {gone:?}");
+}
+
+/// The party order has one way in, whatever changes it.
+#[test]
+fn only_set_party_writes_the_party_order() {
+    let core = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ffx-core/src");
+    let mut found = vec![];
+    for dir in [core, std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")] {
+        for file in std::fs::read_dir(dir).unwrap() {
+            let path = file.unwrap().path();
+            let name = path.file_name().unwrap().to_str().unwrap().to_string();
+            if !name.ends_with(".rs") || name.contains("test") || name.starts_with("history_") {
+                continue;
+            }
+            let code = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+            let code = code.split("#[cfg(test)]\nmod tests").next().unwrap();
+            let writes = |l: &&str| l.contains("PARTY_ORDER_OFFSET") && [".set(", "byte(", "set_uint(", "set_bit("].iter().any(|w| l.contains(w));
+            found.extend(code.lines().filter(writes).map(|l| format!("{name}: {}", l.trim())));
+        }
+    }
+    assert_eq!(found, ["actions.rs: s.set(PARTY_ORDER_OFFSET, &order)?;"]);
 }
 
 /// What differs, for a message. Nothing if the two are the same, byte for byte.
@@ -501,7 +548,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         }
         number(s, edit::char_offset(edit::ACTIVATION_OFFSET, ch), 1, 17, &|s, v| edit::set_activation(s, ch, v as u8).unwrap());
         number(s, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1, 19, &|s, v| edit::set_overdrive_mode(s, ch, v as u8).unwrap());
-        number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| edit::set_party_member(s, ch, v as u8).unwrap());
+        number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| s.set(edit::PARTY_ORDER_OFFSET + ch, &[v as u8]).unwrap());
     }
     for (i, f) in misc::GROUPS.iter().chain(monsters::ARENA).flat_map(|g| g.fields).enumerate() {
         number(s, f.offset, f.size(), f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
@@ -609,10 +656,11 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
 }
 
 /// Bytes no field changes by itself, because the editor works them out from other fields or writes them with the file.
-const WORKED_OUT: [(std::ops::Range<usize>, &str); 15] = [
+const WORKED_OUT: [(std::ops::Range<usize>, &str); 16] = [
     (5..12, "the party on the load screen"),
     (12..13, "the language, which `one_of_each` picks"),
     (16..20, "the game time on the load screen"),
+    (20..24, "the gil on the load screen"),
     (26..28, "the CRC"),
     (31..32, "written with the language"),
     (32..48, "the description"),
@@ -748,7 +796,7 @@ fn the_history_has_a_minimum_and_a_maximum() {
         sphere::set_all_links(s, None, true)
     }).unwrap();
     misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
-    let kept = fill(&mut now, MIN_STEPS as u32 + 100);
-    assert!((MIN_STEPS..MIN_STEPS + 100).contains(&kept), "{kept}");
+    let kept = fill(&mut now, MIN_STEPS as u32 + 300);
+    assert!((MIN_STEPS..MIN_STEPS + 300).contains(&kept), "{kept} steps of {} bytes", now.memory());
     assert!(MIN_STEPS * now.memory() <= MEMORY, "the minimum fits as well: {}", now.memory());
 }

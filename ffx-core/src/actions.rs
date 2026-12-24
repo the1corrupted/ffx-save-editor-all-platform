@@ -10,16 +10,18 @@
 
 use crate::aeon;
 use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
-use crate::chapter;
-use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
-use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::edit::{self, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
+use crate::flags::OVERDRIVES;
 use crate::misc;
+use crate::overdrives;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 use crate::monsters;
+use crate::overdrive_modes::Counts;
 use crate::sphere;
 use crate::stat_caps;
 use crate::strength;
+use crate::trails;
 use crate::translate::tr;
 use std::ops::Range;
 
@@ -46,6 +48,8 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// game starts them (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
 /// total is right whenever it is put on.
 ///
+/// The trails to those nodes are one route from where the character starts the game (`trails::retrace`).
+///
 /// An aeon's base stats are only a bonus on top of what the game works out from Yuna, so they get what is missing to
 /// the limit (`aeon::max_bonuses`). Yuna comes before the aeons, so with everyone maxed her new stats count.
 pub fn max_stats(s: &mut Save, ch: usize) -> R {
@@ -53,6 +57,9 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
         aeon::max_bonuses(s, ch)?;
     } else {
         edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
+        if ch < sphere::PARTY {
+            trails::retrace(s, ch)?;
+        }
     }
     stat_caps::fill(s, ch)?;
     let gauge = edit::overdrive_gauge_max(ch);
@@ -73,36 +80,47 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
 /// grid, then sets the base stat to what is missing to the limit, but not below the
 /// starting value of HP and MP. Nothing else changes.
 fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
-    if let Some((lo, hi)) = sphere::nodes_for(stat.label).map(|n| n.types()) {
+    if let Some((lo, hi)) = sphere::nodes_for(stat).map(|n| n.types()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
     }
-    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    let nodes = stat_caps::sphere_bonus(s, ch, stat);
     let lowest = stat_caps::start_base(ch, stat).unwrap_or(1);
     edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(lowest)).map(drop)
 }
 
-/// Bring a stat that adds up to more than its limit back to the limit, the way `max_stats` reaches it.
-/// If all the stat's nodes together are too much for that, the nodes stay as they are and only the
-/// base stat goes down. HP and MP also fill up. Fails without a change if the activated nodes reach the limit
-/// on their own.
-///
-/// HP and MP of Tidus to Rikku are different: their limit depends on the armor, and the nodes can pass it on their
-/// own, so if they are over it now (`stat_caps::over_now`), only the base goes back to where the game starts it.
-pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+/// How `fix_stat` brings a stat down, with the new base stat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatFix {
+    /// HP or MP of Tidus to Rikku that is over the limit now: only the base goes back to where the game starts it, as the
+    /// limit depends on the armor and the nodes can pass it on their own.
+    Start { base: u32, break_armor: bool },
+    /// Every node of the stat is activated, the way `max_stats` reaches the limit. `nodes` is what all of them add.
+    EveryNode { base: u32, nodes: u32 },
+    /// All of them together are too much, so the nodes stay as they are. `nodes` is what the activated ones add.
+    SameNodes { base: u32, nodes: u32 },
+}
+
+/// What `fix_stat` will do. Fails if the activated nodes reach the limit on their own.
+pub fn stat_fix(s: &Save, ch: usize, stat: &Stat) -> Result<StatFix, String> {
     if let Some(over) = stat_caps::over_now(s, ch, stat) {
-        edit::write_stat(s, stat, ch, over.start)?;
-        return stat_caps::fill(s, ch);
+        return Ok(StatFix::Start { base: over.start, break_armor: over.break_armor });
     }
-    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    let nodes = stat_caps::sphere_bonus(s, ch, stat);
     if nodes >= stat.max {
         return Err(tr!("the sphere grid alone reaches the {stat} limit", stat = tr(stat.label)));
     }
-    if stat_caps::grid_total(s, stat.label) < stat.max {
-        max_stat(s, ch, stat)?;
-    } else {
-        edit::write_stat(s, stat, ch, stat.max - nodes)?;
+    let every = stat_caps::grid_total(s, stat);
+    Ok(if every < stat.max { StatFix::EveryNode { base: stat.max - every, nodes: every } } else { StatFix::SameNodes { base: stat.max - nodes, nodes } })
+}
+
+/// Bring a stat that adds up to more than its limit back to the limit (see `StatFix`). HP and MP also fill up. Fails
+/// without a change if that isn't possible.
+pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    match stat_fix(s, ch, stat)? {
+        StatFix::EveryNode { .. } => max_stat(s, ch, stat)?,
+        StatFix::Start { base, .. } | StatFix::SameNodes { base, .. } => edit::write_stat(s, stat, ch, base).map(drop)?,
     }
-    if matches!(stat.label, "Base HP" | "Base MP") {
+    if [edit::BASE_HP, edit::BASE_MP].contains(stat) {
         stat_caps::fill(s, ch)?;
     }
     Ok(())
@@ -111,28 +129,26 @@ pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
 /// Java action 43 (one character, "Get All Overdrive Modes"): ticks the first 17 modes
 /// (Stoic..Loner) and sets their counters to 0. Unlike Java, it leaves an aeon as it is, because
 /// aeons can't use those modes.
-pub fn get_all_overdrive_modes(s: &mut Save, ch: usize) -> R {
+pub fn get_all_overdrive_modes(s: &mut Save, counts: &mut Counts, ch: usize) -> R {
     if ch >= FIRST_AEON {
         return Ok(());
     }
-    for (f, c) in OVERDRIVE_MODE_FLAGS.iter().zip(OVERDRIVE_MODE_COUNTERS).take(edit::PARTY_MODES) {
-        edit::set_character_flag(s, f, ch, true)?;
-        s.set_uint(char_offset(c.offset, ch), c.size, 0)?;
-    }
-    Ok(())
+    (0..edit::PARTY_MODES).try_for_each(|i| counts.set_learned(s, ch, i, true))
 }
 
 /// Java action 42 (every character): the same for Tidus through Seymour. Java also did it to the
 /// aeons.
-pub fn get_all_overdrive_modes_everyone(s: &mut Save) -> R {
-    (0..FIRST_AEON).try_for_each(|ch| get_all_overdrive_modes(s, ch))
+pub fn get_all_overdrive_modes_everyone(s: &mut Save, counts: &mut Counts) -> R {
+    (0..FIRST_AEON).try_for_each(|ch| get_all_overdrive_modes(s, counts, ch))
 }
 
 /// Java action 4 ("Get All Overdrives"): every overdrive checkbox, plus bits 15793.3-7,
-/// bytes 15794..=15800 to 0xFF, and bits 15801.0-2.
+/// bytes 15794..=15800 to 0xFF, and bits 15801.0-2. Unlike Java, it leaves out the Furies of spells Lulu doesn't know.
 fn get_all_overdrives(s: &mut Save) -> R {
-    for f in OVERDRIVES {
-        s.set_bit(f.offset, f.bit, true)?;
+    for (i, f) in OVERDRIVES.iter().enumerate() {
+        if overdrives::is_earned(s, i) {
+            overdrives::set_on(s, f, true)?;
+        }
     }
     for b in 3..=7 {
         s.set_bit(15793, b, true)?;
@@ -144,52 +160,82 @@ fn get_all_overdrives(s: &mut Save) -> R {
     Ok(())
 }
 
+/// Who is in each slot of the party order.
+type Order = [u8; CHARACTER_COUNT];
+
+fn party_order(s: &Save) -> Result<Order, String> {
+    s.get(PARTY_ORDER_OFFSET, CHARACTER_COUNT)?.try_into().map_err(|_| "no party order".to_string())
+}
+
+/// Set the party order. Everything that changes who is in the party, or in which slot, comes through here: the slots,
+/// the swap buttons, Activation, Only Tidus In Party, Chapter Skip and the fix for someone who is in it twice. They only differ in how
+/// they work out `order`.
+///
+/// Whoever comes in is enabled and whoever leaves is turned off, unless it is an aeon, so the order and the activation
+/// agree as in every real save. Those who stay keep theirs. Then the load screen's copy follows. An order without
+/// anyone is refused.
+pub fn set_party(s: &mut Save, order: Order) -> R {
+    let old = party_order(s)?;
+    if order != old && order == [edit::NOBODY; CHARACTER_COUNT] {
+        return Err("The party can't be empty".into());
+    }
+    s.set(PARTY_ORDER_OFFSET, &order)?;
+    for ch in 0..=SEYMOUR {
+        match (old.contains(&(ch as u8)), order.contains(&(ch as u8))) {
+            (false, true) => edit::set_activation(s, ch, edit::ENABLED)?,
+            (true, false) => turn_off(s, ch)?,
+            _ => {}
+        }
+    }
+    sync_party_header(s)
+}
+
 /// Tidus alone in the party. Java action 6 ("Remove From Party") emptied every party-order slot,
 /// which no game save shows.
 ///
 /// In the developer saves a character is enabled (17) exactly when they are in the party order.
 /// Where Tidus is on his own, the other main characters are inactivated (0), and Seymour is
 /// disabled (16) once he has been in the party. The aeons are left alone.
-/// The Character dialog's Apply then runs `sync_party_header`.
 pub fn only_tidus_in_party(s: &mut Save) -> R {
-    let mut order = [0xFF; CHARACTER_COUNT];
+    let mut order = [edit::NOBODY; CHARACTER_COUNT];
     order[0] = TIDUS as u8;
-    s.set(PARTY_ORDER_OFFSET, &order)?;
+    set_party(s, order)?;
+    // Those the order didn't agree with, or who were disabled.
     edit::set_activation(s, TIDUS, edit::ENABLED)?;
-    (1..=SEYMOUR).try_for_each(|ch| turn_off(s, ch))?;
-    sync_party_header(s)
+    (1..=SEYMOUR).try_for_each(|ch| turn_off(s, ch))
 }
 
 /// Let two party-order slots change places.
 pub fn swap_party_members(s: &mut Save, a: usize, b: usize) -> R {
-    let (in_a, in_b) = (edit::party_member(s, a)?, edit::party_member(s, b)?);
-    edit::set_party_member(s, a, in_b)?;
-    edit::set_party_member(s, b, in_a)?;
-    sync_party_header(s)
+    let mut order = party_order(s)?;
+    if a.max(b) >= CHARACTER_COUNT {
+        return Err(format!("there are no party slots {a} and {b}"));
+    }
+    order.swap(a, b);
+    set_party(s, order)
 }
 
 /// Keep everyone's first party-order slot and empty the others they are in.
 pub fn empty_repeated_party_members(s: &mut Save) -> R {
+    let mut order = party_order(s)?;
     for slot in (0..CHARACTER_COUNT).rev() {
         if edit::party_member_repeated(s, slot) {
-            edit::set_party_member(s, slot, edit::NOBODY)?;
+            order[slot] = edit::NOBODY;
         }
     }
-    sync_party_header(s)
+    set_party(s, order)
 }
 
-/// Set a character's activation. For a main character the party order follows, as the two agree in every real save:
-/// enabling adds them after the last member, anything else takes them out and moves everyone behind them up.
+/// Set a character's activation. For a main character or Seymour the party order follows, as the two agree in every real
+/// save: enabling adds them after the last member, anything else takes them out and moves everyone behind them up.
 pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
-    if !can_set_activation(s, ch, v) {
-        return Err(format!("{} is the only one in the party", edit::CHARACTERS[ch]));
+    if ch <= SEYMOUR {
+        let mut order = party_order(s)?;
+        if v == edit::ENABLED { join(&mut order, ch as u8)? } else { leave(&mut order, ch as u8) }
+        set_party(s, order)?;
     }
-    edit::set_activation(s, ch, v)?;
-    if ch >= SEYMOUR {
-        return Ok(());
-    }
-    if v == edit::ENABLED { join_party(s, ch as u8)? } else { leave_party(s, ch as u8)? }
-    sync_party_header(s)
+    // Disabled or inactivated, and those who were in the party already.
+    edit::set_activation(s, ch, v)
 }
 
 /// What picking someone, or nobody, in the list of a party-order slot does: those who are in another slot change places
@@ -202,30 +248,18 @@ pub fn pick_for_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
     }
 }
 
-/// Put someone else, or nobody, in a party-order slot. Whoever goes in is enabled, and whoever is then in no slot is
-/// turned off, unless it is an aeon.
-/// After an emptied slot, everyone moves up.
-pub fn change_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
-    let old = edit::party_member(s, slot)?;
+/// Put someone else, or nobody, in a party-order slot. After an emptied slot, everyone moves up.
+fn change_party_slot(s: &mut Save, slot: usize, id: u8) -> R {
+    let mut order = party_order(s)?;
+    let old = std::mem::replace(order.get_mut(slot).ok_or(format!("there is no party slot {slot}"))?, id);
     if id == old {
         return Ok(());
     }
     if id == edit::NOBODY {
-        if members(s) == [old] {
-            return Err("The party can't be empty".into());
-        }
-        close_slot(s, slot)?;
-        close_gaps(s)?;
-    } else {
-        edit::set_party_member(s, slot, id)?;
-        if id as usize <= SEYMOUR {
-            edit::set_activation(s, id as usize, edit::ENABLED)?;
-        }
+        close_slot(&mut order, slot);
+        close_gaps(&mut order);
     }
-    if !members(s).contains(&old) {
-        turn_off(s, old as usize)?;
-    }
-    sync_party_header(s)
+    set_party(s, order)
 }
 
 /// Give someone who left the party the activation that the real saves nearly always have then: 0 for a main character,
@@ -242,7 +276,7 @@ fn turn_off(s: &mut Save, ch: usize) -> R {
 pub fn can_set_activation(s: &Save, ch: usize, v: u8) -> bool {
     let party = members(s);
     let alone = party.contains(&(ch as u8)) && party.iter().all(|&id| id as usize == ch);
-    ch >= SEYMOUR || v == edit::ENABLED || !alone
+    ch > SEYMOUR || v == edit::ENABLED || !alone
 }
 
 /// Everyone in the party order, without the empty slots.
@@ -250,50 +284,45 @@ fn members(s: &Save) -> Vec<u8> {
     (0..CHARACTER_COUNT).filter_map(|slot| edit::party_member(s, slot).ok()).filter(|&id| id != edit::NOBODY).collect()
 }
 
-fn join_party(s: &mut Save, id: u8) -> R {
-    if members(s).contains(&id) {
+fn join(order: &mut Order, id: u8) -> R {
+    if order.contains(&id) {
         return Ok(());
     }
-    let empty = |slot: &usize| edit::party_member(s, *slot) == Ok(edit::NOBODY);
     // Right after the last member. If they are in the very last slot, any empty one will do.
-    let after = (0..CHARACTER_COUNT).rev().take_while(empty).last();
-    let slot = after.or_else(|| (0..CHARACTER_COUNT).find(empty)).ok_or("The party order is full")?;
-    edit::set_party_member(s, slot, id)
+    let after = order.iter().rposition(|&m| m != edit::NOBODY).map_or(0, |last| last + 1);
+    let slot = Some(after).filter(|&n| n < CHARACTER_COUNT).or_else(|| order.iter().position(|&m| m == edit::NOBODY));
+    order[slot.ok_or("The party order is full")?] = id;
+    Ok(())
 }
 
-fn leave_party(s: &mut Save, id: u8) -> R {
-    while let Some(slot) = (0..CHARACTER_COUNT).find(|&slot| edit::party_member(s, slot) == Ok(id)) {
-        close_slot(s, slot)?;
-        close_gaps(s)?;
+fn leave(order: &mut Order, id: u8) {
+    while let Some(slot) = order.iter().position(|&m| m == id) {
+        close_slot(order, slot);
+        close_gaps(order);
     }
-    Ok(())
 }
 
 /// With slot 4 empty, as in many saves, moving everyone up can leave slot 3 empty.
-fn close_gaps(s: &mut Save) -> R {
-    while let Some(gap) = edit::party_gap(s) {
-        close_slot(s, gap)?;
+fn close_gaps(order: &mut Order) {
+    while let Some(gap) = edit::gap_in(order) {
+        close_slot(order, gap);
     }
-    Ok(())
 }
 
 /// Move everyone behind a party-order slot up by one.
-fn close_slot(s: &mut Save, slot: usize) -> R {
-    for i in slot..CHARACTER_COUNT - 1 {
-        let next = edit::party_member(s, i + 1)?;
-        edit::set_party_member(s, i, next)?;
-    }
-    edit::set_party_member(s, CHARACTER_COUNT - 1, edit::NOBODY)
+fn close_slot(order: &mut Order, slot: usize) {
+    order[slot..].rotate_left(1);
+    order[CHARACTER_COUNT - 1] = edit::NOBODY;
 }
 
 /// Java ComboActionButtonPanel type 5 ("Set Activation", options Enabled / Disabled /
 /// Inactivated = 17 / 16 / 0), `FFXSaveEditor.a(byte)`: writes the byte at 22072 + 148·k for
 /// every k while the offset is at most 24588, which is all 18 characters.
 ///
-/// Java left the party order alone. Here it follows, and the first main character in it stays as they are when
-/// the others are turned off, so that the party isn't empty.
+/// Java left the party order alone. Here it follows, and the first main character in it (or Seymour, without one) stays
+/// as they are when the others are turned off, so that the party isn't empty.
 pub fn set_activation_everyone(s: &mut Save, v: u8) -> R {
-    let stays = members(s).into_iter().map(usize::from).find(|&ch| ch < SEYMOUR).filter(|_| v != edit::ENABLED);
+    let stays = members(s).into_iter().map(usize::from).filter(|&ch| ch <= SEYMOUR).min_by_key(|&ch| ch == SEYMOUR).filter(|_| v != edit::ENABLED);
     (0..CHARACTER_COUNT).filter(|&ch| Some(ch) != stays).try_for_each(|ch| set_activation(s, ch, v))
 }
 
@@ -311,7 +340,7 @@ pub fn get_99_of_every_item(s: &mut Save) -> R {
 
 /// Java action 0 ("Get All Key Items"): Cloudy Mirror off, entries 1-6 on, Rusty Sword on only
 /// if bit 694.3 is clear, entries 8-50 on (entry 51, "-", untouched). Each goes through the
-/// checkbox (so the mirror and Rusty Sword side effects run), then the primer count is refreshed.
+/// checkbox (so the mirror and Rusty Sword side effects run).
 pub fn get_all_key_items(s: &mut Save) -> R {
     KEY_ITEMS[0].write(s, false)?;
     for f in &KEY_ITEMS[1..7] {
@@ -323,7 +352,7 @@ pub fn get_all_key_items(s: &mut Save) -> R {
     for f in &KEY_ITEMS[8..51] {
         f.write(s, true)?;
     }
-    sync_primer_count(s)
+    Ok(())
 }
 
 // ------------------------------------------------------------------ misc
@@ -332,8 +361,6 @@ pub fn get_all_key_items(s: &mut Save) -> R {
 pub(crate) const LIGHTNING_PRIZES: [usize; 3] = [1075, 1076, 1090];
 pub(crate) const AIRSHIP_DESTINATIONS: usize = 3265;
 pub(crate) const OMEGA_TREASURE: usize = 1022;
-/// Music and movie spheres, and their second copy.
-pub(crate) const THEATER_SPHERES: [usize; 4] = [895, 896, 906, 907];
 pub(crate) const SANDRAGORAS: usize = 765;
 pub(crate) const DARK_VALEFOR_GLITCH: usize = 837;
 
@@ -369,7 +396,7 @@ fn reset_omega_treasure(s: &mut Save) -> R {
 
 /// Java action 25 ("Get All Luca Theater Spheres").
 fn luca_theater_spheres(s: &mut Save) -> R {
-    THEATER_SPHERES.into_iter().zip([71, 50, 71, 50]).try_for_each(|(o, n)| byte(s, o, n))
+    misc::SPHERE_THEATER.fields.iter().try_for_each(|f| f.write(s, f.max()).map(drop))
 }
 
 /// Java action 56 ("Reset Bikanel Island Sandragoras").
@@ -398,14 +425,28 @@ pub(crate) const PRIMER_COUNT: usize = 3212;
 pub(crate) const HEADER_PARTY: Range<usize> = 5..12;
 /// The load screen's copy of `misc::GAME_TIME`.
 pub(crate) const HEADER_TIME: usize = 16;
+/// The load screen's copy of the gil.
+pub(crate) const HEADER_GIL: usize = 20;
 
 fn in_wetsuit(s: &Save) -> Result<bool, String> {
     s.bit(273, 0)
 }
 
+/// Bring the values that the save holds twice in line: the play time and the gil on the load screen, and how many Al Bhed
+/// Primers there are. The Java editor did this in some of its dialogs only. Here every file that is written goes through
+/// it, so it doesn't matter what changed the original: a field, a chapter skip, or a value cloned from another save.
+/// `sync_party_header` isn't part of it, as many saves of the game don't follow that rule.
+pub fn sync_copies(s: &mut Save) -> R {
+    for (from, to) in [(misc::GAME_TIME, HEADER_TIME), (misc::GIL, HEADER_GIL)] {
+        let v = s.uint(from, 4)?;
+        s.set_uint(to, 4, v)?;
+    }
+    sync_primer_count(s)
+}
+
 /// Item dialog Apply (panel 0): byte 3212 = number of Al Bhed Primers held (key items 22..=47,
 /// each counted when every one of its bits is set). Matches both real saves (2 and 26).
-pub fn sync_primer_count(s: &mut Save) -> R {
+fn sync_primer_count(s: &mut Save) -> R {
     let mut n = 0u8;
     for f in PRIMERS {
         n += f.java_checked(s)? as u8;
@@ -418,7 +459,7 @@ pub fn sync_primer_count(s: &mut Save) -> R {
 ///
 /// Note: in the early real save, party slots 4-5 hold Yuna and Kimahri but bytes 8-9 are 0xFF, so
 /// the game itself seems to fill only the first three. This follows the Java editor anyway.
-pub fn sync_party_header(s: &mut Save) -> R {
+fn sync_party_header(s: &mut Save) -> R {
     let wetsuit = in_wetsuit(s)?;
     for n in HEADER_PARTY {
         let v = match s.u8(PARTY_ORDER_OFFSET + n - HEADER_PARTY.start)? {
@@ -431,11 +472,9 @@ pub fn sync_party_header(s: &mut Save) -> R {
     Ok(())
 }
 
-/// Misc dialog Apply (panel 55): bytes 16..=19 copy the game time (252..=255), and any 6 or 7 in
-/// bytes 5..=11 becomes 7 if Rikku wears the wetsuit, else 6. Matches both real saves.
-pub fn sync_misc_header(s: &mut Save) -> R {
-    let t: Vec<u8> = s.get(misc::GAME_TIME, 4)?.to_vec();
-    s.set(HEADER_TIME, &t)?;
+/// Misc dialog Apply (panel 55): any 6 or 7 in bytes 5..=11 becomes 7 if Rikku wears the wetsuit, else 6.
+/// Matches both real saves. Java also copied the game time here, which `sync_copies` does.
+pub fn sync_wetsuit(s: &mut Save) -> R {
     let wetsuit = in_wetsuit(s)?;
     for n in HEADER_PARTY {
         let v = s.u8(n)?;
@@ -446,38 +485,32 @@ pub fn sync_misc_header(s: &mut Save) -> R {
     Ok(())
 }
 
-/// Every misc-tab action, for listing in a front end.
+/// A button on the Misc / Flags tab.
 pub struct MiscAction {
     pub label: &'static str,
     pub run: fn(&mut Save) -> R,
-    /// Ask before running.
-    pub confirm: Option<&'static str>,
 }
 
+pub const CAPTURE_ALL_MONSTERS: MiscAction = MiscAction { label: "Capture all", run: capture_all_monsters };
+/// Extra airship destinations.
+pub const UNLOCK_AIRSHIP: MiscAction = MiscAction { label: "Unlock extra", run: unlock_airship_destinations };
+pub const ALL_THEATER_SPHERES: MiscAction = MiscAction { label: "Get all", run: luca_theater_spheres };
+pub const ALL_LIGHTNING_PRIZES: MiscAction = MiscAction { label: "Get all prizes", run: lightning_prizes };
+pub const RESET_SANDRAGORAS: MiscAction = MiscAction { label: "Reset Bikanel Island Sandragoras", run: reset_sandragoras };
+pub const RESET_OMEGA_TREASURE: MiscAction = MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure };
+pub const FIX_DARK_VALEFOR: MiscAction = MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor };
+pub const ALL_OVERDRIVES: MiscAction = MiscAction { label: "Get all", run: get_all_overdrives };
+
+/// Every action above.
 pub static MISC_ACTIONS: &[MiscAction] = &[
-    MiscAction { label: "Capture All Monsters", run: capture_all_monsters, confirm: None },
-    MiscAction { label: "Unlock Extra Airship Destinations", run: unlock_airship_destinations, confirm: None },
-    MiscAction { label: "Get All Luca Theater Spheres", run: luca_theater_spheres, confirm: None },
-    MiscAction { label: "Get All Lightning Dodging Prizes", run: lightning_prizes, confirm: None },
-    MiscAction { label: "Reset Bikanel Island Sandragoras", run: reset_sandragoras, confirm: None },
-    MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure, confirm: None },
-    MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor, confirm: None },
-    MiscAction { label: "Get All Overdrives", run: get_all_overdrives, confirm: None },
-    MiscAction {
-        label: "New Game+",
-        run: chapter::new_game_plus,
-        confirm: Some(
-            "Starts the story over from the opening.\n\n\
-             Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n\n\
-             Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n\n\
-             To keep your current save too, use Save As with an unused slot.",
-        ),
-    },
+    CAPTURE_ALL_MONSTERS, UNLOCK_AIRSHIP, ALL_THEATER_SPHERES, ALL_LIGHTNING_PRIZES, RESET_SANDRAGORAS, RESET_OMEGA_TREASURE, FIX_DARK_VALEFOR,
+    ALL_OVERDRIVES,
 ];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::char_offset;
     use crate::flags::CHARACTER_STRIDE;
     use crate::fixtures::{early, later};
 
@@ -512,16 +545,16 @@ mod tests {
                 let (mut fixed, mut maxed) = (s.clone(), s.clone());
                 fix_stat(&mut fixed, ch, stat).unwrap();
                 max_stats(&mut maxed, ch).unwrap();
-                let total = |s: &Save| edit::read_stat(s, stat, ch).unwrap() + stat_caps::sphere_bonus(s, ch, stat.label);
+                let total = |s: &Save| edit::read_stat(s, stat, ch).unwrap() + stat_caps::sphere_bonus(s, ch, stat);
                 assert_eq!((total(&fixed), total(&maxed)), (stat.max, stat.max), "{} of {ch}", stat.label);
                 assert_eq!(edit::read_stat(&fixed, stat, ch), edit::read_stat(&maxed, stat, ch));
                 // The other stats and their nodes, and everyone else's nodes, stay.
                 for other in edit::BASE_STATS.iter().filter(|o| o.label != stat.label) {
                     assert_eq!(edit::read_stat(&fixed, other, ch), edit::read_stat(&s, other, ch));
-                    assert_eq!(stat_caps::sphere_bonus(&fixed, ch, other.label), stat_caps::sphere_bonus(&s, ch, other.label));
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, ch, other), stat_caps::sphere_bonus(&s, ch, other));
                 }
                 for c in (0..sphere::PARTY).filter(|&c| c != ch) {
-                    assert_eq!(stat_caps::sphere_bonus(&fixed, c, stat.label), stat_caps::sphere_bonus(&s, c, stat.label));
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, c, stat), stat_caps::sphere_bonus(&s, c, stat));
                 }
                 // Sphere levels, AP, gauge and kills too.
                 for o in [22052, 22085, 22087, 22088, 22112] {
@@ -553,27 +586,27 @@ mod tests {
         // With every node too, where the nodes stay and pass the limit on their own.
         let mut s = later();
         max_stats(&mut s, 0).unwrap();
-        let nodes = stat_caps::sphere_bonus(&s, 0, "Base HP");
-        fix_stat(&mut s, 0, &edit::BASE_STATS[0]).unwrap();
-        assert_eq!((edit::read_stat(&s, &edit::BASE_STATS[0], 0), stat_caps::sphere_bonus(&s, 0, "Base HP")), (Ok(520), nodes));
-        assert_eq!(edit::read_stat(&s, &edit::BASE_STATS[1], 0), Ok(8659), "MP stays");
-        assert_eq!(stat_caps::over_now(&s, 0, &edit::BASE_STATS[0]), None);
+        let nodes = stat_caps::sphere_bonus(&s, 0, &edit::BASE_HP);
+        fix_stat(&mut s, 0, &edit::BASE_HP).unwrap();
+        assert_eq!((edit::read_stat(&s, &edit::BASE_HP, 0), stat_caps::sphere_bonus(&s, 0, &edit::BASE_HP)), (Ok(520), nodes));
+        assert_eq!(edit::read_stat(&s, &edit::BASE_MP, 0), Ok(8659), "MP stays");
+        assert_eq!(stat_caps::over_now(&s, 0, &edit::BASE_HP), None);
     }
 
     /// A grid with too many Strength nodes: only the base goes down, or nothing does.
     #[test]
     fn fixing_a_stat_with_too_many_nodes() {
-        let strength = &edit::BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         let mut s = later();
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
-        assert!(stat_caps::grid_total(&s, "Strength") >= 255);
+        assert!(stat_caps::grid_total(&s, strength) >= 255);
         for n in 0..10 {
             crate::fixtures::set_activated(&mut s, n, 0, true);
         }
         edit::write_stat(&mut s, strength, 0, 255).unwrap();
-        let nodes = stat_caps::sphere_bonus(&s, 0, "Strength");
+        let nodes = stat_caps::sphere_bonus(&s, 0, strength);
         fix_stat(&mut s, 0, strength).unwrap();
-        assert_eq!(stat_caps::sphere_bonus(&s, 0, "Strength"), nodes);
+        assert_eq!(stat_caps::sphere_bonus(&s, 0, strength), nodes);
         assert_eq!(edit::read_stat(&s, strength, 0), Ok(255 - nodes));
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 1]).unwrap());
         assert_eq!(stat_caps::over_base_max(&s, 0, strength), None, "no base stat would do");
@@ -586,9 +619,9 @@ mod tests {
     fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
         let mut s = later();
         let before = s.buf.clone();
-        get_all_overdrive_modes(&mut s, FIRST_AEON).unwrap();
+        get_all_overdrive_modes(&mut s, &mut Counts::default(), FIRST_AEON).unwrap();
         assert_eq!(s.buf, before, "one aeon");
-        get_all_overdrive_modes_everyone(&mut s).unwrap();
+        get_all_overdrive_modes_everyone(&mut s, &mut Counts::default()).unwrap();
         let mut want = before;
         for ch in 0..FIRST_AEON {
             let b = CHARACTER_STRIDE * ch;
@@ -646,12 +679,19 @@ mod tests {
         assert_eq!(order(&s), [0, 1, 2, NO, 4, NO, NO, NO]);
         set_activation(&mut s, 5, 17).unwrap();
         assert_eq!(order(&s), [0, 1, 2, NO, 4, 5, NO, NO]);
-        // Seymour and the aeons don't join by themselves.
+        // Seymour is like the others, and goes back out either way.
+        for off in [16, 0] {
+            set_activation(&mut s, SEYMOUR, 17).unwrap();
+            assert_eq!((order(&s), edit::activation(&s, SEYMOUR)), (vec![0, 1, 2, NO, 4, 5, 7, NO], Ok(17)));
+            set_activation(&mut s, SEYMOUR, off).unwrap();
+            assert_eq!((order(&s), edit::activation(&s, SEYMOUR)), (vec![0, 1, 2, NO, 4, 5, NO, NO], Ok(off)));
+        }
+        // The aeons don't join by themselves.
         let before = order(&s);
-        (SEYMOUR..CHARACTER_COUNT).for_each(|ch| set_activation(&mut s, ch, 17).unwrap());
+        (FIRST_AEON..CHARACTER_COUNT).for_each(|ch| set_activation(&mut s, ch, 17).unwrap());
         assert_eq!(order(&s), before);
         // With the very last slot taken, there is still room.
-        edit::set_party_member(&mut s, 17, 8).unwrap();
+        s.set(PARTY_ORDER_OFFSET + 17, &[8]).unwrap();
         set_activation(&mut s, 6, 17).unwrap();
         assert_eq!(order(&s), [0, 1, 2, 6, 4, 5, NO, NO]);
     }
@@ -682,7 +722,7 @@ mod tests {
             assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, SEYMOUR)), (vec![0, 5, NO, NO], Ok(16)));
         }
         // Whoever is in another slot too is still in the party.
-        edit::set_party_member(&mut s, 2, 5).unwrap();
+        s.set(PARTY_ORDER_OFFSET + 2, &[5]).unwrap();
         change_party_slot(&mut s, 2, NO).unwrap();
         assert_eq!((order(&s)[..4].to_vec(), edit::activation(&s, 5)), (vec![0, 5, NO, NO], Ok(17)));
         // The same choice again, or the last one in the party, changes nothing.
@@ -691,6 +731,25 @@ mod tests {
         let before = s.buf.clone();
         assert!(change_party_slot(&mut s, 0, NO).is_err());
         assert_eq!(s.buf, before);
+    }
+
+    #[test]
+    fn the_party_order_and_the_activation_change_together() {
+        let mut s = later();
+        only_tidus_in_party(&mut s).unwrap();
+        let aeon = edit::activation(&s, 8);
+        let with = |ids: &[u8]| std::array::from_fn(|i| ids.get(i).copied().unwrap_or(edit::NOBODY));
+        let on = |s: &Save| (0..=SEYMOUR).filter(|&ch| edit::activation(s, ch) == Ok(17)).collect::<Vec<_>>();
+        set_party(&mut s, with(&[7, 2, 8, 0])).unwrap();
+        assert_eq!((order(&s)[..5].to_vec(), on(&s)), (vec![7, 2, 8, 0, edit::NOBODY], vec![0, 2, 7]));
+        assert_eq!(s.get(HEADER_PARTY.start, 4).unwrap(), [8, 2, 8, 0], "the load screen has 8 for Seymour");
+        // Someone who stays keeps an activation that doesn't fit.
+        edit::set_activation(&mut s, 2, 16).unwrap();
+        set_party(&mut s, with(&[2, 3])).unwrap();
+        assert_eq!((on(&s), edit::activation(&s, 2), edit::activation(&s, SEYMOUR)), (vec![3], Ok(16), Ok(16)));
+        assert_eq!(edit::activation(&s, 8), aeon);
+        let before = s.buf.clone();
+        assert!(set_party(&mut s, with(&[])).is_err() && s.buf == before);
     }
 
     #[test]
@@ -729,16 +788,24 @@ mod tests {
         let mut party = members(&s);
         assert_eq!(party[0], first);
         party.sort();
-        assert_eq!(party, [0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(party, [0, 1, 2, 3, 4, 5, 6, 7]);
+        // Seymour can't be turned off either if he is the last one, but a main character is kept rather than him.
+        set_party(&mut s, std::array::from_fn(|i| if i == 0 { 7 } else { edit::NOBODY })).unwrap();
+        assert!(!can_set_activation(&s, SEYMOUR, 0) && set_activation(&mut s, SEYMOUR, 0).is_err());
+        set_activation_everyone(&mut s, 0).unwrap();
+        assert_eq!((members(&s), edit::activation(&s, SEYMOUR)), (vec![7], Ok(17)));
+        set_activation(&mut s, 3, 17).unwrap();
+        set_activation_everyone(&mut s, 0).unwrap();
+        assert_eq!((members(&s), edit::activation(&s, SEYMOUR)), (vec![3], Ok(0)));
     }
 
     #[test]
     fn apply_syncs_already_hold_on_real_saves() {
         for mut s in [early(), later()] {
             let before = s.buf.clone();
-            sync_primer_count(&mut s).unwrap();
-            sync_misc_header(&mut s).unwrap();
-            assert_eq!(s.buf, before, "primer count and time copy already match what the game wrote");
+            sync_copies(&mut s).unwrap();
+            sync_wetsuit(&mut s).unwrap();
+            assert_eq!(s.buf, before, "gil, primer count and time copy already match what the game wrote");
         }
         let mut s = later();
         let before = s.buf.clone();
@@ -797,7 +864,7 @@ mod tests {
                 }
                 for stat in edit::BASE_STATS {
                     let base = edit::read_stat(&s, stat, ch).unwrap();
-                    assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
+                    assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat), stat.max, "{} of {ch}", stat.label);
                     // Without the armor, only the armor is missing: the nodes reach 9999 and 999 alone.
                     if edit::BASE_STATS[..2].contains(stat) {
                         assert!(stat_caps::over_now(&s, ch, stat).unwrap().needs_armor());
@@ -843,6 +910,7 @@ mod tests {
     fn key_items_get_all_leaves_cloudy_mirror_and_counts_primers() {
         let mut s = early();
         get_all_key_items(&mut s).unwrap();
+        sync_copies(&mut s).unwrap();
         assert!(!KEY_ITEMS[0].java_checked(&s).unwrap());
         assert!(KEY_ITEMS[1].java_checked(&s).unwrap());
         assert_eq!(s.u8(3212).unwrap(), 26);

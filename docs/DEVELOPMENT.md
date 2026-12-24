@@ -35,9 +35,12 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
 | `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
+| `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
 | `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
+| `bundles` | the sets of items in the Items tab's Actions menu |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
 | `saves_folder` | where the game keeps its saves |
 | `translate`, `templates` | the text in other languages, and the lists a translator fills in |
@@ -128,6 +131,13 @@ A line whose value can be cloned has a `copying::Source`, and `copying::copy` do
 own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
 same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
 have none, as every save sets them to the maximum.
+
+## Equipment shortcuts
+
+The Equipment tab's Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To change what it offers, edit `SHORTCUTS`.
+A test checks that every ability, name and look is one the owner's gear can have. The looks, formulas and other
+bytes of all seven celestial weapons, and the abilities of Tidus's and Yuna's at full power, are from real saves. The full-power
+abilities of the other five are from guides. As found, only Tidus's has been seen, with nothing but No AP; the others are assumed to be the same.
 
 ## Undo and redo
 
@@ -632,7 +642,7 @@ a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A ne
 saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
-primer count at 3212 is recounted. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
+primer count at 3212 is recounted when the file is written. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 
@@ -743,8 +753,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
   in it twice, it is never empty, and Seymour and the aeons are never in it. So a filled slot offers the enabled main characters who aren't in another slot. An empty one offers whoever of the main characters and Seymour isn't in the party, and enables them.
   Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
-  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation, and
-  `actions::change_party_slot` the other way around. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
+  and a gap in the first three gets a gray warning. One function writes the order: `actions::set_party`. It enables who comes in, turns off
+  who leaves and refuses an empty party. The slots, the swap buttons, Activation (Seymour's too), Set Activation, Only Tidus In Party and the fix for someone who is in it twice
+  only work out the new order for it, and `history_stress::only_set_party_writes_the_party_order` checks that nothing else writes it. A chapter skip and New Game+
+  give it the chapter's order, and then copy what the order doesn't say from the same save of the game: who is disabled rather than inactivated, which aeons have joined, and the load screen's party. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
   12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
@@ -795,8 +807,9 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
   the game in yellow and the rest in gray. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
-  stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix. Seymour and the
-  aeons get no Break armor line.
+  stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix.
+  `stat_caps::too_high` decides what a base stat gets, for the list and the Characters tab alike. Seymour never gets anything: he
+  only visits the party. What saving corrects by itself is in `OnSave`, which the note on opening, the list and the save all go through.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
@@ -824,7 +837,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
+  16652), and the key items. The lists to pick an item from are sorted by type (`item_groups`). The slots
+  are in two columns (one if there isn't room), in the order of the game's item menu: odd slots on the left, even ones on the right. A screenshot of the menu
+  matches the slots of the save it came from.
+  An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
   that already have duplicates open unchanged, with a warning and a button to combine them.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
@@ -848,10 +864,10 @@ Rules the GUI follows so it only ever writes what you changed:
   Dark Ifrit and Dark Magus Sisters clear their whole byte, Geosgaeno and Catcher Chocobo write a
   second bit). Those boxes carry a `+` marker, and "Checkboxes with side effects" below has the exact bits. Equipment
   "Slot Occupied" is locked unless the item is unequipped and byte +3 is 0, as in Java.
-* Some Java buttons also changed summary bytes every time their dialog was applied. These run
-  after an edit in the matching tab: key items recount the Al Bhed Primers into byte 3212, party
-  edits refresh bytes 5-11, and Misc edits copy the game time to bytes 16-19. The primer count and
-  time copy already match both real saves. The party rule writes all seven slots, though the early
+* Some Java buttons also changed summary bytes every time their dialog was applied. Here
+  `actions::sync_copies` runs whenever a file is written, whatever changed the originals: it counts the Al Bhed Primers into byte 3212, and copies the
+  game time to bytes 16-19 and the gil, which Java forgot, to 20-23. All three match both real saves. Party
+  edits refresh bytes 5-11, and Misc edits the wetsuit there. The party rule writes all seven slots, though the early
   real save shows the game filling only the first three.
 
 ### Checkboxes with side effects
@@ -890,10 +906,16 @@ Rules the GUI follows so it only ever writes what you changed:
   Seymour to 16, and refreshes bytes 5-11. Java's version emptied the order and left activation
   alone, but in the 110 developer saves a character is enabled exactly when they are in the order.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
-  use it also keeps its type, and its owner when +3 is set).
+  use it also keeps its type, and its owner when +3 is set). Added in the port: worn gear keeps its owner too, and where the
+  character or type isn't the copied one's, the look and name move to ones that fit.
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
   if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
-  asks first), and the gentler "Set owned items to 99".
+  asks first), and the gentler "Set owned items to 99". Added in the port: Clear Inventory, which also
+  asks; Sort by type (`edit::sort_by_type`), which moves the items to other slots, as the list always shows the slots in
+  the game's order; and six bundles (`bundles`), two of them under Misc. Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
+  has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.
+  Add suggested missing items (`Chapter::missing_items`) gives the healing items and Key Spheres of the closest chapter,
+  and spheres for the unspent levels, split by kind as in "Add levels and spheres". Not Fortune Spheres, gil, battles or levels. Auto-build and generated saves use it too.
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
   For what New Game+ writes, see Chapter Skip above.
@@ -919,7 +941,7 @@ The Java editor's number for each action, for finding it in the Java source:
 | Activate All Nodes: one character, everyone | 22, 15 |
 | Deactivate All Nodes: one character, everyone | 23, 16 |
 | Activate All Links: one character, everyone | 37, 35 |
-| Deactivate All Links: one character, everyone | 38, 36 |
+| Clear trails (Java: Deactivate All Links): one character, everyone | 38, 36 |
 | Max Sphere Grid | 19 |
 | Maximize, Minimize All Stat Nodes | 17, 33 |
 | Delete All Nodes, Non-Ability, Lock, Stat, Ability | 11, 12, 13, 14, 32 |
@@ -943,10 +965,10 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
   showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
   source, clicking a lock no longer toggles its activation bits: it stages a node type change to
-  Empty (type 1), written on save. The activation byte is left as saved.
+  Empty (type 1), written on save. Any node that becomes empty also loses its activation bits.
   Checked against two Steam saves from before and after Tidus used a Lv. 1 Key Sphere on node 1
   (`ffx-core/tests/fixtures/keysphere_before` and `keysphere_after`): the node's type went from 39
-  to 1 and its activation byte was unchanged. The game also used up one Lv. 1 Key Sphere
+  to 1 and its activation byte, set by hand, was unchanged. The game also used up one Lv. 1 Key Sphere
   (inventory quantity 2 to 1), and Tidus moved onto the node, which set his bit on link 0, moved
   his position from node 0 to 1, and spent a sphere level (5 to 4, levels used 0 to 1). The editor
   only does the node type change; moving and the item count stay separate edits.
@@ -983,8 +1005,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 * Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). A click toggles the node for that character.
-  The mouse never moves a character: change where a character stands only by typing the node
-  number in "Standing on node". Changes are staged in
+  The right-click menu and "Standing on node" move a character through `Pending::move_to`. Walking draws
+  the way (`trails::walk`) up to the first closed lock, and is kept as a walk until the save is written, so
+  opening the lock carries it on. Teleporting draws nothing and ends such a walk (see Known issues). Changes are staged in
   `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid
   window keeps them, and the main window's Sphere Grid button shows how many are waiting. "Save all"
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
@@ -1017,7 +1040,8 @@ seven party members, so the editor keeps them the same:
   has both abilities. The other direction hasn't been tested in the game.
 * In the app, abilities added or removed on the Characters tab are staged as pending grid changes, so the grid window
   shows them before a save. `sphere_window::Pending::stage` does that for any edit to the grid: it runs
-  the edit on a copy and stages the node types, activations and positions that differ. A node with a
+  the edit on a copy and stages the node types, activations and positions that differ. `Pending::edit` also writes
+  the rest of the change to the save, so an edit that can touch both (abilities, Max Stats, Auto-build, the fixes, Clone) needs nothing of its own for that. A node with a
   staged type has a dashed yellow ring.
 * Several nodes with one ability (only on an edited grid): any active one counts. Learning activates the
   lowest-numbered node, forgetting turns off all of them.
@@ -1026,6 +1050,13 @@ seven party members, so the editor keeps them the same:
   node types go Focus, Reflex, Aim.
 * Attack, Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss and Defend aren't on the grid and are the
   same for a given character in every save checked. They aren't shown and are never written.
+
+#### Known issues
+
+* **A walk stopped at a lock ends when the save is written.** Opening that lock after saving doesn't continue the trail.
+  The save holds only links and where a character stands, so a stopped walk looks the same as a teleport, and drawing
+  the rest would give a trail to someone who teleported. Decided not to fix. To get the trail, open the lock before
+  saving, or walk the character there again from the near side of the lock.
 
 #### Edition detection
 
@@ -1106,6 +1137,10 @@ reels at 187 to 189 match Fahrenheit's notes.
   drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
   team too.
 * Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
+* Tidus knows the Jecht Shot only if "Jecht Shot Challenge Success" (3176.0 and 1072.3) is on. The flag comes first, on the
+  S.S. Winno, and the technique by story 583, in Luca. In a save where the challenge was failed both stay off. The flag
+  is believed to only change what Yuna says afterwards, not whether the technique works. No save or game test confirms that
+  yet. `jecht_shot_unearned` gives a gray warning.
 * Equipped techniques are known. All but one are in open slots: Tidus starts with Sphere Shot in slot 1,
   which opens at level 3. So closing a slot leaves its technique in place (`open_slots`).
 

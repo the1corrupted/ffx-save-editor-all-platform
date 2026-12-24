@@ -1,17 +1,17 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
-use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::first_screen::{FROM_ANOTHER, FROM_A_SAVE, GENERATE, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
-use crate::{details_window, fixtures, App, Tab};
+use crate::{details_window, fixtures, misc_tab, App, Tab, ToOpen};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// The buttons that write a file, and those that only open the system's file dialog.
-pub const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
+pub const NOT_CLICKED: [&str; 10] = ["Save", "Save As…", "Save all", "Export", "Open…", "New ⏷", FROM_A_SAVE, FROM_ANOTHER, "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
 pub const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
@@ -105,11 +105,17 @@ fn click(ctx: &egui::Context, app: &mut App, pos: Pos2) -> Vec<Target> {
 /// and a button that opens a menu is clicked again until the menu's items have had their turn. Every
 /// fourth click in the sphere grid is anywhere at all, which reaches its map.
 fn click_everything(view: &str) {
-    let folder = Folder::new(&view.replace(['/', ' ', '('], ""), &[("ffx_012", fixtures::LATER)]);
+    click_everything_in(view, view, |_| {});
+}
+
+/// The same in one part of the view, which `prepare` turns to. `name` is for the folder.
+fn click_everything_in(view: &str, name: &str, prepare: impl FnOnce(&mut App)) {
+    let folder = Folder::new(&name.replace(['/', ' ', '('], ""), &[("ffx_012", fixtures::LATER)]);
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = App::empty();
     app.open(&folder.dir.join("ffx_012"));
+    prepare(&mut app);
 
     frame(&ctx, &mut app, vec![]);
     let behind = frame(&ctx, &mut app, vec![]);
@@ -207,6 +213,88 @@ fn clicking_in_equipment_writes_nothing() {
     click_everything("Equipment");
 }
 
+/// Many items with odd combat values still take one line each kind, and one Fix.
+#[test]
+fn odd_combat_values_take_one_line() {
+    use crate::warnings::{self, Fix};
+    use ffx_core::equipment as eq;
+    let mut s = fixtures::save(fixtures::LATER);
+    let before = warnings::list(&s).len();
+    let used: Vec<_> = eq::list().into_iter().filter(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).collect();
+    for e in &used {
+        eq::set_attack_power(&mut s, e.record, 99).unwrap();
+        eq::set_damage_formula(&mut s, e.record, 18).unwrap();
+    }
+    let new = warnings::list(&s);
+    assert_eq!(new.len(), before + 2);
+    let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
+    assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
+    assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
+    let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
+    assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
+}
+
+/// The Actions menu adds one item as one undo step, and the combat values stay locked without the override.
+#[test]
+fn the_equipment_menu_adds_an_item() {
+    use ffx_core::equipment::{self as eq, Record};
+    let folder = Folder::new("equipment-menu", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    let mut shown = vec![];
+    let mut press = |app: &mut App, label: &str| {
+        let at = |ts: &[Target]| ts.iter().find(|t| t.label == label).map(|t| t.rect.center());
+        for _ in 0..3 {
+            shown = frame(&ctx, app, vec![]);
+        }
+        let pos = at(&shown).unwrap_or_else(|| panic!("no {label}: {:?}", shown.iter().map(|t| &t.label).collect::<Vec<_>>()));
+        shown = tap(&ctx, app, pos);
+        shown.iter().map(|t| t.label.clone()).collect::<Vec<_>>()
+    };
+    let gear = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        (0..eq::RECORDS).map(|i| Record::read(save, i).unwrap()).filter(|r| r.occupied()).map(|r| r.name()).collect::<Vec<_>>()
+    };
+    press(&mut app, "Equipment");
+    let before = gear(&app);
+    press(&mut app, "Actions ⏷");
+    press(&mut app, "Celestial Weapons");
+    // Resting on an entry shows the whole item.
+    let at = frame(&ctx, &mut app, vec![]).iter().find(|t| t.label == "Nirvana+").unwrap().rect.center();
+    let mut hover = String::new();
+    for i in 0..90 {
+        let events = if i == 20 { vec![egui::Event::PointerMoved(at)] } else { vec![] };
+        let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
+        hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
+    }
+    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "4. One MP Cost"] {
+        assert!(hover.contains(want), "{want}");
+    }
+    press(&mut app, "Nirvana+");
+    let after = gear(&app);
+    assert_eq!(after.len(), before.len() + 1);
+    assert!(after.contains(&"Nirvana".to_string()) && app.unsaved());
+    let sign = &app.status;
+    assert_eq!(sign, "Added Nirvana for Yuna");
+    // Now she has one, so both versions are grayed out.
+    press(&mut app, "Actions ⏷");
+    let menu = press(&mut app, "Celestial Weapons");
+    assert!(!menu.iter().any(|l| l.starts_with("Nirvana") && l.len() <= 8 && l != "Nirvana") && menu.iter().any(|l| l == "Caladbolg+"), "{menu:?}");
+    let modifiers = egui::Modifiers { ctrl: true, command: true, ..Default::default() };
+    let undo = |pressed| egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed, repeat: false, modifiers };
+    frame(&ctx, &mut app, vec![undo(true), undo(false)]);
+    frame(&ctx, &mut app, vec![]);
+    assert_eq!(gear(&app), before);
+    assert!(!app.unsaved() && folder.untouched());
+    // Removing asks first. The menu is still open.
+    press(&mut app, "Remove Unequipped");
+    assert_eq!(gear(&app), before);
+    press(&mut app, "Remove Unequipped");
+    assert!(gear(&app).len() < before.len() && app.status.starts_with("Removed "), "{}", app.status);
+}
+
 #[test]
 fn clicking_in_items_writes_nothing() {
     click_everything("Items");
@@ -214,7 +302,11 @@ fn clicking_in_items_writes_nothing() {
 
 #[test]
 fn clicking_in_misc_writes_nothing() {
-    click_everything("Misc / Flags");
+    std::thread::scope(|scope| {
+        for (i, page) in misc_tab::Page::ALL.into_iter().enumerate() {
+            scope.spawn(move || click_everything_in("Misc / Flags", &format!("misc{i}"), |app| app.misc.page = page));
+        }
+    });
 }
 
 #[test]
@@ -336,6 +428,37 @@ fn closing_details_unloads_the_other_save() {
     frame(&ctx, &mut app, vec![]);
     let shown = frame(&ctx, &mut app, vec![]);
     assert!(shown.iter().any(|t| t.label == details_window::CHOOSE) && shown.iter().all(|t| t.label != "Swap"));
+    assert!(folder.untouched());
+}
+
+/// The tab about the open file also lists its unsaved changes, and the bar at the bottom leads there from any tab.
+#[test]
+fn unsaved_changes_are_listed_under_the_file_details() {
+    let folder = Folder::new("unsaved_list", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_002"));
+    let mut texts = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        let shapes = frame_with_shapes(&ctx, app, vec![]).1;
+        shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    let has = |texts: &[String], start: &str| texts.iter().any(|t| t.starts_with(start));
+
+    app.details.open = true;
+    let shown = texts(&mut app);
+    assert!(has(&shown, "Detection checks") && !has(&shown, "Unsaved changes ("), "{shown:?}");
+
+    details_window::tests::compare_with(&mut app.details, &folder.dir.join("ffx_001"));
+    let s = app.session.as_mut().unwrap();
+    ffx_core::misc::GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+    s.dirty = true;
+    let shown = texts(&mut app);
+    assert!(!has(&shown, "Unsaved changes ("), "{shown:?}");
+    app.details.show_unsaved();
+    let shown = texts(&mut app);
+    assert!(has(&shown, "Unsaved changes (1)"), "{shown:?}");
     assert!(folder.untouched());
 }
 
@@ -520,6 +643,100 @@ fn generating_a_save_adds_one_file() {
     assert!(folder.untouched(), "the other files");
 }
 
+/// New is only there while a save is open. With unsaved edits it asks first, and nothing is written before the answer.
+#[test]
+fn new_asks_before_it_discards_edits() {
+    let folder = Folder::new("new", &[("ffx_001", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let show = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![])
+    };
+    let press = |app: &mut App, label: &str| {
+        let at = show(app).iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    assert!(!show(&mut app).iter().any(|t| t.label == "New ⏷"), "the first screen has its own button");
+    let old = folder.dir.join("ffx_001");
+    app.open(&old);
+    app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+    for answer in ["Cancel", "Discard and continue"] {
+        press(&mut app, "New ⏷");
+        press(&mut app, "Standard");
+        assert!(!show(&mut app).iter().any(|t| t.label.starts_with("Expert Sphere")), "the menu closes");
+        assert!(folder.untouched() && app.unsaved() && app.session.as_ref().unwrap().path == old, "before {answer}");
+        press(&mut app, answer);
+        assert!(app.pending_open.is_none());
+        assert_eq!(folder.untouched(), answer == "Cancel");
+        assert_eq!(app.unsaved(), answer == "Cancel");
+    }
+    assert_eq!(app.session.as_ref().unwrap().path, folder.dir.join("ffx_002"));
+    // Without edits there is nothing to ask.
+    press(&mut app, "New ⏷");
+    press(&mut app, "Expert");
+    assert_eq!(app.session.as_ref().unwrap().path, folder.dir.join("ffx_003"));
+    for made in ["ffx_002", "ffx_003"] {
+        std::fs::remove_file(folder.dir.join(made)).unwrap();
+    }
+    assert!(folder.untouched(), "the save that was open");
+}
+
+/// New Game+ from the open save: a note first, then the question about unsaved edits. They only get into the copy if
+/// they are saved, and the save it is from is never changed otherwise.
+#[test]
+fn new_game_plus_makes_a_new_file() {
+    use ffx_core::misc::GIL_FIELD;
+    let folder = Folder::new("plus", &[("ffx_001", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let press = |app: &mut App, label: &str| {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    let gil = |app: &App| GIL_FIELD.read(&app.session.as_ref().unwrap().opened.save).unwrap();
+    let old = folder.dir.join("ffx_001");
+    let mut made = 1;
+    for answer in [None, Some("Cancel"), Some("Discard and continue"), Some("Save and continue")] {
+        app.open(&old);
+        let before = gil(&app);
+        if answer.is_some() {
+            let s = app.session.as_mut().unwrap();
+            GIL_FIELD.write(&mut s.opened.save, 4321).unwrap();
+            s.dirty = true;
+        }
+        press(&mut app, "New ⏷");
+        press(&mut app, "From ffx_001");
+        press(&mut app, "Cancel");
+        assert!(app.plus_note.is_none() && app.session.as_ref().unwrap().path == old && !folder.dir.join(format!("ffx_{:03}", made + 1)).exists());
+        press(&mut app, "New ⏷");
+        press(&mut app, "From ffx_001");
+        press(&mut app, "Create New Game+");
+        if let Some(answer) = answer {
+            assert_eq!(app.session.as_ref().unwrap().path, old, "it asks first");
+            press(&mut app, answer);
+        }
+        let s = app.session.as_ref().unwrap();
+        if answer == Some("Cancel") {
+            assert!(s.path == old && app.unsaved());
+            continue;
+        }
+        made += 1;
+        assert_eq!(s.path, folder.dir.join(format!("ffx_{made:03}")), "{answer:?}: {}", app.status);
+        assert_eq!(ffx_core::chapter::story(&s.opened.save), 0);
+        let saved = answer == Some("Save and continue");
+        assert_eq!(gil(&app), if saved { 4321 } else { before });
+        assert!(!app.unsaved());
+        assert_eq!(std::fs::read(&old).unwrap() == fixtures::LATER, !saved, "{answer:?}");
+    }
+}
+
 /// With every number up to 199 taken, a new save and Save As both warn first, and nothing is written.
 #[test]
 fn a_full_folder_gives_a_warning() {
@@ -542,6 +759,16 @@ fn a_full_folder_gives_a_warning() {
     press(&mut app, "OK");
     assert!(app.full_folder.is_none());
     app.open(&folder.dir.join("ffx_199"));
+    // New says so at once, without asking to discard edits for nothing.
+    app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+    press(&mut app, "New ⏷");
+    press(&mut app, "Expert");
+    assert!(app.full_folder.as_ref().is_some_and(|f| !f.save_as) && app.pending_open.is_none() && app.unsaved());
+    press(&mut app, "OK");
+    press(&mut app, "New ⏷");
+    press(&mut app, "From ffx_199");
+    assert!(app.full_folder.is_some() && app.plus_note.is_none());
+    press(&mut app, "OK");
     press(&mut app, "Save As…");
     assert!(app.full_folder.as_ref().is_some_and(|f| f.save_as));
     press(&mut app, "Cancel");
@@ -574,7 +801,7 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(app.session.is_some());
     edit(&mut app);
     drop_file(&mut app, "ffx_000");
-    let waiting = app.pending_open.take().expect("asks before it discards the edits");
+    let Some(ToOpen::File(waiting)) = app.pending_open.take() else { panic!("asks before it discards the edits") };
     app.open(&waiting);
     assert!(folder.untouched(), "discarding the edits for another file");
 
@@ -611,16 +838,12 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     app.open(&path);
     app.tab = Tab::Misc;
     frame(&ctx, &mut app, vec![]);
-    // It is at the bottom of the tab.
-    let down = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Page, delta: vec2(0.0, -20.0), modifiers: egui::Modifiers::NONE };
-    frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(400.0, 400.0)), down]);
     let mut shown = vec![];
-    (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
-    for label in ["Advanced", "Unmapped values…", "I understand, show them", "Side quests and minigames ("] {
+    (0..2).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+    for label in ["Advanced", "Show them…", "I understand, show them", "Side quests and minigames ("] {
         let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
         click(&ctx, &mut app, at);
-        // Until Advanced has slid open.
-        (0..30).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
+        (0..2).for_each(|_| shown = frame(&ctx, &mut app, vec![]));
     }
     assert!(!app.unsaved());
 
@@ -660,7 +883,7 @@ fn save_all_in_blitzball_saves_everything() {
     let s = app.session.as_mut().unwrap();
     blitz::set_level(&mut s.opened.save, 5, 42).unwrap();
     s.dirty = true;
-    app.sphere.pending.set_position(&app.session.as_ref().unwrap().opened.save, 0, 3);
+    app.sphere.pending.move_to(&app.session.as_ref().unwrap().opened.save, 0, 3, true);
     frame(&ctx, &mut app, vec![]);
     let at = button(&frame(&ctx, &mut app, vec![])).expect("the button");
     assert!(folder.untouched());
@@ -719,6 +942,35 @@ fn the_technique_tabs_edit_their_own_list() {
     let mut end = bytes(&app);
     end[blitz::equipped_offset(blitz::TIDUS, 0)] = 1;
     assert!(end == start, "back where it began, but for the slot");
+    assert!(folder.untouched());
+}
+
+/// The Jecht Shot without its story flag is pointed out in the list and the window, and Fix turns on the flag only.
+#[test]
+fn the_jecht_shot_without_its_flag_gets_a_gray_warning() {
+    use crate::warnings::{self, Fix};
+    use ffx_core::misc_flags::JECHT_SHOT_CHALLENGE;
+    let folder = Folder::new("jecht-shot", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.blitz.open = true;
+    let shown = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        let shapes = frame_with_shapes(&ctx, app, vec![]).1;
+        let in_window = shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(warnings::JECHT_SHOT)));
+        let all = warnings::list(&app.session.as_ref().unwrap().opened.save);
+        (in_window, all.into_iter().find(|w| w.fix == Some(Fix::JechtShot)))
+    };
+    let start = app.session.as_ref().unwrap().opened.save.buf.clone();
+    assert_eq!(shown(&mut app), (false, None));
+    JECHT_SHOT_CHALLENGE.write(&mut app.session.as_mut().unwrap().opened.save, false).unwrap();
+    let (in_window, warning) = shown(&mut app);
+    assert!(in_window && warning.is_some_and(|w| w.soft));
+    app.fix(Fix::JechtShot);
+    assert_eq!(shown(&mut app), (false, None));
+    assert!(app.session.as_ref().unwrap().opened.save.buf == start);
     assert!(folder.untouched());
 }
 
@@ -866,7 +1118,7 @@ fn the_party_order_offers_only_who_can_join() {
     // Tidus is in slot 1 now, Lulu in slot 2 and Kimahri in slot 3. The rest of the party comes last, to swap with.
     assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri"]);
     // An aeon in the party is like anyone else there, also without Override.
-    save(&mut app, &|s| edit::set_party_member(s, 3, 8).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 3, &[8]).unwrap());
     assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri", "Valefor"]);
     save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
     let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
@@ -913,16 +1165,16 @@ fn the_party_order_offers_only_who_can_join() {
         all.into_iter().filter(|w| w.text.to_lowercase().contains("party")).map(|w| (w.text, w.fix)).collect()
     };
     assert_eq!(warned(&app), []);
-    save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| edit::set_party_member(s, i + 1, id).unwrap()));
+    save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| s.set(edit::PARTY_ORDER_OFFSET + i + 1, &[id]).unwrap()));
     assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None), ("Tidus is in the party again in slot 3".into(), Some(Fix::RepeatedMembers))]);
     app.fix(Fix::RepeatedMembers);
-    save(&mut app, &|s| edit::set_party_member(s, 2, 8).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 2, &[8]).unwrap());
     assert_eq!(warned(&app)[1], ("Valefor is in party slot 3".into(), None), "an aeon only gets a note");
-    save(&mut app, &|s| edit::set_party_member(s, 2, edit::NOBODY).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 2, &[edit::NOBODY]).unwrap());
     assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None)]);
-    save(&mut app, &|s| edit::set_party_member(s, 0, edit::NOBODY).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET, &[edit::NOBODY]).unwrap());
     assert_eq!(warned(&app)[0], ("Party slot 1 is empty, but a later one isn't".into(), None));
-    save(&mut app, &|s| (0..2).for_each(|i| edit::set_party_member(s, i, edit::NOBODY).unwrap()));
+    save(&mut app, &|s| (0..2).for_each(|i| s.set(edit::PARTY_ORDER_OFFSET + i, &[edit::NOBODY]).unwrap()));
     assert_eq!(warned(&app), [("Nobody is in the party".into(), None)]);
     assert!(folder.untouched());
 }
@@ -1085,17 +1337,17 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     use crate::{warnings, Session};
     use ffx_core::{edit, equipment as eq, stat_caps, tables};
     let mut odd = fixtures::save(fixtures::LATER);
-    let strength = &edit::BASE_STATS[2];
+    let strength = &edit::STRENGTH;
     odd.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     edit::write_stat(&mut odd, strength, 0, 255).unwrap();
     odd.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
     // What Max Stats used to give Valefor. Yuna's HP below raises the aeons' too.
     edit::write_stat(&mut odd, strength, 8, 255).unwrap();
     // Tidus's Defense is fine for now, but not with every node.
-    let soft = &edit::BASE_STATS[3];
-    let top = soft.max - stat_caps::grid_total(&odd, soft.label);
+    let soft = &edit::DEFENSE;
+    let top = soft.max - stat_caps::grid_total(&odd, soft);
     edit::write_stat(&mut odd, soft, 0, top + 1).unwrap();
-    edit::write_stat(&mut odd, &edit::BASE_STATS[0], 1, 20_000).unwrap();
+    edit::write_stat(&mut odd, &edit::BASE_HP, 1, 20_000).unwrap();
     stat_caps::fill(&mut odd, 1).unwrap();
     let worn = eq::list().into_iter().find(|e| eq::Record::read(&odd, e.record).is_ok_and(|r| r.occupied() && r.owner() < 7)).unwrap().record;
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
@@ -1105,6 +1357,8 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     for slot in [1, 3] {
         eq::set_auto_ability(&mut odd, worn, slot, twice).unwrap();
     }
+    eq::set_critical(&mut odd, worn, 50).unwrap();
+    eq::set_damage_formula(&mut odd, worn, 17).unwrap();
     let slots = edit::inventory(&odd).unwrap();
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     odd.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
@@ -1114,6 +1368,13 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     // Cindy can't learn Cure in the game.
     let cure = ffx_core::abilities::all().iter().find(|a| a.flag.label == "Cure").unwrap();
     ffx_core::abilities::set(&mut odd, 15, cure, true).unwrap();
+    // Ultima on a second node, and Flare gone from the grid.
+    let on_node = |s: &ffx_core::save::Save, name: &str| {
+        let a = ffx_core::abilities::all().iter().find(|a| a.flag.label == name).unwrap();
+        (a.node, (0..860).find(|&n| ffx_core::sphere::node_type(s, n) == Ok(a.node)).unwrap())
+    };
+    let ((ultima, _), (_, flare)) = (on_node(&odd, "Ultima"), on_node(&odd, "Flare"));
+    ffx_core::sphere::set_node_type(&mut odd, flare, ultima).unwrap();
     odd.finalize(true);
 
     let folder = Folder::new("warnings", &[("ffx_012", &odd.buf)]);
@@ -1128,19 +1389,19 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     };
     let first = warned(&app);
     let texts: Vec<_> = first.iter().map(|w| w.text.clone()).collect();
-    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20,000 goes over 9,999", "can freeze a battle", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
+    for want in ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge", "Valefor has an Aeon's Soul bonus that goes over the maximum", "Tidus: Strength 261, maximum 255", "Yuna: base HP 20,000 goes over 9,999", "can freeze a battle", "Sphere grid: Flare and Ultima not where the game has it", "Blitzball: Tidus's technique slots don't match the level", "Item on more than one line"] {
         assert!(texts.iter().any(|t| t.contains(want)), "{want}: {texts:#?}");
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
     assert!(tip.starts_with("Activates every Strength node on the sphere grid for Tidus (+172) and lowers base Strength from 255 to 83, for a total of 255."), "{tip}");
     let mut fixed = odd.clone();
     ffx_core::actions::fix_stat(&mut fixed, 0, strength).unwrap();
-    assert_eq!((edit::read_stat(&fixed, strength, 0), stat_caps::sphere_bonus(&fixed, 0, "Strength")), (Ok(83), 172));
+    assert_eq!((edit::read_stat(&fixed, strength, 0), stat_caps::sphere_bonus(&fixed, 0, strength)), (Ok(83), 172));
 
     frame(&ctx, &mut app, vec![]);
     let button = |ts: &[Target]| ts.iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
@@ -1187,6 +1448,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
 fn no_warnings_for_the_games_own_saves() {
     for file in [fixtures::EARLY, fixtures::LATER, fixtures::KEYSPHERE_BEFORE, fixtures::KEYSPHERE_AFTER] {
         let found = crate::warnings::list(&fixtures::save(file));
-        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::HpMp)), "{found:#?}");
+        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::Saving(crate::warnings::OnSave::HpMp))), "{found:#?}");
     }
 }

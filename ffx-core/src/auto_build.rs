@@ -8,14 +8,14 @@
 //! What moving costs, as in the game: one sphere level for each new link, and one for up to four links
 //! already travelled. A node can be activated from the node next to it, which costs no level.
 
-use crate::edit::{AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
+use crate::edit::{self, AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
 use crate::save::Save;
-use crate::sphere::{self, Grid, EMPTY_NODE, PARTY};
+use crate::sphere::{self, Grid, Walked, EMPTY_NODE, PARTY};
 use crate::stat_caps;
 use crate::strength::{self, Goal};
 use crate::tables::SPHERE_GRID_NODES;
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::collections::{BTreeSet, BinaryHeap};
 
 /// The abilities in each character's own section of the Standard grid: the part they can walk to
 /// without opening a lock. The Expert grid has no such sections, so there these mark the usual path.
@@ -93,17 +93,14 @@ impl Build {
     fn with(save: &Save, levels: [u32; PARTY], mut keys: [u32; 4]) -> Result<Build, String> {
         let grid = Grid::read(save)?;
         let count = grid.node_count();
-        let mut links = vec![vec![]; count];
-        for (i, (a, b)) in sphere::links(grid).into_iter().enumerate() {
-            links[a].push((b, i));
-            links[b].push((a, i));
-        }
+        // `Walker` works with the nodes this grid has, not all the slots.
+        let links = &sphere::neighbors(grid)[..count];
         let mut types = (0..count).map(|n| sphere::node_type(save, n)).collect::<Result<Vec<u8>, String>>()?;
         let before = types.clone();
         let mut out = Build::default();
         for (ch, levels) in levels.into_iter().enumerate() {
             let mut w = Walker {
-                links: &links,
+                links,
                 types: &mut types,
                 keys: &mut keys,
                 locks: &mut out.locks,
@@ -117,7 +114,7 @@ impl Build {
             };
             if levels > 0 && w.at < count {
                 if ch != KIMAHRI {
-                    w.home = section(&links, &before, w.at);
+                    w.home = section(links, &before, w.at);
                 }
                 w.run();
             }
@@ -136,15 +133,17 @@ impl Build {
         self.routes.iter().enumerate().filter(|(_, r)| !r.nodes.is_empty()).map(|(ch, _)| ch)
     }
 
+    /// The nodes, links and locks of everyone together.
+    pub fn walked(&self) -> Walked {
+        let all = |of: fn(&Route) -> &BTreeSet<usize>| self.routes.iter().enumerate().flat_map(|(ch, r)| of(r).iter().map(move |&n| (n, ch))).collect();
+        Walked { nodes: all(|r| &r.nodes), links: all(|r| &r.links), locks: self.locks.clone() }
+    }
+
     /// Write nodes, locks, links, where everyone stands and their levels, spent and left. Current HP and
     /// MP then go to the new maximum: the game raises the maximum when it loads the save, but not these.
     pub fn apply(&self, save: &mut Save) -> Result<(), String> {
-        let act: BTreeMap<_, _> = self.routes.iter().enumerate().flat_map(|(ch, r)| r.nodes.iter().map(move |&n| ((n, ch), true))).collect();
-        sphere::change_nodes(save, &self.locks.iter().map(|&n| (n, EMPTY_NODE)).collect(), &act)?;
+        sphere::walk(save, &self.walked())?;
         for (ch, r) in self.routes.iter().enumerate().filter(|(_, r)| r.used + r.left > 0) {
-            for &l in &r.links {
-                sphere::set_travelled(save, l, ch)?;
-            }
             sphere::set_position(save, ch, r.end as u32)?;
             let had = strength::unspent(save, ch) as i32;
             strength::change_levels(save, ch, r.used, r.left as i32 - had);
@@ -191,7 +190,7 @@ fn key_for(node_type: u8) -> Option<usize> {
 
 /// Nodes worth having. Luck is left out: Fortune Spheres are too rare to spend for the player.
 fn wanted(t: u8) -> bool {
-    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != "Luck")
+    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != edit::LUCK)
 }
 
 /// A way to some node: the levels it costs, the new nodes on it, and each step's node and link.
@@ -469,7 +468,7 @@ mod tests {
                     let hp_mp = |i| new.uint(148 * ch + i, 4).unwrap();
                     assert_eq!((hp_mp(22056), hp_mp(22060)), stat_caps::maximum(&new, ch).unwrap(), "full HP and MP");
                 }
-                // Nothing already active is switched off, and only grid, levels, abilities, HP and MP change.
+                // Nothing already active is switched off, and only grid, levels, abilities, Lulu's Furies, HP and MP change.
                 for n in 0..NODE_SLOTS {
                     let o = sphere::node_offset(n) + 1;
                     assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
@@ -479,7 +478,7 @@ mod tests {
                     let grid = (sphere::NODES..sphere::NODES + 2 * NODE_SLOTS).contains(&i)
                         || (sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT).contains(&i)
                         || (sphere::POSITIONS..sphere::POSITIONS + 2 * PARTY).contains(&i);
-                    assert!(grid || per_char(i), "{i}");
+                    assert!(grid || per_char(i) || (15791..=15793).contains(&i), "{i}");
                 }
             }
         }

@@ -10,9 +10,10 @@
 //! bringing everyone who has joined to it.
 
 use crate::edit::{self, char_offset, TIDUS, WAKKA};
+use crate::new_save::{start_levels, start_nodes};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
-use crate::supplies::{self, held, Supplies, MAX_HELD};
+use crate::supplies::{self, held, Shortfall, Supplies, MAX_HELD};
 use crate::translate::msg;
 
 const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
@@ -20,10 +21,6 @@ const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
 const SPENT: usize = edit::SPHERE_LEVELS_USED.offset;
 /// The game stops counting spent levels here.
 pub const SPENT_CAP: u32 = 101;
-/// Spent levels and activated nodes at the start of the game, per party member. The same in the
-/// developer saves (Expert grid) and the fixtures (Standard grid).
-const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
-const START_NODES: [u32; PARTY] = [0, 2, 1, 1, 1, 4, 2];
 
 /// The spheres that activate nodes, and those that open locks.
 const NODE_SPHERES: [&str; 5] = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"];
@@ -32,9 +29,9 @@ const KEY_SPHERES: [&str; 4] = ["Lv. 1 Key Sphere", "Lv. 2 Key Sphere", "Lv. 3 K
 /// Index into `NODE_SPHERES` of the sphere a node needs, or `None` for empty nodes and locks.
 fn sphere_for(node_type: u8) -> Option<usize> {
     match sphere::stat_nodes(node_type).map(|n| n.stat) {
-        Some("Strength" | "Defense" | "Base HP") => Some(0),
-        Some("Magic" | "Magic Defense" | "Base MP") => Some(1),
-        Some("Agility" | "Evasion" | "Accuracy") => Some(2),
+        Some(edit::STRENGTH | edit::DEFENSE | edit::BASE_HP) => Some(0),
+        Some(edit::MAGIC | edit::MAGIC_DEFENSE | edit::BASE_MP) => Some(1),
+        Some(edit::AGILITY | edit::EVASION | edit::ACCURACY) => Some(2),
         Some(_) => Some(4), // Luck
         None => sphere::is_ability(node_type).then_some(3),
     }
@@ -77,7 +74,7 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     }
     for (c, s) in out.iter_mut().enumerate() {
         // Nodes activated in an editor don't raise the game's count, so count at least those.
-        let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
+        let from_nodes = start_levels(c) + s.nodes().saturating_sub(start_nodes(c));
         s.spent = spent(save, c).max(from_nodes);
     }
     out
@@ -105,7 +102,7 @@ pub fn player(save: &Save) -> [Strength; PARTY] {
     let mut out = party(save);
     for (c, s) in out.iter_mut().enumerate().filter(|(_, s)| s.spent >= SPENT_CAP) {
         let walked = save.buf[sphere::LINKS..][..sphere::LINK_COUNT].iter().filter(|&&b| b >> c & 1 == 1).count();
-        s.spent = s.spent.max(START_SPENT[c] + walked as u32);
+        s.spent = s.spent.max(start_levels(c) + walked as u32);
     }
     out
 }
@@ -143,12 +140,12 @@ impl Goal {
                 let since = if i == 0 { 0 } else { p[c].nodes().saturating_sub(parties[i - 1][c].nodes()) };
                 levels[c] = if p[c].spent < SPENT_CAP { p[c].level() } else { p[c].level().max(levels[c] + since) };
             }
-            let joined: [bool; PARTY] = std::array::from_fn(|c| levels[c] > START_SPENT[c] || edit::activation(save, c).is_ok_and(|a| a & 1 == 1));
+            let joined: [bool; PARTY] = std::array::from_fn(|c| levels[c] > start_levels(c) || edit::activation(save, c).is_ok_and(|a| a & 1 == 1));
             // Tidus and Wakka set the pace: their average, or Tidus alone until Wakka joins.
             let pace = if joined[WAKKA] { (levels[TIDUS] + levels[WAKKA]).div_ceil(2) } else { levels[TIDUS] };
             reached = pace.max(reached);
-            let nodes: u32 = (0..PARTY).map(|c| p[c].nodes().saturating_sub(START_NODES[c])).sum();
-            let spent: u32 = (0..PARTY).map(|c| (levels[c] - p[c].unspent.min(levels[c])).saturating_sub(START_SPENT[c])).sum();
+            let nodes: u32 = (0..PARTY).map(|c| p[c].nodes().saturating_sub(start_nodes(c))).sum();
+            let spent: u32 = (0..PARTY).map(|c| (levels[c] - p[c].unspent.min(levels[c])).saturating_sub(start_levels(c))).sum();
             out.push(Goal {
                 level: reached,
                 joined,
@@ -175,6 +172,29 @@ impl Goal {
     pub fn gaps(&self, mine: &Save) -> [u32; PARTY] {
         let have = player(mine);
         std::array::from_fn(|c| if self.joined[c] { self.level.saturating_sub(have[c].level()) } else { 0 })
+    }
+
+    /// The spheres (see `NODE_SPHERES`) to spend this many levels per character on nodes. The kinds are split like the
+    /// developers' nodes. Characters who haven't joined by then get none.
+    fn node_spheres(&self, levels: [u32; PARTY]) -> [u32; 5] {
+        let mut needed = [0; 5];
+        for c in (0..PARTY).filter(|&c| self.joined[c]) {
+            let nodes = (levels[c] * self.nodes_per_100).div_ceil(100);
+            let all: u32 = self.mix[c].iter().sum();
+            for (n, k) in needed.iter_mut().zip(self.mix[c]) {
+                *n += (nodes * k).div_ceil(all.max(1));
+            }
+        }
+        needed
+    }
+
+    /// The healing items and Key Spheres `mine` lacks, and the spheres for the levels it has left to spend. No gil,
+    /// battles or levels. Fortune Spheres are left out: rounding up would ask for some long before the first Luck node.
+    pub(crate) fn missing_items(&self, mine: &Save) -> Shortfall {
+        let nodes = NODE_SPHERES.into_iter().zip(self.node_spheres(std::array::from_fn(|c| unspent(mine, c))));
+        let wanted = self.supplies.wanted().chain(nodes.filter(|n| n.0 != "Fortune Sphere")).chain(KEY_SPHERES.into_iter().zip(self.keys));
+        let (items, no_room) = supplies::fit(mine, wanted);
+        Shortfall { items, no_room, ..Shortfall::default() }
     }
 
     /// The goal as one line of the chapter table; `parse` reads it back. The mix is the same for
@@ -238,20 +258,14 @@ impl CatchUp {
     pub fn new(mine: &Save, goal: &Goal) -> CatchUp {
         let (have, gaps) = (player(mine), goal.gaps(mine));
         let mut out = CatchUp::default();
-        let mut needed = [0u32; 5];
         for c in (0..PARTY).filter(|&c| goal.joined[c]) {
-            let h = have[c];
-            out.levels[c] = gaps[c].min(MAX_LEVELS.saturating_sub(h.unspent));
-            // Spheres for every level still to spend. The kinds are split like the developers' nodes.
-            let nodes = (goal.level.saturating_sub(h.spent) * goal.nodes_per_100).div_ceil(100);
-            let all: u32 = goal.mix[c].iter().sum();
-            for (n, k) in needed.iter_mut().zip(goal.mix[c]) {
-                *n += (nodes * k).div_ceil(all.max(1));
-            }
+            out.levels[c] = gaps[c].min(MAX_LEVELS.saturating_sub(have[c].unspent));
         }
         if out.is_empty() {
             return out;
         }
+        // Spheres for every level still to spend.
+        let needed = goal.node_spheres(have.map(|h| goal.level.saturating_sub(h.spent)));
         let keys = KEY_SPHERES.into_iter().zip(goal.keys);
         let wanted: Vec<_> = NODE_SPHERES.into_iter().zip(needed).chain(keys).collect();
         out.over_limit = wanted.iter().any(|&(name, n)| n > held(mine, name).max(MAX_HELD));
@@ -329,7 +343,7 @@ mod tests {
     fn tidus_alone_sets_the_pace_before_wakka_joins() {
         let mut s = early();
         s.buf[SPENT] = 9;
-        s.buf[char_offset(SPENT, WAKKA)] = START_SPENT[WAKKA] as u8;
+        s.buf[char_offset(SPENT, WAKKA)] = start_levels(WAKKA) as u8;
         s.buf[char_offset(SPHERE_LEVEL, WAKKA)] = 0;
         edit::set_activation(&mut s, WAKKA, 0).unwrap();
         let g = goal(&s);
@@ -417,7 +431,7 @@ mod tests {
         let mut s = later();
         s.buf[SPENT] = SPENT_CAP as u8;
         for l in 0..110 {
-            sphere::set_travelled(&mut s, l, 0).unwrap();
+            sphere::set_travelled(&mut s, l, 0, true).unwrap();
         }
         let links = (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&s, l, 0).unwrap()).count() as u32;
         assert_eq!((party(&s)[0].spent, player(&s)[0].spent), (SPENT_CAP, links));

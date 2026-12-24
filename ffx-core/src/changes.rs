@@ -5,7 +5,7 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
-use crate::actions::{HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
+use crate::actions::{HEADER_GIL, HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
 use crate::copying::{self, Source};
@@ -18,7 +18,7 @@ use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
-use crate::{abilities, aeon, language, monsters};
+use crate::{abilities, aeon, language, monsters, overdrives};
 use crate::translate::{self, msg, thousands, tr, trn};
 
 /// Which way a change goes.
@@ -489,7 +489,8 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
             out.characters.push(Character { ch, areas });
         }
     }
-    let mut grid: Vec<Change> = synced.iter().map(|&(ch, name)| on_node(ch, tr(name), true)).collect();
+    let (furies, matched): (Vec<_>, Vec<_>) = synced.iter().partition(|(_, name)| OVERDRIVES.iter().any(|f| f.label == *name));
+    let mut grid: Vec<Change> = matched.iter().map(|&(ch, name)| on_node(ch, tr(name), true)).collect();
     grid.extend(sphere_grid(d)?);
     out.add(About::SphereGrid, grid);
     out.add(About::Items, items(d)?);
@@ -497,19 +498,21 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
     out.add(About::Blitzball, blitzball(d));
     out.add(About::Equipment, equipment(d)?);
     out.add(About::Party, party(d));
-    out.add(About::Misc, misc_values(d));
+    out.add(About::Misc, furies.iter().map(|(_, name)| Change::has(tr(name), true)).chain(misc_values(d)).collect());
     Ok(())
 }
 
 /// Bytes that are written along with something else.
 fn ignore_derived(d: &mut Diff) {
     let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
-    // `actions::sync_party_header`, `sync_misc_header` and `sync_primer_count`.
-    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (PRIMER_COUNT, 1)];
-    let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
+    // `actions::sync_party_header`, `sync_wetsuit` and `sync_copies`.
+    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (HEADER_GIL, 4), (PRIMER_COUNT, 1)];
+    let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, blitz::MARKERS_LEN)];
+    // `Field::write` keeps the second copy the same.
+    let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));
     // Links go along with the nodes they lead to.
     let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
-    for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(grid) {
+    for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(copies).chain(grid) {
         d.bytes(off, len);
     }
     for ch in 0..CHARACTER_COUNT {
@@ -536,7 +539,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
         let change = d.number_change(|| tr(s.label).into(), edit::char_offset(s.offset, ch), s.size);
         // Every save sets these three itself.
-        let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, CHARACTER_STATS[0].offset, CHARACTER_STATS[1].offset].contains(&s.offset);
+        let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, edit::CURRENT_HP.offset, edit::CURRENT_MP.offset].contains(&s.offset);
         stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
     }
     if ch < edit::AFFECTION_CHARACTERS {
@@ -687,8 +690,7 @@ fn equipment_lines(item: &str, old: &Record, new: &Record) -> Vec<Line> {
             lines.push(Line::other(&what, &a, &b));
         }
     }
-    let empty = |code: &[u8]| tables::find_memory(tables::AUTO_ABILITIES, code).is_some_and(|e| e.name == "Empty");
-    let held = |r: &Record| (0..equipment::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).filter(|code| !empty(code)).map(|code| label(tables::AUTO_ABILITIES, &code)).collect::<Vec<_>>();
+    let held = |r: &Record| r.held_abilities().map(|code| label(tables::AUTO_ABILITIES, &code)).collect::<Vec<_>>();
     lines.extend(gained_and_lost(&held(old), &held(new), |ability| tr!("{item}: {ability}", item, ability)));
     if lines.is_empty() {
         lines.push(Line::new(Sign::Other, tr!("{item}: order of abilities, or a value the editor has no name for", item)));
@@ -743,9 +745,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
     for (what, table, off, size) in codes.into_iter().chain(blitz::PRIZES.map(|(what, off)| (what, tables::BLITZ_PRIZES, off, 2))) {
         changes.extend(d.code_change(|| tr(what).into(), table, off, size));
     }
-    for g in misc::GROUPS.iter().filter(|g| g.title == BLITZBALL) {
-        changes.extend(group(d, g));
-    }
+    changes.extend(group(d, &misc::BLITZBALL));
     changes
 }
 
@@ -760,11 +760,8 @@ fn roster(d: &Diff, t: usize, team: &str) -> Change {
     Change { name: tr!("{team} players", team), lines, ch: None }
 }
 
-/// The title of the blitzball group on the Misc tab.
-const BLITZBALL: &str = "Blitzball";
-const GENERAL: &str = "General";
-/// Room, entrance and story progress: numbers of something, not amounts.
-const COORDINATES: &str = "Game Coordinates";
+/// Groups with plain totals, such as gil.
+const TOTALS: [&str; 3] = [misc::GENERAL.title, misc::RECORDS.title, misc::YOJIMBO.title];
 
 fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
     let mut changes = vec![];
@@ -775,9 +772,9 @@ fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
         let (old, new) = (f.read(d.before).unwrap_or(0), f.read(d.after).unwrap_or(0));
         changes.push(match f.kind {
             Kind::Choice(table) => Change::other(tr(f.label), &label(table, &[old as u8]), &label(table, &[new as u8])),
-            _ if g.title == COORDINATES => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
-            // Plain totals, such as Gil.
-            _ if g.title == GENERAL => Change::number(tr(f.label), old, new).from(Source::Field(f)),
+            // Numbers of something, not amounts.
+            _ if g.title == misc::LOCATION.title => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
+            _ if TOTALS.contains(&g.title) => Change::number(tr(f.label), old, new).from(Source::Field(f)),
             _ => Change::number(tr(f.label), old, new),
         });
     }
@@ -796,11 +793,11 @@ fn party(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
-/// The rest of the Misc / Flags tab.
+/// The rest of the Misc / Flags tab. A Fury that changed along with its spell isn't listed.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
-    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
-    for f in OVERDRIVES.iter().chain(SPECIAL_ABILITIES) {
-        if d.bit(f.offset, f.bit) {
+    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != misc::BLITZBALL.title).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
+    for (i, f) in OVERDRIVES.iter().chain(SPECIAL_ABILITIES).enumerate() {
+        if d.bit(f.offset, f.bit) && !overdrives::changed_with_spell(d.before, d.after, i) {
             changes.push(Change::has(tr(f.label), d.after.bit(f.offset, f.bit) == Ok(true)));
         }
     }
@@ -829,7 +826,7 @@ fn unmapped_values(d: &mut Diff) -> Vec<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, later, stat};
     use crate::{actions, chapter};
 
     fn text(change: impl FnOnce(&mut Save) -> Result<(), String>) -> String {
@@ -837,10 +834,6 @@ mod tests {
         let mut after = before.clone();
         change(&mut after).unwrap();
         between(&before, &after, &[]).unwrap().text()
-    }
-
-    fn stat(label: &str) -> &'static edit::Stat {
-        CHARACTER_STATS.iter().find(|s| s.label == label).unwrap()
     }
 
     #[test]

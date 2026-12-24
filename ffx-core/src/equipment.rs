@@ -30,6 +30,7 @@
 //! Verified against the later Steam save: occupied records have 0x50 at +1, weapons and armor
 //! alternate in the aeon block, and every auto-ability pair is either 0xFF00 or 0x80xx.
 
+use crate::edit::NOBODY;
 use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
@@ -51,6 +52,14 @@ pub const CAPACITY: usize = 11;
 pub const APPEARANCE: usize = 12;
 pub const AUTO_ABILITY: usize = 14;
 pub const AUTO_ABILITY_SLOTS: usize = 4;
+
+/// Damage formula, attack power and critical hit +% of all gear in the game, armor and the aeons' too. Only celestial
+/// weapons have another formula, one of `CELESTIAL_FORMULAS`.
+pub const NORMAL_FORMULA: u8 = 1;
+pub const NORMAL_ATTACK_POWER: u8 = 16;
+pub const NORMAL_CRITICAL: u8 = 3;
+/// Celestial High HP, High MP and Low HP.
+const CELESTIAL_FORMULAS: std::ops::RangeInclusive<u8> = 17..=19;
 
 pub fn record_offset(record: usize) -> usize {
     BASE + RECORD_LEN * record
@@ -109,8 +118,38 @@ impl Record {
         Ok(Record { raw })
     }
 
+    /// A weapon or armor of a party member with four ability slots that nobody wears. `name` is its place in the
+    /// character's name table. It gets the look the name calls for, or else a plain one of that character.
+    pub(crate) fn party(owner: usize, armor: bool, name: u8, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
+        let mut raw = [0; RECORD_LEN];
+        raw[NAME..NAME + 2].copy_from_slice(&[name, 0x50]);
+        raw[OCCUPIED] = 1;
+        raw[OWNER] = owner as u8;
+        raw[KIND] = armor as u8;
+        raw[EQUIPPED_ON] = NOBODY;
+        raw[DAMAGE_FORMULA] = damage_formula;
+        raw[ATTACK_POWER] = NORMAL_ATTACK_POWER;
+        raw[CRITICAL] = NORMAL_CRITICAL;
+        raw[CAPACITY] = AUTO_ABILITY_SLOTS as u8;
+        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| plain_look(owner as u8, armor)).ok_or("no look for this character")?;
+        raw[APPEARANCE..APPEARANCE + 2].copy_from_slice(&look.memory_bytes());
+        for i in 0..AUTO_ABILITY_SLOTS {
+            let code = match abilities.get(i) {
+                Some(ability) => tables::find_name(tables::AUTO_ABILITIES, ability).ok_or(format!("no ability {ability}"))?.memory_bytes(),
+                None => NO_ABILITY.to_vec(),
+            };
+            raw[AUTO_ABILITY + 2 * i..][..2].copy_from_slice(&code);
+        }
+        Ok(Record { raw })
+    }
+
     pub fn occupied(&self) -> bool {
         self.raw[OCCUPIED] & 1 == 1
+    }
+    /// The capacity (0..=4) closest to `v` that it can have. Rule added in the port (Java let it go below the
+    /// abilities): it never goes below the number of filled ability slots.
+    pub(crate) fn capacity_for(&self, v: u8) -> u8 {
+        v.min(AUTO_ABILITY_SLOTS as u8).max(self.filled_abilities() as u8)
     }
     pub fn owner(&self) -> u8 {
         self.raw[OWNER]
@@ -124,6 +163,21 @@ impl Record {
     }
     pub fn equipped_on(&self) -> u8 {
         self.raw[EQUIPPED_ON]
+    }
+
+    /// Whether it is a celestial weapon (Caladbolg, Nirvana…), which is the first name of each party member's table.
+    pub fn is_celestial(&self) -> bool {
+        self.is_party() && !self.is_armor() && self.name_code() == [0, 0x50]
+    }
+
+    /// An attack power or critical hit +% that no item in the game has.
+    pub fn odd_attack_or_critical(&self) -> bool {
+        (self.raw[ATTACK_POWER], self.raw[CRITICAL]) != (NORMAL_ATTACK_POWER, NORMAL_CRITICAL)
+    }
+
+    /// The damage formula of a celestial weapon on something else.
+    pub fn odd_formula(&self) -> bool {
+        CELESTIAL_FORMULAS.contains(&self.raw[DAMAGE_FORMULA]) && !self.is_celestial()
     }
 
     /// Name code as stored (low, high).
@@ -142,11 +196,12 @@ impl Record {
     pub fn capacity(&self) -> u8 {
         self.raw[CAPACITY]
     }
-    /// How many of the four ability slots hold something other than "Empty".
+    /// What the four ability slots hold, without those that are "Empty".
+    pub fn held_abilities(&self) -> impl Iterator<Item = [u8; 2]> + '_ {
+        (0..AUTO_ABILITY_SLOTS).map(|i| self.auto_ability_code(i)).filter(|&code| code != NO_ABILITY)
+    }
     pub fn filled_abilities(&self) -> usize {
-        (0..AUTO_ABILITY_SLOTS)
-            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).is_none_or(|e| e.name != "Empty"))
-            .count()
+        self.held_abilities().count()
     }
 
     /// Slot `i` holds an ability that doesn't belong on this item's type (a weapon ability on
@@ -175,7 +230,7 @@ impl Record {
     /// Display name, following `ItemDisplayLabel.c()` for type 2.
     pub fn name(&self) -> String {
         let owner = self.owner();
-        if owner <= 6 {
+        if self.is_party() {
             if self.raw[NAME + 1] == 0 {
                 return "-".into();
             }
@@ -189,9 +244,17 @@ impl Record {
     }
 }
 
-/// Every ability's code has 0x80 as its high byte; "Empty" and "Nothing" don't.
+/// What an ability slot holds without an ability: the "Empty" entry, low byte first.
+pub(crate) const NO_ABILITY: [u8; 2] = [0xFF, 0];
+
+/// The code of the ability with this number, low byte first. All of them have 0x80 as their high byte; "Empty" and
+/// "Nothing" don't.
+pub(crate) const fn ability_code(id: u8) -> [u8; 2] {
+    [id, 0x80]
+}
+
 fn is_ability(code: [u8; 2]) -> bool {
-    code[1] == 0x80
+    code == ability_code(code[0])
 }
 
 /// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
@@ -218,7 +281,6 @@ pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), Stri
 }
 
 /// `equipped_on` when nobody wears the item, and the character's index byte for an empty slot.
-pub const NOBODY: u8 = 0xFF;
 /// Whether "equipped on" can be set to this value: the item's own character, or `NOBODY`. Every
 /// worn item in the real saves is worn by its own character.
 pub fn can_equip_on(r: &Record, character: u8) -> bool {
@@ -301,11 +363,26 @@ pub fn set_attack_power(save: &mut Save, record: usize, v: u8) -> Result<(), Str
 pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     set_byte(save, record, CRITICAL, v)
 }
-/// Set the capacity (0..=4). Rule added in the port (Java let it go below the abilities): it
-/// never goes below the number of filled ability slots.
+/// The items that `odd` is true for, such as `Record::odd_formula`, in the order of the list.
+pub fn odd_items(save: &Save, odd: fn(&Record) -> bool) -> Vec<ListEntry> {
+    list().into_iter().filter(|e| Record::read(save, e.record).is_ok_and(|r| r.occupied() && odd(&r))).collect()
+}
+/// Give every item the attack power and critical hit +% that all of the game's gear has.
+pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
+    for e in odd_items(save, Record::odd_attack_or_critical) {
+        set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
+        set_critical(save, e.record, NORMAL_CRITICAL)?;
+    }
+    Ok(())
+}
+/// Give every item with an unexpected damage formula the normal one.
+pub fn reset_damage_formulas(save: &mut Save) -> Result<(), String> {
+    odd_items(save, Record::odd_formula).iter().try_for_each(|e| set_damage_formula(save, e.record, NORMAL_FORMULA))
+}
+/// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
-    let filled = Record::read(save, record)?.filled_abilities() as u8;
-    set_byte(save, record, CAPACITY, v.min(4).max(filled))
+    let v = Record::read(save, record)?.capacity_for(v);
+    set_byte(save, record, CAPACITY, v)
 }
 
 /// Write a two-byte table code (Java order `[high, low]`) at a field, low byte first.
@@ -429,6 +506,11 @@ fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
+/// The first look that isn't a special weapon's: Tidus's first one is the Brotherhood.
+fn plain_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)) && e.name != "Brotherhood")
+}
+
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
 fn name_is_armor(r: &Record) -> Option<bool> {
     let t = r.name_table()?;
@@ -509,14 +591,14 @@ pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Resul
 
 /// The look a weapon name calls for, where the game ties the two together. Name 0 is the
 /// celestial weapon (Caladbolg, Nirvana…), which has its own look, the last of the character's
-/// weapon looks. Name 1 is the starting weapon (Brotherhood, Staff…), the first look. Any other
+/// weapon looks apart from the Buster Sword. Name 1 is the starting weapon (Brotherhood, Staff…), the first look. Any other
 /// name keeps the current look, since in the game an item's look is its own byte and Customize
 /// renames gear without changing it (the fixture saves have the same name on different looks);
 /// only the celestial look is taken off a weapon that isn't the celestial.
 fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
     let (weapons, _) = PARTY_LOOKS.get(owner as usize)?;
     let code = |lo: u8| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.code == [0x40, lo]);
-    let celestial = *weapons.end();
+    let celestial = weapons.clone().rfind(|&lo| [lo, 0x40] != BUSTER_SWORD)?;
     match name {
         0 => code(celestial),
         1 => code(*weapons.start()),
@@ -568,6 +650,9 @@ pub fn can_toggle_occupied(r: &Record) -> bool {
 /// worn target keeps its owner too, so it isn't left on a character it doesn't belong to. The dialog then writes the
 /// merged values through its fields, which cover +0..=+1, bit 0 of +2, +4, +5, +6 and +8..=+21.
 /// Bytes +3, +7 and the other bits of +2 keep the target's values.
+///
+/// Also added in the port: where the target keeps a character or type that isn't the clipboard's, a look or name of the
+/// wrong one moves to the first that fits, as when the character is changed (`set_owner_linked`).
 pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String> {
     let target = Record::read(save, record)?;
     let w = target.raw;
@@ -585,7 +670,11 @@ pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String
     }
     out[8..].copy_from_slice(&m[8..]);
     out[OCCUPIED] = (w[OCCUPIED] & !1) | (m[OCCUPIED] & 1);
-    save.set(record_offset(record), &out)
+    save.set(record_offset(record), &out)?;
+    if (out[OWNER], out[KIND]) != (clip.raw[OWNER], clip.raw[KIND]) {
+        fix_look_and_name(save, record)?;
+    }
+    Ok(())
 }
 
 /// The first free party slot in the Java list order (Slot 1 onwards, never the fixed aeon /
@@ -653,6 +742,33 @@ mod tests {
                 r.occupied() && r.owner() == owner && r.is_armor() == armor && r.equipped_on() == NOBODY
             })
             .unwrap()
+    }
+
+    #[test]
+    fn no_real_item_has_odd_combat_values() {
+        for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
+            let s = save(f);
+            let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
+            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
+        }
+    }
+
+    #[test]
+    fn odd_combat_values_are_found_and_reset() {
+        let mut s = later();
+        let before = s.buf.clone();
+        for i in 0..3 {
+            set_critical(&mut s, i, 100).unwrap();
+            set_attack_power(&mut s, i, 99).unwrap();
+            set_damage_formula(&mut s, i, 17).unwrap();
+        }
+        assert_eq!((odd_items(&s, Record::odd_attack_or_critical).len(), odd_items(&s, Record::odd_formula).len()), (3, 3));
+        reset_attack_and_critical(&mut s).unwrap();
+        reset_damage_formulas(&mut s).unwrap();
+        assert_eq!(s.buf, before);
+        set_damage_formula(&mut s, 0, 2).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
     }
 
     #[test]
@@ -766,7 +882,19 @@ mod tests {
             paste(&mut s, rec, &clip).unwrap();
             let r = Record::read(&s, rec).unwrap();
             assert_eq!((r.owner(), r.equipped_on()), (owner, owner));
+            // Wakka's blitzball doesn't come along, nor would a shield.
+            assert_eq!((look_owner(r.appearance_code()), name_is_armor(&r)), (Some((owner, false)), Some(false)));
+            assert_eq!(r.raw[AUTO_ABILITY..], clip.raw[AUTO_ABILITY..]);
         }
+        let shield = Record::read(&s, free_item(&s, 4, true)).unwrap();
+        paste(&mut s, worn, &shield).unwrap();
+        let r = Record::read(&s, worn).unwrap();
+        assert_eq!((r.is_armor(), look_owner(r.appearance_code()), name_is_armor(&r)), (false, Some((0, false)), Some(false)));
+        // The same character's item keeps its own look and name.
+        let clip = Record::read(&s, free_item(&s, 0, false)).unwrap();
+        paste(&mut s, worn, &clip).unwrap();
+        let r = Record::read(&s, worn).unwrap();
+        assert_eq!((r.appearance_code(), r.name_code()), (clip.appearance_code(), clip.name_code()));
         assert_worn_gear_agrees(&s);
     }
 
@@ -854,6 +982,7 @@ mod tests {
         assert_eq!((r.is_armor(), r.appearance_code()), (false, [56, 0x40]), "Onion Knight");
         assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[30]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [51, 0x40]);
+        assert_eq!(look_for_name(0, 0, [2, 0x40]).unwrap().name, "Caladbolg", "not the Buster Sword, which comes after it");
         // Another ordinary name keeps the look, as Customize does in the game.
         set_appearance(&mut s, rec, tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Cactuar").unwrap()).unwrap();
         assert!(!set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[31]).unwrap());

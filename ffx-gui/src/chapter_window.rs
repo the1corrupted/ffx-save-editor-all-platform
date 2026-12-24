@@ -170,14 +170,13 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                             for ((title, width), text) in COLUMNS.into_iter().zip(texts) {
                                 let text = RichText::new(text);
                                 let text = if selected || is_here { text.color(egui::Color32::WHITE) } else { text };
-                                if is_here && title == "Place" {
-                                    let mark = RichText::new(tr("You are here")).color(if selected { egui::Color32::WHITE } else { OK });
-                                    in_cell(ui, width, |ui| {
-                                        ui.add(egui::Label::new(text).selectable(false));
-                                        ui.add(egui::Label::new(mark).selectable(false));
-                                    });
-                                } else if c.bonus && title == "Place" {
-                                    let mark = RichText::new(tr("Bonus area")).small().color(if selected { egui::Color32::WHITE } else { MUTED });
+                                let mark = match title {
+                                    "Place" if is_here => Some((RichText::new(tr("You are here")), OK)),
+                                    "Place" if c.bonus => Some((RichText::new(tr("Bonus area")).small(), MUTED)),
+                                    _ => None,
+                                };
+                                if let Some((mark, color)) = mark {
+                                    let mark = mark.color(if selected { egui::Color32::WHITE } else { color });
                                     in_cell(ui, width, |ui| {
                                         ui.add(egui::Label::new(text).selectable(false));
                                         ui.add(egui::Label::new(mark).selectable(false));
