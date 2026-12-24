@@ -3,12 +3,13 @@
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::bundles::BUNDLES;
+use ffx_core::bundles::{self, Bundle, BUNDLES};
 use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
 use ffx_core::item_groups::{self, ITEM_GROUPS};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
+use ffx_core::supplies;
 use ffx_core::{actions, tables};
 use ffx_core::translate::{self, msg, tr};
 use std::collections::HashSet;
@@ -59,6 +60,11 @@ fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String
     };
     widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
 }
+
+/// The space at the left of each column of the inventory.
+const COLUMN_GAP: f32 = 10.0;
+/// The room two columns of slots need, with a little to spare for the scroll bar.
+const TWO_COLUMNS_W: f32 = 710.0;
 
 pub struct State {
     hide_empty: bool,
@@ -111,6 +117,40 @@ impl State {
     }
 }
 
+const ADDS: &str = msg!("Adds to what you have, up to 99 of each.");
+
+/// Such as "10 × Potion".
+fn amount(name: &str, n: u32) -> String {
+    tr!("{n} × {item}", n, item = tr(name))
+}
+
+/// The submenu of a bundle: all of it, then each item, in columns so that the spheres fit too. Returns true if the save was
+/// changed.
+fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle) -> bool {
+    const ROWS: usize = 10;
+    const COLUMN_W: f32 = 160.0;
+    let mut dirty = false;
+    if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), vec![], tr(ADDS), bundles::blocked(save, bundle.items)) {
+        dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
+    }
+    ui.separator();
+    ui.horizontal_top(|ui| {
+        for column in bundle.items.chunks(ROWS) {
+            ui.allocate_ui_with_layout(egui::vec2(COLUMN_W, 0.0), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                for item in column {
+                    let (name, one) = (item.0, std::slice::from_ref(item));
+                    let label = amount(name, item.1.into());
+                    let have = tr!("You have {n}", n = supplies::held(save, name));
+                    if widgets::menu_action(ui, &label, &have, vec![], tr("Adds to what you have, up to 99."), bundles::blocked(save, one)) {
+                        dirty |= st.did(bundles::add(save, one), tr!("Added: {what}", what = label));
+                    }
+                }
+            });
+        }
+    });
+    dirty
+}
+
 /// The Actions menu: what changes the whole inventory, sorting, the bundles, then what the party lacks at its point of the
 /// story. Returns true if the save was changed.
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
@@ -145,14 +185,9 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             }
         }
     });
-    let amount = |name: &str, n: u32| tr!("{n} × {item}", n, item = tr(name));
-    let note = tr("Adds to what you have, up to 99 of each.");
     ui.separator();
     for bundle in &BUNDLES {
-        let items = bundle.items.iter().map(|&(name, n)| amount(name, n.into())).collect();
-        if widgets::menu_action(ui, tr(bundle.name), tr(bundle.about), items, note, bundle.blocked(save)) {
-            dirty |= st.did(bundle.add(save), tr!("Added: {what}", what = tr(bundle.name)));
-        }
+        ui.menu_button(tr(bundle.name), |ui| dirty |= bundle_menu(ui, st, save, bundle));
     }
     ui.separator();
     if st.chapters.is_empty() {
@@ -162,7 +197,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let missing = c.missing_items(save);
         let items = missing.items.iter().chain(&missing.no_room).map(|&(name, n)| amount(name, n)).collect();
         let about = tr!("What you lack at chapter {number}, {place}, by the Chapter Skip table", number = c.number, place = c.place());
-        if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, note, missing.items_blocked(save)) {
+        if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, tr(ADDS), missing.items_blocked(save)) {
             let done = tr!("Added what was missing at {place}", place = c.place());
             dirty |= st.did(missing.give(save), done);
         }
@@ -253,12 +288,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let taken: HashSet<&[u8]> = tables::ITEMS.iter().filter(on_a_line).map(|e| e.code).collect();
             let held = |e: &tables::Entry| taken.contains(e.code);
             let q = st.search.to_lowercase();
+            // Two columns go from left to right, then down, like the item menu in the game: odd slots left, even right.
+            let columns = if ui.available_width() >= TWO_COLUMNS_W { 2 } else { 1 };
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
-                egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("Slot")).color(MUTED));
-                    ui.label(RichText::new(tr("Item")).color(MUTED));
-                    ui.label(RichText::new(tr("Qty")).color(MUTED));
+                // Each layout has an id of its own, as egui remembers the widths of a grid's columns.
+                egui::Grid::new(("inv", columns)).striped(true).spacing([COLUMN_GAP, 4.0]).show(ui, |ui| {
+                    for _ in 0..columns {
+                        ui.label(RichText::new(tr("Slot")).color(MUTED));
+                        ui.label(RichText::new(tr("Item")).color(MUTED));
+                        ui.label(RichText::new(tr("Qty")).color(MUTED));
+                    }
                     ui.end_row();
+                    let mut column = 0;
                     for i in 0..INVENTORY_SLOTS {
                         let Ok(slot) = edit::inventory_slot(save, i) else { continue };
                         if st.hide_empty && slot.is_empty() {
@@ -280,6 +321,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
                             dirty |= edit::set_slot_quantity(save, i, v as u8).is_ok();
                         }
+                        column = (column + 1) % columns;
+                        if column == 0 {
+                            ui.end_row();
+                        }
+                    }
+                    if column > 0 {
                         ui.end_row();
                     }
 
@@ -301,17 +348,21 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     })
                     .response
                     .on_disabled_hover_text(tr("All 112 slots are used. Clear a slot first."));
+                    let note = RichText::new(if free == 0 { tr("Inventory full") } else { &st.add_msg }).small().color(MUTED);
                     ui.horizontal(|ui| {
                         let mut q = st.add_qty as u32;
                         if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text(tr("Quantity to add")).changed() {
                             st.add_qty = q as u8;
                         }
-                        if free == 0 {
-                            ui.label(RichText::new(tr("Inventory full")).small().color(MUTED));
-                        } else if !st.add_msg.is_empty() {
-                            ui.label(RichText::new(&st.add_msg).small().color(MUTED));
+                        if columns == 1 {
+                            ui.label(note.clone());
                         }
                     });
+                    // Beside the quantity it would push the second column away.
+                    if columns == 2 {
+                        ui.label("");
+                        ui.label(note);
+                    }
                     ui.end_row();
                 });
             });

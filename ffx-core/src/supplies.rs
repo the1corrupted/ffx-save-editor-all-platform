@@ -147,7 +147,7 @@ pub(crate) fn add_items(save: &mut Save, items: &[(&'static str, u32)]) -> Resul
 }
 
 /// How many of an item the inventory holds, over all its lines.
-pub(crate) fn held(save: &Save, name: &str) -> u32 {
+pub fn held(save: &Save, name: &str) -> u32 {
     let lines = tables::find_name(tables::ITEMS, name).and_then(|item| edit::lines_of(save, item).ok()).unwrap_or_default();
     lines.iter().map(|(_, s)| s.quantity as u32).sum()
 }

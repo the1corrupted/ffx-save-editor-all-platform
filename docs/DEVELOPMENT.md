@@ -837,7 +837,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items. The lists to pick an item from are sorted by type (`item_groups`). An item goes on one line only: `edit::set_slot_item` refuses a second.
+  16652), and the key items. The lists to pick an item from are sorted by type (`item_groups`). A wide window
+  shows two columns, in the order of the game's item menu: odd slots on the left, even ones on the right. A screenshot of the menu
+  matches the slots of the save it came from.
+  An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
   that already have duplicates open unchanged, with a warning and a button to combine them.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
@@ -910,7 +913,7 @@ Rules the GUI follows so it only ever writes what you changed:
   asks first), and the gentler "Set owned items to 99". Added in the port: Clear Inventory, which also
   asks; Sort by type (`edit::sort_by_type`), which moves the items to other slots, as the list always shows the slots in
   the game's order; and three bundles (`bundles`). Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
-  has no slot. `Bundle::blocked` says when to gray out a bundle's button.
+  has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.
   Add suggested missing items (`Chapter::missing_items`) gives the healing items and Key Spheres of the closest chapter,
   and spheres for the unspent levels, split by kind as in "Add levels and spheres". Not Fortune Spheres, gil, battles or levels. Auto-build and generated saves use it too.
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,

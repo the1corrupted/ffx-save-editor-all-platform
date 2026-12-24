@@ -189,7 +189,7 @@ before opening it.
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a gray ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
-  key items. The lists to pick an item from have headings such as Medicine and Spheres, with the items
+  key items. A wide window shows the slots in two columns, from left to right. The lists to pick an item from have headings such as Medicine and Spheres, with the items
   from weak to strong or from common to rare. The game keeps one line of up to 99 per item, so the lists leave out items that are
   already on another line. The **Add item…** row at the bottom puts a new item in the first empty
   slot. If a save has the same item on more than one line, the editor warns you when you open it and
@@ -217,8 +217,8 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
   characters become inactivated).
 * **Items:** Get All Key Items.
 * **Items › Actions:** Get 99 of Every Item (replaces the whole inventory, and asks first), the gentler "Set
-  owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and bundles
-  that add to what you have: Potions, Remedies and Spheres. Add suggested missing items adds the healing
+  owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and
+  menus that add Potions, Remedies and Spheres to what you have, one kind or all of them. Add suggested missing items adds the healing
   items, Key Spheres and spheres for unspent sphere levels that you lack at your point of the story.
 * **Misc / Flags › Actions:** Capture All Monsters, unlock airship destinations, Luca theater
   spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor

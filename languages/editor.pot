@@ -189,7 +189,11 @@ msgid "Every sphere for the sphere grid"
 msgstr ""
 
 #: ffx-core/src/bundles.rs
-msgid "You already have 99 of everything in it."
+msgid "You already have 99."
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "You already have 99 of each."
 msgstr ""
 
 #: ffx-core/src/bundles.rs
@@ -1762,6 +1766,7 @@ msgid "{n} {item}"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "You have {n}"
 msgstr ""
@@ -2917,6 +2922,28 @@ msgid "Not inventory items"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99 of each."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{n} × {item}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All of these"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "Added: {what}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99."
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Get 99 of Every Item"
 msgstr ""
 
@@ -2954,20 +2981,6 @@ msgstr ""
 
 #: ffx-gui/src/items.rs
 msgid "Sorted the inventory by type"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-#, python-brace-format
-msgid "{n} × {item}"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Adds to what you have, up to 99 of each."
-msgstr ""
-
-#: ffx-gui/src/items.rs
-#, python-brace-format
-msgid "Added: {what}"
 msgstr ""
 
 #: ffx-gui/src/items.rs
@@ -3085,11 +3098,11 @@ msgid "All 112 slots are used. Clear a slot first."
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Quantity to add"
+msgid "Inventory full"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Inventory full"
+msgid "Quantity to add"
 msgstr ""
 
 #: ffx-gui/src/main.rs

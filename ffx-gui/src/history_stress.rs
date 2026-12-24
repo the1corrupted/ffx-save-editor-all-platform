@@ -156,7 +156,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["edit::max_owned_quantities"], edit::max_owned_quantities),
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
         in_save(&["edit::clear_inventory"], edit::clear_inventory),
-        in_save(&["bundles::add", "edit::add_items"], |s| bundles::BUNDLES[0].add(s)),
+        in_save(&["bundles::add", "edit::add_items"], |s| bundles::add(s, bundles::BUNDLES[0].items)),
         edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].java_checked(s)?))),
         in_save(&["actions::get_all_key_items"], actions::get_all_key_items),
         // Equipment.
