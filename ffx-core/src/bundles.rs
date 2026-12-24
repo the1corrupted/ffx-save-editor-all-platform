@@ -3,6 +3,7 @@
 //! What a party lacks at its point of the story isn't here: that is `Chapter::missing_items`.
 
 use crate::edit::{self, MAX_QUANTITY};
+use crate::item_groups::ITEM_GROUPS;
 use crate::save::Save;
 use crate::supplies::{free_slots, held};
 use crate::translate::{msg, tr};
@@ -15,15 +16,31 @@ pub struct Bundle {
     pub items: &'static [(&'static str, u8)],
 }
 
-pub static BUNDLES: [Bundle; 3] = [
+/// 10 of each item of a list with N names.
+const fn ten_each<const N: usize>(names: &[&'static str]) -> [(&'static str, u8); N] {
+    assert!(names.len() == N);
+    let mut out = [("", 10); N];
+    let mut i = 0;
+    while i < N {
+        out[i].0 = names[i];
+        i += 1;
+    }
+    out
+}
+
+/// Those with a menu of their own.
+pub static BUNDLES: [Bundle; 4] = [
     Bundle {
-        name: msg!("Potions"),
+        name: msg!("Healing"),
         about: msg!("To restore HP and MP"),
         items: &[
             ("Potion", 10),
             ("Hi-Potion", 10),
             ("X-Potion", 10),
+            ("Al Bhed Potion", 10),
             ("Mega-Potion", 10),
+            ("Healing Water", 10),
+            ("Tetra Elemental", 10),
             ("Ether", 10),
             ("Turbo Ether", 10),
             ("Elixir", 10),
@@ -44,6 +61,7 @@ pub static BUNDLES: [Bundle; 3] = [
             ("Remedy", 10),
         ],
     },
+    Bundle { name: msg!("Attack items"), about: msg!("To damage or weaken enemies"), items: &ten_each::<31>(ITEM_GROUPS[1].items) },
     Bundle {
         name: msg!("Spheres"),
         about: msg!("Every sphere for the sphere grid"),
@@ -82,6 +100,16 @@ pub static BUNDLES: [Bundle; 3] = [
     },
 ];
 
+/// Those that share the menu Misc, each under its name.
+pub static MISC: [Bundle; 2] = [
+    Bundle { name: msg!("Support items"), about: msg!("To strengthen or protect the party"), items: &ten_each::<15>(ITEM_GROUPS[2].items) },
+    Bundle {
+        name: msg!("Distillers and other"),
+        about: msg!("Items with one narrow use"),
+        items: &[("Power Distiller", 10), ("Mana Distiller", 10), ("Speed Distiller", 10), ("Ability Distiller", 10), ("Hypello Potion", 10)],
+    },
+];
+
 /// Why these items (all of a bundle, or one of them) can't be added: there aren't enough empty slots, or it would change
 /// nothing.
 pub fn blocked(save: &Save, items: &[(&str, u8)]) -> Option<String> {
@@ -116,12 +144,23 @@ mod tests {
     #[test]
     fn the_sphere_bundle_has_every_sphere() {
         let spheres = ITEMS.iter().map(|e| e.name).filter(|n| n.ends_with(" Sphere"));
-        assert!(spheres.eq(BUNDLES[2].items.iter().map(|i| i.0)));
+        assert!(spheres.eq(BUNDLES[3].items.iter().map(|i| i.0)));
+    }
+
+    #[test]
+    fn only_the_other_items_are_in_no_bundle() {
+        let mut left: Vec<&str> = ITEM_GROUPS.iter().flat_map(|g| g.items).copied().collect();
+        for (name, _) in BUNDLES.iter().chain(&MISC).flat_map(|b| b.items) {
+            let at = left.iter().position(|n| n == name);
+            left.remove(at.unwrap_or_else(|| panic!("{name} is unknown or listed twice")));
+        }
+        let other = ITEM_GROUPS[5].items.iter().copied().filter(|&n| n != "Hypello Potion");
+        assert!(other.eq(left));
     }
 
     #[test]
     fn a_bundle_adds_to_what_is_there() {
-        for bundle in &BUNDLES {
+        for bundle in BUNDLES.iter().chain(&MISC) {
             for before in [early(), later()] {
                 let mut s = before.clone();
                 add(&mut s, bundle.items).unwrap();
@@ -163,7 +202,7 @@ mod tests {
         let mut s = early();
         crate::actions::get_99_of_every_item(&mut s).unwrap();
         let before = s.clone();
-        assert!(BUNDLES.iter().all(|b| add(&mut s, b.items).is_err()));
+        assert!(BUNDLES.iter().chain(&MISC).all(|b| add(&mut s, b.items).is_err()));
         assert!(s.buf == before.buf);
     }
 }
