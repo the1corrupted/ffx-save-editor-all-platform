@@ -136,20 +136,20 @@ fn amount(name: &str, n: u32) -> String {
     tr!("{n} × {item}", n, item = tr(name))
 }
 
-/// A bundle in its submenu: all of it, then each item, in up to three columns of `min_rows` or more, which fit in the smallest window. Returns true if the save was
-/// changed.
-fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, min_rows: usize) -> bool {
+/// A bundle in its submenu: all of it, then each item, from left to right and then down, like the inventory. There are up to
+/// three columns, which fit in the smallest window, and one is enough for `rows` items. Returns true if the save was changed.
+fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, rows: usize) -> bool {
     const COLUMN_W: f32 = 160.0;
-    let rows = bundle.items.len().div_ceil(3).max(min_rows);
+    let columns = bundle.items.len().div_ceil(rows).min(3);
     let mut dirty = false;
     if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), vec![], tr(ADDS), bundles::blocked(save, bundle.items)) {
         dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
     }
     ui.separator();
     ui.horizontal_top(|ui| {
-        for column in bundle.items.chunks(rows) {
+        for column in 0..columns {
             ui.allocate_ui_with_layout(egui::vec2(COLUMN_W, 0.0), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
-                for item in column {
+                for item in bundle.items.iter().skip(column).step_by(columns) {
                     let (name, one) = (item.0, std::slice::from_ref(item));
                     let label = amount(name, item.1.into());
                     let have = tr!("You have {n}", n = supplies::held(save, name));
