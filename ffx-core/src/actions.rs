@@ -158,7 +158,7 @@ fn party_order(s: &Save) -> Result<Order, String> {
 }
 
 /// Set the party order. Everything that changes who is in the party, or in which slot, comes through here: the slots,
-/// the swap buttons, Activation, Only Tidus In Party and the fix for someone who is in it twice. They only differ in how
+/// the swap buttons, Activation, Only Tidus In Party, Chapter Skip and the fix for someone who is in it twice. They only differ in how
 /// they work out `order`.
 ///
 /// Whoever comes in is enabled and whoever leaves is turned off, unless it is an aeon, so the order and the activation

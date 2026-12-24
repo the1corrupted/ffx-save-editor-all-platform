@@ -745,8 +745,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
   and a gap in the first three gets a gray warning. One function writes the order: `actions::set_party`. It enables who comes in, turns off
   who leaves and refuses an empty party. The slots, the swap buttons, Activation (Seymour's too), Set Activation, Only Tidus In Party and the fix for someone who is in it twice
-  only work out the new order for it, and `history_stress::only_set_party_writes_the_party_order` checks that nothing else writes it. A chapter skip isn't one of them: it copies the
-  whole state of a save the game made, order, activation and load screen alike. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
+  only work out the new order for it, and `history_stress::only_set_party_writes_the_party_order` checks that nothing else writes it. A chapter skip and New Game+
+  give it the chapter's order, and then copy what the order doesn't say from the same save of the game: who is disabled rather than inactivated, which aeons have joined, and the load screen's party. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
   12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.

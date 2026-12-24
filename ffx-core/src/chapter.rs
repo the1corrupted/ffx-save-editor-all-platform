@@ -10,7 +10,7 @@
 //!
 //! Number 111, the Omega Ruins, isn't in the table: `omega_ruins` makes it from chapter 105.
 
-use crate::actions::{HEADER_PARTY, PRIMERS};
+use crate::actions::{self, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
@@ -36,16 +36,16 @@ pub(crate) const OPENING_PLAYED: usize = 1068;
 const ROOM: usize = ROOMS[0];
 pub(crate) const STORY: usize = 3116;
 
-/// Copied as they are. Left out in between: 108..220 (affection) and 252..256 (play time).
-const COPIED: [Range<usize>; 7] = [
-    HEADER_PARTY,
+/// Copied as they are. The party isn't among them: see `Chapter::apply`. Left out in between: 108..220 (affection) and 252..256 (play time).
+const COPIED: [Range<usize>; 6] = [
     PLACE_NAMES[0]..PLACE_NAMES[0] + 2,
     30..31, // load screen
     64..108,
     220..252,  // room, entrance and the previous ones
     FLAGS,
-    PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 20,
+    PARTY_ORDER.end..PARTY_ORDER.end + 2,
 ];
+const PARTY_ORDER: Range<usize> = PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + CHARACTER_COUNT;
 /// Location, then story, area, chest and side quest flags.
 pub(crate) const FLAGS: Range<usize> = 256..BLITZBALL.start;
 pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
@@ -186,8 +186,11 @@ impl Chapter {
         for i in COMBINED.into_iter().flatten() {
             to[i] |= from[i];
         }
-        for c in 0..CHARACTER_COUNT {
-            to[activation(c)] = from[activation(c)];
+        actions::set_party(save, std::array::from_fn(|slot| from[PARTY_ORDER.start + slot])).expect("someone is in the party in every chapter");
+        // Who isn't in the party can be disabled or inactivated, and the aeons join too. The load screen gets what the game
+        // wrote there, as the rule for it isn't known.
+        for i in HEADER_PARTY.chain((0..CHARACTER_COUNT).map(activation)) {
+            save.buf[i] = from[i];
         }
         for (ch, story) in NAMED_FROM {
             language::set_named(save, ch, self.story() >= story);
@@ -210,7 +213,7 @@ fn activation(ch: usize) -> usize {
 
 /// Every byte a skip covers, in order. The table holds all of them for every chapter.
 pub fn covered() -> Vec<usize> {
-    let mut all: Vec<usize> = COPIED.into_iter().chain([BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
+    let mut all: Vec<usize> = COPIED.into_iter().chain([HEADER_PARTY, PARTY_ORDER, BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
     all.sort_unstable();
     all
 }
