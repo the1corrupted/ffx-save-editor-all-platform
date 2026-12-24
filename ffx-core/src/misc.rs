@@ -41,6 +41,7 @@ const fn choice(label: &'static str, offset: usize, t: &'static [Entry]) -> Fiel
 }
 
 impl Field {
+    /// The most that can be entered.
     pub fn max(&self) -> u32 {
         if self.limit != 0 {
             return self.limit;
@@ -52,6 +53,12 @@ impl Field {
             // Largest whole number an f32 holds exactly.
             Kind::Float32 => 16_777_216,
         }
+    }
+
+    /// The most that is nothing to worry about in a save. The game counts gil and battles up to one digit more than the
+    /// editor offers.
+    pub fn highest(&self) -> u32 {
+        if [GIL, BATTLES_FOUGHT].contains(&self.offset) { 999_999_999 } else { self.max() }
     }
 
     pub fn read(&self, save: &Save) -> Result<u32, String> {
@@ -74,12 +81,18 @@ impl Field {
         }
     }
 
+    /// Up to `highest`, so that cloning a value from another save keeps it.
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
-        let v = v.min(self.max());
+        let v = v.min(self.highest());
         match self.kind {
             // The blitzball rank goes with it.
             Kind::Number { .. } if self.offset == GAMES_WON => crate::blitzball::set_games_won(save, v)?,
-            Kind::Number { size } => save.set_uint(self.offset, size, v)?,
+            Kind::Number { size } => {
+                save.set_uint(self.offset, size, v)?;
+                if let Some((_, copy)) = THEATER_SPHERES.iter().find(|t| t.0 == self.offset) {
+                    save.set_uint(*copy, size, v)?;
+                }
+            }
             Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
             Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,
         }
@@ -101,10 +114,6 @@ pub(crate) const GIL: usize = 15752;
 pub fn game_time(save: &Save) -> u32 {
     save.uint(GAME_TIME, 4).unwrap_or(0)
 }
-
-/// Also on Yojimbo's screen in the Characters tab. The first starts at 128. The second is 2, shown as "3", in every save
-/// checked, also before he is hired, so which answer to him is which number isn't confirmed.
-pub const YOJIMBO: [Field; 2] = [num("Yojimbo Compatibility", 15844, 1), choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES)];
 
 /// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
 static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
@@ -131,7 +140,8 @@ static LIGHTNING_PRIZES: &[MultiFlag] = &[
     MultiFlag::new("Prize taken: struck 80 times", &[Bit::new(1090, 7, true)], None),
 ];
 
-static CELESTIAL_WEAPONS: &[MultiFlag] = &[
+/// Three for each character. Kimahri's last one isn't known, so he comes last.
+static WEAPON_STEPS: &[MultiFlag] = &[
     MultiFlag::new("Tidus: weapon found", &[Bit::new(3193, 0, true)], None),
     MultiFlag::new("Tidus: crest used", &[Bit::new(3244, 0, true)], None),
     MultiFlag::new("Tidus: crest and sigil used", &[Bit::new(3245, 0, true)], None),
@@ -142,13 +152,13 @@ static CELESTIAL_WEAPONS: &[MultiFlag] = &[
     MultiFlag::new("Kimahri: crest used", &[Bit::new(3244, 3, true)], None),
 ];
 
-static OPTIONAL_AEONS: &[MultiFlag] = &[
+static AEONS_OBTAINED: &[MultiFlag] = &[
     MultiFlag::new("Anima obtained", &[Bit::new(3259, 0, true)], None),
     MultiFlag::new("Yojimbo obtained", &[Bit::new(3259, 1, true)], None),
     MultiFlag::new("Magus Sisters obtained", &[Bit::new(3259, 2, true)], None),
 ];
 
-static JECHT_SPHERES: &[MultiFlag] = &[
+static SPHERES_FOUND: &[MultiFlag] = &[
     MultiFlag::new("Thunder Plains", &[Bit::new(3260, 1, true)], None),
     MultiFlag::new("Luca", &[Bit::new(3260, 4, true)], None),
     MultiFlag::new("Mt. Gagazet", &[Bit::new(3260, 6, true)], None),
@@ -163,7 +173,7 @@ static AIRSHIP_DESTINATIONS: &[MultiFlag] = &[
 ];
 
 /// From the Config menu.
-static SETTINGS: &[MultiFlag] = &[
+static CONFIG: &[MultiFlag] = &[
     MultiFlag::new("Stereo sound", &[Bit::new(15692, 0, true)], None),
     MultiFlag::new("Cursor memory", &[Bit::new(15692, 1, true)], None),
     MultiFlag::new("Vibration", &[Bit::new(15692, 4, true)], None),
@@ -173,67 +183,90 @@ static SETTINGS: &[MultiFlag] = &[
     MultiFlag::new("Help", &[Bit::new(15693, 2, true)], None),
 ];
 
-static SAVE_SPHERE_TIPS: &[MultiFlag] = &[
+/// Only the messages: what they announce unlocks without them.
+static TIPS: &[MultiFlag] = &[
     MultiFlag::new("Level 1", &[Bit::new(3190, 0, true)], None),
-    MultiFlag::new("Level 2", &[Bit::new(3190, 1, true)], None),
-    MultiFlag::new("Level 3", &[Bit::new(3190, 2, true)], None),
+    MultiFlag::new("Level 2: Play Blitzball", &[Bit::new(3190, 1, true)], None),
+    MultiFlag::new("Level 3: Board Airship", &[Bit::new(3190, 2, true)], None),
 ];
 
-/// The field for the party's gil.
-pub static GIL_FIELD: &Field = &GROUPS[0].fields[0];
+/// The numbers in the row at the top of the Misc / Flags tab.
+pub const GENERAL: Group = Group {
+    title: "General",
+    fields: &[num_max("Gil", GIL, 4, 99_999_999), num_max("Battles Fought", BATTLES_FOUGHT, 4, 99_999_999), num("Play Time (seconds)", GAME_TIME, 4)],
+    flags: &[],
+};
+pub const RECORDS: Group = Group {
+    title: "Records",
+    fields: &[
+        Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
+        num("Gil Spent on Bribes", 15860, 4),
+        num("Rikku's Successful Steals", 15856, 4),
+        num("Tidus Overdrive Count", 15852, 4),
+    ],
+    flags: &[],
+};
+/// On Yojimbo's screen in the Characters tab. The first starts at 128. The second is 2, shown as "3", in every save
+/// checked, also before he is hired, so which answer to him is which number isn't confirmed.
+pub const YOJIMBO: Group = Group {
+    title: "Yojimbo",
+    fields: &[num("Yojimbo Compatibility", 15844, 1), choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES)],
+    flags: &[],
+};
+pub const LOCATION: Group = Group {
+    title: "Location",
+    fields: &[num("Story Progress", chapter::STORY, 2), num("Room Number", chapter::ROOMS[0], 2), num("Spawn Point", chapter::ENTRANCE, 1)],
+    flags: &[],
+};
+pub const STORY: Group = Group { title: "Story", fields: &[choice("Overworld Character (Luca)", 887, PARTY_SEVEN)], flags: misc_flags::STORY };
+pub const OPTIONAL_BOSSES: Group = Group { title: "Optional Bosses", fields: &[], flags: misc_flags::OPTIONAL_BOSSES };
+pub const LIGHTNING_DODGING: Group = Group {
+    title: "Lightning Dodging",
+    fields: &[num("Total Struck Towards", 1084, 2), num("Total Dodges", 1086, 2), num("Consecutive Dodges", 1088, 2)],
+    flags: LIGHTNING_PRIZES,
+};
+/// The best times take three fields each: minutes, seconds and hundredths.
+pub const CHOCOBO_TRAINING: Group = Group {
+    title: "Chocobo Training",
+    fields: &[
+        num("Wobbly: best time min", 724, 1), num("Wobbly: sec", 725, 1), num("Wobbly: 1/100 s", 726, 1),
+        num("Dodger: best time min", 727, 1), num("Dodger: sec", 728, 1), num("Dodger: 1/100 s", 729, 1),
+        num("Hyper Dodger: best time min", 730, 1), num("Hyper Dodger: sec", 731, 1), num("Hyper Dodger: 1/100 s", 732, 1),
+        num("Catcher: best time min", 733, 1), num("Catcher: sec", 734, 1), num("Catcher: 1/100 s", 735, 1),
+    ],
+    flags: misc_flags::CHOCOBO_TRAINING,
+};
+pub const CACTUAR_VILLAGE: Group = Group {
+    title: "Cactuar Village",
+    fields: &[choice("Status", 3267, tables::CACTUAR_QUEST_STATUS), num("Successful Missions", 3269, 1)],
+    flags: &[],
+};
+/// How many music and movie spheres are owned. Both lists unlock in order, so the save holds only the totals, each of them twice.
+pub const SPHERE_THEATER: Group = Group {
+    title: "Luca Sphere Theater",
+    fields: &[num_max("Music Spheres", THEATER_SPHERES[0].0, 1, 71), num_max("Movie Spheres", THEATER_SPHERES[1].0, 1, 50)],
+    flags: &[],
+};
+/// Where each total is, and its second copy.
+pub(crate) const THEATER_SPHERES: [(usize, usize); 2] = [(895, 906), (896, 907)];
+pub const TEMPLE_TREASURES: Group = Group { title: "Temple Treasures for Anima", fields: &[], flags: misc_flags::CLOISTERS };
+pub const BLITZBALL: Group = Group { title: "Blitzball", fields: &[num("Games Won", GAMES_WON, 2)], flags: misc_flags::BLITZBALL };
+pub const CELESTIAL_WEAPONS: Group = Group { title: "Celestial Weapons", fields: &[], flags: WEAPON_STEPS };
+pub const OPTIONAL_AEONS: Group = Group { title: "Optional Aeons", fields: &[], flags: AEONS_OBTAINED };
+pub const JECHT_SPHERES: Group = Group { title: "Jecht's Spheres", fields: &[num("Number Found", 3263, 1)], flags: SPHERES_FOUND };
+pub const AIRSHIP: Group = Group { title: "Airship Destinations", fields: &[], flags: AIRSHIP_DESTINATIONS };
+pub const SETTINGS: Group = Group { title: "Game Settings", fields: &[], flags: CONFIG };
+pub const SAVE_SPHERE_TIPS: Group = Group { title: "Save Sphere Tips Seen", fields: &[], flags: TIPS };
 
+/// The field for the party's gil.
+pub static GIL_FIELD: &Field = &GENERAL.fields[0];
+pub(crate) static BATTLES_FIELD: &Field = &GENERAL.fields[1];
+pub static PLAY_TIME_FIELD: &Field = &GENERAL.fields[2];
+
+/// Every group above.
 pub static GROUPS: &[Group] = &[
-    Group {
-        title: "General",
-        fields: &[
-            num_max("Gil", GIL, 4, 999_999_999),
-            num("Game Time (seconds)", GAME_TIME, 4),
-            num_max("Battles Fought", BATTLES_FOUGHT, 4, 999_999_999),
-            Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
-            num("Tidus Overdrive Count", 15852, 4),
-            num("Rikku's Successful Steals", 15856, 4),
-            num("Gil Spent on Bribes", 15860, 4),
-            YOJIMBO[0],
-            YOJIMBO[1],
-            choice("Overworld Character (Luca)", 887, PARTY_SEVEN),
-        ],
-        flags: &[],
-    },
-    Group {
-        title: "Game Coordinates",
-        fields: &[num("Room Number", chapter::ROOMS[0], 2), num("Spawn Point", chapter::ENTRANCE, 1), num("Storyline Progress", chapter::STORY, 2)],
-        flags: &[],
-    },
-    Group { title: "Story Flags", fields: &[], flags: misc_flags::STORY },
-    Group { title: "Optional Bosses", fields: &[], flags: misc_flags::OPTIONAL_BOSSES },
-    Group {
-        title: "Lightning Bolt Dodging",
-        fields: &[num("Total Struck Towards", 1084, 2), num("Total Dodges", 1086, 2), num("Consecutive Dodges", 1088, 2)],
-        flags: LIGHTNING_PRIZES,
-    },
-    Group {
-        title: "Chocobo Training",
-        fields: &[
-            num("Wobbly: best time min", 724, 1), num("Wobbly: sec", 725, 1), num("Wobbly: 1/100 s", 726, 1),
-            num("Dodger: best time min", 727, 1), num("Dodger: sec", 728, 1), num("Dodger: 1/100 s", 729, 1),
-            num("Hyper Dodger: best time min", 730, 1), num("Hyper Dodger: sec", 731, 1), num("Hyper Dodger: 1/100 s", 732, 1),
-            num("Catcher: best time min", 733, 1), num("Catcher: sec", 734, 1), num("Catcher: 1/100 s", 735, 1),
-        ],
-        flags: misc_flags::CHOCOBO_TRAINING,
-    },
-    Group {
-        title: "Cactuar Village Sidequest",
-        fields: &[choice("Status", 3267, tables::CACTUAR_QUEST_STATUS), num("Successful Missions", 3269, 1)],
-        flags: &[],
-    },
-    Group { title: "Anima Sidequest", fields: &[], flags: misc_flags::CLOISTERS },
-    Group { title: "Blitzball", fields: &[num("Games Won", GAMES_WON, 2)], flags: misc_flags::BLITZBALL },
-    Group { title: "Celestial Weapons", fields: &[], flags: CELESTIAL_WEAPONS },
-    Group { title: "Optional Aeons", fields: &[], flags: OPTIONAL_AEONS },
-    Group { title: "Jecht's Spheres", fields: &[num("Number Found", 3263, 1)], flags: JECHT_SPHERES },
-    Group { title: "Airship Destinations", fields: &[], flags: AIRSHIP_DESTINATIONS },
-    Group { title: "Game Settings", fields: &[], flags: SETTINGS },
-    Group { title: "Save Sphere Tips Seen", fields: &[], flags: SAVE_SPHERE_TIPS },
+    GENERAL, RECORDS, YOJIMBO, LOCATION, STORY, OPTIONAL_BOSSES, LIGHTNING_DODGING, CHOCOBO_TRAINING, CACTUAR_VILLAGE, SPHERE_THEATER,
+    TEMPLE_TREASURES, BLITZBALL, CELESTIAL_WEAPONS, OPTIONAL_AEONS, JECHT_SPHERES, AIRSHIP, SETTINGS, SAVE_SPHERE_TIPS,
 ];
 
 // ------------------------------------------------------------------ character names
@@ -296,13 +329,14 @@ mod tests {
     #[test]
     fn group_fields_read_and_clamp() {
         let mut s = later();
-        let gil = &GROUPS[0].fields[0];
+        let gil = GIL_FIELD;
         assert_eq!(gil.read(&s).unwrap(), 999_982_003);
         assert_eq!(gil.read(&early()).unwrap(), 673);
+        assert_eq!(gil.max(), 99_999_999);
         assert_eq!(gil.write(&mut s, u32::MAX).unwrap(), 999_999_999);
-        let battles = GROUPS[0].fields.iter().find(|f| f.label == "Battles Fought").unwrap();
+        let battles = GENERAL.fields.iter().find(|f| f.label == "Battles Fought").unwrap();
         assert_eq!((battles.read(&early()).unwrap(), battles.read(&s).unwrap()), (21, 420));
-        let spawn = GROUPS[1].fields.iter().find(|f| f.label == "Spawn Point").unwrap();
+        let spawn = LOCATION.fields.iter().find(|f| f.label == "Spawn Point").unwrap();
         assert_eq!(spawn.write(&mut s, 1000).unwrap(), 255);
         for g in GROUPS {
             for f in g.fields {
@@ -312,6 +346,16 @@ mod tests {
                 fl.state(&s).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn theater_spheres_go_in_both_copies() {
+        let mut s = early();
+        let before = s.buf.clone();
+        assert_eq!(SPHERE_THEATER.fields[0].write(&mut s, 2).unwrap(), 2);
+        assert_eq!(SPHERE_THEATER.fields[1].write(&mut s, 200).unwrap(), 50);
+        assert_eq!([895, 896, 906, 907].map(|o| s.buf[o]), [2, 50, 2, 50]);
+        assert_eq!((0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).count(), 4);
     }
 
     #[test]

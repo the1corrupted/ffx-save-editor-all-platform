@@ -162,6 +162,45 @@ msgstr ""
 msgid "Tournament: a round is being played, but the bracket doesn't fit it. {why}"
 msgstr ""
 
+#: ffx-core/src/bundles.rs
+msgid "Potions"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To restore HP and MP"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Remedies"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To revive and to cure ailments"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#: ffx-core/src/item_groups.rs
+#: ffx-gui/src/chapter_window.rs
+msgid "Spheres"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Every sphere for the sphere grid"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "You already have 99."
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "You already have 99 of each."
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#, python-brace-format
+msgid "Not enough empty slots. Needed: {needed}. Empty: {free}."
+msgstr ""
+
 #: ffx-core/src/changes.rs
 #, python-brace-format
 msgid "{name} {old} → {new}"
@@ -315,7 +354,6 @@ msgid "{names} and {n} more"
 msgstr ""
 
 #: ffx-core/src/changes.rs
-#: ffx-gui/src/characters.rs
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{who}: {text}"
@@ -837,6 +875,26 @@ msgstr ""
 msgid "no Switch header was available from the source, so the default was used (override with --switch-header)"
 msgstr ""
 
+#: ffx-core/src/item_groups.rs
+msgid "Medicine"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Attack items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Support items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Distillers"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Other items"
+msgstr ""
+
 #: ffx-core/src/language.rs
 msgid "English"
 msgstr ""
@@ -974,6 +1032,92 @@ msgstr ""
 msgid "Cleared a quantity on empty inventory slot(s) {slots}"
 msgstr ""
 
+#: ffx-core/src/shortcuts.rs
+msgid "Endgame weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "For the most damage with attacks"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "For the most damage with magic"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "AP farming weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Turns overdrive charge into AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Blank weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "To customize yourself"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Endgame armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Against ailments, with more HP and turns"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "No Encounters armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "To walk around without random battles"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Blank armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "At full power, with crest and sigil"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "As found, without crest and sigil"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "{who} already has it, in slot {slot}."
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#: ffx-gui/src/equipment.rs
+msgid "Every equipment slot is in use."
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Damage Formula: {formula}"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Attack Power: {n}"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Critical Hit: +{n}%"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Ability slots: {n}"
+msgstr ""
+
 #: ffx-core/src/sphere.rs
 msgid "Original"
 msgstr ""
@@ -1007,28 +1151,12 @@ msgstr[1] ""
 msgid "The grid flag says {grid}, but none of the International-only ability nodes are present. The nodes may have been edited."
 msgstr ""
 
-#: ffx-core/src/stat_caps.rs
-msgid "Break HP Limit is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "no Break HP Limit armor is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "Break MP Limit is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "no Break MP Limit armor is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "the game's limit for this stat"
-msgstr ""
-
 #: ffx-core/src/strength.rs
 msgid "Maximum number of a single item in the game is 99. Please consider modifying the sphere grid for the party before skipping to this chapter"
+msgstr ""
+
+#: ffx-core/src/supplies.rs
+msgid "Nothing is missing."
 msgstr ""
 
 #: ffx-core/src/supplies.rs
@@ -1137,7 +1265,8 @@ msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spi
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
-#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
 #: ffx-gui/src/sphere_window.rs
 msgid "Actions"
 msgstr ""
@@ -1152,6 +1281,10 @@ msgid "{n} thing here doesn't look like a normal save. Hover for the list."
 msgid_plural "{n} things here don't look like a normal save. Hover for the list."
 msgstr[0] ""
 msgstr[1] ""
+
+#: ffx-gui/src/blitzball_window.rs
+msgid "Fix in the ⚠ list turns it on. So does Jecht Shot Challenge Success under League & Prizes."
+msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
 #, python-brace-format
@@ -1350,6 +1483,7 @@ msgid "Add Tech Find…"
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/actions.rs
 msgid "Get all"
 msgstr ""
 
@@ -1403,6 +1537,7 @@ msgid "League"
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/misc.rs
 msgid "Records"
 msgstr ""
 
@@ -1518,6 +1653,7 @@ msgid "Place"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-core/src/misc.rs
 msgid "Story"
 msgstr ""
 
@@ -1630,6 +1766,7 @@ msgid "{n} {item}"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "You have {n}"
 msgstr ""
@@ -1660,10 +1797,6 @@ msgstr[1] ""
 #: ffx-gui/src/chapter_window.rs
 #, python-brace-format
 msgid "{left} left: no node within reach"
-msgstr ""
-
-#: ffx-gui/src/chapter_window.rs
-msgid "Spheres"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -1724,8 +1857,8 @@ msgid "Your party already has the levels for this chapter."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
-#: ffx-gui/src/misc_tab.rs
 #: ffx-gui/src/questions.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
@@ -1781,7 +1914,7 @@ msgid "Puts Tidus in the first party slot, empties the rest and inactivates the 
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
+msgid "Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -1978,11 +2111,6 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-#, python-brace-format
 msgid "Base {base} + {nodes} from the sphere grid = {total}"
 msgstr ""
 
@@ -2019,11 +2147,16 @@ msgid "Compatibility"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Helps decide what he does in battle. It starts at 128. Also under Misc / Flags."
+msgid "Helps decide what he does in battle. It starts at 128."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+#: ffx-gui/src/misc_tab.rs
 msgid "Overdrives"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Each Fury is unlocked by the Black Magic spell of the same name."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2083,16 +2216,7 @@ msgid "File"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
-#, python-brace-format
-msgid "Unsaved changes ({n})"
-msgstr ""
-
-#: ffx-gui/src/details_window.rs
 msgid "Compare"
-msgstr ""
-
-#: ffx-gui/src/details_window.rs
-msgid "Nothing to save."
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
@@ -2112,6 +2236,11 @@ msgstr ""
 #: ffx-gui/src/details_window.rs
 #, python-brace-format
 msgid "{name}: {detail}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Unsaved changes ({n})"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
@@ -2206,6 +2335,106 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 #, python-brace-format
+msgid "Added {item} for {who}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-core/src/misc.rs
+msgid "Celestial Weapons"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "Sort by"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Character, ascending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Tidus first, Rikku last"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Character, descending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Rikku first, Tidus last"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "Type, ascending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Weapons first, then armor"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "Type, descending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Armor first, then weapons"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+msgid "It is in this order already."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Items that tie keep their order. Everyone keeps wearing the same."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Sorted the equipment: {order}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Removes {n} item"
+msgid_plural "Removes {n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/equipment.rs
+msgid "There is nothing to remove."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove Unequipped"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove all unequipped items and sort the inventory"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Celestial weapons and the Brotherhood stay."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{item}, {who}'s armor"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{item}, {who}'s weapon"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Goes into a free slot. Nobody wears it yet."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
 msgid "Copies {item} into the first free slot. Then edit it."
 msgstr ""
 
@@ -2222,16 +2451,30 @@ msgid "Add a copy"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "Every equipment slot is in use."
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
 msgid "Locked while the item is equipped, or when the save itself marks the slot as in use."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Not one of the party's normal weapon or armor looks. On a party member's gear this can freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). Pick a look from the top of the list."
 msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove unequipped items?"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "This removes {n} item that nobody wears and sorts the rest by character."
+msgid_plural "This removes {n} items that nobody wears and sorts the rest by character."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Removed {n} item and sorted the rest"
+msgid_plural "Removed {n} items and sorted the rest"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Search equipment…"
@@ -2385,6 +2628,18 @@ msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+msgid "All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Unexpected damage formula: in the game, only celestial weapons have this one."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
 msgid "Combat"
 msgstr ""
 
@@ -2398,6 +2653,11 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Critical Hit +%"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -2496,6 +2756,7 @@ msgid "{path} may be damaged"
 msgstr ""
 
 #: ffx-gui/src/files.rs
+#: ffx-gui/src/first_screen.rs
 #, python-brace-format
 msgid "Could not open {path}: {why}"
 msgstr ""
@@ -2561,11 +2822,27 @@ msgid "Generate me a save"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
+msgid "From a save…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "From another save…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "New Game+"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "A new Steam save at the first point of Chapter Skip, Baaj Temple, or a New Game+ from a save you have. No file is replaced."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
 msgid "Drop a Final Fantasy X save here, or use Open…"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
-msgid "A new save for the Steam version at the first point of Chapter Skip, Baaj Temple. It gets a free number, so no file is replaced."
+msgid "New game"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
@@ -2579,6 +2856,16 @@ msgstr ""
 
 #: ffx-gui/src/first_screen.rs
 msgid "The save will be in English."
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "From {name}, the open save"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+#, python-brace-format
+msgid "{path} may be damaged. Open it first to see what is wrong."
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
@@ -2628,6 +2915,86 @@ msgid "{item}: {lines}"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Not inventory items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99 of each."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{n} × {item}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All of these"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "Added: {what}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get 99 of Every Item"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Replaces the whole inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Set owned items to 99"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Fills up what you have, without adding anything new"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Clear Inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Empties all 112 slots. Key items stay."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Medicine first, then attack items, support items, distillers, spheres and the rest, each from weak to strong"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "The same order backwards"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Moves the items to other slots in the save. Empty slots go last."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Sorted the inventory by type"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "What you lack at chapter {number}, {place}, by the Chapter Skip table"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Add suggested missing items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "Added what was missing at {place}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Key Items"
 msgstr ""
 
@@ -2656,24 +3023,20 @@ msgid "Replace inventory"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Clear the inventory?"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "This removes every item. Key items stay."
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Find item…"
 msgstr ""
 
 #: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "{used} / {INVENTORY_SLOTS} slots used"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Set owned items to 99"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Get 99 of Every Item"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Replaces the whole inventory"
 msgstr ""
 
 #: ffx-gui/src/items.rs
@@ -2732,26 +3095,11 @@ msgid "All 112 slots are used. Clear a slot first."
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Quantity to add"
-msgstr ""
-
-#: ffx-gui/src/items.rs
 msgid "Inventory full"
 msgstr ""
 
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will restore them to their maximum values."
-msgstr ""
-
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will correct them to known safe values."
-msgstr ""
-
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will turn it back on."
+#: ffx-gui/src/items.rs
+msgid "Quantity to add"
 msgstr ""
 
 #: ffx-gui/src/main.rs
@@ -2774,11 +3122,82 @@ msgid "Could not clone it: {why}"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
+msgid "Side Quests"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Bosses"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Minigames"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Story & Airship"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Battle Commands"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Records & Settings"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
 msgid "Hours:minutes:seconds"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Monster Arena Captures"
+msgid "Weapon found"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Crest used"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Crest and sigil used"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Magus Sisters"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Zanarkand"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#: ffx-core/src/misc.rs
+msgid "Baaj Temple Seal Broken"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Collect Again"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Dark Aeons"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Other Bosses"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#, python-brace-format
+msgid "(up to {n} of each)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Captures"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -2787,15 +3206,71 @@ msgid "{place} ({done} of {n})"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Overdrives (all characters)"
+msgid "5 dodges"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "The same switches as on the Characters tab, plus the battle commands."
+msgid "10 dodges"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Special Abilities (all characters)"
+msgid "20 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "50 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "100 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "150 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Struck 30 times"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Struck 80 times"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Prize earned"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Prize taken"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Complete"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Best time (min : sec . 1/100)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Wobbly"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Dodger"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Hyper Dodger"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "(all characters)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Special Abilities"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -2882,12 +3357,49 @@ msgid "Combined the duplicate inventory lines"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
+msgid "A copy of this save will be converted to a new game. Chapter markers and story markers will be reset."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Side quests, opened chests, the party, blitzball and key items go back to the start too."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You will retain Al Bhed Primers, gil, battles, stats, levels and items."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
 #, python-brace-format
-msgid "Discard your edits and open {path}?"
+msgid "The copy is a new file. {name} stays as it is."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Create New Game+"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+#, python-brace-format
+msgid "You have edits that aren't saved. Save them before opening {path}?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Save and open"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Discard and open"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You have edits that aren't saved. Save them before making a new save?"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Save and continue"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Discard and continue"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3038,6 +3550,11 @@ msgstr[1] ""
 
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
+msgid "{who}'s trails will change"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
 msgid "{who} moves to node {n}"
 msgstr ""
 
@@ -3075,7 +3592,8 @@ msgid "Activate All Links"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Deactivate All Links"
+#, python-brace-format
+msgid "Clear {who}'s trails"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3099,7 +3617,7 @@ msgid "Activate / Deactivate by type (everyone)"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Deactivate All Links (everyone)"
+msgid "Clear everyone's trails"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3176,28 +3694,16 @@ msgid "Node {i}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Keep the lock"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Remove lock (Key Sphere)"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Like using a Key Sphere in the game: the lock becomes an empty node."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Becomes an empty node"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
 msgid "Unlocked by (green = saved, teal = will unlock, red = will lock)"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
 msgid "{who}: {state}. {offset}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Shows every type, and lets you change ability nodes. The game has each ability in one place, and characters know the abilities on the nodes they have unlocked."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3264,7 +3770,7 @@ msgid "Fit the whole grid in the view"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Click a node to unlock / lock it for the selected character. Wheel: zoom. Right- or middle-drag: pan."
+msgid "Click a node to unlock / lock it for the selected character. Right-click it for more. Drag: pan. Wheel: zoom."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3278,11 +3784,83 @@ msgid "{name}  ·  map node {n}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "The path to {who} stops here. Click to open the lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
 msgid "Lock removed (like a Key Sphere): it becomes an empty node."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 msgid "Lock put back."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Nobody can stand on a lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Walk {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "No path leads here."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Walk here and open {n} lock"
+msgid_plural "Walk here and open {n} locks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Teleport {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like the game's Teleport Sphere: no trail, and locks don't matter. The next walk starts here."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Unlock for:"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Change back to {node}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Open lock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like using a Key Sphere in the game: the lock becomes an empty node."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like a Clear Sphere in the game: the node becomes empty for the whole party."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Loses it: {names}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Clear node"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Fill with:"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like the game's spheres: the node changes for the whole party, and each character still has to unlock it."
 msgstr ""
 
 #: ffx-gui/src/status_bar.rs
@@ -3303,6 +3881,10 @@ msgstr ""
 
 #: ffx-gui/src/top_bar.rs
 msgid "Open…"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
+msgid "New"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs
@@ -3467,15 +4049,11 @@ msgid "PS2 saves: only used by Export."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Advanced"
-msgstr ""
-
-#: ffx-gui/src/unmapped_view.rs
 msgid "Raw values from the save that have no field of their own yet."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Unmapped values…"
+msgid "Show them…"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -3571,6 +4149,53 @@ msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
 msgid "No idea"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Tidus knows the Jecht Shot, but its story flag is off"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. The flag probably only changes what Yuna says afterwards, and the technique should work without it."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will restore them to their maximum values."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will correct them to known safe values."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will turn it back on."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3686,18 +4311,11 @@ msgid "{who}: {overdrives} will be turned on"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: {stat} {total}, maximum {max}"
+msgid "Lulu has a Fury for a spell she doesn't know"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Base {base} + sphere grid {nodes}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: base {stat} {base}. {text}"
+msgid "Lulu has Furies for spells she doesn't know"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3707,6 +4325,31 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "A lower base stat doesn't change that. The game likely stops at the maximum."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap}. The game will likely cap it at {cap}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {stat} {total}, maximum {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{max} is the recommended maximum. See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{limit} - {nodes} from every {stat} node on this sphere grid = {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: base {stat} {base}. {text}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3759,17 +4402,31 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{max} is the recommended maximum. See Help."
+msgid "{ability}: missing, belongs on node {home}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{limit} - {nodes} from every {stat} node on this sphere grid = {max}"
+msgid "{ability}: on node {nodes}, belongs on node {home}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{item} in equipment slot {slot}"
+msgid "{ability}: on nodes {nodes}, belongs only on node {home}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Sphere grid: {abilities} not where the game has it"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The game has each ability on one node and never moves it. How it handles anything else is untested."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3790,6 +4447,31 @@ msgstr ""
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{item}: {abilities} more than once"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: untested attack power or critical hit"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an untested attack power or critical hit"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: unexpected damage formula"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an unexpected damage formula"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item} in equipment slot {slot}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3832,15 +4514,7 @@ msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Turns them back on. Saving does this too."
+msgid "Turns them off. To use one, teach Lulu its spell instead."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3856,11 +4530,27 @@ msgid "Keeps the first one and empties the other slots. The slots stay free for 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the damage formula to Normal on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Keeps each character's first slot and empties the later ones."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Opens the technique slots each level gives, and closes the others. Techniques stay in their slots."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns on Jecht Shot Challenge Success. To leave the story as it is, remove the technique instead."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3870,11 +4560,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "To use the high value instead, equip the armor and leave this."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Lowers {who}'s base {stat} from {base} to the maximum of {limit}."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3906,15 +4591,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Current HP and MP now match the maximum"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The overdrive gauges now have values the game uses"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The missing overdrives are on again"
+msgid "Lulu's Furies now match her spells"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3932,6 +4609,10 @@ msgid "The technique slots now match the levels"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "The Jecht Shot's story flag is on now"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "The aeons' bonuses now just reach the maximum"
 msgstr ""
 
@@ -3944,7 +4625,19 @@ msgid "Emptied the slots with a repeated ability"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Attack power and critical hit are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The damage formulas are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Everyone is in the party only once now"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The abilities are back on their nodes"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -3995,6 +4688,21 @@ msgstr ""
 
 #: ffx-gui/src/widgets.rs
 msgid "Always on. In the game, nobody is ever without an overdrive."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Unlocked, because Lulu knows {spell}."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Lulu doesn't know {spell}, but the save has this Fury. The ⚠ list has a Fix."
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Lulu unlocks this with {spell}, on the sphere grid or under Abilities."
 msgstr ""
 
 #: ffx-gui/src/widgets.rs
@@ -4168,7 +4876,7 @@ msgid "General"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Game Time (seconds)"
+msgid "Play Time (seconds)"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4176,7 +4884,7 @@ msgid "Gil Donated to O'aka"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Tidus Overdrive Count"
+msgid "Gil Spent on Bribes"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4184,7 +4892,7 @@ msgid "Rikku's Successful Steals"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Gil Spent on Bribes"
+msgid "Tidus Overdrive Count"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4196,11 +4904,11 @@ msgid "Yojimbo Compatibility Mode"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Overworld Character (Luca)"
+msgid "Location"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Game Coordinates"
+msgid "Story Progress"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4212,11 +4920,7 @@ msgid "Spawn Point"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Storyline Progress"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Story Flags"
+msgid "Overworld Character (Luca)"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4304,7 +5008,7 @@ msgid "Penance Disabled"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Lightning Bolt Dodging"
+msgid "Lightning Dodging"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4452,7 +5156,7 @@ msgid "Catcher Chocobo Complete"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Cactuar Village Sidequest"
+msgid "Cactuar Village"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4540,7 +5244,19 @@ msgid "Successful Missions"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Anima Sidequest"
+msgid "Luca Sphere Theater"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Music Spheres"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Movie Spheres"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Temple Treasures for Anima"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4568,10 +5284,6 @@ msgid "Zanarkand Cloister Chest Opened"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Baaj Temple Seal Broken"
-msgstr ""
-
-#: ffx-core/src/misc.rs
 msgid "Games Won"
 msgstr ""
 
@@ -4585,10 +5297,6 @@ msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "World Champion Unlocked"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Celestial Weapons"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4684,27 +5392,23 @@ msgid "Level 1"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Level 2"
+msgid "Level 2: Play Blitzball"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Level 3"
+msgid "Level 3: Board Airship"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Capture All Monsters"
+msgid "Capture all"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Unlock Extra Airship Destinations"
+msgid "Unlock extra"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Get All Luca Theater Spheres"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "Get All Lightning Dodging Prizes"
+msgid "Get all prizes"
 msgstr ""
 
 #: ffx-core/src/actions.rs
@@ -4717,25 +5421,6 @@ msgstr ""
 
 #: ffx-core/src/actions.rs
 msgid "Fix Dark Valefor Glitch"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "Get All Overdrives"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "New Game+"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid ""
-"Starts the story over from the opening.\n"
-"\n"
-"Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n"
-"\n"
-"Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n"
-"\n"
-"To keep your current save too, use Save As with an unused slot."
 msgstr ""
 
 #: ffx-core/src/sphere.rs
@@ -5159,30 +5844,6 @@ msgid "Fix Dark Valefor Glitch writes this."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Music spheres owned"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Get All Luca Theater Spheres writes 71."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Movie spheres owned"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Get All Luca Theater Spheres writes 50."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Music spheres owned, second copy"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Movie spheres owned, second copy"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
 msgid "Skip the Jecht intro scenes"
 msgstr ""
 
@@ -5199,7 +5860,7 @@ msgid "Lightning dodging prizes"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Get All Lightning Dodging Prizes changes bits 1 to 3."
+msgid "Get all prizes under Lightning Dodging changes bits 1 to 3."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

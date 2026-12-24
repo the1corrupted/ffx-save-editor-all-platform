@@ -1,6 +1,7 @@
 //! Blitzball window: players, teams, league and tournament, and prizes.
 
 use crate::sphere_window::Unlock;
+use crate::warnings;
 use crate::widgets::{self, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
@@ -113,6 +114,10 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
         };
         ui.colored_label(widgets::REVIEW, format!("⚠ {text}")).on_hover_text(problems.join("\n"));
     }
+    if blitz::jecht_shot_unearned(save) {
+        let tip = format!("{}\n{}", tr(warnings::JECHT_SHOT_TIP), tr("Fix in the ⚠ list turns it on. So does Jecht Shot Challenge Success under League & Prizes."));
+        ui.colored_label(widgets::REVIEW, format!("⚠ {}", tr(warnings::JECHT_SHOT))).on_hover_text(tip);
+    }
     ui.separator();
     dirty |= match st.page {
         Page::Players => players(ui, st, save, saved),
@@ -197,16 +202,9 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
             // The team column takes the rest of the panel, so every stripe runs full width.
             let (name_w, level_w, gap) = (108.0, 38.0, 10.0);
             let team_w = (ui.available_width() - name_w - level_w - 2.0 * gap).max(100.0);
-            let cell = |ui: &mut Ui, width: f32, add: &mut dyn FnMut(&mut Ui)| {
-                ui.horizontal(|ui| {
-                    ui.set_min_width(width);
-                    ui.set_max_width(width);
-                    add(ui);
-                });
-            };
             egui::Grid::new("player_list").num_columns(3).striped(true).spacing([gap, 4.0]).show(ui, |ui| {
                 for (title, width, indent) in [(tr("Player"), name_w, 6.0), (tr("Level"), level_w, 0.0), (tr("Team"), team_w, 0.0)] {
-                    cell(ui, width, &mut |ui| {
+                    widgets::cell(ui, width, |ui| {
                         ui.add_space(indent);
                         ui.label(RichText::new(title).color(MUTED));
                     });
@@ -217,15 +215,15 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
                     if !blitz::player_name(p).to_lowercase().contains(&q) || st.team.is_some_and(|t| team.unwrap_or(6) != t) {
                         continue;
                     }
-                    cell(ui, name_w, &mut |ui| {
+                    widgets::cell(ui, name_w, |ui| {
                         if widgets::list_row(ui, st.player == p, blitz::player_name(p)).clicked() {
                             st.player = p;
                         }
                     });
-                    cell(ui, level_w, &mut |ui| {
+                    widgets::cell(ui, level_w, |ui| {
                         ui.label(blitz::LEVEL.read(save, p).to_string());
                     });
-                    cell(ui, team_w, &mut |ui| {
+                    widgets::cell(ui, team_w, |ui| {
                         let name = RichText::new(team_name(team));
                         ui.label(if team.is_none() { name.color(MUTED) } else { name });
                     });

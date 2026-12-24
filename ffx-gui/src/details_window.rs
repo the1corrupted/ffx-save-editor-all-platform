@@ -1,17 +1,14 @@
-//! The Details window: what the open file is, what a save would change in it, and how it differs from
-//! another save. One tab each, so that only one list shows at a time.
+//! The Details window. One tab is about the open file: what it is, and what a save would change in it.
+//! The other compares it with another save.
 
-use crate::characters;
 use crate::misc_tab::clock;
 use crate::sphere_window::{cat, Pending};
 use crate::unmapped_view;
 use crate::widgets::{card_fill_with_note, file_dialog, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::abilities;
 use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
 use ffx_core::copying::{self, Source};
 use ffx_core::detect;
-use ffx_core::edit;
 use ffx_core::misc;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
@@ -23,7 +20,6 @@ use std::path::{Path, PathBuf};
 enum Tab {
     #[default]
     File,
-    Unsaved,
     Compare,
 }
 
@@ -31,6 +27,8 @@ enum Tab {
 pub struct State {
     pub open: bool,
     tab: Tab,
+    /// Scroll to the unsaved changes the next time they are drawn.
+    to_unsaved: bool,
     compare: Compare,
     /// The line whose Clone button was clicked, until the app takes it.
     pub wanted: Option<Source>,
@@ -45,7 +43,8 @@ pub struct Open {
 impl State {
     pub fn show_unsaved(&mut self) {
         self.open = true;
-        self.tab = Tab::Unsaved;
+        self.tab = Tab::File;
+        self.to_unsaved = true;
     }
 
     /// Forget the other save and what was found in it, once the window is closed.
@@ -70,19 +69,10 @@ impl State {
 /// Give the open save one value of another one, as an edit like any other. Returns whether the save itself
 /// changed: what is on the sphere grid waits there.
 pub fn clone_value(what: Source, from: &Save, save: &mut Save, grid: &mut Pending, counts: &mut Counts) -> Result<bool, String> {
-    let before = grid.applied(save)?;
-    let (mut after, mut new_counts) = (before.clone(), counts.clone());
-    copying::copy(what, from, &mut after, &mut new_counts)?;
-    if let Source::Ability(ch, flag) = what {
-        if let Some(a) = abilities::with_flag(flag) {
-            let on = edit::character_flag(from, flag, ch)?;
-            return Ok(before.buf != after.buf && characters::set_abilities(save, grid, &[ch], std::slice::from_ref(a), on));
-        }
-    }
+    let mut new_counts = counts.clone();
+    let changed = grid.edit(save, |s| copying::copy(what, from, s, &mut new_counts))?;
     *counts = new_counts;
-    let changed: Vec<usize> = (0..after.buf.len()).filter(|&i| after.buf[i] != before.buf[i]).collect();
-    changed.iter().for_each(|&i| save.buf[i] = after.buf[i]);
-    Ok(!changed.is_empty())
+    Ok(changed)
 }
 
 /// `open` is only needed while two saves are compared.
@@ -90,9 +80,7 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
     ui.horizontal(|ui| {
         // The same page tabs as in the Blitzball window.
         let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, name);
-        let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
         page(Tab::File, tr("File").into());
-        page(Tab::Unsaved, tr!("Unsaved changes ({n})", n = count));
         page(Tab::Compare, tr("Compare").into());
     });
     ui.separator();
@@ -101,11 +89,10 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
     }
     // One scroll position per tab.
     egui::ScrollArea::vertical().id_salt(st.tab as usize).auto_shrink([false; 2]).show(ui, |ui| match st.tab {
-        Tab::File => file(ui, s),
-        Tab::Unsaved if unsaved.is_empty() => {
-            ui.label(RichText::new(tr("Nothing to save.")).color(MUTED));
+        Tab::File => {
+            file(ui, s);
+            unsaved_changes(ui, unsaved, std::mem::take(&mut st.to_unsaved));
         }
-        Tab::Unsaved => changes_list(ui, unsaved, true, |_, _| {}),
         Tab::Compare => st.compare.list(ui, open, &mut st.wanted),
     });
 }
@@ -130,6 +117,20 @@ fn file(ui: &mut Ui, s: &Session) {
     for w in &o.detection.warnings {
         ui.colored_label(WARN, w);
     }
+}
+
+/// What a save would change in the file.
+fn unsaved_changes(ui: &mut Ui, unsaved: &Changes, scroll_here: bool) {
+    if unsaved.is_empty() {
+        return;
+    }
+    ui.separator();
+    let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
+    let heading = ui.label(RichText::new(tr!("Unsaved changes ({n})", n = count)).strong().color(WARN));
+    if scroll_here {
+        heading.scroll_to_me(Some(egui::Align::Min));
+    }
+    changes_list(ui, unsaved, true, |_, _| {});
 }
 
 /// The height a list may take before it scrolls by itself.

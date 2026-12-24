@@ -164,7 +164,11 @@ before opening it.
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
   to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
-  selected one, into the first free slot.
+  selected one, into the first free slot. The **Actions** menu adds ready-made weapons and armor for each
+  party member, and their celestial weapons as found or at full power (marked with a blue **+**).
+  It also sorts the equipment, and **Remove Unequipped** clears out what nobody wears.
+  Damage formula, attack and critical are locked until you press **Advanced Override**, because all of the game's gear has the
+  same values there.
   You edit the slot, not a fixed item: changing the character swaps in that character's
   compatible item and keeps the abilities and combat values.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,
@@ -185,7 +189,8 @@ before opening it.
   **Show all abilities** for the full list). Anything unexpected in your save, such as an armor
   ability on a weapon, is kept as it is and marked with a gray ⚠.
 * **Items**: the inventory (empty slots are hidden until you untick **Hide empty slots**) and the
-  key items. The game keeps one line of up to 99 per item, so the lists leave out items that are
+  key items. The slots are in two columns, from left to right, as in the game. The lists to pick an item from have headings such as Medicine and Spheres, with the items
+  from weak to strong or from common to rare. The game keeps one line of up to 99 per item, so the lists leave out items that are
   already on another line. The **Add item…** row at the bottom puts a new item in the first empty
   slot. If a save has the same item on more than one line, the editor warns you when you open it and
   offers to combine them. Picking **Nothing** sets the quantity to 0, and saving clears any count
@@ -210,8 +215,11 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 * **Characters › Party Order › All Characters:** Max All Stats, Get All Abilities, Get All Overdrive
   Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other mainline
   characters become inactivated).
-* **Items:** Get All Key Items, Get 99 of Every Item (replaces the whole inventory, and asks first),
-  and the gentler "Set owned items to 99".
+* **Items:** Get All Key Items.
+* **Items › Actions:** Get 99 of Every Item (replaces the whole inventory, and asks first), the gentler "Set
+  owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and
+  menus that add Potions, Remedies and Spheres to what you have, one kind or all of them. Add suggested missing items adds the healing
+  items, Key Spheres and spheres for unspent sphere levels that you lack at your point of the story.
 * **Misc / Flags › Actions:** Capture All Monsters, unlock airship destinations, Luca theater
   spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor
   glitch, Get All Overdrives, and New Game+.
@@ -260,8 +268,8 @@ from your save.
 
 ## Details and comparing saves
 
-**Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
-what a save would change. **Compare** lists what differs between the open file and another save, from the one with
+**Details**, beside the file name, has two tabs. **File** says what the open file is, and lists your unsaved changes
+under that. **Compare** lists what differs between the open file and another save, from the one with
 less game time to the one with more. It has every value, also those the editor has no field for, with their
 addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
 two. Point at a line to **Clone** the other save's value into the open one. That is an unsaved change like any other,

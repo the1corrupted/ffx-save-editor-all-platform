@@ -2,10 +2,9 @@
 
 use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
-use crate::{characters, items, widgets, App, FullFolder};
-use ffx_core::edit;
+use crate::warnings::OnSave;
+use crate::{characters, items, widgets, App, FullFolder, ToOpen};
 use ffx_core::new_save;
-use ffx_core::overdrives;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
 use ffx_core::translate::tr;
@@ -20,7 +19,7 @@ pub struct ExportResult {
 impl App {
     pub fn request_open(&mut self, p: PathBuf) {
         if self.unsaved() {
-            self.pending_open = Some(p);
+            self.pending_open = Some(ToOpen::File(p));
         } else {
             self.open(&p);
         }
@@ -47,7 +46,7 @@ impl App {
     }
 
     pub fn show_session(&mut self, s: Session) {
-        self.status = s.synced_note().unwrap_or_default();
+        self.status = s.opened_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
         self.low_hp = Bubble::new(&s.opened.save);
         self.chars = characters::State::default();
@@ -82,9 +81,8 @@ impl App {
         }
     }
 
-    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and set current
-    /// HP and MP to the maximum and wrong overdrive gauges right, and turn on
-    /// an overdrive that is never off in the game.
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and correct what
+    /// saving corrects (`OnSave`).
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         self.apply_name();
@@ -95,9 +93,9 @@ impl App {
             Ok(changed) => s.dirty |= changed,
             Err(e) => return Err(tr!("could not apply the pending sphere grid changes: {why}", why = e)),
         }
-        s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
-        s.dirty |= !edit::fix_gauges(&mut s.opened.save)?.is_empty();
-        s.dirty |= !overdrives::fix(&mut s.opened.save)?.is_empty();
+        for fix in OnSave::ALL {
+            s.dirty |= fix.run(&mut self.sphere.pending, &mut s.opened.save)?;
+        }
         Ok(())
     }
 

@@ -8,7 +8,7 @@
 //!   The Java editor always walks 8748..=10466, i.e. 860 slots, whatever the grid.
 //! * the grid in use: byte 15693, bit 6 = Standard, bit 7 = Expert, neither = Original.
 //! * links: 881 bytes from 11308 with the same per-character bits, set for links that character has
-//!   walked along (Java "Activate All Links").
+//!   walked along (Java "Activate All Links"). See `trails`.
 //! * where each party member stands: 7 little-endian u16 node numbers from 12588.
 //!
 //! Every change made here keeps what the characters know in step with their activated ability nodes
@@ -17,9 +17,11 @@
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
 use crate::abilities::grid_edit;
+use crate::edit::{self, Stat};
 use crate::save::Save;
 use crate::translate::{tr, trn};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 pub const NODES: usize = 8748;
 pub const NODE_SLOTS: usize = 860;
@@ -97,9 +99,29 @@ pub fn change_nodes(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(u
     })
 }
 
-/// The type byte alone, for use inside `grid_edit`.
+/// What someone does on the grid as they walk, the way Auto-build plans it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Walked {
+    /// (node, character) for each node unlocked on the way.
+    pub nodes: BTreeSet<(usize, usize)>,
+    /// (link, character)
+    pub links: BTreeSet<(usize, usize)>,
+    /// Locks opened, which empties the node for everyone.
+    pub locks: BTreeSet<usize>,
+}
+
+pub fn walk(s: &mut Save, w: &Walked) -> Result<(), String> {
+    w.nodes.iter().map(|(i, _)| i).chain(&w.locks).try_for_each(|&i| check_node(i))?;
+    grid_edit(s, |s| {
+        w.locks.iter().try_for_each(|&i| write_type(s, i, EMPTY_NODE))?;
+        w.nodes.iter().try_for_each(|&(i, ch)| write_bit(s, i, ch, true))
+    })?;
+    w.links.iter().try_for_each(|&(link, ch)| set_travelled(s, link, ch, true))
+}
+
+/// The type alone, for use inside `grid_edit`. Nobody keeps an emptied node, because there is nothing left to have.
 fn write_type(s: &mut Save, i: usize, t: u8) -> Result<(), String> {
-    s.set(node_offset(i), &[t])
+    s.set(node_offset(i), if t == EMPTY_NODE { &[EMPTY_NODE, 0] } else { std::slice::from_ref(&t) })
 }
 
 pub fn activated(s: &Save, i: usize, ch: usize) -> Result<bool, String> {
@@ -128,6 +150,35 @@ pub fn map_text(grid: Grid) -> &'static str {
     }
 }
 
+/// The type of every node in a new game, from the game's own layout data. Slots the grid doesn't use have 0xFF.
+pub fn new_game_types(grid: Grid) -> &'static [u8] {
+    static ALL: [OnceLock<Vec<u8>>; 3] = [const { OnceLock::new() }; 3];
+    ALL[grid as usize].get_or_init(|| {
+        // One hex number per line.
+        let list = match grid {
+            Grid::Original => include_str!("../../ffx-gui/assets/source/game_layout/dat09.csv"),
+            Grid::Standard => include_str!("../../ffx-gui/assets/source/game_layout/dat10.csv"),
+            Grid::Expert => include_str!("../../ffx-gui/assets/source/game_layout/dat11.csv"),
+        };
+        list.split_whitespace().map(|n| u8::from_str_radix(n, 16).expect("a hex number")).collect()
+    })
+}
+
+/// For each node, its neighbors and the number of the link to each.
+pub(crate) type Neighbors = Vec<Vec<(usize, usize)>>;
+
+pub(crate) fn neighbors(grid: Grid) -> &'static Neighbors {
+    static ALL: [OnceLock<Neighbors>; 3] = [const { OnceLock::new() }; 3];
+    ALL[grid as usize].get_or_init(|| {
+        let mut out = vec![vec![]; NODE_SLOTS];
+        for (link, (a, b)) in links(grid).into_iter().enumerate() {
+            out[a].push((b, link));
+            out[b].push((a, link));
+        }
+        out
+    })
+}
+
 /// The two nodes of every link, in the save's order.
 pub fn links(grid: Grid) -> Vec<(usize, usize)> {
     let link = |l: &str| {
@@ -143,11 +194,11 @@ pub fn travelled(s: &Save, link: usize, ch: usize) -> Result<bool, String> {
     s.bit(LINKS + link, ch)
 }
 
-pub fn set_travelled(s: &mut Save, link: usize, ch: usize) -> Result<(), String> {
+pub fn set_travelled(s: &mut Save, link: usize, ch: usize, on: bool) -> Result<(), String> {
     if link >= LINK_COUNT || ch >= PARTY {
         return Err(format!("link {link} of character {ch} is out of range"));
     }
-    s.set_bit(LINKS + link, ch, true)
+    s.set_bit(LINKS + link, ch, on)
 }
 
 pub fn position(s: &Save, ch: usize) -> Result<u32, String> {
@@ -199,8 +250,8 @@ pub fn lock_level(t: u8) -> Option<usize> {
 
 /// The node types that raise one stat.
 pub struct StatNodes {
-    /// Its label in `edit::BASE_STATS`.
-    pub stat: &'static str,
+    /// One of the `edit::BASE_STATS`.
+    pub stat: Stat,
     first: u8,
     /// What each type adds, from `first` on.
     bonus: &'static [u32],
@@ -226,7 +277,8 @@ impl StatNodes {
         self.bonus.is_sorted()
     }
 
-    fn strongest(&self) -> u8 {
+    /// The type that raises it most: what the game's spheres make of an empty node.
+    pub fn strongest(&self) -> u8 {
         if self.counts_up() { self.last() } else { self.first }
     }
 
@@ -235,20 +287,20 @@ impl StatNodes {
     }
 }
 
-const fn four(stat: &'static str, first: u8) -> StatNodes {
+const fn four(stat: Stat, first: u8) -> StatNodes {
     StatNodes { stat, first, bonus: &[1, 2, 3, 4] }
 }
 
-const STRENGTH: StatNodes = four("Strength", 2);
-const DEFENSE: StatNodes = four("Defense", 6);
-const MAGIC: StatNodes = four("Magic", 10);
-const MAGIC_DEFENSE: StatNodes = four("Magic Defense", 14);
-const AGILITY: StatNodes = four("Agility", 18);
-const LUCK: StatNodes = four("Luck", 22);
-const EVASION: StatNodes = four("Evasion", 26);
-const ACCURACY: StatNodes = four("Accuracy", 30);
-const HP: StatNodes = StatNodes { stat: "Base HP", first: 34, bonus: &[200, 300] };
-const MP: StatNodes = StatNodes { stat: "Base MP", first: 36, bonus: &[40, 20, 10] };
+const STRENGTH: StatNodes = four(edit::STRENGTH, 2);
+const DEFENSE: StatNodes = four(edit::DEFENSE, 6);
+const MAGIC: StatNodes = four(edit::MAGIC, 10);
+const MAGIC_DEFENSE: StatNodes = four(edit::MAGIC_DEFENSE, 14);
+const AGILITY: StatNodes = four(edit::AGILITY, 18);
+const LUCK: StatNodes = four(edit::LUCK, 22);
+const EVASION: StatNodes = four(edit::EVASION, 26);
+const ACCURACY: StatNodes = four(edit::ACCURACY, 30);
+const HP: StatNodes = StatNodes { stat: edit::BASE_HP, first: 34, bonus: &[200, 300] };
+const MP: StatNodes = StatNodes { stat: edit::BASE_MP, first: 36, bonus: &[40, 20, 10] };
 /// In order of their types, with none in between.
 static STAT_NODES: [StatNodes; 10] = [STRENGTH, DEFENSE, MAGIC, MAGIC_DEFENSE, AGILITY, LUCK, EVASION, ACCURACY, HP, MP];
 /// First and last type of the ability nodes.
@@ -259,9 +311,9 @@ pub fn stat_nodes(t: u8) -> Option<&'static StatNodes> {
     STAT_NODES.iter().find(|n| n.bonus(t).is_some())
 }
 
-/// The nodes that raise a stat, by its label.
-pub fn nodes_for(stat: &str) -> Option<&'static StatNodes> {
-    STAT_NODES.iter().find(|n| n.stat == stat)
+/// The nodes that raise a stat.
+pub fn nodes_for(stat: &Stat) -> Option<&'static StatNodes> {
+    STAT_NODES.iter().find(|n| n.stat == *stat)
 }
 
 /// Java's filter categories (`FFXSaveEditor.aw`), in the order of the "Activate / Deactivate" list
@@ -338,7 +390,7 @@ fn retype(s: &mut Save, f: impl Fn(u8) -> Option<u8>) -> Result<(), String> {
 
 /// Turn every matching node into an empty one with no activation.
 fn delete_nodes(s: &mut Save, matching: impl Fn(u8) -> bool) -> Result<(), String> {
-    edit_nodes(s, |s, i, t| if matching(t) { s.set(node_offset(i), &[EMPTY_NODE, 0]) } else { Ok(()) })
+    edit_nodes(s, |s, i, t| if matching(t) { write_type(s, i, EMPTY_NODE) } else { Ok(()) })
 }
 
 /// Everything but ability nodes and unused slots: types 0..=41, 127 and 0x81.
@@ -536,8 +588,8 @@ mod tests {
             let mut a = Vec::new();
             let mut b = Vec::new();
             let mut moved = 0;
-            // What characters know follows their activated nodes (tested in `abilities`).
-            let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12;
+            // What characters know follows their activated nodes (tested in `abilities`), and Lulu's Furies follow that.
+            let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12 || (15791..=15793).contains(&o);
             for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
                 if x != y && !known(o) {
                     assert!((NODES..NODES + 2 * NODE_SLOTS).contains(&o) && (o - NODES).is_multiple_of(2), "offset {o} changed");

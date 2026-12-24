@@ -1,22 +1,22 @@
-//! A new save, at the first point of Chapter Skip, for "Generate me a save" on the first screen.
+//! New saves: one at the first point of Chapter Skip, for "Generate me a save", and a New Game+ from another save.
 //!
-//! Nothing here is read from a save. Chapter Skip supplies the story, and this file what each character, the
+//! Nothing in the first kind is read from a save. Chapter Skip supplies the story, and this file what each character, the
 //! inventory, the equipment and the sphere grid start the game with. docs/DEVELOPMENT.md says where the values
 //! come from. What a player would have done by then, such as battles, starts at 0.
 
 use crate::abilities;
-use crate::actions::sync_misc_header;
+use crate::actions::{sync_copies, sync_wetsuit};
 use crate::aeon::{self, OwnStats};
 use crate::chapter;
-use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
-use crate::equipment::{self as eq, NOBODY};
-use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::edit::{self, char_offset, ABILITIES_LEN, ABILITIES_OFFSET, BASE_HP, BASE_MP, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, NOBODY, SEYMOUR};
+use crate::equipment as eq;
+use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
 use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
 use crate::overdrive_modes;
 use crate::save::{Save, SAVE_LEN};
-use crate::session::{slot_name, LAST_SLOT};
+use crate::session::{slot_name, Session, LAST_SLOT};
 use crate::sphere::{self, Grid};
 use crate::stat_caps;
 use crate::tables;
@@ -37,7 +37,7 @@ struct Start {
     ap: u32,
     levels: u8,
     /// Commands and abilities, one bit each.
-    known: [u8; 12],
+    known: [u8; ABILITIES_LEN],
     /// Effects of what they wear.
     effects: [u8; 6],
     /// An unknown number from the game's own character data.
@@ -162,21 +162,27 @@ static FIXED: &[(usize, &[u8])] = &[
 ];
 
 /// Where Tidus to Rikku stand on the grid.
-fn positions(grid: Grid) -> [u32; sphere::PARTY] {
+pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
     match grid {
         Grid::Expert => [43, 9, 38, 13, 24, 19, 80],
         _ => [0, 341, 540, 637, 56, 224, 448],
     }
 }
 
-/// The type of every node, from the game's own layout data (see `sphere::map_text`), one hex number per line.
-fn nodes(grid: Grid) -> Result<Vec<u8>, String> {
-    let list = match grid {
-        Grid::Standard => include_str!("../../ffx-gui/assets/source/game_layout/dat10.csv"),
-        Grid::Expert => include_str!("../../ffx-gui/assets/source/game_layout/dat11.csv"),
-        Grid::Original => return Err("only the first PS2 release has the Original grid".into()),
-    };
-    list.split_whitespace().map(|n| u8::from_str_radix(n, 16).map_err(|e| format!("node {n}: {e}"))).collect()
+fn knows(ch: usize, f: &Flag) -> bool {
+    // A flag's bit can be in a later byte.
+    START[ch].known[f.offset - ABILITIES_OFFSET + f.bit / 8] >> (f.bit % 8) & 1 == 1
+}
+
+/// Sphere levels a party member has spent at the start of the game. The same in the developer saves (Expert grid)
+/// and the fixtures (Standard grid), like `start_nodes`.
+pub(crate) fn start_levels(ch: usize) -> u32 {
+    START[ch].levels.into()
+}
+
+/// Nodes a party member has activated at the start of the game: one for each ability they know that has a node.
+pub(crate) fn start_nodes(ch: usize) -> u32 {
+    abilities::all().iter().filter(|a| knows(ch, a.flag)).count() as u32
 }
 
 /// A new save at Baaj Temple with a full checksum, in English.
@@ -196,7 +202,8 @@ pub fn build(grid: Grid) -> Result<Save, String> {
     // The nodes of what everyone knows, which the game has activated from the start.
     abilities::sync(&mut s)?;
     s.set_uint(misc::GAME_TIME, 4, 60 * first.minutes())?;
-    sync_misc_header(&mut s)?;
+    sync_copies(&mut s)?;
+    sync_wetsuit(&mut s)?;
     s.finalize(true);
     Ok(s)
 }
@@ -215,9 +222,12 @@ fn write_names(s: &mut Save) -> Result<(), String> {
 }
 
 fn write_grid(s: &mut Save, grid: Grid) -> Result<(), String> {
+    if !grid.is_international() {
+        return Err("only the first PS2 release has the Original grid".into());
+    }
     s.set_bit(sphere::GRID_FLAGS, 6, grid == Grid::Standard)?;
     s.set_bit(sphere::GRID_FLAGS, 7, grid == Grid::Expert)?;
-    for (i, &t) in nodes(grid)?.iter().enumerate() {
+    for (i, &t) in sphere::new_game_types(grid).iter().enumerate() {
         s.set(sphere::node_offset(i), &[t])?;
     }
     positions(grid).iter().enumerate().try_for_each(|(ch, &node)| sphere::set_position(s, ch, node))
@@ -238,8 +248,8 @@ fn write_equipment(s: &mut Save) -> Result<(), String> {
         // Damage formula, attack power and critical hits are the same for all of them.
         s.set(off + eq::DAMAGE_FORMULA, &[1, 16, 3, g.capacity, g.look[0], g.look[1]])?;
         for i in 0..eq::AUTO_ABILITY_SLOTS {
-            let id = g.abilities.get(i).copied().unwrap_or(0xFF);
-            s.set(off + eq::AUTO_ABILITY + 2 * i, &[id, if id == 0xFF { 0 } else { 0x80 }])?;
+            let code = g.abilities.get(i).filter(|&&id| id != eq::NO_ABILITY[0]).map_or(eq::NO_ABILITY, |&id| eq::ability_code(id));
+            s.set(off + eq::AUTO_ABILITY + 2 * i, &code)?;
         }
         if worn {
             s.set(eq::worn_offset(g.owner as usize, g.armor), &[record as u8])?;
@@ -250,28 +260,21 @@ fn write_equipment(s: &mut Save) -> Result<(), String> {
 
 fn write_items(s: &mut Save) -> Result<(), String> {
     s.set_uint(misc::GIL, 4, GIL)?;
-    s.set_uint(HEADER_GIL, 4, GIL)?;
     // The list goes on past the lines the game uses, up to the quantities.
     for off in (edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET).step_by(2) {
         s.set(off, &edit::EMPTY_SLOT)?;
     }
-    for (name, quantity) in ITEMS {
+    edit::add_items(s, &ITEMS)?;
+    for (name, _) in ITEMS {
         let item = tables::find_name(tables::ITEMS, name).ok_or(format!("no item called {name}"))?;
-        edit::add_item(s, item, quantity)?;
         // One bit for each item that was ever in the inventory.
         s.set_bit(ITEMS_HELD, item.memory_bytes()[0] as usize, true)?;
     }
     Ok(())
 }
 
-/// A copy of the gil, for the load screen.
-const HEADER_GIL: usize = 20;
 const ITEMS_HELD: usize = 16908;
-/// Offsets for Tidus, like those in `edit`.
-const TOTAL_AP: usize = 22048;
-const KNOWN: usize = 22090;
-const EFFECTS: usize = 22102;
-/// Where the game's list of names has the character's, then the unknown number.
+/// For Tidus, like the offsets in `edit`. Where the game's list of names has the character's, then the unknown number.
 const NAME_IN_LIST: usize = 22028;
 
 fn write_characters(s: &mut Save) -> Result<(), String> {
@@ -280,17 +283,17 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
         let at = |off| char_offset(off, ch);
         let aeon = ch >= FIRST_AEON;
         for stat in BASE_STATS {
-            let v = match stat.label {
-                "Base HP" if ch == SEYMOUR => SEYMOUR_HP_MP.0,
-                "Base MP" if ch == SEYMOUR => SEYMOUR_HP_MP.1,
-                "Base HP" | "Base MP" => stat_caps::start_base(ch, stat).unwrap_or(0),
-                _ => start.stats[stat.offset - BASE_STATS[2].offset] as u32,
+            let v = match *stat {
+                BASE_HP if ch == SEYMOUR => SEYMOUR_HP_MP.0,
+                BASE_MP if ch == SEYMOUR => SEYMOUR_HP_MP.1,
+                BASE_HP | BASE_MP => stat_caps::start_base(ch, stat).unwrap_or(0),
+                _ => start.stats[stat.offset - edit::STRENGTH.offset] as u32,
             };
             edit::write_stat(s, stat, ch, v)?;
         }
-        s.set_uint(at(TOTAL_AP), 4, start.ap)?;
-        s.set(at(KNOWN), &start.known)?;
-        s.set(at(EFFECTS), &start.effects)?;
+        s.set_uint(at(edit::TOTAL_AP.offset), 4, start.ap)?;
+        s.set(at(ABILITIES_OFFSET), &start.known)?;
+        s.set(at(edit::EFFECTS_OFFSET), &start.effects)?;
         s.set(at(edit::SPHERE_LEVELS_USED.offset), &[start.levels])?;
         edit::write_stat(s, &edit::POISON_DAMAGE, ch, 25)?;
         s.set(at(edit::OVERDRIVE_GAUGE_MAX.offset), &[edit::overdrive_gauge_max(ch) as u8])?;
@@ -335,6 +338,12 @@ pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
     Ok(file)
 }
 
+/// The save that `from` read from its file, moved to the start of the story, as a file for the same platform.
+pub fn plus_file(mut from: Session) -> Result<Vec<u8>, String> {
+    chapter::new_game_plus(&mut from.opened.save)?;
+    Ok(from.render())
+}
+
 /// The lowest number no save in `dir` has, as a file name. Starts at 1, because `ffx_000` is the game's autosave.
 pub fn free_name(dir: &Path) -> Option<String> {
     (1..=LAST_SLOT).map(slot_name).find(|name| std::fs::symlink_metadata(dir.join(name)).is_err())
@@ -346,19 +355,18 @@ pub fn full_note() -> String {
 }
 
 /// Write a new save to `dir` under a free name. Never replaces a file, even one that appears at the last moment.
-pub fn create_in(dir: &Path, grid: Grid) -> Result<PathBuf, String> {
+pub fn create_in(dir: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     let name = free_name(dir).ok_or_else(full_note)?;
     let path = dir.join(name);
-    create(&path, grid)?;
+    create(&path, bytes)?;
     Ok(path)
 }
 
 /// Write a new save to `path`, which must not exist yet.
-pub fn create(path: &Path, grid: Grid) -> Result<(), String> {
-    let bytes = steam_file(grid)?;
+pub fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let failed = |e: std::io::Error| format!("{}: {e}", path.display());
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(failed)?;
-    file.write_all(&bytes).and_then(|_| file.sync_all()).map_err(|e| {
+    file.write_all(bytes).and_then(|_| file.sync_all()).map_err(|e| {
         // Ours, and only half written.
         let _ = std::fs::remove_file(path);
         failed(e)
@@ -371,6 +379,13 @@ mod tests {
     use crate::detect;
     use crate::fixtures::{early, Folder};
     use crate::platform::Platform;
+
+    /// Counted in the developer saves and the fixtures.
+    #[test]
+    fn everyones_head_start() {
+        assert_eq!(std::array::from_fn(start_levels), [0, 2, 12, 6, 2, 2, 25] as [u32; sphere::PARTY]);
+        assert_eq!(std::array::from_fn(start_nodes), [0, 2, 1, 1, 1, 4, 2] as [u32; sphere::PARTY]);
+    }
 
     #[test]
     fn it_is_a_steam_save_the_editor_finds_nothing_wrong_with() {
@@ -444,14 +459,40 @@ mod tests {
         for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
             std::fs::write(dir.join(name), name).unwrap();
         }
-        let made: Vec<_> = (0..2).map(|_| create_in(&dir, Grid::Standard).unwrap()).collect();
+        let new = steam_file(Grid::Standard).unwrap();
+        let made: Vec<_> = (0..2).map(|_| create_in(&dir, &new).unwrap()).collect();
         assert_eq!(made, ["ffx_003", "ffx_005"].map(|n| dir.join(n)));
-        assert_eq!(std::fs::read(&made[0]).unwrap(), steam_file(Grid::Standard).unwrap());
-        assert!(create(&dir.join("ffx_001"), Grid::Standard).is_err());
+        assert_eq!(std::fs::read(&made[0]).unwrap(), new);
+        assert!(create(&dir.join("ffx_001"), &new).is_err());
         for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
             assert_eq!(std::fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
-        assert!(create_in(&dir.join("missing"), Grid::Standard).is_err());
+        assert!(create_in(&dir.join("missing"), &new).is_err());
+    }
+
+    /// A New Game+ keeps the platform and what the player has, and the save it is from stays as it is.
+    #[test]
+    fn new_game_plus_makes_a_copy() {
+        let dir = Folder::new("new-game-plus");
+        let steam = crate::fixtures::LATER.to_vec();
+        std::fs::write(dir.join("ffx_012"), &steam).unwrap();
+        let switch = Session::open(&dir.join("ffx_012"), None).unwrap().export(Platform::Switch).unwrap().bytes;
+        for (raw, platform) in [(steam.clone(), Platform::Steam), (switch, Platform::Switch), (steam[..SAVE_LEN].to_vec(), Platform::Ps2)] {
+            let path = dir.join("ffx_001");
+            std::fs::write(&path, &raw).unwrap();
+            let from = Session::open(&path, None).unwrap();
+            let old = from.opened.save.clone();
+            let bytes = plus_file(from).unwrap();
+            assert_eq!(bytes.len(), raw.len());
+            assert_eq!(std::fs::read(&path).unwrap(), raw);
+            let new = detect::open(bytes, "ffx_002", None).unwrap();
+            assert!(new.platform == platform && new.detection.suspect.is_none());
+            assert_eq!(chapter::story(&new.save), 0);
+            // What the note in the app says stays: gil, battles, items, and stats with levels. Primers have a test in `chapter`.
+            for (off, len) in [(misc::GIL, 4), (misc::BATTLES_FOUGHT, 4), (edit::ITEM_CODES_OFFSET, 224), (edit::ITEM_QUANTITIES_OFFSET, 112), (22028, 62)] {
+                assert_eq!(new.save.buf[off..off + len], old.buf[off..off + len], "{off}");
+            }
+        }
     }
 
     /// The game doesn't list a save with a higher number, so making one would look like nothing happened.
@@ -461,8 +502,8 @@ mod tests {
         for n in 0..LAST_SLOT {
             std::fs::write(dir.join(slot_name(n)), "").unwrap();
         }
-        assert_eq!(create_in(&dir, Grid::Expert).unwrap(), dir.join(slot_name(LAST_SLOT)));
-        assert!(create_in(&dir, Grid::Expert).unwrap_err().contains("ffx_001 to ffx_199"));
+        assert_eq!(create_in(&dir, b"save").unwrap(), dir.join(slot_name(LAST_SLOT)));
+        assert!(create_in(&dir, b"save").unwrap_err().contains("ffx_001 to ffx_199"));
         assert!(!dir.join(slot_name(LAST_SLOT + 1)).exists());
     }
 }

@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::write_tests::{frame, tap, Folder, Target};
 use crate::{fixtures, widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
-use ffx_core::{chapter, misc};
+use ffx_core::{actions, chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
@@ -85,7 +85,9 @@ impl Test {
     fn gil_field(&mut self) -> Pos2 {
         self.app.tab = Tab::Misc;
         self.frame(vec![]);
-        let shown = self.frame(vec![]);
+        let mut shown = self.frame(vec![]);
+        // From the top, because a click further down can open a section and move everything.
+        shown.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
         let before = self.gil();
         // Fields have no label. It is the first one that the arrow key changes.
         for t in shown.iter().filter(|t| t.label.is_empty()) {
@@ -186,8 +188,11 @@ fn a_field_without_typing_leaves_the_shortcut_alone() {
 #[test]
 fn every_drag_is_one_step() {
     let mut t = Test::new("undo-drag");
-    let gil = t.gil();
     let field = t.gil_field();
+    // Below the most that can be entered, or there is no way up.
+    t.set_gil(1000);
+    t.app.history = crate::History::new(t.app.snapshot().unwrap());
+    let gil = t.gil();
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let mut after = vec![];
     for _ in 0..2 {
@@ -250,8 +255,8 @@ fn a_name_still_being_typed_can_be_undone() {
 #[test]
 fn a_remembered_count_is_no_step_and_stays() {
     let mut t = Test::new("undo-counts");
-    let s = &t.app.session.as_ref().unwrap().opened.save;
-    t.app.chars.mode_counts.remember_all(s, 0..7).unwrap();
+    let mut s = t.app.session.as_ref().unwrap().opened.save.clone();
+    actions::get_all_overdrive_modes_everyone(&mut s, &mut t.app.chars.mode_counts).unwrap();
     let counts = t.app.chars.mode_counts.clone();
     assert!(counts != Default::default());
     t.app.record(Default::default());
@@ -350,15 +355,15 @@ fn the_top_bar_leaves_room_between_its_buttons() {
             row = t.nodes(width).iter().filter_map(|n| Some((n.label()?.to_string(), n.bounds()?))).collect();
         }
         let x = |label: &str| row.iter().find(|(l, _)| l == label).map(|(_, b)| (b.x0 as f32, b.x1 as f32)).unwrap_or_else(|| panic!("no {label}"));
-        let names = ["Open…", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
+        let names = ["Open…", "New ⏷", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
         for w in names.windows(2) {
             let ((a, (_, end)), (b, (start, _))) = (w[0], w[1]);
             let least = if a == "Revert" || b == "Revert" { 3.0 * widgets::BAR_GAP } else { widgets::BAR_GAP };
             assert!(start - end >= least - 0.5, "{width}: only {} between {a} and {b}", start - end);
         }
-        let undo = names[4].1;
+        let undo = names[5].1;
         assert!(undo.1 - undo.0 >= 36.0);
-        assert!(names[8].1 .1 <= width);
+        assert!(names[9].1 .1 <= width);
     }
 }
 
@@ -416,13 +421,11 @@ fn a_skip_renames_the_character_who_is_open() {
 
     t.app.chars.ch = 6;
     t.frame(vec![]);
-    t.app.tab = Tab::Misc;
     t.app.chapter.open = false;
-    let button = t.at("New Game+").unwrap();
-    t.click("New Game+");
-    assert_eq!(name(&t, 6), "Rikku", "it asks first");
-    let confirm = t.frame(vec![]).iter().find(|t| t.label == "New Game+" && t.rect != button).unwrap().rect.center();
-    tap(&t.ctx, &mut t.app, confirm);
+    let s = t.app.session.as_mut().unwrap();
+    chapter::new_game_plus(&mut s.opened.save).unwrap();
+    s.dirty = true;
+    t.frame(vec![]);
     assert_eq!(name(&t, 6), "????");
     t.app.save();
     t.frame(vec![]);
@@ -445,12 +448,12 @@ fn the_play_time_follows_edits_and_undo() {
         assert!(at.x1 <= width as f64 && (language.x0 > at.x1 || language.y0 >= at.y1), "{width}: clear of the language");
         time
     };
-    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::GROUPS[0].fields[1].offset, 4).unwrap();
+    let secs = t.app.session.as_ref().unwrap().opened.save.uint(misc::PLAY_TIME_FIELD.offset, 4).unwrap();
     let old = shown(&mut t, 1180.0);
     assert_eq!(old, format!("Play time: {}", crate::misc_tab::clock(secs)));
     for (value, text) in [(3_661, "Play time: 1:01:01"), (u32::MAX, "Play time: 1193046:28:15")] {
         let s = t.app.session.as_mut().unwrap();
-        misc::GROUPS[0].fields[1].write(&mut s.opened.save, value).unwrap();
+        misc::PLAY_TIME_FIELD.write(&mut s.opened.save, value).unwrap();
         s.dirty = true;
         t.frame(vec![]);
         for width in [900.0, 1180.0] {
@@ -462,4 +465,106 @@ fn the_play_time_follows_edits_and_undo() {
         assert_eq!(shown(&mut t, 1180.0), text);
         t.undo();
     }
+}
+
+/// Bundles add to the lines that are there, and each is one step to undo.
+#[test]
+fn an_item_bundle_is_one_step() {
+    use ffx_core::edit;
+    let mut t = Test::new("bundle");
+    t.app.tab = Tab::Items;
+    // The file has 97, with little room for more.
+    edit::set_slot_quantity(&mut t.app.session.as_mut().unwrap().opened.save, 0, 50).unwrap();
+    t.frame(vec![]);
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    let potions = |t: &Test| edit::inventory(&save(t)).unwrap().iter().filter(|s| s.name() == "Potion").map(|s| s.quantity).collect::<Vec<_>>();
+    let (start, had) = (save(&t), potions(&t));
+    assert_eq!(had, [50]);
+    for n in 1..=2 {
+        t.click("Actions ⏷");
+        t.click("Potions");
+        t.click(if n == 1 { "All of these" } else { "10 × Potion" });
+        assert_eq!(potions(&t), [(had[0] + 10 * n).min(99)]);
+    }
+    t.app.go(Move::Undo);
+    assert_eq!(potions(&t), [(had[0] + 10).min(99)]);
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // Sorting is one step too, and its button is off when there is nothing to move.
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    t.click("Type, ascending");
+    assert!(edit::is_sorted_by_type(&save(&t), false) && !save(&t).same_content(&start));
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    assert!(t.at("Type, ascending").is_none() && t.at("Type, descending").is_some());
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // What this point of the story calls for, and no gil.
+    let gil = t.gil();
+    t.click("Actions ⏷");
+    t.click("Add suggested missing items");
+    assert!(!save(&t).same_content(&start) && t.gil() == gil);
+    t.click("Actions ⏷");
+    assert!(t.at("Add suggested missing items").is_none(), "nothing is missing any more");
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // Without room for what is new in it, the button is off.
+    let s = &mut t.app.session.as_mut().unwrap().opened.save;
+    ffx_core::actions::get_99_of_every_item(s).unwrap();
+    s.set(edit::ITEM_CODES_OFFSET, &edit::EMPTY_SLOT).unwrap();
+    s.set(edit::ITEM_QUANTITIES_OFFSET, &[0]).unwrap();
+    t.click("Actions ⏷");
+    t.click("Potions");
+    assert!(t.at("All of these").is_some() && t.at("10 × Potion").is_some(), "Potion is new, and has a slot");
+    assert!(t.at("10 × Ether").is_none(), "at 99");
+    t.click("Remedies");
+    assert!(t.at("All of these").is_none() && t.at("10 × Remedy").is_none(), "all at 99");
+    t.click("Actions ⏷");
+    t.app.session.as_mut().unwrap().opened.save = start.clone();
+
+    t.click("Actions ⏷");
+    t.click("Clear Inventory");
+    assert_eq!(potions(&t), had, "it asks first");
+    t.click("Clear Inventory");
+    assert!(edit::inventory(&save(&t)).unwrap().iter().all(|s| s.is_empty()));
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+}
+
+/// The hover text of a bundle lists what is in it, and says why when it is grayed out.
+#[test]
+fn a_bundle_says_what_is_in_it_and_why_it_is_off() {
+    use crate::write_tests::frame_with_shapes;
+    use egui::Shape;
+    let mut t = Test::new("bundle-tip");
+    t.app.tab = Tab::Items;
+    let pointing_at = |t: &mut Test, menu: Option<&str>, label: &str| {
+        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        t.click("Actions ⏷");
+        menu.into_iter().for_each(|m| t.click(m));
+        // Also finds what is grayed out.
+        let nodes = t.nodes(1600.0);
+        let bounds = nodes.iter().find(|n| n.label() == Some(label)).unwrap().bounds().unwrap();
+        let at = pos2((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0);
+        // As a mouse moves: egui waits until it has, and then until it rests.
+        (0..5).for_each(|i| drop(t.frame(vec![Event::PointerMoved(pos2(at.x - 5.0 + i as f32, at.y))])));
+        (0..20).for_each(|_| drop(t.frame(vec![])));
+        let shapes = frame_with_shapes(&t.ctx, &mut t.app, vec![]).1;
+        t.click("Actions ⏷");
+        let text = |s: &Shape| if let Shape::Text(t) = s { t.galley.text().to_string() } else { String::new() };
+        shapes.iter().map(|s| text(&s.shape) + "\n").collect::<String>()
+    };
+    let shown = pointing_at(&mut t, Some("Spheres"), "All of these");
+    assert!(shown.contains("20 × Power Sphere") && shown.contains("10 × Warp Sphere"), "{shown}");
+    actions::get_99_of_every_item(&mut t.app.session.as_mut().unwrap().opened.save).unwrap();
+    let shown = pointing_at(&mut t, Some("Spheres"), "All of these");
+    assert!(shown.contains("You already have 99 of each."), "{shown}");
+    let shown = pointing_at(&mut t, None, "Add suggested missing items");
+    assert!(shown.contains("Nothing is missing."), "{shown}");
 }

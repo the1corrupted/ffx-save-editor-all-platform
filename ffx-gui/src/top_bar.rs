@@ -1,6 +1,7 @@
 //! The top of the main window: a row for the app and its files, one for the open save, and one for the tabs and the
 //! windows beside them.
 
+use crate::first_screen::GENERATE_TIP;
 use crate::history::{self, Move};
 use crate::widgets::{self, ACCENT, MUTED, OK, WARN};
 use crate::{characters, help, misc_tab, warnings, App, Tab};
@@ -66,6 +67,16 @@ impl App {
             self.pick_file(None);
         }
         let has = self.session.is_some();
+        // Without a save open, the first screen has the same menu.
+        if has {
+            let r = ui.menu_button(format!("{} ⏷", tr("New")), |ui| {
+                self.generate_menu(ui);
+                if ui.ui_contains_pointer() && ui.input(|i| i.pointer.primary_clicked()) {
+                    ui.close_menu();
+                }
+            });
+            r.response.on_hover_text(tr(GENERATE_TIP));
+        }
         let dirty = self.unsaved();
         if ui.add_enabled(has && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
             self.save();

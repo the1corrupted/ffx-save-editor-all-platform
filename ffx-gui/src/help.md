@@ -131,8 +131,8 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 ## Party
 
 - **Party order** is for the whole save, not for the selected character.
-- **To add someone**, pick them in the empty slot at the end. That enables them too. Setting a mainline character's **Activation** to **Enabled** does the same. This is also how you bring people back after **Only Tidus In Party**.
-- **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off a mainline character's **Activation** does the same.
+- **To add someone**, pick them in the empty slot at the end. That enables them too. Setting their **Activation** to **Enabled** does the same. **Set Activation** with **Enabled** adds all seven mainline characters and Seymour. This is also how you bring people back after **Only Tidus In Party**.
+- **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off their **Activation** does the same.
 - **To replace someone**, pick another name from the top of the list in their slot. It offers mainline characters who are **Enabled** but not in the party. Whoever you replace is turned off.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
 - **To change the order**, press **↔** to swap two neighbors. In a party of three or more, you can also pick someone from another slot, below the line in the list, and the two trade places. Swapping doesn't change anyone's **Activation**.
@@ -142,6 +142,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Equipment
 
+- **Actions** adds ready-made gear to a free slot: weapons and armor for each party member, and the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under Misc / Flags stay as they are.
+- **Actions › Sort by** moves the items to other slots, by character or by type (weapons and armor), in either direction. Items that tie keep their order, so sort by character and then by type to get both. **Remove Unequipped** removes everything nobody wears, except celestial weapons and the Brotherhood, and sorts the rest by character. Everyone keeps wearing the same gear.
+- **Damage Formula, Attack Power and Critical Hit +%** are the same on all gear in the game, so they are locked. Only celestial weapons have another formula. **Advanced Override** unlocks them. A gray ⚠ shows for an attack power or critical hit that hasn't been tested in the game, and for a celestial formula on another item. **Fix** in the ⚠ list sets the normal values on every item it is about.
 - **Changing the character** gives the slot a matching item for the new owner. The abilities stay.
 - **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
 - **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.
@@ -150,14 +153,20 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
-- **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
+- **Paste** overwrites the item in the selected slot. An item in use stays with its character, so the name and look change to ones that fit them. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items
 
+- **Add item…** lists the items by type, from weak to strong or from common to rare.
 - The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
 - If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
-- **Set owned items to 99** fills up what you already have.
-- **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
+- **Actions** starts with what changes the whole inventory:
+  - **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
+  - **Set owned items to 99** fills up what you already have.
+  - **Clear Inventory** removes every item but the key items.
+- **Sort by** puts the items in order of type, from weak to strong or backwards. This moves them to other slots in the save, so the game shows them in that order too.
+- Below that, **Actions** has the menus **Potions**, **Remedies** and **Spheres**. Each entry adds that many of one item to what you have, up to 99, and **All of these** adds the whole list. An entry is grayed out if there is no empty slot for a new item, or if you have 99 already.
+- **Add suggested missing items** finds where your save is in the story and adds what you lack there, by the same table as Chapter Skip: healing items, cures and Key Spheres, and the Power, Mana, Speed and Ability Spheres for the sphere levels your party hasn't spent. It doesn't add gil, battles or sphere levels.
 
 # Misc / Flags
 
@@ -190,7 +199,17 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
 - **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
-- To move a character, type a node number in **Standing on node**.
+- **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
+- **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
+
+## Moving characters
+
+Right-click a node to move the selected character there.
+
+- **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
+- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
+- **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
 ## Before you save
 
@@ -198,7 +217,8 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **Discard** drops all marked nodes. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
+- **A node's new contents** wait for a save too.
+- **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
 
@@ -216,6 +236,7 @@ Use the mouse wheel to zoom. Hold the right or middle button and drag to move th
 - **Tech Find** is a prize. It lets a player learn a technique they normally couldn't, but doesn't teach it. They still have to **Techcopy** it from an opponent in a match.
 - Tech Finds are marked **untested** because no save checked so far had one. Try them on a copy.
 - Equipping a technique also teaches it. Removing it from **Learned** also unequips it.
+- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag probably only changes what Yuna says afterwards, so the technique should work either way.
 - **Technique slots** open at levels 3, 7, 12, 20 and 30. A technique in a closed slot waits there until the slot opens.
 - Level and experience are set separately. Changing one doesn't change the other.
 

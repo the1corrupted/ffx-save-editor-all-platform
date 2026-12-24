@@ -2,6 +2,7 @@
 //! click and point at everything, and look for text that is still English.
 
 use crate::write_tests::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN, VIEWS};
+use crate::misc_tab::Page;
 use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Rect, Shape};
 use ffx_core::save::Save;
@@ -65,12 +66,12 @@ fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
 /// A save with something of every kind to warn about.
 fn odd_save() -> Save {
     let mut s = fixtures::save(fixtures::LATER);
-    let strength = &edit::BASE_STATS[2];
+    let strength = &edit::STRENGTH;
     s.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     for ch in [0, 8] {
         edit::write_stat(&mut s, strength, ch, 255).unwrap();
     }
-    edit::write_stat(&mut s, &edit::BASE_STATS[0], 1, 20_000).unwrap();
+    edit::write_stat(&mut s, &edit::BASE_HP, 1, 20_000).unwrap();
     s.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
     let worn = equipment::list().into_iter().find(|e| equipment::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).unwrap().record;
@@ -79,6 +80,8 @@ fn odd_save() -> Save {
     for slot in [1, 3] {
         equipment::set_auto_ability(&mut s, worn, slot, twice).unwrap();
     }
+    equipment::set_critical(&mut s, worn, 50).unwrap();
+    equipment::set_damage_formula(&mut s, worn, 17).unwrap();
     let slots = edit::inventory(&s).unwrap();
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     s.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
@@ -169,13 +172,20 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     let files = folder();
     let path = |name: &str| files.dir.join(name);
     type Open = fn(&mut App);
-    let places: [(&str, bool, Open); 13] = [
+    let places: [(&str, bool, Open); 20] = [
         ("ffx_012", false, |a| a.tab = Tab::Characters),
         ("ffx_013", false, |a| a.tab = Tab::Characters),
         ("ffx_012", false, |a| (a.tab, a.chars.ch) = (Tab::Characters, 13)),
         ("ffx_013", false, |a| a.tab = Tab::Equipment),
         ("ffx_013", false, |a| a.tab = Tab::Items),
-        ("ffx_012", false, |a| a.tab = Tab::Misc),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::SideQuests)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Bosses)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::MonsterArena)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Minigames)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Story)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Commands)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Records)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Advanced)),
         ("ffx_012", true, |a| a.sphere.open = true),
         ("ffx_012", true, |a| a.blitz.open = true),
         ("ffx_000", true, |a| a.blitz.open = true),
@@ -235,10 +245,16 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     c.frame(vec![]);
     c.frame(vec![]);
     c.app.confirm_close = false;
-    c.app.pending_open = Some(path("ffx_012"));
-    c.frame(vec![]);
-    c.frame(vec![]);
+    for next in [crate::ToOpen::File(path("ffx_012")), crate::ToOpen::New(crate::NewSave::Game(ffx_core::sphere::Grid::Standard))] {
+        c.app.pending_open = Some(next);
+        c.frame(vec![]);
+        c.frame(vec![]);
+    }
     c.app.pending_open = None;
+    c.app.plus_note = Some(crate::NewSave::Plus(path("ffx_012"), ffx_core::platform::Platform::Steam));
+    c.frame(vec![]);
+    c.frame(vec![]);
+    c.app.plus_note = None;
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());

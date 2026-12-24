@@ -10,7 +10,7 @@
 //!
 //! Number 111, the Omega Ruins, isn't in the table: `omega_ruins` makes it from chapter 105.
 
-use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
+use crate::actions::{self, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
@@ -36,16 +36,16 @@ pub(crate) const OPENING_PLAYED: usize = 1068;
 const ROOM: usize = ROOMS[0];
 pub(crate) const STORY: usize = 3116;
 
-/// Copied as they are. Left out in between: 108..220 (affection) and 252..256 (play time).
-const COPIED: [Range<usize>; 7] = [
-    HEADER_PARTY,
+/// Copied as they are. The party isn't among them: see `Chapter::apply`. Left out in between: 108..220 (affection) and 252..256 (play time).
+const COPIED: [Range<usize>; 6] = [
     PLACE_NAMES[0]..PLACE_NAMES[0] + 2,
     30..31, // load screen
     64..108,
     220..252,  // room, entrance and the previous ones
     FLAGS,
-    PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 20,
+    PARTY_ORDER.end..PARTY_ORDER.end + 2,
 ];
+const PARTY_ORDER: Range<usize> = PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + CHARACTER_COUNT;
 /// Location, then story, area, chest and side quest flags.
 pub(crate) const FLAGS: Range<usize> = 256..BLITZBALL.start;
 pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
@@ -168,6 +168,11 @@ impl Chapter {
         Shortfall::new(save, &self.goal.supplies)
     }
 
+    /// The items of `shortfall`, and the spheres `save` lacks for the levels it has and for locks. For the Items tab.
+    pub fn missing_items(&self, save: &Save) -> Shortfall {
+        self.goal.missing_items(save)
+    }
+
     /// How to spend the sphere levels `save` lacks here on its grid.
     pub fn auto_build(&self, save: &Save) -> Result<Build, String> {
         Build::new(save, &self.goal)
@@ -186,8 +191,11 @@ impl Chapter {
         for i in COMBINED.into_iter().flatten() {
             to[i] |= from[i];
         }
-        for c in 0..CHARACTER_COUNT {
-            to[activation(c)] = from[activation(c)];
+        actions::set_party(save, std::array::from_fn(|slot| from[PARTY_ORDER.start + slot])).expect("someone is in the party in every chapter");
+        // Who isn't in the party can be disabled or inactivated, and the aeons join too. The load screen gets what the game
+        // wrote there, as the rule for it isn't known.
+        for i in HEADER_PARTY.chain((0..CHARACTER_COUNT).map(activation)) {
+            save.buf[i] = from[i];
         }
         for (ch, story) in NAMED_FROM {
             language::set_named(save, ch, self.story() >= story);
@@ -210,7 +218,7 @@ fn activation(ch: usize) -> usize {
 
 /// Every byte a skip covers, in order. The table holds all of them for every chapter.
 pub fn covered() -> Vec<usize> {
-    let mut all: Vec<usize> = COPIED.into_iter().chain([BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
+    let mut all: Vec<usize> = COPIED.into_iter().chain([HEADER_PARTY, PARTY_ORDER, BLITZBALL]).chain(COMBINED).flatten().chain((0..CHARACTER_COUNT).map(activation)).collect();
     all.sort_unstable();
     all
 }
@@ -305,7 +313,6 @@ pub fn new_game_plus(save: &mut Save) -> Result<(), String> {
     for (b, primer) in new.buf[KEY_ITEM_BYTES].iter_mut().zip(primers) {
         *b &= primer;
     }
-    sync_primer_count(&mut new)?;
     *save = new;
     Ok(())
 }
@@ -594,6 +601,7 @@ mod tests {
                 assert_eq!(f.java_checked(&s).unwrap(), primer && f.java_checked(&from).unwrap(), "{}", f.label);
             }
             assert_eq!(s.buf[15696..15700], from.buf[15696..15700]);
+            crate::actions::sync_copies(&mut s).unwrap();
             assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.java_checked(&from).unwrap()).count());
             // Nothing outside what a skip covers.
             let covered = covered();
@@ -602,6 +610,17 @@ mod tests {
             for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err() && !names.iter().any(|n| n.contains(i))) {
                 assert_eq!(s.buf[i], from.buf[i], "{i}");
             }
+            // What the player is told they keep.
+            for f in crate::misc::GENERAL.fields {
+                assert_eq!(f.read(&s), f.read(&from), "{}", f.label);
+            }
+            for ch in 0..CHARACTER_COUNT {
+                for st in crate::edit::CHARACTER_STATS.iter().chain(crate::edit::BASE_STATS) {
+                    let at = char_offset(st.offset, ch);
+                    assert_eq!(s.uint(at, st.size), from.uint(at, st.size), "{} of {ch}", st.label);
+                }
+            }
+            assert_eq!(crate::edit::inventory(&s).unwrap(), crate::edit::inventory(&from).unwrap());
             // Where the player came from leaves no trace in the story.
             let mut other = early();
             new_game_plus(&mut other).unwrap();
@@ -610,6 +629,7 @@ mod tests {
             // Doing it twice changes nothing more, and Chapter Skip works from there.
             let mut again = s.clone();
             new_game_plus(&mut again).unwrap();
+            crate::actions::sync_copies(&mut again).unwrap();
             assert!(again.buf == s.buf);
             assert_eq!(closest(&all, &s), Some(0));
         }

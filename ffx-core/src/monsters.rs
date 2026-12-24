@@ -11,7 +11,7 @@ pub(crate) const CAPTURED: usize = 16972;
 /// The arena's numbers go from 0 to 103.
 pub(crate) const FIENDS: usize = 104;
 /// The arena takes no more than this.
-pub(crate) const MOST: u32 = 10;
+pub const MOST: u32 = 10;
 
 const fn fiend(label: &'static str, number: usize) -> Field {
     num_max(label, CAPTURED + number, 1, MOST)

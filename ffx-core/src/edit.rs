@@ -5,6 +5,8 @@
 //! checked against two genuine Steam saves (see `tests/fixtures`).
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
+use crate::item_groups;
+use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
@@ -56,6 +58,12 @@ pub const VALEFOR: usize = 8;
 pub const SHIVA: usize = 11;
 pub const YOJIMBO: usize = 14;
 
+/// What a character knows: one bit for each ability (`flags::CHARACTER_ABILITIES`), from Tidus's first byte.
+pub const ABILITIES_OFFSET: usize = 22090;
+pub const ABILITIES_LEN: usize = 12;
+/// Effects of the abilities on what a character wears, right after what they know.
+pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
+
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
 /// The full gauge, which the game stores beside it and never changes. Java let it be edited.
@@ -73,29 +81,43 @@ pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
 pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
 pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
 pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
+pub const TOTAL_AP: Stat = stat("Total AP Earned", 22048, 4, 999_999_999);
+
+pub const CURRENT_HP: Stat = stat("Current HP", 22056, 4, HP_CAP_BREAK);
+pub const CURRENT_MP: Stat = stat("Current MP", 22060, 4, MP_CAP_BREAK);
+pub const BASE_HP: Stat = stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK);
+pub const BASE_MP: Stat = stat("Base MP", 22036, 4, MP_CAP_BREAK);
+pub const STRENGTH: Stat = stat("Strength", 22040, 1, 255);
+pub const DEFENSE: Stat = stat("Defense", 22041, 1, 255);
+pub const MAGIC: Stat = stat("Magic", 22042, 1, 255);
+pub const MAGIC_DEFENSE: Stat = stat("Magic Defense", 22043, 1, 255);
+pub const AGILITY: Stat = stat("Agility", 22044, 1, 255);
+pub const LUCK: Stat = stat("Luck", 22045, 1, 255);
+pub const EVASION: Stat = stat("Evasion", 22046, 1, 255);
+pub const ACCURACY: Stat = stat("Accuracy", 22047, 1, 255);
 
 pub const POISON_DAMAGE: Stat = stat("Poison Damage %", 22083, 1, 255);
 
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
 pub static CHARACTER_STATS: &[Stat] = &[
-    stat("Current HP", 22056, 4, HP_CAP_BREAK),
-    stat("Current MP", 22060, 4, MP_CAP_BREAK),
+    CURRENT_HP,
+    CURRENT_MP,
     OVERDRIVE_GAUGE,
-    stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK),
-    stat("Base MP", 22036, 4, MP_CAP_BREAK),
-    stat("Strength", 22040, 1, 255),
-    stat("Defense", 22041, 1, 255),
-    stat("Magic", 22042, 1, 255),
-    stat("Magic Defense", 22043, 1, 255),
-    stat("Agility", 22044, 1, 255),
-    stat("Luck", 22045, 1, 255),
-    stat("Evasion", 22046, 1, 255),
-    stat("Accuracy", 22047, 1, 255),
+    BASE_HP,
+    BASE_MP,
+    STRENGTH,
+    DEFENSE,
+    MAGIC,
+    MAGIC_DEFENSE,
+    AGILITY,
+    LUCK,
+    EVASION,
+    ACCURACY,
     SPHERE_LEVEL,
     SPHERE_LEVELS_USED,
     ABILITY_POINTS,
-    stat("Total AP Earned", 22048, 4, 999_999_999),
+    TOTAL_AP,
     stat("Battles Fought", 22108, 4, 999_999),
     ENEMIES_DEFEATED,
     stat("Times Knocked Out", 22116, 4, 999_999),
@@ -191,15 +213,18 @@ pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
 }
 
 /// Per-character flag (abilities, overdrive modes): `flag.offset` is Tidus's.
+/// Setting one of Lulu's spells sets its Fury too (see `overdrives`).
 pub fn character_flag(save: &Save, f: &Flag, ch: usize) -> Result<bool, String> {
     save.bit(char_offset(f.offset, ch), f.bit)
 }
 
 pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Result<(), String> {
-    save.set_bit(char_offset(f.offset, ch), f.bit, on)
+    save.set_bit(char_offset(f.offset, ch), f.bit, on)?;
+    if ch == LULU { overdrives::follow_spell(save, f, on) } else { Ok(()) }
 }
 
-/// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody).
+/// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody). Only `actions::set_party`
+/// changes them.
 pub const PARTY_ORDER_OFFSET: usize = 15768;
 /// An empty party-order slot.
 pub const NOBODY: u8 = 0xFF;
@@ -207,10 +232,6 @@ pub const NOBODY: u8 = 0xFF;
 /// Character id in a party-order slot (0xFF = nobody).
 pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
     save.u8(PARTY_ORDER_OFFSET + slot)
-}
-
-pub fn set_party_member(save: &mut Save, slot: usize, id: u8) -> Result<(), String> {
-    save.set(PARTY_ORDER_OFFSET + slot, &[id])
 }
 
 /// Whether a party-order slot holds someone who is in an earlier slot already.
@@ -257,8 +278,13 @@ pub fn party_swaps(save: &Save, slot: usize) -> Vec<u8> {
 /// The first of slots 1 to 3 that is empty while a later slot isn't. The real saves fill these three from the front,
 /// but slots after them can be empty anywhere.
 pub fn party_gap(save: &Save) -> Option<usize> {
-    let filled = |i: usize| party_member(save, i).is_ok_and(|id| id != NOBODY);
-    (0..3).find(|&i| !filled(i) && (i + 1..CHARACTER_COUNT).any(filled))
+    gap_in(save.get(PARTY_ORDER_OFFSET, CHARACTER_COUNT).ok()?)
+}
+
+/// `party_gap` for an order that isn't in a save.
+pub(crate) fn gap_in(order: &[u8]) -> Option<usize> {
+    let last = order.iter().rposition(|&id| id != NOBODY)?;
+    order[..last.min(3)].iter().position(|&id| id == NOBODY)
 }
 
 /// Whether someone is in the party order in any slot but this one.
@@ -369,6 +395,12 @@ pub fn inventory(save: &Save) -> Result<Vec<InventorySlot>, String> {
     (0..INVENTORY_SLOTS).map(|i| inventory_slot(save, i)).collect()
 }
 
+/// The lines (0-based) that hold this item. The game keeps one per item, so more than one is a duplicate.
+pub fn lines_of(save: &Save, item: &Entry) -> Result<Vec<(usize, InventorySlot)>, String> {
+    let holds = |s: &InventorySlot| !s.is_empty() && item.matches_memory(&[s.index, s.kind]);
+    Ok(inventory(save)?.into_iter().enumerate().filter(|(_, s)| holds(s)).collect())
+}
+
 /// The bytes an empty slot holds: item index 0xFF, item type 0 (the "Nothing" entry).
 pub const EMPTY_SLOT: [u8; 2] = [0xFF, 0];
 
@@ -407,7 +439,7 @@ fn check_item(item: &Entry) -> Result<(), String> {
 
 /// The first slot (0-based) that holds `item`.
 fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
-    Ok(inventory(save)?.iter().position(|s| !s.is_empty() && item.matches_memory(&[s.index, s.kind])))
+    Ok(lines_of(save, item)?.first().map(|l| l.0))
 }
 
 /// Slots (0-based) that hold the same item, one group for each item on more than one line.
@@ -441,6 +473,33 @@ pub fn combine_duplicates(save: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
+/// The slots in the order of `item_groups`: by type, then from weak to strong, or all of that backwards. Codes that aren't
+/// inventory items come after the items, and empty slots last. Lines that tie stay in the order they had.
+fn sorted_by_type(slots: &[InventorySlot], descending: bool) -> Vec<InventorySlot> {
+    let mut out = slots.to_vec();
+    out.sort_by(|a, b| {
+        let last = |s: &InventorySlot| (s.is_empty(), item_groups::place([s.index, s.kind]).is_none());
+        let place = |s: &InventorySlot| item_groups::place([s.index, s.kind]);
+        let order = place(a).cmp(&place(b));
+        last(a).cmp(&last(b)).then(if descending { order.reverse() } else { order })
+    });
+    out
+}
+
+/// Whether `sort_by_type` would change nothing.
+pub fn is_sorted_by_type(save: &Save, descending: bool) -> bool {
+    inventory(save).is_ok_and(|slots| sorted_by_type(&slots, descending) == slots)
+}
+
+/// Move the items to other slots, in order of type. Each keeps its quantity.
+pub fn sort_by_type(save: &mut Save, descending: bool) -> Result<(), String> {
+    for (i, s) in sorted_by_type(&inventory(save)?, descending).iter().enumerate() {
+        save.set(ITEM_CODES_OFFSET + 2 * i, &[s.index, s.kind])?;
+        save.set(ITEM_QUANTITIES_OFFSET + i, &[s.quantity])?;
+    }
+    Ok(())
+}
+
 /// Set a slot's quantity (capped at 99). An empty slot always keeps 0: giving one a quantity
 /// would write an item with no ID into the save.
 pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, String> {
@@ -466,6 +525,17 @@ pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String>
     Ok(i)
 }
 
+/// `add_item` for several items, by name with how many of each. If one has no slot, the save is left as it was.
+pub fn add_items(save: &mut Save, items: &[(&str, u8)]) -> Result<(), String> {
+    let mut s = save.clone();
+    for &(name, qty) in items {
+        let item = tables::find_name(tables::ITEMS, name).ok_or_else(|| format!("unknown item {name}"))?;
+        add_item(&mut s, item, qty)?;
+    }
+    *save = s;
+    Ok(())
+}
+
 /// Set the quantity of every empty slot that has one back to 0, so no item without an ID is
 /// written. Returns the slots (0-based) that were changed. Run before every write.
 pub fn clear_empty_slot_quantities(save: &mut Save) -> Result<Vec<usize>, String> {
@@ -478,6 +548,11 @@ pub fn clear_empty_slot_quantities(save: &mut Save) -> Result<Vec<usize>, String
         }
     }
     Ok(fixed)
+}
+
+/// Empty every slot. Key items are kept elsewhere, and stay.
+pub fn clear_inventory(save: &mut Save) -> Result<(), String> {
+    (0..INVENTORY_SLOTS).try_for_each(|i| empty_slot(save, i))
 }
 
 /// Set every occupied slot to 99 (a cautious "Get 99 of Every Item": it does not add new items).
@@ -493,12 +568,8 @@ pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, fill_inventory, later};
+    use crate::fixtures::{early, fill_inventory, later, stat};
     use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES, OVERDRIVE_MODE_COUNTERS};
-
-    fn stat_named(n: &str) -> &'static Stat {
-        CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
-    }
 
     #[test]
     fn only_overdrive_modes_a_character_can_use_are_listed() {
@@ -557,6 +628,50 @@ mod tests {
         assert_eq!((got.name(), got.quantity), ("Megalixir".to_string(), 3));
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
         assert!(changed.iter().all(|&i| i == ITEM_CODES_OFFSET + 2 * slot || i == ITEM_CODES_OFFSET + 2 * slot + 1 || i == ITEM_QUANTITIES_OFFSET + slot), "{changed:?}");
+    }
+
+    #[test]
+    fn sorting_moves_whole_lines() {
+        let mut s = later();
+        // A gap, a battle move, and a second line of an item.
+        empty_slot(&mut s, 2).unwrap();
+        s.set(ITEM_CODES_OFFSET + 2 * 20, &[148, 48]).unwrap();
+        s.set(ITEM_QUANTITIES_OFFSET + 20, &[4]).unwrap();
+        s.set(ITEM_CODES_OFFSET + 2 * 21, &[0, 0x20]).unwrap();
+        s.set(ITEM_QUANTITIES_OFFSET + 21, &[5]).unwrap();
+        let before = s.clone();
+        let lines = |s: &Save| {
+            let mut all: Vec<_> = inventory(s).unwrap().iter().map(|l| (l.index, l.kind, l.quantity)).collect();
+            all.sort_unstable();
+            all
+        };
+        for descending in [false, true] {
+            assert!(!is_sorted_by_type(&s, descending));
+            sort_by_type(&mut s, descending).unwrap();
+            assert!(is_sorted_by_type(&s, descending));
+            assert_eq!(lines(&s), lines(&before), "nothing lost, and each with its quantity");
+            let slots = inventory(&s).unwrap();
+            let used = slots.iter().take_while(|l| !l.is_empty()).count();
+            assert!(slots[used..].iter().all(|l| l.is_empty()));
+            assert_eq!((slots[used - 1].index, slots[used - 1].kind), (148, 48), "after the items");
+            let mut places: Vec<_> = slots[..used - 1].iter().map(|l| item_groups::place([l.index, l.kind]).unwrap()).collect();
+            if descending {
+                places.reverse();
+            }
+            assert!(places.is_sorted());
+            let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
+            assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
+        }
+    }
+
+    #[test]
+    fn clearing_the_inventory_leaves_the_rest() {
+        let mut s = later();
+        let before = s.clone();
+        clear_inventory(&mut s).unwrap();
+        assert!(inventory(&s).unwrap().iter().all(|slot| slot.is_empty() && slot.quantity == 0));
+        let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
+        assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
     }
 
     #[test]
@@ -621,12 +736,12 @@ mod tests {
     #[test]
     fn writes_clamp_to_the_limit_and_round_trip() {
         let mut s = early();
-        let hp = stat_named("Base HP");
+        let hp = stat("Base HP");
         assert_eq!(write_stat(&mut s, hp, 0, 1_000_000).unwrap(), 99999);
         assert_eq!(read_stat(&s, hp, 0).unwrap(), 99999);
         // neighbours untouched
         assert_eq!(read_stat(&s, hp, 1).unwrap(), 475);
-        assert_eq!(read_stat(&s, stat_named("Base MP"), 0).unwrap(), 12);
+        assert_eq!(read_stat(&s, stat("Base MP"), 0).unwrap(), 12);
     }
 
     #[test]
@@ -700,7 +815,7 @@ mod tests {
         for (order, gap) in [("X", None), ("XX", None), ("XXX.XX", None), ("XXXX..XX", None), ("XXXXXX.X", None), ("", None), (".X", Some(0)), ("X.X", Some(1)), ("XX..X", Some(2))] {
             for slot in 0..CHARACTER_COUNT {
                 let id = if order.as_bytes().get(slot) == Some(&b'X') { slot as u8 } else { NOBODY };
-                set_party_member(&mut s, slot, id).unwrap();
+                s.set(PARTY_ORDER_OFFSET + slot, &[id]).unwrap();
             }
             assert_eq!(party_gap(&s), gap, "{order}");
         }
@@ -713,7 +828,7 @@ mod tests {
         // The third has an empty slot in between, as in some real saves. With all eight in, there is nobody to add.
         for (order, slots) in [(&[][..], 1), (&[0], 2), (&[0, 1, 2, NO, 4], 6), (&[0, 1, 2, 3, 4, 5, 6], 8), (&[0, 1, 2, 3, 4, 5, 6, 7], 8), (&[0, 1, 2, 3, 4, 5, 7, NO, 6], 9), (&[8; 18], 18)] {
             for slot in 0..CHARACTER_COUNT {
-                set_party_member(&mut s, slot, *order.get(slot).unwrap_or(&NO)).unwrap();
+                s.set(PARTY_ORDER_OFFSET + slot, &[*order.get(slot).unwrap_or(&NO)]).unwrap();
             }
             assert_eq!(party_slots_shown(&s), slots, "{order:?}");
         }
@@ -725,7 +840,7 @@ mod tests {
         let mut s = early();
         for (order, slot, want) in [(&[0, 1][..], 0, &[][..]), (&[0, 1, 2], 1, &[0, 2]), (&[0, 1, 2, NO, 7, 8], 4, &[0, 1, 2, 8]), (&[0, 1, 2, NO, 4], 3, &[]), (&[0, 1, 2], 3, &[])] {
             for i in 0..CHARACTER_COUNT {
-                set_party_member(&mut s, i, *order.get(i).unwrap_or(&NO)).unwrap();
+                s.set(PARTY_ORDER_OFFSET + i, &[*order.get(i).unwrap_or(&NO)]).unwrap();
             }
             assert_eq!(party_swaps(&s, slot), want, "{order:?}, slot {slot}");
         }

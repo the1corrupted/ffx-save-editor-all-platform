@@ -42,7 +42,7 @@ fn text_has_three_sizes_and_no_colored_italics() {
         let shown = frame(&ctx, &mut app, vec![]);
         let opener = shown.iter().find(|t| t.label.starts_with(view)).unwrap_or_else(|| panic!("no {view} button"));
         tap(&ctx, &mut app, opener.rect.center());
-        for page in ["", "Teams", "League & Prizes", "Tournament", "Unsaved changes ("] {
+        for page in ["", "Teams", "League & Prizes", "Tournament", "Bosses", "Monster Arena", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
             let shown = frame(&ctx, &mut app, vec![]);
             if !page.is_empty() {
                 let Some(t) = shown.iter().find(|t| t.label.starts_with(page)) else { continue };

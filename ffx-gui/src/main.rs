@@ -52,7 +52,9 @@ mod write_tests;
 use eframe::egui;
 use ffx_core::changes::Changes;
 use ffx_core::copying::Source;
+use ffx_core::platform::Platform;
 use ffx_core::session::Session;
+use ffx_core::sphere::Grid;
 use ffx_core::translate::{msg, tr};
 use files::ExportResult;
 use history::{History, Move, Snapshot};
@@ -93,6 +95,23 @@ struct FullFolder {
     save_as: bool,
 }
 
+/// A save to open in place of the one that is open.
+#[derive(Clone)]
+enum ToOpen {
+    File(PathBuf),
+    /// A new save, which isn't written before the user has confirmed.
+    New(NewSave),
+}
+
+/// What the menu for a new save offers.
+#[derive(Clone)]
+enum NewSave {
+    /// At the first point of Chapter Skip.
+    Game(Grid),
+    /// A New Game+ from the save in this file, as it was last saved.
+    Plus(PathBuf, Platform),
+}
+
 /// Everything the app keeps between frames. The modules named after a part of the window or a job add their methods.
 struct App {
     session: Option<Session>,
@@ -114,8 +133,10 @@ struct App {
     moves: Vec<Move>,
     /// What to call the edit made in this frame, if the button's own label won't do.
     edit_name: Option<String>,
-    /// A file waiting to be opened once the user confirms discarding unsaved edits.
-    pending_open: Option<PathBuf>,
+    /// What to open once the user confirms discarding unsaved edits.
+    pending_open: Option<ToOpen>,
+    /// The save to make a New Game+ from, while a note says what that resets.
+    plus_note: Option<NewSave>,
     /// The main window's close was held back because of unsaved edits; asking what to do.
     confirm_close: bool,
     /// The user chose to close anyway (or saved first), so let the next close through.
@@ -163,6 +184,7 @@ impl App {
             moves: vec![],
             edit_name: None,
             pending_open: None,
+            plus_note: None,
             confirm_close: false,
             allow_close: false,
             suspect: None,
@@ -198,7 +220,7 @@ impl App {
     fn go(&mut self, m: Move) {
         let Some((to, name)) = self.history.go(m) else { return };
         let Some(s) = self.session.as_mut() else { return };
-        s.dirty = to.save.buf != s.saved.buf || !s.synced.is_empty();
+        s.dirty = to.save.buf != s.saved.buf || s.changed_by_opening();
         s.opened.save = to.save;
         s.language = to.language;
         self.sphere.restore(&s.opened.save, to.pending);
@@ -295,7 +317,10 @@ impl App {
             Tab::Characters => characters::show(ui, &mut self.chars, save, saved, &mut self.sphere.pending),
             Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
             Tab::Items => items::show(ui, &mut self.items, save),
-            Tab::Misc => misc_tab::show(ui, &mut self.misc, save),
+            Tab::Misc => {
+                let shown = self.sphere.pending.shown(save);
+                misc_tab::show(ui, &mut self.misc, save, &shown, saved)
+            }
         };
         s.dirty |= changed;
     }
@@ -351,7 +376,7 @@ mod tests {
                                     0 => characters::show(ui, &mut chars, &mut save, &saved, &mut Default::default()),
                                     1 => equipment::show(ui, &mut equip, &mut save, &mut status),
                                     2 => items::show(ui, &mut items_st, &mut save),
-                                    _ => misc_tab::show(ui, &mut misc_st, &mut save),
+                                    _ => misc_tab::show(ui, &mut misc_st, &mut save, &saved, &saved),
                                 };
                                 assert!(!changed, "tab {tab} reported a change without input");
                             });

@@ -8,10 +8,9 @@
 //! alone they would leave a save the game never makes.
 
 use crate::abilities;
-use crate::actions;
 use crate::aeon::{self, OwnStats};
 use crate::bits::MultiFlag;
-use crate::edit::{self, Stat, BASE_STATS, CHARACTERS, FIRST_AEON};
+use crate::edit::{self, InventorySlot, Stat, CHARACTERS, FIRST_AEON};
 use crate::equipment::{self, Record};
 use crate::flags::{Flag, OVERDRIVE_MODE_FLAGS};
 use crate::language;
@@ -52,10 +51,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             if edit::read_stat(to, stat, ch)? == v {
                 return Ok(());
             }
-            if ch >= FIRST_AEON && BASE_STATS.contains(stat) {
-                return aeon::write_bonus(to, &OwnStats::read(to), ch, stat, v);
-            }
-            edit::write_stat(to, stat, ch, v).map(|_| ())
+            aeon::set_stat(to, &OwnStats::read(to), ch, stat, v)
         }
         Source::Affection(ch) => edit::set_affection(to, ch, edit::affection(from, ch)?),
         Source::Ability(ch, flag) => {
@@ -92,15 +88,9 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             }
             held.into_iter().flatten().try_for_each(|item| amount(from, to, item))
         }
-        Source::KeyItem(f) => {
-            f.write(to, f.java_checked(from)?)?;
-            actions::sync_primer_count(to)
-        }
+        Source::KeyItem(f) => f.write(to, f.java_checked(from)?).map(drop),
         Source::Equipment(record) => gear(from, to, record),
-        Source::Field(f) => {
-            f.write(to, f.read(from)?)?;
-            if f.offset == misc::GAME_TIME { actions::sync_misc_header(to) } else { Ok(()) }
-        }
+        Source::Field(f) => f.write(to, f.read(from)?).map(drop),
     }
 }
 
@@ -134,12 +124,8 @@ fn name(from: &Save, to: &mut Save, ch: usize) -> Result<(), String> {
 
 /// Own as many of an item as `from` does, on the line it has or a new one. None removes it.
 fn amount(from: &Save, to: &mut Save, item: &Entry) -> Result<(), String> {
-    let lines = |s: &Save| -> Result<Vec<(usize, u8)>, String> {
-        let slots = edit::inventory(s)?.into_iter().enumerate();
-        Ok(slots.filter(|(_, s)| !s.is_empty() && item.matches_memory(&[s.index, s.kind])).map(|(i, s)| (i, s.quantity)).collect())
-    };
-    let total = |lines: &[(usize, u8)]| lines.iter().map(|&(_, n)| u32::from(n)).sum::<u32>().min(edit::MAX_QUANTITY.into()) as u8;
-    let (wanted, held) = (lines(from)?, lines(to)?);
+    let total = |lines: &[(usize, InventorySlot)]| lines.iter().map(|(_, s)| u32::from(s.quantity)).sum::<u32>().min(edit::MAX_QUANTITY.into()) as u8;
+    let (wanted, held) = (edit::lines_of(from, item)?, edit::lines_of(to, item)?);
     let n = total(&wanted);
     if wanted.is_empty() == held.is_empty() && n == total(&held) {
         return Ok(());
@@ -197,8 +183,7 @@ fn gear(from: &Save, to: &mut Save, record: usize) -> Result<(), String> {
     if let Some(why) = wrong(&piece) {
         return Err(why.into());
     }
-    // As `equipment::set_capacity` has it.
-    piece.raw[equipment::CAPACITY] = piece.capacity().min(equipment::AUTO_ABILITY_SLOTS as u8).max(piece.filled_abilities() as u8);
+    piece.raw[equipment::CAPACITY] = piece.capacity_for(piece.capacity());
     for i in 0..equipment::RECORDS {
         if same_piece(&Record::read(to, i)?, &piece) {
             return Ok(());
@@ -210,6 +195,7 @@ fn gear(from: &Save, to: &mut Save, record: usize) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::BASE_STATS;
     use crate::changes::{between, compare, Changes};
     use crate::fixtures::{early, later};
     use crate::language::Language;
@@ -267,7 +253,7 @@ mod tests {
         let titles: std::collections::BTreeSet<_> = sources(&c).into_iter().map(|(t, _)| t.split(':').next().unwrap().to_string()).filter(|t| !CHARACTERS.contains(&t.as_str())).collect();
         assert_eq!(titles.into_iter().collect::<Vec<_>>(), ["Equipment", "Items", "Key items", "Misc"]);
         for (text, what) in sources(&c) {
-            assert!(!matches!(what, Source::Field(f) if f.label.contains("Room") || f.label.contains("Storyline")), "{text}");
+            assert!(!matches!(what, Source::Field(f) if f.label.contains("Room") || f.label.contains("Story Progress")), "{text}");
         }
     }
 
@@ -401,7 +387,7 @@ mod tests {
 
     #[test]
     fn an_aeons_total_goes_along_with_its_bonus() {
-        let strength = &BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         let (mut from, to) = (later(), later());
         aeon::write_bonus(&mut from, &OwnStats::read(&later()), FIRST_AEON, strength, 7).unwrap();
         let new = copied(Source::Stat(FIRST_AEON, strength), &from, &to);
@@ -436,7 +422,7 @@ mod tests {
     #[test]
     fn equipment_is_added_without_replacing_any() {
         let (mut from, to) = (later(), later());
-        let spare = (0..34).find(|&i| Record::read(&to, i).is_ok_and(|r| r.occupied() && r.equipped_on() == equipment::NOBODY)).unwrap();
+        let spare = (0..34).find(|&i| Record::read(&to, i).is_ok_and(|r| r.occupied() && r.equipped_on() == edit::NOBODY)).unwrap();
         equipment::set_attack_power(&mut from, spare, 99).unwrap();
         let new = copied(Source::Equipment(spare), &from, &to);
         assert_eq!(Record::read(&new, spare), Record::read(&to, spare), "the piece in the same slot");
