@@ -16,7 +16,7 @@
 //!
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
-use crate::abilities::grid_edit;
+use crate::abilities::{follow_nodes, grid_edit};
 use crate::edit::{self, Stat};
 use crate::save::Save;
 use crate::translate::{tr, trn};
@@ -99,6 +99,28 @@ pub fn change_nodes(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(u
     })
 }
 
+/// `change_nodes` that touches no other activation bits than those in `act`: whoever had a node still has it, also if it
+/// becomes empty or a lock. For `reset_nodes`.
+pub fn change_types(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(usize, usize), bool>) -> Result<(), String> {
+    types.keys().chain(act.keys().map(|(i, _)| i)).try_for_each(|&i| check_node(i))?;
+    follow_nodes(s, |s| {
+        types.iter().try_for_each(|(&i, &t)| s.set(node_offset(i), &[t]))?;
+        act.iter().try_for_each(|(&(i, ch), &on)| write_bit(s, i, ch, on))
+    })
+}
+
+/// The nodes that hold something else than at the start of a new game, and what they had.
+pub fn changed_nodes(s: &Save) -> Result<BTreeMap<usize, u8>, String> {
+    let start = new_game_types(Grid::read(s)?).iter().copied().enumerate();
+    Ok(start.filter(|&(i, t)| t != 0xFF && node_type(s, i) != Ok(t)).collect())
+}
+
+/// Give every node what it has in a new game, locks included. Activation bits, trails and positions stay.
+pub fn reset_nodes(s: &mut Save) -> Result<(), String> {
+    let types = changed_nodes(s)?;
+    change_types(s, &types, &BTreeMap::new())
+}
+
 /// What someone does on the grid as they walk, the way Auto-build plans it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Walked {
@@ -112,7 +134,7 @@ pub struct Walked {
 
 pub fn walk(s: &mut Save, w: &Walked) -> Result<(), String> {
     w.nodes.iter().map(|(i, _)| i).chain(&w.locks).try_for_each(|&i| check_node(i))?;
-    grid_edit(s, |s| {
+    follow_nodes(s, |s| {
         w.locks.iter().try_for_each(|&i| write_type(s, i, EMPTY_NODE))?;
         w.nodes.iter().try_for_each(|&(i, ch)| write_bit(s, i, ch, true))
     })?;
@@ -550,8 +572,8 @@ impl SplitMix {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{later, set_activated};
-    use crate::tables;
+    use crate::fixtures::{early, later, set_activated};
+    use crate::{abilities, tables};
 
 
     #[test]
@@ -576,6 +598,55 @@ mod tests {
         assert_eq!(before, after);
         // Other nodes were still cleared.
         assert!((0..NODE_SLOTS).filter(|i| !empties.contains(i)).all(|i| s.buf[node_offset(i) + 1] == 0));
+    }
+
+    /// The game's lists are what its own new save has, and all that differs in later ones is what a player can do.
+    #[test]
+    fn the_starting_grid_is_that_of_the_game() {
+        assert_eq!(changed_nodes(&early()), Ok(BTreeMap::new()));
+        let changed = changed_nodes(&later()).unwrap();
+        assert!(!changed.is_empty() && changed.values().all(|&t| t == EMPTY_NODE || is_lock(t)), "{changed:?}");
+    }
+
+    /// Only type bytes change, whatever was done to the grid, on each of them. What characters know follows their nodes.
+    #[test]
+    fn a_reset_changes_only_types() {
+        let ops: [fn(&mut Save) -> Result<(), String>; 5] = [
+            max_sphere_grid,
+            delete_all_nodes,
+            |s| delete_lock_nodes(s).and_then(|_| activate_all(s, Some(3))),
+            |s| scramble(s, 42, 126, &mut |n| n / 2),
+            |s| {
+                // Known without a node.
+                delete_ability_nodes(s)?;
+                (0..PARTY).try_for_each(|ch| abilities::all().iter().try_for_each(|a| abilities::set(s, ch, a, true)))
+            },
+        ];
+        for grid in [Grid::Original, Grid::Standard, Grid::Expert] {
+            for op in ops {
+                let mut s = early();
+                s.set_bit(GRID_FLAGS, 6, grid == Grid::Standard).unwrap();
+                s.set_bit(GRID_FLAGS, 7, grid == Grid::Expert).unwrap();
+                assert_eq!(Grid::of(&s), grid);
+                reset_nodes(&mut s).unwrap();
+                op(&mut s).unwrap();
+                let before = s.clone();
+                reset_nodes(&mut s).unwrap();
+                assert_eq!(changed_nodes(&s), Ok(BTreeMap::new()));
+                for i in 0..NODE_SLOTS {
+                    assert_eq!(s.buf[node_offset(i) + 1], before.buf[node_offset(i) + 1], "{grid:?} node {i}");
+                }
+                assert!(s.buf[LINKS..LINKS + LINK_COUNT] == before.buf[LINKS..LINKS + LINK_COUNT]);
+                assert!(s.buf[POSITIONS..POSITIONS + 2 * PARTY] == before.buf[POSITIONS..POSITIONS + 2 * PARTY]);
+                for a in abilities::all() {
+                    let home = (0..grid.node_count()).find(|&i| node_type(&s, i) == Ok(a.node));
+                    let Some(home) = home else { continue };
+                    for ch in (0..PARTY).filter(|&ch| activated(&s, home, ch).unwrap()) {
+                        assert_eq!(edit::character_flag(&s, a.flag, ch), Ok(true));
+                    }
+                }
+            }
+        }
     }
 
     #[test]

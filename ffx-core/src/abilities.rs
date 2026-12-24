@@ -131,6 +131,14 @@ fn on_grid(s: &Save) -> Result<Vec<(bool, u8)>, String> {
 /// Make any change to the grid, then let what each character knows follow it: an ability whose last
 /// active node went is forgotten, one that gained an active node is learned.
 pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+    follow_nodes(s, change)?;
+    // A new node for an ability that someone already knew without one.
+    sync(s).map(|_| ())
+}
+
+/// `grid_edit` for a change that must leave who has which node alone. Someone who knew an ability without a node still
+/// knows it, and doesn't get its new one, until `sync` runs the next time.
+pub(crate) fn follow_nodes(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
     let before = on_grid(s)?;
     change(s)?;
     let after = on_grid(s)?;
@@ -139,8 +147,7 @@ pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(
             set_character_flag(s, a.flag, ch, n.1 >> ch & 1 == 1)?;
         }
     }
-    // A new node for an ability that someone already knew without one.
-    sync(s).map(|_| ())
+    overdrives::sync(s).map(|_| ())
 }
 
 /// Switch on whichever side is missing where a party member's abilities and activated nodes differ.

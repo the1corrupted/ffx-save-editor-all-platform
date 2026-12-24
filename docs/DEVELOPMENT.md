@@ -957,6 +957,10 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   action from the Java editor: activate / deactivate (all nodes, by node type, links; for one
   character or everyone), Max Sphere Grid, maximise / minimise stat nodes, the five deletes, and
   Scramble.
+* Reset All Nodes (not in Java): `Pending::reset` stages the types of a new game for the save's grid (`dat09`-`dat11`).
+  Those are the types in the game's own first save (Standard, all 860). In a played Expert save the 18 that differ are
+  opened locks and filled nodes. No activation bit changes, not even on nodes that become empty or a lock again
+  (`sphere::change_types`), and what characters know follows their nodes as for any other change.
 * Scramble (from ComboActionButtonPanel): "Scramble Stat Nodes" (types 2-38) or "Scramble Ability
   Nodes" (types 42-126) shuffles those types among the nodes that already hold them, over all 860
   slots. On the grid only node type bytes change; unlocks, links and positions stay, and the set of types is
