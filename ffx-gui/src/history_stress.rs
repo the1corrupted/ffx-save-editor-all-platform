@@ -268,6 +268,7 @@ pub fn one_of_each() -> Vec<Edit> {
         on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
         on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
         on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
+        on_grid(&["pending::set_ability"], |p, s| p.set_ability(s, abilities::all()[60].node, AURON, true).unwrap()),
         edit("Learn an ability", &["pending::stage", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();

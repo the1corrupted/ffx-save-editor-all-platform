@@ -849,7 +849,7 @@ mod tests {
         assert!(overdrives::of(edit::LULU).all(|i| overdrives::is_on(&save, i)));
     }
 
-    /// Ticking an ability here saves the same as clicking its node on the map: the ability, the node, the trails and
+    /// Ticking an ability here saves the same as clicking its node on the map, or ticking it in the node's menu: the ability, the node, the trails and
     /// Lulu's Fury. So does going back, also among the pending nodes of Max Stats.
     #[test]
     fn an_ability_and_its_node_change_alike() {
@@ -859,13 +859,14 @@ mod tests {
         let compare = |(save, pending): &(Save, Pending), ch: usize, a: &abilities::GridAbility| {
             let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(save, n) == Ok(a.node)).unwrap();
             let had = sphere::activated(save, node, ch).unwrap();
-            let (mut save, mut here, mut map) = (save.clone(), pending.clone(), pending.clone());
+            let (mut save, mut here, mut map, mut menu) = (save.clone(), pending.clone(), pending.clone(), pending.clone());
             for on in [!had, had] {
                 let what = format!("{} of {ch}: {on}", a.flag.label);
                 assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on), "{what} waits for a save");
                 map.toggle(&save, node, ch);
-                let (here, map) = (here.applied(&save).unwrap(), map.applied(&save).unwrap());
-                assert!(here.buf == map.buf, "{what}");
+                menu.set_ability(&save, a.node, ch, on).unwrap();
+                let (here, map, menu) = (here.applied(&save).unwrap(), map.applied(&save).unwrap(), menu.applied(&save).unwrap());
+                assert!(here.buf == map.buf && here.buf == menu.buf, "{what}");
                 assert_eq!(edit::character_flag(&here, a.flag, ch), Ok(on), "{what}");
                 assert_eq!(sphere::activated(&here, node, ch), Ok(on), "{what}");
             }

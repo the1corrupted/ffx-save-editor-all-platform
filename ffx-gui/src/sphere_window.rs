@@ -395,6 +395,17 @@ impl Pending {
         }
     }
 
+    /// Whether a character will know the ability that nodes of this type teach: they have one of those nodes.
+    fn knows(&self, save: &Save, node_type: u8, ch: usize) -> bool {
+        (0..NODE_SLOTS).any(|n| self.node_type(save, n) == Some(node_type) && self.active(save, n, ch))
+    }
+
+    /// Teach a character the ability that nodes of this type teach, or take it away, as the Characters tab does.
+    pub fn set_ability(&mut self, save: &Save, node_type: u8, ch: usize, on: bool) -> Result<(), String> {
+        let ability = abilities::all().iter().find(|a| a.node == node_type).ok_or("not an ability")?;
+        self.stage(save, |s| abilities::set(s, ch, ability, on)).map(|_| ())
+    }
+
     /// Stage clearing every character bit on empty nodes (including locks staged to become
     /// empty), the state the game leaves them in. Returns how many bits will be cleared.
     pub fn clean_empty(&mut self, save: &Save) -> usize {
@@ -1414,9 +1425,15 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
                 ui.separator();
                 ui.label(tr("Unlock for:"));
                 for (c, who) in NAMES.iter().enumerate() {
-                    let mut on = st.pending.active(save, node, c);
+                    // An ability counts as a whole, also on an edited grid that has it on several nodes.
+                    let ability = sphere::is_ability(t);
+                    let mut on = if ability { st.pending.knows(save, t, c) } else { st.pending.active(save, node, c) };
                     if ui.checkbox(&mut on, RichText::new(tr(who)).color(CHAR_COLORS[c])).changed() {
-                        st.pending.set_active(save, node, c, on);
+                        if !ability {
+                            st.pending.set_active(save, node, c, on);
+                        } else if let Err(e) = st.pending.set_ability(save, t, c, on) {
+                            st.msg = e;
+                        }
                     }
                 }
             }
@@ -1857,6 +1874,43 @@ mod tests {
         s.drag(PointerButton::Secondary, at, &[]);
         assert!(s.text("Unlock for:").is_some());
         assert!(s.text("Clear node").is_none() && s.text("Fill with:").is_none());
+    }
+
+    /// Ticking someone in the menu of an ability is what ticking the ability on the Characters tab is. If the grid has
+    /// it on two nodes, both menus say who knows it, and taking it away locks both.
+    #[test]
+    fn the_menu_changes_an_ability_like_the_characters_tab() {
+        let start = fixtures::save(fixtures::LATER);
+        let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&start, n).is_ok_and(|t| sphere::is_ability(t) && !Pending::default().knows(&start, t, 0))).unwrap();
+        let t = sphere::node_type(&start, n).unwrap();
+        let a = abilities::all().iter().find(|a| a.node == t).unwrap();
+        let mut twice = start.clone();
+        let other = free_node(&start);
+        sphere::set_node_type(&mut twice, other, t).unwrap();
+        for save in [start, twice] {
+            let have = |p: &Pending| [n, other].map(|n| p.node_type(&save, n) == Some(t) && p.active(&save, n, 0));
+            let two = sphere::node_type(&save, other) == Ok(t);
+            let mut s = Screen::new(n, 1.0, 1.0);
+            s.save = save.clone();
+            let mut page = (save.clone(), Pending::default());
+            for (from, on) in [(n, true), (n, false), (n, true)] {
+                let at = s.at(from);
+                s.drag(PointerButton::Secondary, at, &[]);
+                s.click_text("Tidus");
+                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
+                assert!(s.st.pending == page.1 && page.0.buf == save.buf, "{two} {on}");
+                assert_eq!(s.st.pending.knows(&save, t, 0), on);
+                s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+            }
+            if two {
+                // Both nodes on, by clicks on the map.
+                let mut p = Pending::default();
+                [n, other].iter().for_each(|&n| p.toggle(&save, n, 0));
+                assert_eq!(have(&p), [true, true]);
+                p.set_ability(&save, t, 0, false).unwrap();
+                assert!(have(&p) == [false, false] && p.is_empty());
+            }
+        }
     }
 
     /// The same as in the game: an MP Sphere on empty node 69 changes its type and nothing else.
