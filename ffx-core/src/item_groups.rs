@@ -1,5 +1,4 @@
-//! The types of inventory items, for lists with headings. Only the order on screen comes from here: a save keeps its
-//! items in the player's own order, and every item keeps its code.
+//! The types of inventory items and their order in each: the headings of the lists to pick an item from.
 //!
 //! What the items do is from the item pages of jegged.com.
 
