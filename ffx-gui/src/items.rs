@@ -139,7 +139,7 @@ impl State {
     }
 }
 
-/// The Actions menu: what changes the whole inventory, then the bundles, then what the party lacks at its point of the
+/// The Actions menu: what changes the whole inventory, sorting, the bundles, then what the party lacks at its point of the
 /// story. Returns true if the save was changed.
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
@@ -160,6 +160,19 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     if item(ui, tr("Clear Inventory"), tr("Empties all 112 slots. Key items stay.")) {
         st.confirm = Some(Confirm::Clear);
     }
+    ui.separator();
+    ui.menu_button(tr("Sort by"), |ui| {
+        let ways = [
+            (tr("Type, ascending"), tr("Medicine first, then attack items, support items, distillers, spheres and the rest, each from weak to strong"), false),
+            (tr("Type, descending"), tr("The same order backwards"), true),
+        ];
+        for (label, about, descending) in ways {
+            let blocked = edit::is_sorted_by_type(save, descending).then(|| tr("It is in this order already.").to_string());
+            if widgets::menu_action(ui, label, about, vec![], tr("Moves the items to other slots in the save. Empty slots go last."), blocked) {
+                dirty |= st.did(edit::sort_by_type(save, descending), tr("Sorted the inventory by type").into());
+            }
+        }
+    });
     let amount = |name: &str, n: u32| tr!("{n} × {item}", n, item = tr(name));
     let note = tr("Adds to what you have, up to 99 of each.");
     ui.separator();

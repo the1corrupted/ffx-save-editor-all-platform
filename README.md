@@ -213,9 +213,9 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
   characters become inactivated).
 * **Items:** Get All Key Items.
 * **Items › Actions:** Get 99 of Every Item (replaces the whole inventory, and asks first), the gentler "Set
-  owned items to 99", Clear Inventory, and bundles that add to what you have: Potions, Remedies and Spheres.
-  Add suggested missing items adds the healing items, Key Spheres and
-  spheres for unspent sphere levels that you lack at your point of the story.
+  owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and bundles
+  that add to what you have: Potions, Remedies and Spheres. Add suggested missing items adds the healing
+  items, Key Spheres and spheres for unspent sphere levels that you lack at your point of the story.
 * **Misc / Flags › Actions:** Capture All Monsters, unlock airship destinations, Luca theater
   spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor
   glitch, Get All Overdrives, and New Game+.

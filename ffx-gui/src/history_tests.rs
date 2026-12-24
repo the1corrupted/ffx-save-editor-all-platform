@@ -487,6 +487,18 @@ fn an_item_bundle_is_one_step() {
     t.app.go(Move::Undo);
     assert!(save(&t).same_content(&start));
 
+    // Sorting is one step too, and its button is off when there is nothing to move.
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    t.click("Type, ascending");
+    assert!(edit::is_sorted_by_type(&save(&t), false) && !save(&t).same_content(&start));
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    assert!(t.at("Type, ascending").is_none() && t.at("Type, descending").is_some());
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
     // What this point of the story calls for, and no gil.
     let gil = t.gil();
     t.click("Actions ⏷");
