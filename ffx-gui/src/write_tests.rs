@@ -1,17 +1,17 @@
 //! Only a save may write to disk. These tests run the whole app without a window, click everything
 //! that isn't a save button, and check that the file and its folder stay exactly as they were.
 
-use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::first_screen::{FROM_ANOTHER, FROM_A_SAVE, GENERATE, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
-use crate::{details_window, fixtures, App, Tab};
+use crate::{details_window, fixtures, App, Tab, ToOpen};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// The buttons that write a file, and those that only open the system's file dialog.
-pub const NOT_CLICKED: [&str; 7] = ["Save", "Save As…", "Save all", "Export", "Open…", "Import players from another save…", details_window::CHOOSE];
+pub const NOT_CLICKED: [&str; 10] = ["Save", "Save As…", "Save all", "Export", "Open…", "New ⏷", FROM_A_SAVE, FROM_ANOTHER, "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here, with a test below.
 pub const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", "Misc / Flags", SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", "⚠ ⏷"];
@@ -520,6 +520,100 @@ fn generating_a_save_adds_one_file() {
     assert!(folder.untouched(), "the other files");
 }
 
+/// New is only there while a save is open. With unsaved edits it asks first, and nothing is written before the answer.
+#[test]
+fn new_asks_before_it_discards_edits() {
+    let folder = Folder::new("new", &[("ffx_001", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let show = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        frame(&ctx, app, vec![])
+    };
+    let press = |app: &mut App, label: &str| {
+        let at = show(app).iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    assert!(!show(&mut app).iter().any(|t| t.label == "New ⏷"), "the first screen has its own button");
+    let old = folder.dir.join("ffx_001");
+    app.open(&old);
+    app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+    for answer in ["Cancel", "Discard and continue"] {
+        press(&mut app, "New ⏷");
+        press(&mut app, "Standard");
+        assert!(!show(&mut app).iter().any(|t| t.label.starts_with("Expert Sphere")), "the menu closes");
+        assert!(folder.untouched() && app.unsaved() && app.session.as_ref().unwrap().path == old, "before {answer}");
+        press(&mut app, answer);
+        assert!(app.pending_open.is_none());
+        assert_eq!(folder.untouched(), answer == "Cancel");
+        assert_eq!(app.unsaved(), answer == "Cancel");
+    }
+    assert_eq!(app.session.as_ref().unwrap().path, folder.dir.join("ffx_002"));
+    // Without edits there is nothing to ask.
+    press(&mut app, "New ⏷");
+    press(&mut app, "Expert");
+    assert_eq!(app.session.as_ref().unwrap().path, folder.dir.join("ffx_003"));
+    for made in ["ffx_002", "ffx_003"] {
+        std::fs::remove_file(folder.dir.join(made)).unwrap();
+    }
+    assert!(folder.untouched(), "the save that was open");
+}
+
+/// New Game+ from the open save: a note first, then the question about unsaved edits. They only get into the copy if
+/// they are saved, and the save it is from is never changed otherwise.
+#[test]
+fn new_game_plus_makes_a_new_file() {
+    use ffx_core::misc::GIL_FIELD;
+    let folder = Folder::new("plus", &[("ffx_001", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.saves_folder = Some(folder.dir.clone());
+    let press = |app: &mut App, label: &str| {
+        frame(&ctx, app, vec![]);
+        let shown = frame(&ctx, app, vec![]);
+        let at = shown.iter().find(|t| t.label.starts_with(label)).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        tap(&ctx, app, at);
+    };
+    let gil = |app: &App| GIL_FIELD.read(&app.session.as_ref().unwrap().opened.save).unwrap();
+    let old = folder.dir.join("ffx_001");
+    let mut made = 1;
+    for answer in [None, Some("Cancel"), Some("Discard and continue"), Some("Save and continue")] {
+        app.open(&old);
+        let before = gil(&app);
+        if answer.is_some() {
+            let s = app.session.as_mut().unwrap();
+            GIL_FIELD.write(&mut s.opened.save, 4321).unwrap();
+            s.dirty = true;
+        }
+        press(&mut app, "New ⏷");
+        press(&mut app, "From ffx_001");
+        press(&mut app, "Cancel");
+        assert!(app.plus_note.is_none() && app.session.as_ref().unwrap().path == old && !folder.dir.join(format!("ffx_{:03}", made + 1)).exists());
+        press(&mut app, "New ⏷");
+        press(&mut app, "From ffx_001");
+        press(&mut app, "Create New Game+");
+        if let Some(answer) = answer {
+            assert_eq!(app.session.as_ref().unwrap().path, old, "it asks first");
+            press(&mut app, answer);
+        }
+        let s = app.session.as_ref().unwrap();
+        if answer == Some("Cancel") {
+            assert!(s.path == old && app.unsaved());
+            continue;
+        }
+        made += 1;
+        assert_eq!(s.path, folder.dir.join(format!("ffx_{made:03}")), "{answer:?}: {}", app.status);
+        assert_eq!(ffx_core::chapter::story(&s.opened.save), 0);
+        let saved = answer == Some("Save and continue");
+        assert_eq!(gil(&app), if saved { 4321 } else { before });
+        assert!(!app.unsaved());
+        assert_eq!(std::fs::read(&old).unwrap() == fixtures::LATER, !saved, "{answer:?}");
+    }
+}
+
 /// With every number up to 199 taken, a new save and Save As both warn first, and nothing is written.
 #[test]
 fn a_full_folder_gives_a_warning() {
@@ -542,6 +636,16 @@ fn a_full_folder_gives_a_warning() {
     press(&mut app, "OK");
     assert!(app.full_folder.is_none());
     app.open(&folder.dir.join("ffx_199"));
+    // New says so at once, without asking to discard edits for nothing.
+    app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+    press(&mut app, "New ⏷");
+    press(&mut app, "Expert");
+    assert!(app.full_folder.as_ref().is_some_and(|f| !f.save_as) && app.pending_open.is_none() && app.unsaved());
+    press(&mut app, "OK");
+    press(&mut app, "New ⏷");
+    press(&mut app, "From ffx_199");
+    assert!(app.full_folder.is_some() && app.plus_note.is_none());
+    press(&mut app, "OK");
     press(&mut app, "Save As…");
     assert!(app.full_folder.as_ref().is_some_and(|f| f.save_as));
     press(&mut app, "Cancel");
@@ -574,7 +678,7 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(app.session.is_some());
     edit(&mut app);
     drop_file(&mut app, "ffx_000");
-    let waiting = app.pending_open.take().expect("asks before it discards the edits");
+    let Some(ToOpen::File(waiting)) = app.pending_open.take() else { panic!("asks before it discards the edits") };
     app.open(&waiting);
     assert!(folder.untouched(), "discarding the edits for another file");
 

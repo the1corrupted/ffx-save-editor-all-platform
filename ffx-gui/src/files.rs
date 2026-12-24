@@ -2,7 +2,7 @@
 
 use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
-use crate::{characters, items, widgets, App, FullFolder};
+use crate::{characters, items, widgets, App, FullFolder, ToOpen};
 use ffx_core::edit;
 use ffx_core::new_save;
 use ffx_core::overdrives;
@@ -20,7 +20,7 @@ pub struct ExportResult {
 impl App {
     pub fn request_open(&mut self, p: PathBuf) {
         if self.unsaved() {
-            self.pending_open = Some(p);
+            self.pending_open = Some(ToOpen::File(p));
         } else {
             self.open(&p);
         }
