@@ -384,7 +384,19 @@ impl Pending {
         }
     }
 
-    pub fn set_active(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
+    /// Switch a node on or off for a character, whichever way the user does it. An ability is changed as a whole, as on
+    /// the Characters tab: should an edited grid have it on several nodes, they never differ.
+    pub fn switch(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
+        let ability = self.node_type(save, node).and_then(|t| abilities::all().iter().find(|a| a.node == t));
+        match ability {
+            // Fails, without a change, only if what is pending doesn't fit the save.
+            Some(a) => _ = self.stage(save, |s| abilities::set(s, ch, a, on)),
+            None => self.set_active(save, node, ch, on),
+        }
+    }
+
+    /// One node's bit alone.
+    fn set_active(&mut self, save: &Save, node: usize, ch: usize, on: bool) {
         if !self.can_set(save, node, ch) {
             return;
         }
@@ -393,17 +405,6 @@ impl Pending {
         } else {
             self.act.insert((node, ch), on);
         }
-    }
-
-    /// Whether a character will know the ability that nodes of this type teach: they have one of those nodes.
-    fn knows(&self, save: &Save, node_type: u8, ch: usize) -> bool {
-        (0..NODE_SLOTS).any(|n| self.node_type(save, n) == Some(node_type) && self.active(save, n, ch))
-    }
-
-    /// Teach a character the ability that nodes of this type teach, or take it away, as the Characters tab does.
-    pub fn set_ability(&mut self, save: &Save, node_type: u8, ch: usize, on: bool) -> Result<(), String> {
-        let ability = abilities::all().iter().find(|a| a.node == node_type).ok_or("not an ability")?;
-        self.stage(save, |s| abilities::set(s, ch, ability, on)).map(|_| ())
     }
 
     /// Stage clearing every character bit on empty nodes (including locks staged to become
@@ -426,7 +427,7 @@ impl Pending {
 
     pub fn toggle(&mut self, save: &Save, node: usize, ch: usize) {
         let on = self.active(save, node, ch);
-        self.set_active(save, node, ch, !on);
+        self.switch(save, node, ch, !on);
     }
 
     pub fn position(&self, save: &Save, ch: usize) -> Option<u32> {
@@ -991,7 +992,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
                 let can = st.pending.can_set(save, i, c);
                 let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
                 if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
-                    st.pending.set_active(save, i, c, v);
+                    st.pending.switch(save, i, c, v);
                 }
             }
         });
@@ -1070,7 +1071,7 @@ fn node_list(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
                             st.pending.toggle_lock(save, i);
                         }
                     } else if ui.add_enabled(st.pending.can_set(save, i, st.ch), egui::Checkbox::new(&mut v, "")).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
-                        st.pending.set_active(save, i, st.ch, v);
+                        st.pending.switch(save, i, st.ch, v);
                     }
                     // The name never changes the save: it selects the node and shows it on the map.
                     let r = ui.selectable_label(st.node == i, rt);
@@ -1425,15 +1426,9 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
                 ui.separator();
                 ui.label(tr("Unlock for:"));
                 for (c, who) in NAMES.iter().enumerate() {
-                    // An ability counts as a whole, also on an edited grid that has it on several nodes.
-                    let ability = sphere::is_ability(t);
-                    let mut on = if ability { st.pending.knows(save, t, c) } else { st.pending.active(save, node, c) };
+                    let mut on = st.pending.active(save, node, c);
                     if ui.checkbox(&mut on, RichText::new(tr(who)).color(CHAR_COLORS[c])).changed() {
-                        if !ability {
-                            st.pending.set_active(save, node, c, on);
-                        } else if let Err(e) = st.pending.set_ability(save, t, c, on) {
-                            st.msg = e;
-                        }
+                        st.pending.switch(save, node, c, on);
                     }
                 }
             }
@@ -1876,41 +1871,38 @@ mod tests {
         assert!(s.text("Clear node").is_none() && s.text("Fill with:").is_none());
     }
 
-    /// Ticking someone in the menu of an ability is what ticking the ability on the Characters tab is. If the grid has
-    /// it on two nodes, both menus say who knows it, and both nodes change.
+    /// Clicking an ability's node, or ticking someone in its menu, is what ticking the ability on the Characters tab is.
+    /// If the grid has it on two nodes, both change, also where only one was on.
     #[test]
-    fn the_menu_changes_an_ability_like_the_characters_tab() {
+    fn an_ability_changes_as_a_whole_from_the_map_too() {
         let start = fixtures::save(fixtures::LATER);
-        let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&start, n).is_ok_and(|t| sphere::is_ability(t) && !Pending::default().knows(&start, t, 0))).unwrap();
+        let unknown = |n: usize| sphere::node_type(&start, n).is_ok_and(sphere::is_ability) && sphere::activated(&start, n, 0) == Ok(false);
+        let n = (200..NODE_SLOTS).find(|&n| unknown(n)).unwrap();
         let t = sphere::node_type(&start, n).unwrap();
         let a = abilities::all().iter().find(|a| a.node == t).unwrap();
-        let mut twice = start.clone();
         let other = free_node(&start);
+        let mut twice = start.clone();
         sphere::set_node_type(&mut twice, other, t).unwrap();
-        for save in [start, twice] {
-            let have = |p: &Pending| [n, other].map(|n| p.node_type(&save, n) == Some(t) && p.active(&save, n, 0));
-            let two = sphere::node_type(&save, other) == Ok(t);
-            let mut s = Screen::new(n, 1.0, 1.0);
-            s.save = save.clone();
-            let mut page = (save.clone(), Pending::default());
-            for (from, on) in [(n, true), (n, false), (n, true)] {
-                let at = s.at(from);
-                s.drag(PointerButton::Secondary, at, &[]);
-                s.click_text("Tidus");
-                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
-                assert!(s.st.pending == page.1 && page.0.buf == save.buf, "{two} {on}");
-                assert_eq!(s.st.pending.knows(&save, t, 0), on);
-                assert_eq!(have(&s.st.pending), [on, on && two]);
-                s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
-            }
-            if two {
-                // Both nodes on, by clicks on the map.
-                let mut p = Pending::default();
-                [n, other].iter().for_each(|&n| p.toggle(&save, n, 0));
-                assert_eq!(have(&p), [true, true]);
-                assert!(p == s.st.pending, "the same as ticking it");
-                p.set_ability(&save, t, 0, false).unwrap();
-                assert!(have(&p) == [false, false] && p.is_empty());
+        let mut half = twice.clone();
+        sphere::change_nodes(&mut half, &BTreeMap::new(), &[((other, 0), true)].into()).unwrap();
+        for (save, nodes) in [(start, vec![n]), (twice, vec![n, other]), (half, vec![n, other])] {
+            for by_menu in [false, true] {
+                let mut s = Screen::new(n, 1.0, 1.0);
+                s.save = save.clone();
+                let mut page = (save.clone(), Pending::default());
+                for on in [true, false, true] {
+                    let at = s.at(n);
+                    if by_menu {
+                        s.drag(PointerButton::Secondary, at, &[]);
+                        s.click_text("Tidus");
+                        s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+                    } else {
+                        s.drag(PointerButton::Primary, at, &[]);
+                    }
+                    crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
+                    assert!(s.st.pending == page.1 && page.0.buf == save.buf, "{nodes:?}, menu {by_menu}: {on}");
+                    assert!(nodes.iter().all(|&n| s.st.pending.active(&save, n, 0) == on), "{nodes:?}, menu {by_menu}: {on}");
+                }
             }
         }
     }

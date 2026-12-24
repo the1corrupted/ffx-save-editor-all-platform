@@ -263,12 +263,11 @@ pub fn one_of_each() -> Vec<Edit> {
         // Changes that wait on the sphere grid.
         on_grid(&["pending::clean_empty"], |p, s| assert!(p.clean_empty(s) > 0)),
         on_grid(&["pending::toggle"], |p, s| p.toggle(s, stat_node(s, AURON), AURON)),
-        on_grid(&["pending::set_active"], |p, s| p.set_active(s, stat_node(s, 3), 3, true)),
+        on_grid(&["pending::switch"], |p, s| p.switch(s, stat_node(s, 3), 3, true)),
         on_grid(&["pending::toggle_lock"], |p, s| assert!(p.toggle_lock(s, (0..sphere::NODE_SLOTS).find(|&n| sphere::is_lock(sphere::node_type(s, n).unwrap())).unwrap()))),
         on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
         on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
         on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
-        on_grid(&["pending::set_ability"], |p, s| p.set_ability(s, abilities::all()[60].node, AURON, true).unwrap()),
         edit("Learn an ability", &["pending::stage", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();
