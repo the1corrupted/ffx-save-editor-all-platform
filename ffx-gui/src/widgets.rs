@@ -304,12 +304,32 @@ pub fn grouped_combo(
     groups: &[Group],
     group: impl Fn(&Entry) -> usize,
 ) -> Option<&'static Entry> {
+    grouped_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, "", groups, |e| (group(e), 0))
+}
+
+/// `grouped_combo` with its own order: `place` gives each entry's section and its place in it. The closed box shows
+/// `current`, and `none` is shown in the list when nothing matches the search.
+#[allow(clippy::too_many_arguments)]
+pub fn grouped_core(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    table: &'static [Entry],
+    mem: &[u8],
+    current: String,
+    width: f32,
+    filter: &mut String,
+    tip: String,
+    none: &str,
+    groups: &[Group],
+    place: impl Fn(&Entry) -> (usize, usize),
+) -> Option<&'static Entry> {
+    let group = |e: &Entry| place(e).0;
     let size = table.iter().filter(|e| group(e) < groups.len()).count() + groups.iter().filter(|g| !g.title.is_empty()).count();
-    search_combo(ui, id, entry_label(table, mem), width, filter, tip, size, size > 12, |ui, q| {
+    search_combo(ui, id, current, width, filter, tip, size, size > 12, |ui, q| {
         let mut picked = None;
         let mut any = false;
         for (gi, g) in groups.iter().enumerate() {
-            let rows: Vec<&'static Entry> = table
+            let mut rows: Vec<&'static Entry> = table
                 .iter()
                 .filter(|e| group(e) == gi)
                 .filter(|e| q.is_empty() || entry_name(table, e).to_lowercase().contains(q))
@@ -317,6 +337,7 @@ pub fn grouped_combo(
             if rows.is_empty() {
                 continue;
             }
+            rows.sort_by_key(|e| place(e).1);
             if !g.title.is_empty() {
                 let head = RichText::new(g.title).small();
                 ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
@@ -335,6 +356,9 @@ pub fn grouped_combo(
                     picked = Some(e);
                 }
             }
+        }
+        if !any && !none.is_empty() {
+            ui.label(RichText::new(none).color(MUTED));
         }
         picked
     })

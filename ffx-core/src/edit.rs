@@ -5,6 +5,7 @@
 //! checked against two genuine Steam saves (see `tests/fixtures`).
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
+use crate::item_groups;
 use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::PARTY;
@@ -472,6 +473,33 @@ pub fn combine_duplicates(save: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
+/// The slots in the order of `item_groups`: by type, then from weak to strong, or all of that backwards. Codes that aren't
+/// inventory items come after the items, and empty slots last. Lines that tie stay in the order they had.
+fn sorted_by_type(slots: &[InventorySlot], descending: bool) -> Vec<InventorySlot> {
+    let mut out = slots.to_vec();
+    out.sort_by(|a, b| {
+        let last = |s: &InventorySlot| (s.is_empty(), item_groups::place([s.index, s.kind]).is_none());
+        let place = |s: &InventorySlot| item_groups::place([s.index, s.kind]);
+        let order = place(a).cmp(&place(b));
+        last(a).cmp(&last(b)).then(if descending { order.reverse() } else { order })
+    });
+    out
+}
+
+/// Whether `sort_by_type` would change nothing.
+pub fn is_sorted_by_type(save: &Save, descending: bool) -> bool {
+    inventory(save).is_ok_and(|slots| sorted_by_type(&slots, descending) == slots)
+}
+
+/// Move the items to other slots, in order of type. Each keeps its quantity.
+pub fn sort_by_type(save: &mut Save, descending: bool) -> Result<(), String> {
+    for (i, s) in sorted_by_type(&inventory(save)?, descending).iter().enumerate() {
+        save.set(ITEM_CODES_OFFSET + 2 * i, &[s.index, s.kind])?;
+        save.set(ITEM_QUANTITIES_OFFSET + i, &[s.quantity])?;
+    }
+    Ok(())
+}
+
 /// Set a slot's quantity (capped at 99). An empty slot always keeps 0: giving one a quantity
 /// would write an item with no ID into the save.
 pub fn set_slot_quantity(save: &mut Save, slot: usize, qty: u8) -> Result<u8, String> {
@@ -600,6 +628,40 @@ mod tests {
         assert_eq!((got.name(), got.quantity), ("Megalixir".to_string(), 3));
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
         assert!(changed.iter().all(|&i| i == ITEM_CODES_OFFSET + 2 * slot || i == ITEM_CODES_OFFSET + 2 * slot + 1 || i == ITEM_QUANTITIES_OFFSET + slot), "{changed:?}");
+    }
+
+    #[test]
+    fn sorting_moves_whole_lines() {
+        let mut s = later();
+        // A gap, a battle move, and a second line of an item.
+        empty_slot(&mut s, 2).unwrap();
+        s.set(ITEM_CODES_OFFSET + 2 * 20, &[148, 48]).unwrap();
+        s.set(ITEM_QUANTITIES_OFFSET + 20, &[4]).unwrap();
+        s.set(ITEM_CODES_OFFSET + 2 * 21, &[0, 0x20]).unwrap();
+        s.set(ITEM_QUANTITIES_OFFSET + 21, &[5]).unwrap();
+        let before = s.clone();
+        let lines = |s: &Save| {
+            let mut all: Vec<_> = inventory(s).unwrap().iter().map(|l| (l.index, l.kind, l.quantity)).collect();
+            all.sort_unstable();
+            all
+        };
+        for descending in [false, true] {
+            assert!(!is_sorted_by_type(&s, descending));
+            sort_by_type(&mut s, descending).unwrap();
+            assert!(is_sorted_by_type(&s, descending));
+            assert_eq!(lines(&s), lines(&before), "nothing lost, and each with its quantity");
+            let slots = inventory(&s).unwrap();
+            let used = slots.iter().take_while(|l| !l.is_empty()).count();
+            assert!(slots[used..].iter().all(|l| l.is_empty()));
+            assert_eq!((slots[used - 1].index, slots[used - 1].kind), (148, 48), "after the items");
+            let mut places: Vec<_> = slots[..used - 1].iter().map(|l| item_groups::place([l.index, l.kind]).unwrap()).collect();
+            if descending {
+                places.reverse();
+            }
+            assert!(places.is_sorted());
+            let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
+            assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
+        }
     }
 
     #[test]

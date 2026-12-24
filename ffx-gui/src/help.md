@@ -157,12 +157,14 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Items
 
+- **Add item…** lists the items by type, from weak to strong or from common to rare.
 - The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
 - If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
 - **Actions** starts with what changes the whole inventory:
   - **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
   - **Set owned items to 99** fills up what you already have.
   - **Clear Inventory** removes every item but the key items.
+- **Sort by** puts the items in order of type, from weak to strong or backwards. This moves them to other slots in the save, so the game shows them in that order too.
 - Below that, **Actions** has three bundles: **Potions**, **Remedies** and **Spheres**. Point at one to see what is in it. A bundle adds to what you have, up to 99 of each. It is grayed out if there aren't enough empty slots for its new items, or if you have 99 of everything in it.
 - **Add suggested missing items** finds where your save is in the story and adds what you lack there, by the same table as Chapter Skip: healing items, cures and Key Spheres, and the Power, Mana, Speed and Ability Spheres for the sphere levels your party hasn't spent. It doesn't add gil, battles or sphere levels.
 

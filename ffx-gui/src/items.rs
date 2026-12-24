@@ -1,11 +1,12 @@
 //! Items tab: the 112 inventory slots listed by position (like the Java editor, whether used or
-//! not) and the key-item flags.
+//! not) and the key-item flags. Only the lists to pick an item from are sorted by type.
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::bundles::BUNDLES;
 use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
+use ffx_core::item_groups::{self, ITEM_GROUPS};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
@@ -42,6 +43,21 @@ pub fn duplicate_list(save: &Save) -> Vec<Double> {
 enum Confirm {
     Fill,
     Clear,
+}
+
+/// A list of items to pick from, under a heading for each type. "Nothing" comes first and the battle moves last;
+/// `keep` can leave entries out.
+#[allow(clippy::too_many_arguments)]
+fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
+    let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
+    let groups: Vec<widgets::Group> = titles.map(|title| widgets::Group { title, warn: None }).collect();
+    let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
+        _ if !keep(e) => (usize::MAX, 0),
+        Some((group, place)) => (group + 1, place),
+        None if e.matches_memory(&edit::EMPTY_SLOT) => (0, 0),
+        None => (ITEM_GROUPS.len() + 1, 0),
+    };
+    widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
 }
 
 pub struct State {
@@ -95,7 +111,7 @@ impl State {
     }
 }
 
-/// The Actions menu: what changes the whole inventory, then the bundles, then what the party lacks at its point of the
+/// The Actions menu: what changes the whole inventory, sorting, the bundles, then what the party lacks at its point of the
 /// story. Returns true if the save was changed.
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
@@ -116,6 +132,19 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     if item(ui, tr("Clear Inventory"), tr("Empties all 112 slots. Key items stay.")) {
         st.confirm = Some(Confirm::Clear);
     }
+    ui.separator();
+    ui.menu_button(tr("Sort by"), |ui| {
+        let ways = [
+            (tr("Type, ascending"), tr("Medicine first, then attack items, support items, distillers, spheres and the rest, each from weak to strong"), false),
+            (tr("Type, descending"), tr("The same order backwards"), true),
+        ];
+        for (label, about, descending) in ways {
+            let blocked = edit::is_sorted_by_type(save, descending).then(|| tr("It is in this order already.").to_string());
+            if widgets::menu_action(ui, label, about, vec![], tr("Moves the items to other slots in the save. Empty slots go last."), blocked) {
+                dirty |= st.did(edit::sort_by_type(save, descending), tr("Sorted the inventory by type").into());
+            }
+        }
+    });
     let amount = |name: &str, n: u32| tr!("{n} × {item}", n, item = tr(name));
     let note = tr("Adds to what you have, up to 99 of each.");
     ui.separator();
@@ -245,7 +274,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             tr("Items on other lines aren't listed.").to_string(),
                         ]
                         .join("\n");
-                        if let Some(e) = widgets::table_combo_where(ui, ("item", i), tables::ITEMS, &[slot.index, slot.kind], 240.0, &mut st.combo_filter, tip, |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
+                        if let Some(e) = item_combo(ui, ("item", i), &[slot.index, slot.kind], widgets::entry_label(tables::ITEMS, &[slot.index, slot.kind]), &mut st.combo_filter, tip, "", |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
                             dirty |= edit::set_slot_item(save, i, e).is_ok();
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
@@ -260,7 +289,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
                         let tip = tr("Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.").to_string();
-                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, tr("Add item…"), 240.0, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
+                        if let Some(e) = item_combo(ui, "add_item", &[], tr("Add item…").to_owned(), &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
                                     dirty = true;

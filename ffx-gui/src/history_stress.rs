@@ -151,6 +151,7 @@ pub fn one_of_each() -> Vec<Edit> {
             let n = edit::inventory_slot(s, 0)?.quantity;
             edit::set_slot_quantity(s, 0, if n == 50 { 51 } else { 50 })
         }),
+        in_save(&["edit::sort_by_type"], |s| edit::sort_by_type(s, !edit::is_sorted_by_type(s, true))),
         in_save(&["edit::set_slot_item"], |s| edit::set_slot_item(s, 0, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap())),
         in_save(&["edit::max_owned_quantities"], edit::max_owned_quantities),
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
