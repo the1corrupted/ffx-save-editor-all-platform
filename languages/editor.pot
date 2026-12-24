@@ -2656,6 +2656,7 @@ msgid "Critical Hit +%"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
 msgid "Advanced Override"
 msgstr ""
 
@@ -3703,10 +3704,6 @@ msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 msgid "Shows every type, and lets you change ability nodes. The game has each ability in one place, and characters know the abilities on the nodes they have unlocked."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
