@@ -154,7 +154,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Items
 
-- Items are **sorted by type**, from weak to strong or from common to rare. This is only how the editor shows them: each stays in its slot, and your order in the game doesn't change.
+- **Add item…** lists the items by type, from weak to strong or from common to rare.
 - The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
 - If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
 - **Actions** starts with what changes the whole inventory:

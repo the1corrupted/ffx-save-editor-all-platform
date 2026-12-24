@@ -2699,10 +2699,6 @@ msgid "Not inventory items"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Empty slots"
-msgstr ""
-
-#: ffx-gui/src/items.rs
 msgid "Get 99 of Every Item"
 msgstr ""
 

@@ -1,11 +1,11 @@
-//! Items tab: the 112 inventory slots, sorted under headings by the type of their item, and the key-item flags.
-//! The sorting is only on screen. Every item stays in its slot, as their order is the player's own in the game.
+//! Items tab: the 112 inventory slots listed by position (like the Java editor, whether used or
+//! not) and the key-item flags. Only the lists to pick an item from are sorted by type.
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::bundles::BUNDLES;
 use ffx_core::chapter::{self, Chapter};
-use ffx_core::edit::{self, InventorySlot, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
+use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
 use ffx_core::item_groups::{self, ITEM_GROUPS};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
@@ -45,45 +45,17 @@ enum Confirm {
     Clear,
 }
 
-/// The sections of the inventory after those of `ITEM_GROUPS`: battle moves and codes the editor doesn't know, which
-/// only an edited save holds, and empty slots.
-const NOT_ITEMS: usize = ITEM_GROUPS.len();
-const EMPTY: usize = NOT_ITEMS + 1;
-
-fn section(slot: &InventorySlot) -> usize {
-    match item_groups::place([slot.index, slot.kind]) {
-        Some((group, _)) => group,
-        None if slot.is_empty() => EMPTY,
-        None => NOT_ITEMS,
-    }
-}
-
-fn section_title(section: usize) -> &'static str {
-    match section {
-        NOT_ITEMS => tr("Not inventory items"),
-        EMPTY => tr("Empty slots"),
-        group => tr(ITEM_GROUPS[group].title),
-    }
-}
-
-/// The slots by section, then by the item's place in it. Lines without one, or with the same item, stay in slot order.
-fn display_order(slots: &[InventorySlot]) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..slots.len()).collect();
-    order.sort_by_key(|&i| (section(&slots[i]), item_groups::place([slots[i].index, slots[i].kind])));
-    order
-}
-
-/// A list of items to pick from, under the same headings as the inventory. "Nothing" comes first and the battle moves
-/// last; `keep` can leave entries out.
+/// A list of items to pick from, under a heading for each type. "Nothing" comes first and the battle moves last;
+/// `keep` can leave entries out.
 #[allow(clippy::too_many_arguments)]
 fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
-    let titles = std::iter::once("").chain((0..=NOT_ITEMS).map(section_title));
+    let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
     let groups: Vec<widgets::Group> = titles.map(|title| widgets::Group { title, warn: None }).collect();
     let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
         _ if !keep(e) => (usize::MAX, 0),
         Some((group, place)) => (group + 1, place),
         None if e.matches_memory(&edit::EMPTY_SLOT) => (0, 0),
-        None => (NOT_ITEMS + 1, 0),
+        None => (ITEM_GROUPS.len() + 1, 0),
     };
     widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
 }
@@ -287,21 +259,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     ui.label(RichText::new(tr("Item")).color(MUTED));
                     ui.label(RichText::new(tr("Qty")).color(MUTED));
                     ui.end_row();
-                    let mut heading = None;
-                    for i in display_order(&slots) {
-                        let slot = slots[i];
+                    for i in 0..INVENTORY_SLOTS {
+                        let Ok(slot) = edit::inventory_slot(save, i) else { continue };
                         if st.hide_empty && slot.is_empty() {
                             continue;
                         }
                         if !q.is_empty() && !slot.name().to_lowercase().contains(&q) {
                             continue;
-                        }
-                        let section = section(&slot);
-                        if heading != Some(section) {
-                            heading = Some(section);
-                            ui.label("");
-                            ui.label(RichText::new(section_title(section)).color(widgets::ACCENT));
-                            ui.end_row();
                         }
                         ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(MUTED));
                         let tip = [
@@ -354,24 +318,4 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     });
     dirty
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ffx_core::tables::find_name;
-
-    #[test]
-    fn lines_are_sorted_by_type_and_strength() {
-        let mut save = crate::fixtures::save(crate::fixtures::EARLY);
-        for i in 0..INVENTORY_SLOTS {
-            edit::set_slot_item(&mut save, i, find_name(tables::ITEMS, "Nothing").unwrap()).unwrap();
-        }
-        for (i, name) in ["Power Sphere", "X-Potion", "Sunburst", "Dark Matter", "Potion", "Grenade"].into_iter().enumerate() {
-            edit::set_slot_item(&mut save, i + 1, find_name(tables::ITEMS, name).unwrap()).unwrap();
-        }
-        let order = display_order(&edit::inventory(&save).unwrap());
-        assert_eq!(order[..8], [5, 2, 6, 4, 1, 3, 0, 7]);
-        assert_eq!(order.len(), INVENTORY_SLOTS);
-    }
 }
