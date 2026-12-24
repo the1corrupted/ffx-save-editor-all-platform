@@ -349,6 +349,37 @@ fn closing_details_unloads_the_other_save() {
     assert!(folder.untouched());
 }
 
+/// The tab about the open file also lists its unsaved changes, and the bar at the bottom leads there from any tab.
+#[test]
+fn unsaved_changes_are_listed_under_the_file_details() {
+    let folder = Folder::new("unsaved_list", &[("ffx_001", fixtures::KEYSPHERE_BEFORE), ("ffx_002", fixtures::KEYSPHERE_AFTER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_002"));
+    let mut texts = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        let shapes = frame_with_shapes(&ctx, app, vec![]).1;
+        shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    let has = |texts: &[String], start: &str| texts.iter().any(|t| t.starts_with(start));
+
+    app.details.open = true;
+    let shown = texts(&mut app);
+    assert!(has(&shown, "Detection checks") && !has(&shown, "Unsaved changes ("), "{shown:?}");
+
+    details_window::tests::compare_with(&mut app.details, &folder.dir.join("ffx_001"));
+    let s = app.session.as_mut().unwrap();
+    ffx_core::misc::GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+    s.dirty = true;
+    let shown = texts(&mut app);
+    assert!(!has(&shown, "Unsaved changes ("), "{shown:?}");
+    app.details.show_unsaved();
+    let shown = texts(&mut app);
+    assert!(has(&shown, "Unsaved changes (1)"), "{shown:?}");
+    assert!(folder.untouched());
+}
+
 /// Clone puts one value of the other save into the open one: a step to undo, dropped by Revert, and in no file.
 #[test]
 fn cloning_a_value_is_an_unsaved_edit() {
