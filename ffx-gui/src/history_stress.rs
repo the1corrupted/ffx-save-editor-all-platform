@@ -73,6 +73,8 @@ pub fn faulty() -> Vec<u8> {
     edit::write_stat(&mut s, strength, VALEFOR, 255).unwrap();
     edit::set_character_flag(&mut s, abilities::all()[0].flag, YOJIMBO, true).unwrap();
     s.set(blitz::SLOTS + 20, &[5]).unwrap();
+    // Tidus knows the Jecht Shot in this save.
+    misc_flags::JECHT_SHOT_CHALLENGE.write(&mut s, false).unwrap();
     let member = edit::party_member(&s, 0).unwrap();
     s.set(edit::PARTY_ORDER_OFFSET + 6, &[member]).unwrap();
     let first = s.get(edit::ITEM_CODES_OFFSET, 2).unwrap().to_vec();
@@ -99,6 +101,7 @@ pub fn one_of_each() -> Vec<Edit> {
     let mut all = vec![
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
+        edit("Fix the Jecht Shot's flag", &["blitzball::win_jecht_shot_challenge"], |a| a.fix(Fix::JechtShot)),
         edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Saving(OnSave::Gauges))),
         edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Saving(OnSave::Overdrives))),
         edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),

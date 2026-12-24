@@ -16,13 +16,15 @@ use ffx_core::save::Save;
 use ffx_core::sphere;
 use ffx_core::stat_caps::{self, Mismatch, OverNow, TooHigh};
 use ffx_core::tables;
-use ffx_core::translate::{self, thousands, tr, trn};
+use ffx_core::translate::{self, msg, thousands, tr, trn};
 
 /// The room the button takes in its row, kept free when there is nothing to warn about.
 pub const BUTTON_W: f32 = 52.0;
 /// Width of a line's text, and of the button after it.
 const TEXT_W: f32 = 450.0;
 const FIX_W: f32 = 72.0;
+pub const JECHT_SHOT: &str = msg!("Tidus knows the Jecht Shot, but its story flag is off");
+pub const JECHT_SHOT_TIP: &str = msg!("In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. The flag probably only changes what Yuna says afterwards, and the technique should work without it.");
 /// The list scrolls when it is higher than this.
 const LIST_H: f32 = 360.0;
 
@@ -34,6 +36,8 @@ pub enum Fix {
     Stat { ch: usize, stat: &'static Stat },
     Combine,
     BlitzSlots,
+    /// The Jecht Shot without its story flag.
+    JechtShot,
     AeonBonus,
     AeonAbilities,
     /// The same ability twice on one item, by equipment record.
@@ -221,6 +225,9 @@ pub fn list(save: &Save) -> Vec<Warning> {
             _ => trn!(wrong.len(), "Blitzball: technique slots don't match the level for {n} player", "Blitzball: technique slots don't match the level for {n} players", n = wrong.len()),
         };
         out.push(Warning { text, tip: wrong.iter().map(line).collect::<Vec<_>>().join("\n"), soft: true, place: Place::Blitzball, fix: Some(Fix::BlitzSlots) });
+    }
+    if blitzball::jecht_shot_unearned(save) {
+        out.push(Warning { text: tr!("Blitzball: {problem}", problem = tr(JECHT_SHOT)), tip: tr(JECHT_SHOT_TIP).into(), soft: true, place: Place::Blitzball, fix: Some(Fix::JechtShot) });
     }
     let blitz = blitzball::problems(save);
     if let Some(first) = blitz.first() {
@@ -481,6 +488,7 @@ impl Fix {
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
+            Fix::JechtShot => tr("Turns on Jecht Shot Challenge Success. To leave the story as it is, remove the technique instead.").into(),
             Fix::Stat { ch, stat } => {
                 let name = stat.short();
                 let (who, limit) = (tr(CHARACTERS[ch]), stat.max);
@@ -605,6 +613,7 @@ impl App {
                 (done, result)
             }
             Fix::BlitzSlots => (tr("The technique slots now match the levels").to_string(), blitzball::fix_slots(save)),
+            Fix::JechtShot => (tr("The Jecht Shot's story flag is on now").to_string(), blitzball::win_jecht_shot_challenge(save)),
             Fix::AeonBonus => {
                 (tr("The aeons' bonuses now just reach the maximum").to_string(), self.sphere.pending.fix_aeons(save))
             }

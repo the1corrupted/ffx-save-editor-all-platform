@@ -217,6 +217,7 @@ Use the mouse wheel to zoom. Hold the right or middle button and drag to move th
 - **Tech Find** is a prize. It lets a player learn a technique they normally couldn't, but doesn't teach it. They still have to **Techcopy** it from an opponent in a match.
 - Tech Finds are marked **untested** because no save checked so far had one. Try them on a copy.
 - Equipping a technique also teaches it. Removing it from **Learned** also unequips it.
+- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag probably only changes what Yuna says afterwards, so the technique should work either way.
 - **Technique slots** open at levels 3, 7, 12, 20 and 30. A technique in a closed slot waits there until the slot opens.
 - Level and experience are set separately. Changing one doesn't change the other.
 
