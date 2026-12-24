@@ -13,7 +13,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, sphere, unmapped};
+use ffx_core::{abilities, arrange, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, shortcuts, sphere, unmapped};
 use std::collections::BTreeSet;
 
 pub struct Edit {
@@ -167,6 +167,16 @@ pub fn one_of_each() -> Vec<Edit> {
             let i = spare(s, false);
             eq::set_auto_ability(s, i, 0, another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0)))
         }),
+        in_save(&["equipment::reset_attack_and_critical"], |s| {
+            eq::set_critical(s, spare(s, false), 50)?;
+            eq::reset_attack_and_critical(s)?;
+            eq::set_critical(s, spare(s, false), 51)
+        }),
+        in_save(&["equipment::reset_damage_formulas"], |s| {
+            eq::set_damage_formula(s, spare(s, false), 17)?;
+            eq::reset_damage_formulas(s)?;
+            eq::set_damage_formula(s, spare(s, false), 2)
+        }),
         in_save(&["equipment::empty_repeated_abilities"], |s| {
             let i = spare(s, false);
             let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
@@ -210,9 +220,13 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         in_save(&["equipment::set_armor_linked"], |s| eq::set_armor_linked(s, spare(s, true), false)),
         in_save(&["equipment::add_copy"], |s| eq::add_copy(s, &Record::read(s, spare(s, false))?)),
+        in_save(&["arrange::sort"], |s| arrange::sort(s, arrange::SortBy::Character, true)),
+        in_save(&["shortcuts::add"], |s| shortcuts::pieces(0)?[0].add(s)),
         in_save(&["equipment::paste"], |s| eq::paste(s, spare(s, false), &Record::read(s, spare(s, true))?)),
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
+        // Last, because the ones above need an item that nobody wears.
+        in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &[], |a| change(a, |s| misc::PLAY_TIME_FIELD.write(s, 654_321))),

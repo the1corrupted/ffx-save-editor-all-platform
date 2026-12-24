@@ -53,6 +53,14 @@ pub const APPEARANCE: usize = 12;
 pub const AUTO_ABILITY: usize = 14;
 pub const AUTO_ABILITY_SLOTS: usize = 4;
 
+/// Damage formula, attack power and critical hit +% of all gear in the game, armor and the aeons' too. Only celestial
+/// weapons have another formula, one of `CELESTIAL_FORMULAS`.
+pub const NORMAL_FORMULA: u8 = 1;
+pub const NORMAL_ATTACK_POWER: u8 = 16;
+pub const NORMAL_CRITICAL: u8 = 3;
+/// Celestial High HP, High MP and Low HP.
+const CELESTIAL_FORMULAS: std::ops::RangeInclusive<u8> = 17..=19;
+
 pub fn record_offset(record: usize) -> usize {
     BASE + RECORD_LEN * record
 }
@@ -110,6 +118,31 @@ impl Record {
         Ok(Record { raw })
     }
 
+    /// A weapon or armor of a party member with four ability slots that nobody wears. `name` is its place in the
+    /// character's name table. It gets the look the name calls for, or else a plain one of that character.
+    pub(crate) fn party(owner: usize, armor: bool, name: u8, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
+        let mut raw = [0; RECORD_LEN];
+        raw[NAME..NAME + 2].copy_from_slice(&[name, 0x50]);
+        raw[OCCUPIED] = 1;
+        raw[OWNER] = owner as u8;
+        raw[KIND] = armor as u8;
+        raw[EQUIPPED_ON] = NOBODY;
+        raw[DAMAGE_FORMULA] = damage_formula;
+        raw[ATTACK_POWER] = NORMAL_ATTACK_POWER;
+        raw[CRITICAL] = NORMAL_CRITICAL;
+        raw[CAPACITY] = AUTO_ABILITY_SLOTS as u8;
+        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| plain_look(owner as u8, armor)).ok_or("no look for this character")?;
+        raw[APPEARANCE..APPEARANCE + 2].copy_from_slice(&look.memory_bytes());
+        for i in 0..AUTO_ABILITY_SLOTS {
+            let code = match abilities.get(i) {
+                Some(ability) => tables::find_name(tables::AUTO_ABILITIES, ability).ok_or(format!("no ability {ability}"))?.memory_bytes(),
+                None => NO_ABILITY.to_vec(),
+            };
+            raw[AUTO_ABILITY + 2 * i..][..2].copy_from_slice(&code);
+        }
+        Ok(Record { raw })
+    }
+
     pub fn occupied(&self) -> bool {
         self.raw[OCCUPIED] & 1 == 1
     }
@@ -130,6 +163,21 @@ impl Record {
     }
     pub fn equipped_on(&self) -> u8 {
         self.raw[EQUIPPED_ON]
+    }
+
+    /// Whether it is a celestial weapon (Caladbolg, Nirvana…), which is the first name of each party member's table.
+    pub fn is_celestial(&self) -> bool {
+        self.is_party() && !self.is_armor() && self.name_code() == [0, 0x50]
+    }
+
+    /// An attack power or critical hit +% that no item in the game has.
+    pub fn odd_attack_or_critical(&self) -> bool {
+        (self.raw[ATTACK_POWER], self.raw[CRITICAL]) != (NORMAL_ATTACK_POWER, NORMAL_CRITICAL)
+    }
+
+    /// The damage formula of a celestial weapon on something else.
+    pub fn odd_formula(&self) -> bool {
+        CELESTIAL_FORMULAS.contains(&self.raw[DAMAGE_FORMULA]) && !self.is_celestial()
     }
 
     /// Name code as stored (low, high).
@@ -315,6 +363,22 @@ pub fn set_attack_power(save: &mut Save, record: usize, v: u8) -> Result<(), Str
 pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     set_byte(save, record, CRITICAL, v)
 }
+/// The items that `odd` is true for, such as `Record::odd_formula`, in the order of the list.
+pub fn odd_items(save: &Save, odd: fn(&Record) -> bool) -> Vec<ListEntry> {
+    list().into_iter().filter(|e| Record::read(save, e.record).is_ok_and(|r| r.occupied() && odd(&r))).collect()
+}
+/// Give every item the attack power and critical hit +% that all of the game's gear has.
+pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
+    for e in odd_items(save, Record::odd_attack_or_critical) {
+        set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
+        set_critical(save, e.record, NORMAL_CRITICAL)?;
+    }
+    Ok(())
+}
+/// Give every item with an unexpected damage formula the normal one.
+pub fn reset_damage_formulas(save: &mut Save) -> Result<(), String> {
+    odd_items(save, Record::odd_formula).iter().try_for_each(|e| set_damage_formula(save, e.record, NORMAL_FORMULA))
+}
 /// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     let v = Record::read(save, record)?.capacity_for(v);
@@ -442,6 +506,11 @@ fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
+/// The first look that isn't a special weapon's: Tidus's first one is the Brotherhood.
+fn plain_look(owner: u8, armor: bool) -> Option<&'static Entry> {
+    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)) && e.name != "Brotherhood")
+}
+
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
 fn name_is_armor(r: &Record) -> Option<bool> {
     let t = r.name_table()?;
@@ -522,14 +591,14 @@ pub fn set_appearance_linked(save: &mut Save, record: usize, e: &Entry) -> Resul
 
 /// The look a weapon name calls for, where the game ties the two together. Name 0 is the
 /// celestial weapon (Caladbolg, Nirvana…), which has its own look, the last of the character's
-/// weapon looks. Name 1 is the starting weapon (Brotherhood, Staff…), the first look. Any other
+/// weapon looks apart from the Buster Sword. Name 1 is the starting weapon (Brotherhood, Staff…), the first look. Any other
 /// name keeps the current look, since in the game an item's look is its own byte and Customize
 /// renames gear without changing it (the fixture saves have the same name on different looks);
 /// only the celestial look is taken off a weapon that isn't the celestial.
 fn look_for_name(owner: u8, name: u8, look: [u8; 2]) -> Option<&'static Entry> {
     let (weapons, _) = PARTY_LOOKS.get(owner as usize)?;
     let code = |lo: u8| tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.code == [0x40, lo]);
-    let celestial = *weapons.end();
+    let celestial = weapons.clone().rfind(|&lo| [lo, 0x40] != BUSTER_SWORD)?;
     match name {
         0 => code(celestial),
         1 => code(*weapons.start()),
@@ -673,6 +742,33 @@ mod tests {
                 r.occupied() && r.owner() == owner && r.is_armor() == armor && r.equipped_on() == NOBODY
             })
             .unwrap()
+    }
+
+    #[test]
+    fn no_real_item_has_odd_combat_values() {
+        for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
+            let s = save(f);
+            let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
+            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
+        }
+    }
+
+    #[test]
+    fn odd_combat_values_are_found_and_reset() {
+        let mut s = later();
+        let before = s.buf.clone();
+        for i in 0..3 {
+            set_critical(&mut s, i, 100).unwrap();
+            set_attack_power(&mut s, i, 99).unwrap();
+            set_damage_formula(&mut s, i, 17).unwrap();
+        }
+        assert_eq!((odd_items(&s, Record::odd_attack_or_critical).len(), odd_items(&s, Record::odd_formula).len()), (3, 3));
+        reset_attack_and_critical(&mut s).unwrap();
+        reset_damage_formulas(&mut s).unwrap();
+        assert_eq!(s.buf, before);
+        set_damage_formula(&mut s, 0, 2).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
     }
 
     #[test]
@@ -886,6 +982,7 @@ mod tests {
         assert_eq!((r.is_armor(), r.appearance_code()), (false, [56, 0x40]), "Onion Knight");
         assert!(set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[30]).unwrap());
         assert_eq!(Record::read(&s, rec).unwrap().appearance_code(), [51, 0x40]);
+        assert_eq!(look_for_name(0, 0, [2, 0x40]).unwrap().name, "Caladbolg", "not the Buster Sword, which comes after it");
         // Another ordinary name keeps the look, as Customize does in the game.
         set_appearance(&mut s, rec, tables::find_name(tables::EQUIPMENT_APPEARANCE, "Doll Cactuar").unwrap()).unwrap();
         assert!(!set_name_linked(&mut s, rec, &tables::EQUIPMENT_LULU[31]).unwrap());

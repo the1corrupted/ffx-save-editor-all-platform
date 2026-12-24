@@ -42,6 +42,10 @@ pub enum Fix {
     AeonAbilities,
     /// The same ability twice on one item, by equipment record.
     RepeatedAbilities(usize),
+    /// Attack power or critical hit +% the game's gear never has, on every item.
+    AttackAndCritical,
+    /// A celestial weapon's damage formula on something else, on every item.
+    DamageFormula,
     /// The same character twice in the party order.
     RepeatedMembers,
     /// Abilities on the wrong nodes of the sphere grid.
@@ -423,7 +427,7 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
         if !r.occupied() {
             continue;
         }
-        let item = if e.fixed { e.label } else { tr!("{item} in equipment slot {slot}", item = equipment::label(&r), slot = e.number) };
+        let item = on_the_list(&e, &r);
         let mut add = |text: String, tip: String, soft: bool, fix: Option<Fix>| out.push(Warning { text, tip, soft, place: Place::Equipment(e.record), fix });
         if r.is_party() && eq::risky_look(r.appearance_code()) {
             add(tr!("{item}: this look can freeze a battle", item), tr(equipment::NOT_PARTY_LOOK).into(), false, None);
@@ -442,6 +446,45 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
             add(tr!("{item}: {abilities} more than once", item, abilities = name_list(&names)), slots.join("\n"), true, Some(Fix::RepeatedAbilities(e.record)));
         }
     }
+    combat_values(save, out);
+}
+
+/// Combat values that no item in the game has: one line for each kind, however many items have it.
+fn combat_values(save: &Save, out: &mut Vec<Warning>) {
+    const SHOWN: usize = 12;
+    let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, fix: Fix| {
+        let names: Vec<_> = items.iter().map(|e| Record::read(save, e.record).map_or(String::new(), |r| on_the_list(e, &r))).collect();
+        let Some(first) = items.first() else { return };
+        let (text, tip) = if names.len() == 1 {
+            (one(names[0].clone()), why.to_string())
+        } else {
+            let mut lines: Vec<_> = names.iter().take(SHOWN).cloned().collect();
+            if names.len() > SHOWN {
+                lines.push(tr!("and {n} more", n = names.len() - SHOWN));
+            }
+            (many(names.len()), format!("{}\n\n{why}", lines.join("\n")))
+        };
+        out.push(Warning { text, tip, soft: true, place: Place::Equipment(first.record), fix: Some(fix) });
+    };
+    add(
+        eq::odd_items(save, Record::odd_attack_or_critical),
+        |item| tr!("{item}: untested attack power or critical hit", item),
+        |n| tr!("{n} items have an untested attack power or critical hit", n),
+        tr(equipment::UNTESTED_COMBAT),
+        Fix::AttackAndCritical,
+    );
+    add(
+        eq::odd_items(save, Record::odd_formula),
+        |item| tr!("{item}: unexpected damage formula", item),
+        |n| tr!("{n} items have an unexpected damage formula", n),
+        tr(equipment::UNEXPECTED_FORMULA),
+        Fix::DamageFormula,
+    );
+}
+
+/// What the warnings call an item.
+fn on_the_list(e: &eq::ListEntry, r: &Record) -> String {
+    if e.fixed { e.label.clone() } else { tr!("{item} in equipment slot {slot}", item = equipment::label(r), slot = e.number) }
 }
 
 fn party(save: &Save, out: &mut Vec<Warning>) {
@@ -484,6 +527,8 @@ impl Fix {
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
+            Fix::AttackAndCritical => tr("Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed.").into(),
+            Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
@@ -623,6 +668,8 @@ impl App {
             Fix::RepeatedAbilities(record) => {
                 (tr("Emptied the slots with a repeated ability").to_string(), eq::empty_repeated_abilities(save, record))
             }
+            Fix::AttackAndCritical => (tr("Attack power and critical hit are back to normal").to_string(), eq::reset_attack_and_critical(save)),
+            Fix::DamageFormula => (tr("The damage formulas are back to normal").to_string(), eq::reset_damage_formulas(save)),
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),
             Fix::Combine => (tr("Combined the duplicate inventory lines").to_string(), edit::combine_duplicates(save)),
