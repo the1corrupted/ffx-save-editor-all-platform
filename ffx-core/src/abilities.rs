@@ -93,17 +93,8 @@ fn nodes(s: &Save, a: &GridAbility) -> Result<Vec<usize>, String> {
     Ok(found)
 }
 
-fn any_active(s: &Save, nodes: &[usize], ch: usize) -> Result<bool, String> {
-    for &i in nodes {
-        if sphere::activated(s, i, ch)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 /// Teach a character an ability or take it away, on the sphere grid too, trails included. If several nodes teach it,
-/// learning activates the first and forgetting turns all of them off.
+/// all of them go on or off.
 pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
     let before = trails::nodes(s);
     set_alone(s, ch, a, on)?;
@@ -116,14 +107,7 @@ fn set_alone(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), S
     if ch >= PARTY {
         return Ok(());
     }
-    let nodes = nodes(s, a)?;
-    if !on {
-        return nodes.iter().try_for_each(|&i| sphere::write_bit(s, i, ch, false));
-    }
-    match nodes.first() {
-        Some(&i) if !any_active(s, &nodes, ch)? => sphere::write_bit(s, i, ch, true),
-        _ => Ok(()),
-    }
+    nodes(s, a)?.iter().try_for_each(|&i| sphere::write_bit(s, i, ch, on))
 }
 
 /// Whether what a character knows about an ability differs from `from` and `restore` can put it back.

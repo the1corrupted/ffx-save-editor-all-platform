@@ -1877,7 +1877,7 @@ mod tests {
     }
 
     /// Ticking someone in the menu of an ability is what ticking the ability on the Characters tab is. If the grid has
-    /// it on two nodes, both menus say who knows it, and taking it away locks both.
+    /// it on two nodes, both menus say who knows it, and both nodes change.
     #[test]
     fn the_menu_changes_an_ability_like_the_characters_tab() {
         let start = fixtures::save(fixtures::LATER);
@@ -1900,6 +1900,7 @@ mod tests {
                 crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
                 assert!(s.st.pending == page.1 && page.0.buf == save.buf, "{two} {on}");
                 assert_eq!(s.st.pending.knows(&save, t, 0), on);
+                assert_eq!(have(&s.st.pending), [on, on && two]);
                 s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
             }
             if two {
@@ -1907,6 +1908,7 @@ mod tests {
                 let mut p = Pending::default();
                 [n, other].iter().for_each(|&n| p.toggle(&save, n, 0));
                 assert_eq!(have(&p), [true, true]);
+                assert!(p == s.st.pending, "the same as ticking it");
                 p.set_ability(&save, t, 0, false).unwrap();
                 assert!(have(&p) == [false, false] && p.is_empty());
             }
