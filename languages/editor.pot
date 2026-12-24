@@ -179,6 +179,7 @@ msgid "To revive and to cure ailments"
 msgstr ""
 
 #: ffx-core/src/bundles.rs
+#: ffx-core/src/item_groups.rs
 #: ffx-gui/src/chapter_window.rs
 msgid "Spheres"
 msgstr ""
@@ -868,6 +869,26 @@ msgstr ""
 
 #: ffx-core/src/format.rs
 msgid "no Switch header was available from the source, so the default was used (override with --switch-header)"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Medicine"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Attack items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Support items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Distillers"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Other items"
 msgstr ""
 
 #: ffx-core/src/language.rs
@@ -2671,6 +2692,14 @@ msgstr ""
 #: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "{item}: {lines}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Not inventory items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Empty slots"
 msgstr ""
 
 #: ffx-gui/src/items.rs

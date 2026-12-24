@@ -35,6 +35,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
 | `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
+| `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
 | `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
@@ -827,8 +828,9 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   The lists leave out what the item's other slots hold. A save with the same ability twice on one item gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
-* **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items. An item goes on one line only: `edit::set_slot_item` refuses a second.
+* **Items**: all 112 inventory slots, used or not (item code at 16140, quantity at
+  16652), and the key items. The slots and the lists to pick from are sorted by type (`item_groups`), which never
+  moves anything in the save: the order of the slots is the player's own. An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
   that already have duplicates open unchanged, with a warning and a button to combine them.
 * **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
