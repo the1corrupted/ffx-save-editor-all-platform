@@ -3801,7 +3801,7 @@ msgid "Tidus knows the Jecht Shot, but its story flag is off"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. Every save checked that has the technique also has that flag."
+msgid "In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. The flag probably only changes what Yuna says afterwards, and the technique should work without it."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

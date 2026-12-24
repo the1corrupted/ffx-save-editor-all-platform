@@ -24,7 +24,7 @@ pub const BUTTON_W: f32 = 52.0;
 const TEXT_W: f32 = 450.0;
 const FIX_W: f32 = 72.0;
 pub const JECHT_SHOT: &str = msg!("Tidus knows the Jecht Shot, but its story flag is off");
-pub const JECHT_SHOT_TIP: &str = msg!("In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. Every save checked that has the technique also has that flag.");
+pub const JECHT_SHOT_TIP: &str = msg!("In the game, Tidus only learns it after winning the Jecht Shot challenge on the S.S. Winno. The flag probably only changes what Yuna says afterwards, and the technique should work without it.");
 /// The list scrolls when it is higher than this.
 const LIST_H: f32 = 360.0;
 
