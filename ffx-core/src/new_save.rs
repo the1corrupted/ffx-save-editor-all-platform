@@ -169,11 +169,6 @@ pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
     }
 }
 
-/// Whether a new game has this character know what nodes of this type teach.
-pub(crate) fn starts_with(ch: usize, node_type: u8) -> bool {
-    abilities::all().iter().any(|a| a.node == node_type && knows(ch, a.flag))
-}
-
 fn knows(ch: usize, f: &Flag) -> bool {
     // A flag's bit can be in a later byte.
     START[ch].known[f.offset - ABILITIES_OFFSET + f.bit / 8] >> (f.bit % 8) & 1 == 1

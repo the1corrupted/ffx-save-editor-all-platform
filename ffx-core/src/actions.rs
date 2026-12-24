@@ -56,10 +56,9 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
     if ch >= FIRST_AEON {
         aeon::max_bonuses(s, ch)?;
     } else {
-        let before = s.clone();
         edit::BASE_STATS.iter().try_for_each(|stat| max_stat(s, ch, stat))?;
         if ch < sphere::PARTY {
-            trails::retrace(s, &before, ch)?;
+            trails::retrace(s, ch)?;
         }
     }
     stat_caps::fill(s, ch)?;
