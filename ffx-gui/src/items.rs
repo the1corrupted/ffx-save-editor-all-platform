@@ -49,7 +49,7 @@ enum Confirm {
 /// A list of items to pick from, under a heading for each type. "Nothing" comes first and the battle moves last;
 /// `keep` can leave entries out.
 #[allow(clippy::too_many_arguments)]
-fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
+fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, width: f32, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
     let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
     let groups: Vec<widgets::Group> = titles.map(|title| widgets::Group { title, warn: None }).collect();
     let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
@@ -58,13 +58,25 @@ fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String
         None if e.matches_memory(&edit::EMPTY_SLOT) => (0, 0),
         None => (ITEM_GROUPS.len() + 1, 0),
     };
-    widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
+    widgets::grouped_core(ui, id, tables::ITEMS, mem, current, width, filter, tip, none, &groups, place)
 }
 
 /// The space at the left of each column of the inventory.
 const COLUMN_GAP: f32 = 10.0;
-/// The room two columns of slots need, with a little to spare for the scroll bar.
-const TWO_COLUMNS_W: f32 = 710.0;
+/// The width of the item boxes. They shrink to fit two columns of slots, but not below the first, which is wide enough for
+/// the names of the inventory items.
+const ITEM_W: std::ops::RangeInclusive<f32> = 180.0..=240.0;
+/// What two columns take up besides the item boxes, with a little to spare for the scroll bar.
+const TWO_COLUMNS_REST: f32 = 220.0;
+
+/// How many columns of slots fit in a width, and how wide their item boxes are.
+fn columns(width: f32) -> (usize, f32) {
+    let item_w = (width - TWO_COLUMNS_REST) / 2.0;
+    if item_w < *ITEM_W.start() {
+        return (1, *ITEM_W.end());
+    }
+    (2, item_w.min(*ITEM_W.end()))
+}
 
 pub struct State {
     hide_empty: bool,
@@ -289,7 +301,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let held = |e: &tables::Entry| taken.contains(e.code);
             let q = st.search.to_lowercase();
             // Two columns go from left to right, then down, like the item menu in the game: odd slots left, even right.
-            let columns = if ui.available_width() >= TWO_COLUMNS_W { 2 } else { 1 };
+            let (columns, item_w) = columns(ui.available_width());
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 // Each layout has an id of its own, as egui remembers the widths of a grid's columns.
                 egui::Grid::new(("inv", columns)).striped(true).spacing([COLUMN_GAP, 4.0]).show(ui, |ui| {
@@ -315,7 +327,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             tr("Items on other lines aren't listed.").to_string(),
                         ]
                         .join("\n");
-                        if let Some(e) = item_combo(ui, ("item", i), &[slot.index, slot.kind], widgets::entry_label(tables::ITEMS, &[slot.index, slot.kind]), &mut st.combo_filter, tip, "", |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
+                        if let Some(e) = item_combo(ui, ("item", i), &[slot.index, slot.kind], widgets::entry_label(tables::ITEMS, &[slot.index, slot.kind]), item_w, &mut st.combo_filter, tip, "", |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
                             dirty |= edit::set_slot_item(save, i, e).is_ok();
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
@@ -336,7 +348,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
                         let tip = tr("Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.").to_string();
-                        if let Some(e) = item_combo(ui, "add_item", &[], tr("Add item…").to_owned(), &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
+                        if let Some(e) = item_combo(ui, "add_item", &[], tr("Add item…").to_owned(), item_w, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
                                     dirty = true;
@@ -369,4 +381,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     });
     dirty
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_columns_fit_in_the_smallest_window() {
+        // What the inventory gets in a window of 900 (the least the window allows) and of 1180 pixels (its first size).
+        assert_eq!(columns(626.0), (2, 203.0));
+        assert_eq!(columns(906.0), (2, 240.0));
+        assert_eq!(columns(500.0), (1, 240.0));
+    }
 }

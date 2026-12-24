@@ -837,8 +837,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
 * **Items**: all 112 inventory slots by position, used or not (item code at 16140, quantity at
-  16652), and the key items. The lists to pick an item from are sorted by type (`item_groups`). A wide window
-  shows two columns, in the order of the game's item menu: odd slots on the left, even ones on the right. A screenshot of the menu
+  16652), and the key items. The lists to pick an item from are sorted by type (`item_groups`). The slots
+  are in two columns (one if there isn't room), in the order of the game's item menu: odd slots on the left, even ones on the right. A screenshot of the menu
   matches the slots of the save it came from.
   An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
