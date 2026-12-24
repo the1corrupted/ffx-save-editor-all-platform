@@ -130,8 +130,7 @@ fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle) ->
     const ROWS: usize = 10;
     const COLUMN_W: f32 = 160.0;
     let mut dirty = false;
-    let all = bundle.items.iter().map(|&(name, n)| amount(name, n.into())).collect();
-    if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), all, tr(ADDS), bundles::blocked(save, bundle.items)) {
+    if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), vec![], tr(ADDS), bundles::blocked(save, bundle.items)) {
         dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
     }
     ui.separator();
