@@ -519,7 +519,7 @@ fn ignore_derived(d: &mut Diff) {
     let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
     // `actions::sync_party_header`, `sync_wetsuit` and `sync_copies`.
     let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (HEADER_GIL, 4), (PRIMER_COUNT, 1)];
-    let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
+    let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, blitz::MARKERS_LEN)];
     // `Field::write` keeps the second copy the same.
     let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));
     // Links go along with the nodes they lead to.
@@ -551,7 +551,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
         let change = d.number_change(|| tr(s.label).into(), edit::char_offset(s.offset, ch), s.size);
         // Every save sets these three itself.
-        let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, CHARACTER_STATS[0].offset, CHARACTER_STATS[1].offset].contains(&s.offset);
+        let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, edit::CURRENT_HP.offset, edit::CURRENT_MP.offset].contains(&s.offset);
         stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
     }
     if ch < edit::AFFECTION_CHARACTERS {
@@ -702,8 +702,7 @@ fn equipment_lines(item: &str, old: &Record, new: &Record) -> Vec<Line> {
             lines.push(Line::other(&what, &a, &b));
         }
     }
-    let empty = |code: &[u8]| tables::find_memory(tables::AUTO_ABILITIES, code).is_some_and(|e| e.name == "Empty");
-    let held = |r: &Record| (0..equipment::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).filter(|code| !empty(code)).map(|code| label(tables::AUTO_ABILITIES, &code)).collect::<Vec<_>>();
+    let held = |r: &Record| r.held_abilities().map(|code| label(tables::AUTO_ABILITIES, &code)).collect::<Vec<_>>();
     lines.extend(gained_and_lost(&held(old), &held(new), |ability| tr!("{item}: {ability}", item, ability)));
     if lines.is_empty() {
         lines.push(Line::new(Sign::Other, tr!("{item}: order of abilities, or a value the editor has no name for", item)));
@@ -839,7 +838,7 @@ fn unmapped_values(d: &mut Diff) -> Vec<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, later, stat};
     use crate::{actions, chapter};
 
     fn text(change: impl FnOnce(&mut Save) -> Result<(), String>) -> String {
@@ -847,10 +846,6 @@ mod tests {
         let mut after = before.clone();
         change(&mut after).unwrap();
         between(&before, &after, &[]).unwrap().text()
-    }
-
-    fn stat(label: &str) -> &'static edit::Stat {
-        CHARACTER_STATS.iter().find(|s| s.label == label).unwrap()
     }
 
     #[test]

@@ -66,12 +66,12 @@ fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
 /// A save with something of every kind to warn about.
 fn odd_save() -> Save {
     let mut s = fixtures::save(fixtures::LATER);
-    let strength = &edit::BASE_STATS[2];
+    let strength = &edit::STRENGTH;
     s.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     for ch in [0, 8] {
         edit::write_stat(&mut s, strength, ch, 255).unwrap();
     }
-    edit::write_stat(&mut s, &edit::BASE_STATS[0], 1, 20_000).unwrap();
+    edit::write_stat(&mut s, &edit::BASE_HP, 1, 20_000).unwrap();
     s.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
     let worn = equipment::list().into_iter().find(|e| equipment::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).unwrap().record;

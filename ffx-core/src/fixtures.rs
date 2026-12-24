@@ -1,6 +1,7 @@
 //! The real Steam saves in `tests/fixtures`, for the unit tests.
 
-use crate::edit;
+use crate::abilities::{self, GridAbility};
+use crate::edit::{self, Stat};
 use crate::save::{Save, SAVE_LEN};
 use crate::tables;
 use std::ops::Deref;
@@ -27,6 +28,16 @@ pub fn early() -> Save {
 
 pub fn later() -> Save {
     save(LATER)
+}
+
+/// One of the `CHARACTER_STATS`, by its label.
+pub fn stat(label: &str) -> &'static Stat {
+    edit::CHARACTER_STATS.iter().find(|s| s.label == label).unwrap()
+}
+
+/// The ability with this name that has a node on the sphere grid.
+pub fn grid_ability(name: &str) -> &'static GridAbility {
+    abilities::all().iter().find(|a| a.flag.label == name).unwrap()
 }
 
 /// One of a different item in every slot, and none of `left_out`.

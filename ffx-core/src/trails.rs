@@ -23,22 +23,6 @@ use crate::save::Save;
 use crate::sphere::{self, Grid, EMPTY_NODE, NODES, NODE_SLOTS, PARTY};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
-use std::sync::OnceLock;
-
-/// For each node, its neighbors and the number of the link to each.
-type Neighbors = Vec<Vec<(usize, usize)>>;
-
-fn neighbors(grid: Grid) -> &'static Neighbors {
-    static ALL: [OnceLock<Neighbors>; 3] = [const { OnceLock::new() }; 3];
-    ALL[grid as usize].get_or_init(|| {
-        let mut out = vec![vec![]; NODE_SLOTS];
-        for (link, (a, b)) in sphere::links(grid).into_iter().enumerate() {
-            out[a].push((b, link));
-            out[b].push((a, link));
-        }
-        out
-    })
-}
 
 /// Every node's type and activation bits, to compare with later.
 pub(crate) fn nodes(s: &Save) -> Vec<u8> {
@@ -47,7 +31,7 @@ pub(crate) fn nodes(s: &Save) -> Vec<u8> {
 
 /// One character's side of the grid.
 struct Trails<'a> {
-    near: &'static Neighbors,
+    near: &'static sphere::Neighbors,
     save: &'a mut Save,
     ch: usize,
 }
@@ -199,7 +183,7 @@ pub(crate) fn follow(save: &mut Save, before: &[u8]) -> Result<(), String> {
     if after == before {
         return Ok(());
     }
-    let near = neighbors(Grid::read(save)?);
+    let near = sphere::neighbors(Grid::read(save)?);
     let opened: Vec<usize> = (0..NODE_SLOTS).filter(|&n| sphere::is_lock(before[2 * n]) && after[2 * n] == EMPTY_NODE).collect();
     for ch in 0..PARTY {
         let mut t = Trails { near, save: &mut *save, ch };
@@ -227,7 +211,7 @@ pub(crate) fn follow(save: &mut Save, before: &[u8]) -> Result<(), String> {
 /// The rest stays as it is, also where two neighbors have no trail between them: unlocking a node from the one
 /// next to it leaves that in the game too.
 pub fn fill_in(save: &mut Save) -> Result<Vec<(usize, usize)>, String> {
-    let near = neighbors(Grid::read(save)?);
+    let near = sphere::neighbors(Grid::read(save)?);
     let mut out = vec![];
     for ch in 0..PARTY {
         let mut t = Trails { near, save: &mut *save, ch };
@@ -256,7 +240,7 @@ pub struct Way {
 /// The way to where a character stands from `start`, or from anywhere their trail leads from there. It passes as few
 /// locks as it can and then as few new links. Empty if they are on that trail, or if there is no way.
 pub fn way_to_character(save: &Save, ch: usize, start: usize) -> Result<Way, String> {
-    let near = neighbors(Grid::read(save)?);
+    let near = sphere::neighbors(Grid::read(save)?);
     let standing = sphere::position(save, ch)? as usize;
     if start >= NODE_SLOTS || standing >= NODE_SLOTS {
         return Ok(Way::default());
@@ -313,7 +297,7 @@ pub fn walk_to_character(save: &mut Save, ch: usize, before: usize) -> Result<Op
 
 /// After these locks were opened: carry on the ways they were stopping, for everyone.
 pub fn walk_on(save: &mut Save, opened: &[usize]) -> Result<(), String> {
-    let near = neighbors(Grid::read(save)?);
+    let near = sphere::neighbors(Grid::read(save)?);
     for ch in 0..PARTY {
         let way = way_to_character(save, ch, start(save, ch)?)?;
         if opened.iter().any(|&n| near[n].iter().any(|l| way.links.contains(&l.1))) {
@@ -334,7 +318,7 @@ pub(crate) fn retrace(save: &mut Save, before: &Save, ch: usize) -> Result<(), S
     for link in 0..sphere::LINK_COUNT {
         sphere::set_travelled(save, link, ch, sphere::travelled(before, link, ch)?)?;
     }
-    let mut t = Trails { near: neighbors(grid), save, ch };
+    let mut t = Trails { near: sphere::neighbors(grid), save, ch };
     let mut reached = vec![false; NODE_SLOTS];
     for root in [new_save::positions(grid)[ch], sphere::position(t.save, ch)?] {
         t.walk_from(root as usize, &mut reached)?;
@@ -368,7 +352,7 @@ mod tests {
 
     /// The first nodes of a chain a - b - c that `ok` accepts, with nothing of this character's on or around it.
     fn chain(s: &Save, ch: usize, ok: impl Fn([u8; 3]) -> bool) -> [usize; 3] {
-        let near = neighbors(Grid::of(s));
+        let near = sphere::neighbors(Grid::of(s));
         let has = |n: usize| has(&nodes(s), n, ch);
         let clear = |n: usize| !has(n) && near[n].iter().all(|l| !has(l.0));
         let chains = (0..NODE_SLOTS).flat_map(|b| near[b].iter().flat_map(move |a| near[b].iter().map(move |c| [a.0, b, c.0])));
@@ -444,7 +428,7 @@ mod tests {
     fn a_change_of_contents_leaves_the_trail() {
         let mut s = later();
         let before = trail(&s, TIDUS);
-        let near = neighbors(Grid::of(&s));
+        let near = sphere::neighbors(Grid::of(&s));
         let n = (0..NODE_SLOTS).find(|&n| has(&nodes(&s), n, TIDUS) && near[n].iter().any(|l| travelled(&s, l.1, TIDUS).unwrap())).unwrap();
         sphere::change_nodes(&mut s, &[(n, EMPTY_NODE)].into(), &(0..PARTY).map(|ch| ((n, ch), false)).collect()).unwrap();
         assert_eq!(trail(&s, TIDUS), before);
@@ -524,7 +508,7 @@ mod tests {
 
     /// The nodes `ch` can get to from `start`, along the links that `open` accepts.
     fn within(s: &Save, start: usize, open: impl Fn(usize, usize) -> bool) -> BTreeSet<usize> {
-        let near = neighbors(Grid::of(s));
+        let near = sphere::neighbors(Grid::of(s));
         let (mut seen, mut todo) = (BTreeSet::from([start]), vec![start]);
         while let Some(n) = todo.pop() {
             todo.extend(near[n].iter().filter(|l| open(l.0, l.1) && seen.insert(l.0)).map(|l| l.0));
@@ -592,7 +576,7 @@ mod tests {
             while let Some(n) = lock {
                 let route = within(&s, start, |_, l| travelled(&s, l, ch).unwrap());
                 assert!(!route.contains(&n) && !route.contains(&there));
-                assert!(neighbors(Grid::of(&s))[n].iter().any(|l| route.contains(&l.0)), "it leads up to the lock");
+                assert!(sphere::neighbors(Grid::of(&s))[n].iter().any(|l| route.contains(&l.0)), "it leads up to the lock");
                 assert_eq!(way_to_character(&s, ch, start).unwrap(), Way { links: vec![], lock });
                 let shorter = trail(&s, ch).len();
                 sphere::set_node_type(&mut s, n, EMPTY_NODE).unwrap();
@@ -612,7 +596,7 @@ mod tests {
     #[test]
     fn a_trail_that_is_there_is_used_again() {
         let mut s = early();
-        let near = neighbors(Grid::of(&s));
+        let near = sphere::neighbors(Grid::of(&s));
         (0..NODE_SLOTS).for_each(|n| s.set(sphere::node_offset(n), &[EMPTY_NODE, 0]).unwrap());
         let two_steps = |a: usize, c: usize| near[a].iter().flat_map(move |x| near[x.0].iter().filter(move |y| y.0 == c).map(move |y| [x.1, y.1])).collect::<Vec<_>>();
         let pairs = (0..NODE_SLOTS).flat_map(|a| (0..a).map(move |c| (a, c)));

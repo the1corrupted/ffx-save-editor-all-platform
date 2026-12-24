@@ -1195,17 +1195,17 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     use crate::{warnings, Session};
     use ffx_core::{edit, equipment as eq, stat_caps, tables};
     let mut odd = fixtures::save(fixtures::LATER);
-    let strength = &edit::BASE_STATS[2];
+    let strength = &edit::STRENGTH;
     odd.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
     edit::write_stat(&mut odd, strength, 0, 255).unwrap();
     odd.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
     // What Max Stats used to give Valefor. Yuna's HP below raises the aeons' too.
     edit::write_stat(&mut odd, strength, 8, 255).unwrap();
     // Tidus's Defense is fine for now, but not with every node.
-    let soft = &edit::BASE_STATS[3];
-    let top = soft.max - stat_caps::grid_total(&odd, soft.label);
+    let soft = &edit::DEFENSE;
+    let top = soft.max - stat_caps::grid_total(&odd, soft);
     edit::write_stat(&mut odd, soft, 0, top + 1).unwrap();
-    edit::write_stat(&mut odd, &edit::BASE_STATS[0], 1, 20_000).unwrap();
+    edit::write_stat(&mut odd, &edit::BASE_HP, 1, 20_000).unwrap();
     stat_caps::fill(&mut odd, 1).unwrap();
     let worn = eq::list().into_iter().find(|e| eq::Record::read(&odd, e.record).is_ok_and(|r| r.occupied() && r.owner() < 7)).unwrap().record;
     let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
@@ -1257,7 +1257,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     assert!(tip.starts_with("Activates every Strength node on the sphere grid for Tidus (+172) and lowers base Strength from 255 to 83, for a total of 255."), "{tip}");
     let mut fixed = odd.clone();
     ffx_core::actions::fix_stat(&mut fixed, 0, strength).unwrap();
-    assert_eq!((edit::read_stat(&fixed, strength, 0), stat_caps::sphere_bonus(&fixed, 0, "Strength")), (Ok(83), 172));
+    assert_eq!((edit::read_stat(&fixed, strength, 0), stat_caps::sphere_bonus(&fixed, 0, strength)), (Ok(83), 172));
 
     frame(&ctx, &mut app, vec![]);
     let button = |ts: &[Target]| ts.iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
@@ -1304,6 +1304,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
 fn no_warnings_for_the_games_own_saves() {
     for file in [fixtures::EARLY, fixtures::LATER, fixtures::KEYSPHERE_BEFORE, fixtures::KEYSPHERE_AFTER] {
         let found = crate::warnings::list(&fixtures::save(file));
-        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::HpMp)), "{found:#?}");
+        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::Saving(crate::warnings::OnSave::HpMp))), "{found:#?}");
     }
 }

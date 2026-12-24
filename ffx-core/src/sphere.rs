@@ -17,6 +17,7 @@
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
 use crate::abilities::{grid_edit, grid_edit_alone};
+use crate::edit::{self, Stat};
 use crate::save::Save;
 use crate::translate::{tr, trn};
 use std::collections::{BTreeMap, BTreeSet};
@@ -164,6 +165,21 @@ pub fn new_game_types(grid: Grid) -> &'static [u8] {
     })
 }
 
+/// For each node, its neighbors and the number of the link to each.
+pub(crate) type Neighbors = Vec<Vec<(usize, usize)>>;
+
+pub(crate) fn neighbors(grid: Grid) -> &'static Neighbors {
+    static ALL: [OnceLock<Neighbors>; 3] = [const { OnceLock::new() }; 3];
+    ALL[grid as usize].get_or_init(|| {
+        let mut out = vec![vec![]; NODE_SLOTS];
+        for (link, (a, b)) in links(grid).into_iter().enumerate() {
+            out[a].push((b, link));
+            out[b].push((a, link));
+        }
+        out
+    })
+}
+
 /// The two nodes of every link, in the save's order.
 pub fn links(grid: Grid) -> Vec<(usize, usize)> {
     let link = |l: &str| {
@@ -235,8 +251,8 @@ pub fn lock_level(t: u8) -> Option<usize> {
 
 /// The node types that raise one stat.
 pub struct StatNodes {
-    /// Its label in `edit::BASE_STATS`.
-    pub stat: &'static str,
+    /// One of the `edit::BASE_STATS`.
+    pub stat: Stat,
     first: u8,
     /// What each type adds, from `first` on.
     bonus: &'static [u32],
@@ -272,20 +288,20 @@ impl StatNodes {
     }
 }
 
-const fn four(stat: &'static str, first: u8) -> StatNodes {
+const fn four(stat: Stat, first: u8) -> StatNodes {
     StatNodes { stat, first, bonus: &[1, 2, 3, 4] }
 }
 
-const STRENGTH: StatNodes = four("Strength", 2);
-const DEFENSE: StatNodes = four("Defense", 6);
-const MAGIC: StatNodes = four("Magic", 10);
-const MAGIC_DEFENSE: StatNodes = four("Magic Defense", 14);
-const AGILITY: StatNodes = four("Agility", 18);
-const LUCK: StatNodes = four("Luck", 22);
-const EVASION: StatNodes = four("Evasion", 26);
-const ACCURACY: StatNodes = four("Accuracy", 30);
-const HP: StatNodes = StatNodes { stat: "Base HP", first: 34, bonus: &[200, 300] };
-const MP: StatNodes = StatNodes { stat: "Base MP", first: 36, bonus: &[40, 20, 10] };
+const STRENGTH: StatNodes = four(edit::STRENGTH, 2);
+const DEFENSE: StatNodes = four(edit::DEFENSE, 6);
+const MAGIC: StatNodes = four(edit::MAGIC, 10);
+const MAGIC_DEFENSE: StatNodes = four(edit::MAGIC_DEFENSE, 14);
+const AGILITY: StatNodes = four(edit::AGILITY, 18);
+const LUCK: StatNodes = four(edit::LUCK, 22);
+const EVASION: StatNodes = four(edit::EVASION, 26);
+const ACCURACY: StatNodes = four(edit::ACCURACY, 30);
+const HP: StatNodes = StatNodes { stat: edit::BASE_HP, first: 34, bonus: &[200, 300] };
+const MP: StatNodes = StatNodes { stat: edit::BASE_MP, first: 36, bonus: &[40, 20, 10] };
 /// In order of their types, with none in between.
 static STAT_NODES: [StatNodes; 10] = [STRENGTH, DEFENSE, MAGIC, MAGIC_DEFENSE, AGILITY, LUCK, EVASION, ACCURACY, HP, MP];
 /// First and last type of the ability nodes.
@@ -296,9 +312,9 @@ pub fn stat_nodes(t: u8) -> Option<&'static StatNodes> {
     STAT_NODES.iter().find(|n| n.bonus(t).is_some())
 }
 
-/// The nodes that raise a stat, by its label.
-pub fn nodes_for(stat: &str) -> Option<&'static StatNodes> {
-    STAT_NODES.iter().find(|n| n.stat == stat)
+/// The nodes that raise a stat.
+pub fn nodes_for(stat: &Stat) -> Option<&'static StatNodes> {
+    STAT_NODES.iter().find(|n| n.stat == *stat)
 }
 
 /// Java's filter categories (`FFXSaveEditor.aw`), in the order of the "Activate / Deactivate" list

@@ -30,6 +30,7 @@
 //! Verified against the later Steam save: occupied records have 0x50 at +1, weapons and armor
 //! alternate in the aeon block, and every auto-ability pair is either 0xFF00 or 0x80xx.
 
+use crate::edit::NOBODY;
 use crate::save::Save;
 use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
@@ -147,11 +148,12 @@ impl Record {
     pub fn capacity(&self) -> u8 {
         self.raw[CAPACITY]
     }
-    /// How many of the four ability slots hold something other than "Empty".
+    /// What the four ability slots hold, without those that are "Empty".
+    pub fn held_abilities(&self) -> impl Iterator<Item = [u8; 2]> + '_ {
+        (0..AUTO_ABILITY_SLOTS).map(|i| self.auto_ability_code(i)).filter(|&code| code != NO_ABILITY)
+    }
     pub fn filled_abilities(&self) -> usize {
-        (0..AUTO_ABILITY_SLOTS)
-            .filter(|&i| tables::find_memory(tables::AUTO_ABILITIES, &self.auto_ability_code(i)).is_none_or(|e| e.name != "Empty"))
-            .count()
+        self.held_abilities().count()
     }
 
     /// Slot `i` holds an ability that doesn't belong on this item's type (a weapon ability on
@@ -180,7 +182,7 @@ impl Record {
     /// Display name, following `ItemDisplayLabel.c()` for type 2.
     pub fn name(&self) -> String {
         let owner = self.owner();
-        if owner <= 6 {
+        if self.is_party() {
             if self.raw[NAME + 1] == 0 {
                 return "-".into();
             }
@@ -194,9 +196,17 @@ impl Record {
     }
 }
 
-/// Every ability's code has 0x80 as its high byte; "Empty" and "Nothing" don't.
+/// What an ability slot holds without an ability: the "Empty" entry, low byte first.
+pub(crate) const NO_ABILITY: [u8; 2] = [0xFF, 0];
+
+/// The code of the ability with this number, low byte first. All of them have 0x80 as their high byte; "Empty" and
+/// "Nothing" don't.
+pub(crate) const fn ability_code(id: u8) -> [u8; 2] {
+    [id, 0x80]
+}
+
 fn is_ability(code: [u8; 2]) -> bool {
-    code[1] == 0x80
+    code == ability_code(code[0])
 }
 
 /// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
@@ -223,7 +233,6 @@ pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), Stri
 }
 
 /// `equipped_on` when nobody wears the item, and the character's index byte for an empty slot.
-pub const NOBODY: u8 = 0xFF;
 /// Whether "equipped on" can be set to this value: the item's own character, or `NOBODY`. Every
 /// worn item in the real saves is worn by its own character.
 pub fn can_equip_on(r: &Record, character: u8) -> bool {

@@ -797,8 +797,9 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
   the game in yellow and the rest in gray. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
-  stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix. Seymour and the
-  aeons get no Break armor line.
+  stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix.
+  `stat_caps::too_high` decides what a base stat gets, for the list and the Characters tab alike. Seymour never gets anything: he
+  only visits the party. What saving corrects by itself is in `OnSave`, which the note on opening, the list and the save all go through.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
