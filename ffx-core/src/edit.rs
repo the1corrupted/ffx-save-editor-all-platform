@@ -497,6 +497,17 @@ pub fn add_item(save: &mut Save, item: &Entry, qty: u8) -> Result<usize, String>
     Ok(i)
 }
 
+/// `add_item` for several items, by name with how many of each. If one has no slot, the save is left as it was.
+pub fn add_items(save: &mut Save, items: &[(&str, u8)]) -> Result<(), String> {
+    let mut s = save.clone();
+    for &(name, qty) in items {
+        let item = tables::find_name(tables::ITEMS, name).ok_or_else(|| format!("unknown item {name}"))?;
+        add_item(&mut s, item, qty)?;
+    }
+    *save = s;
+    Ok(())
+}
+
 /// Set the quantity of every empty slot that has one back to 0, so no item without an ID is
 /// written. Returns the slots (0-based) that were changed. Run before every write.
 pub fn clear_empty_slot_quantities(save: &mut Save) -> Result<Vec<usize>, String> {
@@ -509,6 +520,11 @@ pub fn clear_empty_slot_quantities(save: &mut Save) -> Result<Vec<usize>, String
         }
     }
     Ok(fixed)
+}
+
+/// Empty every slot. Key items are kept elsewhere, and stay.
+pub fn clear_inventory(save: &mut Save) -> Result<(), String> {
+    (0..INVENTORY_SLOTS).try_for_each(|i| empty_slot(save, i))
 }
 
 /// Set every occupied slot to 99 (a cautious "Get 99 of Every Item": it does not add new items).
@@ -584,6 +600,16 @@ mod tests {
         assert_eq!((got.name(), got.quantity), ("Megalixir".to_string(), 3));
         let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
         assert!(changed.iter().all(|&i| i == ITEM_CODES_OFFSET + 2 * slot || i == ITEM_CODES_OFFSET + 2 * slot + 1 || i == ITEM_QUANTITIES_OFFSET + slot), "{changed:?}");
+    }
+
+    #[test]
+    fn clearing_the_inventory_leaves_the_rest() {
+        let mut s = later();
+        let before = s.clone();
+        clear_inventory(&mut s).unwrap();
+        assert!(inventory(&s).unwrap().iter().all(|slot| slot.is_empty() && slot.quantity == 0));
+        let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
+        assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
     }
 
     #[test]

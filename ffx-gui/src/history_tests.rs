@@ -466,3 +466,54 @@ fn the_play_time_follows_edits_and_undo() {
         t.undo();
     }
 }
+
+/// Bundles add to the lines that are there, and each is one step to undo.
+#[test]
+fn an_item_bundle_is_one_step() {
+    use ffx_core::edit;
+    let mut t = Test::new("bundle");
+    t.app.tab = Tab::Items;
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    let potions = |t: &Test| edit::inventory(&save(t)).unwrap().iter().filter(|s| s.name() == "Potion").map(|s| s.quantity).collect::<Vec<_>>();
+    let (start, had) = (save(&t), potions(&t));
+    assert_eq!(had.len(), 1);
+    for n in 1..=2 {
+        t.click("Actions ⏷");
+        t.click("Potions");
+        assert_eq!(potions(&t), [(had[0] + 10 * n).min(99)]);
+    }
+    t.app.go(Move::Undo);
+    assert_eq!(potions(&t), [(had[0] + 10).min(99)]);
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // What this point of the story calls for, and no gil.
+    let gil = t.gil();
+    t.click("Actions ⏷");
+    t.click("Add suggested missing items");
+    assert!(!save(&t).same_content(&start) && t.gil() == gil);
+    t.click("Actions ⏷");
+    assert!(t.at("Add suggested missing items").is_none(), "nothing is missing any more");
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // Without room for what is new in it, the button is off.
+    let s = &mut t.app.session.as_mut().unwrap().opened.save;
+    ffx_core::actions::get_99_of_every_item(s).unwrap();
+    s.set(edit::ITEM_CODES_OFFSET, &edit::EMPTY_SLOT).unwrap();
+    s.set(edit::ITEM_QUANTITIES_OFFSET, &[0]).unwrap();
+    t.click("Actions ⏷");
+    assert!(t.at("Potions").is_some(), "Potion is new, and has a slot");
+    assert!(t.at("Remedies").is_none() && t.at("Spheres").is_none(), "all at 99");
+    t.click("Actions ⏷");
+    t.app.session.as_mut().unwrap().opened.save = start.clone();
+
+    t.click("Actions ⏷");
+    t.click("Clear Inventory");
+    assert_eq!(potions(&t), had, "it asks first");
+    t.click("Clear Inventory");
+    assert!(edit::inventory(&save(&t)).unwrap().iter().all(|s| s.is_empty()));
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+}

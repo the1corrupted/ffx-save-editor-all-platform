@@ -10,6 +10,7 @@ pub mod aeon;
 pub mod auto_build;
 pub mod bits;
 pub mod blitzball;
+pub mod bundles;
 pub mod changes;
 pub mod chapter;
 pub mod copying;

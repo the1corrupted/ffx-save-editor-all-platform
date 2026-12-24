@@ -3,6 +3,8 @@
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
+use ffx_core::bundles::BUNDLES;
+use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
@@ -35,15 +37,26 @@ pub fn duplicate_list(save: &Save) -> Vec<Double> {
     edit::duplicate_slots(save).unwrap_or_default().iter().map(double).collect()
 }
 
+/// What the Actions menu asks about first.
+#[derive(Clone, Copy)]
+enum Confirm {
+    Fill,
+    Clear,
+}
+
 pub struct State {
     hide_empty: bool,
     search: String,
     key_filter: String,
     combo_filter: String,
-    confirm_fill: bool,
+    confirm: Option<Confirm>,
     /// Quantity for the "Add item" row.
     add_qty: u8,
     add_msg: String,
+    /// What the Actions menu did, or why it couldn't.
+    action_msg: Option<Result<String, String>>,
+    /// The Chapter Skip table, read when the menu is first opened.
+    chapters: Vec<Chapter>,
 }
 
 impl Default for State {
@@ -53,9 +66,11 @@ impl Default for State {
             search: String::new(),
             key_filter: String::new(),
             combo_filter: String::new(),
-            confirm_fill: false,
+            confirm: None,
             add_qty: 1,
             add_msg: String::new(),
+            action_msg: None,
+            chapters: vec![],
         }
     }
 }
@@ -66,10 +81,64 @@ impl State {
         self.search = name;
     }
 
+    /// Note the result of an action. True if it changed the save.
+    fn did(&mut self, r: Result<(), String>, done: String) -> bool {
+        let changed = r.is_ok();
+        self.action_msg = Some(r.map(|()| done));
+        changed
+    }
+
     /// Undo or redo changed the save: the last edit's message no longer applies.
     pub fn clear_message(&mut self) {
         self.add_msg.clear();
+        self.action_msg = None;
     }
+}
+
+/// The Actions menu: what changes the whole inventory, then the bundles, then what the party lacks at its point of the
+/// story. Returns true if the save was changed.
+fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+    let mut dirty = false;
+    let mut item = |ui: &mut Ui, label: &str, tip: &str| {
+        let clicked = ui.button(label).on_hover_text(tip).clicked();
+        if clicked {
+            st.action_msg = None;
+            ui.close_menu();
+        }
+        clicked
+    };
+    if item(ui, tr("Get 99 of Every Item"), tr("Replaces the whole inventory")) {
+        st.confirm = Some(Confirm::Fill);
+    }
+    if item(ui, tr("Set owned items to 99"), tr("Fills up what you have, without adding anything new")) {
+        dirty |= edit::max_owned_quantities(save).is_ok();
+    }
+    if item(ui, tr("Clear Inventory"), tr("Empties all 112 slots. Key items stay.")) {
+        st.confirm = Some(Confirm::Clear);
+    }
+    let amount = |name: &str, n: u32| tr!("{n} × {item}", n, item = tr(name));
+    let note = tr("Adds to what you have, up to 99 of each.");
+    ui.separator();
+    for bundle in &BUNDLES {
+        let items = bundle.items.iter().map(|&(name, n)| amount(name, n.into())).collect();
+        if widgets::menu_action(ui, tr(bundle.name), tr(bundle.about), items, note, bundle.blocked(save)) {
+            dirty |= st.did(bundle.add(save), tr!("Added: {what}", what = tr(bundle.name)));
+        }
+    }
+    ui.separator();
+    if st.chapters.is_empty() {
+        st.chapters = chapter::all();
+    }
+    if let Some(c) = chapter::closest(&st.chapters, save).map(|i| &st.chapters[i]) {
+        let missing = c.missing_items(save);
+        let items = missing.items.iter().chain(&missing.no_room).map(|&(name, n)| amount(name, n)).collect();
+        let about = tr!("What you lack at chapter {number}, {place}, by the Chapter Skip table", number = c.number, place = c.place());
+        if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, note, missing.items_blocked(save)) {
+            let done = tr!("Added what was missing at {place}", place = c.place());
+            dirty |= st.did(missing.give(save), done);
+        }
+    }
+    dirty
 }
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
@@ -94,23 +163,31 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         });
     });
 
-    if st.confirm_fill {
-        widgets::dialog(ui.ctx(), tr("Replace the inventory?"), |ui| {
-            ui.label(tr("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there."));
+    if let Some(what) = st.confirm {
+        let (title, text, yes) = match what {
+            Confirm::Fill => (tr("Replace the inventory?"), tr("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there."), tr("Replace inventory")),
+            Confirm::Clear => (tr("Clear the inventory?"), tr("This removes every item. Key items stay."), tr("Clear Inventory")),
+        };
+        widgets::dialog(ui.ctx(), title, |ui| {
+            ui.label(text);
             ui.horizontal(|ui| {
-                if ui.button(tr("Replace inventory")).clicked() {
-                    dirty |= actions::get_99_of_every_item(save).is_ok();
-                    st.confirm_fill = false;
+                if ui.button(yes).clicked() {
+                    let r = match what {
+                        Confirm::Fill => actions::get_99_of_every_item(save),
+                        Confirm::Clear => edit::clear_inventory(save),
+                    };
+                    dirty |= r.is_ok();
+                    st.confirm = None;
                 }
                 if ui.button(tr("Cancel")).clicked() {
-                    st.confirm_fill = false;
+                    st.confirm = None;
                 }
             });
         });
     }
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        // Filter bar first, the inventory buttons on their own row underneath. Both rows wrap, so
+        // Filter bar first, the Actions menu on their own row underneath. Both rows wrap, so
         // nothing is cut off at the window's minimum size.
         ui.horizontal_wrapped(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Find item…")).desired_width(200.0));
@@ -119,11 +196,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.label(RichText::new(tr!("{used} / {INVENTORY_SLOTS} slots used", used, INVENTORY_SLOTS)).color(MUTED));
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.button(tr("Set owned items to 99")).clicked() {
-                dirty |= edit::max_owned_quantities(save).is_ok();
-            }
-            if ui.button(tr("Get 99 of Every Item")).on_hover_text(tr("Replaces the whole inventory")).clicked() {
-                st.confirm_fill = true;
+            widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions_menu(ui, st, save));
+            match &st.action_msg {
+                Some(Ok(done)) => drop(ui.colored_label(widgets::ACCENT, done)),
+                Some(Err(why)) => drop(ui.colored_label(widgets::WARN, why)),
+                None => {}
             }
         });
         // A save edited elsewhere can hold an item on several lines. They are only pointed out;

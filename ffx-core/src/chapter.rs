@@ -168,6 +168,11 @@ impl Chapter {
         Shortfall::new(save, &self.goal.supplies)
     }
 
+    /// The items of `shortfall`, and the spheres `save` lacks for the levels it has and for locks. For the Items tab.
+    pub fn missing_items(&self, save: &Save) -> Shortfall {
+        self.goal.missing_items(save)
+    }
+
     /// How to spend the sphere levels `save` lacks here on its grid.
     pub fn auto_build(&self, save: &Save) -> Result<Build, String> {
         Build::new(save, &self.goal)
