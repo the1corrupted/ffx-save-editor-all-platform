@@ -100,12 +100,12 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut Strin
         ui.menu_button(tr(who), |ui| entries(ui, shortcuts::pieces(owner)));
     }
     ui.separator();
-    ui.menu_button(tr("Sort"), |ui| {
+    ui.menu_button(tr("Sort by"), |ui| {
         let sorts = [
-            (SortBy::Character, false, tr("By character, ascending"), tr("Tidus first, Rikku last")),
-            (SortBy::Character, true, tr("By character, descending"), tr("Rikku first, Tidus last")),
-            (SortBy::Type, false, tr("By type, ascending"), tr("Weapons first, then armor")),
-            (SortBy::Type, true, tr("By type, descending"), tr("Armor first, then weapons")),
+            (SortBy::Character, false, tr("Character, ascending"), tr("Tidus first, Rikku last")),
+            (SortBy::Character, true, tr("Character, descending"), tr("Rikku first, Tidus last")),
+            (SortBy::Type, false, tr("Type, ascending"), tr("Weapons first, then armor")),
+            (SortBy::Type, true, tr("Type, descending"), tr("Armor first, then weapons")),
         ];
         for (by, descending, label, order) in sorts {
             let mut sorted = save.clone();

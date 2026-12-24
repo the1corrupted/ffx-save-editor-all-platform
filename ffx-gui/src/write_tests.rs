@@ -261,6 +261,17 @@ fn the_equipment_menu_adds_an_item() {
     let before = gear(&app);
     press(&mut app, "Actions ⏷");
     press(&mut app, "Celestial Weapons");
+    // Resting on an entry shows the whole item.
+    let at = frame(&ctx, &mut app, vec![]).iter().find(|t| t.label == "Nirvana+").unwrap().rect.center();
+    let mut hover = String::new();
+    for i in 0..90 {
+        let events = if i == 20 { vec![egui::Event::PointerMoved(at)] } else { vec![] };
+        let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
+        hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
+    }
+    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "4. One MP Cost"] {
+        assert!(hover.contains(want), "{want}");
+    }
     press(&mut app, "Nirvana+");
     let after = gear(&app);
     assert_eq!(after.len(), before.len() + 1);

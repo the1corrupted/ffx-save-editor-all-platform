@@ -2322,11 +2322,11 @@ msgid "Celestial Weapons"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "Sort"
+msgid "Sort by"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "By character, ascending"
+msgid "Character, ascending"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -2334,7 +2334,7 @@ msgid "Tidus first, Rikku last"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "By character, descending"
+msgid "Character, descending"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -2342,7 +2342,7 @@ msgid "Rikku first, Tidus last"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "By type, ascending"
+msgid "Type, ascending"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -2350,7 +2350,7 @@ msgid "Weapons first, then armor"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "By type, descending"
+msgid "Type, descending"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs

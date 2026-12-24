@@ -220,11 +220,12 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor_linked"], |s| eq::set_armor_linked(s, spare(s, true), false)),
         in_save(&["equipment::add_copy"], |s| eq::add_copy(s, &Record::read(s, spare(s, false))?)),
         in_save(&["arrange::sort"], |s| arrange::sort(s, arrange::SortBy::Character, true)),
-        in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         in_save(&["shortcuts::add"], |s| shortcuts::pieces(0)?[0].add(s)),
         in_save(&["equipment::paste"], |s| eq::paste(s, spare(s, false), &Record::read(s, spare(s, true))?)),
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
+        // Last, because the ones above need an item that nobody wears.
+        in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &[], |a| change(a, |s| misc::PLAY_TIME_FIELD.write(s, 654_321))),
