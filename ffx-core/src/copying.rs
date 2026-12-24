@@ -8,10 +8,9 @@
 //! alone they would leave a save the game never makes.
 
 use crate::abilities;
-use crate::actions;
 use crate::aeon::{self, OwnStats};
 use crate::bits::MultiFlag;
-use crate::edit::{self, Stat, BASE_STATS, CHARACTERS, FIRST_AEON};
+use crate::edit::{self, Stat, CHARACTERS, FIRST_AEON};
 use crate::equipment::{self, Record};
 use crate::flags::{Flag, OVERDRIVE_MODE_FLAGS};
 use crate::language;
@@ -52,10 +51,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             if edit::read_stat(to, stat, ch)? == v {
                 return Ok(());
             }
-            if ch >= FIRST_AEON && BASE_STATS.contains(stat) {
-                return aeon::write_bonus(to, &OwnStats::read(to), ch, stat, v);
-            }
-            edit::write_stat(to, stat, ch, v).map(|_| ())
+            aeon::set_stat(to, &OwnStats::read(to), ch, stat, v)
         }
         Source::Affection(ch) => edit::set_affection(to, ch, edit::affection(from, ch)?),
         Source::Ability(ch, flag) => {
@@ -92,15 +88,9 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             }
             held.into_iter().flatten().try_for_each(|item| amount(from, to, item))
         }
-        Source::KeyItem(f) => {
-            f.write(to, f.java_checked(from)?)?;
-            actions::sync_primer_count(to)
-        }
+        Source::KeyItem(f) => f.write(to, f.java_checked(from)?).map(drop),
         Source::Equipment(record) => gear(from, to, record),
-        Source::Field(f) => {
-            f.write(to, f.read(from)?)?;
-            if f.offset == misc::GAME_TIME { actions::sync_misc_header(to) } else { Ok(()) }
-        }
+        Source::Field(f) => f.write(to, f.read(from)?).map(drop),
     }
 }
 
@@ -197,8 +187,7 @@ fn gear(from: &Save, to: &mut Save, record: usize) -> Result<(), String> {
     if let Some(why) = wrong(&piece) {
         return Err(why.into());
     }
-    // As `equipment::set_capacity` has it.
-    piece.raw[equipment::CAPACITY] = piece.capacity().min(equipment::AUTO_ABILITY_SLOTS as u8).max(piece.filled_abilities() as u8);
+    piece.raw[equipment::CAPACITY] = piece.capacity_for(piece.capacity());
     for i in 0..equipment::RECORDS {
         if same_piece(&Record::read(to, i)?, &piece) {
             return Ok(());
@@ -210,6 +199,7 @@ fn gear(from: &Save, to: &mut Save, record: usize) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::edit::BASE_STATS;
     use crate::changes::{between, compare, Changes};
     use crate::fixtures::{early, later};
     use crate::language::Language;

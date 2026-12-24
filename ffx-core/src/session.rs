@@ -2,6 +2,7 @@
 //! open, edit, save in place (with a one-time backup), save as, and export.
 
 use crate::abilities;
+use crate::actions;
 use crate::changes::{self, Changes};
 use crate::detect::{self, Opened};
 use crate::edit::CHARACTERS;
@@ -99,11 +100,12 @@ impl Session {
         Ok(c)
     }
 
-    /// Clear any quantity on an empty inventory slot, apply the Java stamp (+ CRC, see
+    /// Clear any quantity on an empty inventory slot, update what the save holds twice (`actions::sync_copies`), apply the Java stamp (+ CRC, see
     /// `Container::writes_crc`) and render the file bytes. Every write (Save, Save As, export) goes
     /// through here, so a slot with no item ID is never written with a quantity.
     pub fn render(&mut self) -> Vec<u8> {
         self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
+        let _ = actions::sync_copies(&mut self.opened.save);
         let platform = self.opened.platform;
         if language::apply(&mut self.opened.save, platform, platform, self.language).is_some() {
             self.dirty = true;
@@ -167,6 +169,7 @@ impl Session {
     pub fn export(&self, target: Platform) -> Result<Export, String> {
         let mut save = self.opened.save.clone();
         let _ = crate::edit::clear_empty_slot_quantities(&mut save);
+        let _ = actions::sync_copies(&mut save);
         let custom = language::apply(&mut save, self.opened.platform, target, self.language);
         let mut ex = self.opened.container.export(&save, target, None)?;
         ex.notes.extend(custom.and(self.language).map(language::note));
@@ -366,6 +369,35 @@ mod tests {
         let mut s = Session::open(&p, None).unwrap();
         s.save_as(&new).unwrap();
         assert!(new.exists() && !new.with_extension("bak").exists(), "nothing to back up");
+    }
+
+    /// Whatever changed the originals, every file has the copies right.
+    #[test]
+    fn every_file_has_the_right_gil_time_and_primer_count_twice() {
+        use crate::actions::PRIMERS;
+        use crate::{chapter, misc};
+        let dir = Folder::new("session-copies");
+        let p = dir.join("x");
+        let check = |s: &Save, primers: u8| {
+            assert_eq!((s.uint(20, 4), s.uint(16, 4), s.u8(3212)), (GIL_FIELD.read(s), Ok(misc::game_time(s)), Ok(primers)));
+        };
+        for (file, chapter, primers) in [(EARLY, 109, None), (LATER, 0, None), (LATER, 60, Some(3))] {
+            std::fs::write(&p, file).unwrap();
+            let mut s = Session::open(&p, None).unwrap();
+            chapter::all()[chapter].apply(&mut s.opened.save);
+            GIL_FIELD.write(&mut s.opened.save, 123_456).unwrap();
+            misc::PLAY_TIME_FIELD.write(&mut s.opened.save, 654_321).unwrap();
+            if let Some(n) = primers {
+                PRIMERS.iter().enumerate().try_for_each(|(i, f)| f.write(&mut s.opened.save, i < n).map(|_| ())).unwrap();
+            }
+            let held = PRIMERS.iter().filter(|f| f.java_checked(&s.opened.save).unwrap()).count();
+            assert!(primers.is_none_or(|n| n == held));
+            let ex = s.export(Platform::Switch).unwrap();
+            check(&detect::open(ex.bytes, ex.file_name, Some(Platform::Switch)).unwrap().save, held as u8);
+            s.save().unwrap();
+            check(&s.on_disk, held as u8);
+            check(&Session::open(&p, None).unwrap().opened.save, held as u8);
+        }
     }
 
     #[test]

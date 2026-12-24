@@ -591,7 +591,7 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Sa
         always_on(ui, f, &owner);
         return false;
     }
-    checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
+    checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))).is_some_and(|v| overdrives::set_on(save, f, v).is_ok())
 }
 
 /// The grayed-out checkbox of an overdrive that has to stay.

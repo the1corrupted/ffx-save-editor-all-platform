@@ -89,10 +89,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let q = st.key_filter.to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             for f in KEY_ITEMS.iter().filter(|f| q.is_empty() || tr(f.label).to_lowercase().contains(&q)) {
-                if widgets::multi_flag(ui, save, f) {
-                    // The Java Item dialog's Apply recounts the Al Bhed Primers into byte 3212.
-                    dirty |= actions::sync_primer_count(save).is_ok();
-                }
+                dirty |= widgets::multi_flag(ui, save, f);
             }
         });
     });

@@ -202,7 +202,8 @@ pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Res
     if ch == LULU { overdrives::follow_spell(save, f, on) } else { Ok(()) }
 }
 
-/// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody).
+/// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody). Only `actions::set_party`
+/// changes them.
 pub const PARTY_ORDER_OFFSET: usize = 15768;
 /// An empty party-order slot.
 pub const NOBODY: u8 = 0xFF;
@@ -210,10 +211,6 @@ pub const NOBODY: u8 = 0xFF;
 /// Character id in a party-order slot (0xFF = nobody).
 pub fn party_member(save: &Save, slot: usize) -> Result<u8, String> {
     save.u8(PARTY_ORDER_OFFSET + slot)
-}
-
-pub fn set_party_member(save: &mut Save, slot: usize, id: u8) -> Result<(), String> {
-    save.set(PARTY_ORDER_OFFSET + slot, &[id])
 }
 
 /// Whether a party-order slot holds someone who is in an earlier slot already.
@@ -260,8 +257,13 @@ pub fn party_swaps(save: &Save, slot: usize) -> Vec<u8> {
 /// The first of slots 1 to 3 that is empty while a later slot isn't. The real saves fill these three from the front,
 /// but slots after them can be empty anywhere.
 pub fn party_gap(save: &Save) -> Option<usize> {
-    let filled = |i: usize| party_member(save, i).is_ok_and(|id| id != NOBODY);
-    (0..3).find(|&i| !filled(i) && (i + 1..CHARACTER_COUNT).any(filled))
+    gap_in(save.get(PARTY_ORDER_OFFSET, CHARACTER_COUNT).ok()?)
+}
+
+/// `party_gap` for an order that isn't in a save.
+pub(crate) fn gap_in(order: &[u8]) -> Option<usize> {
+    let last = order.iter().rposition(|&id| id != NOBODY)?;
+    order[..last.min(3)].iter().position(|&id| id == NOBODY)
 }
 
 /// Whether someone is in the party order in any slot but this one.
@@ -703,7 +705,7 @@ mod tests {
         for (order, gap) in [("X", None), ("XX", None), ("XXX.XX", None), ("XXXX..XX", None), ("XXXXXX.X", None), ("", None), (".X", Some(0)), ("X.X", Some(1)), ("XX..X", Some(2))] {
             for slot in 0..CHARACTER_COUNT {
                 let id = if order.as_bytes().get(slot) == Some(&b'X') { slot as u8 } else { NOBODY };
-                set_party_member(&mut s, slot, id).unwrap();
+                s.set(PARTY_ORDER_OFFSET + slot, &[id]).unwrap();
             }
             assert_eq!(party_gap(&s), gap, "{order}");
         }
@@ -716,7 +718,7 @@ mod tests {
         // The third has an empty slot in between, as in some real saves. With all eight in, there is nobody to add.
         for (order, slots) in [(&[][..], 1), (&[0], 2), (&[0, 1, 2, NO, 4], 6), (&[0, 1, 2, 3, 4, 5, 6], 8), (&[0, 1, 2, 3, 4, 5, 6, 7], 8), (&[0, 1, 2, 3, 4, 5, 7, NO, 6], 9), (&[8; 18], 18)] {
             for slot in 0..CHARACTER_COUNT {
-                set_party_member(&mut s, slot, *order.get(slot).unwrap_or(&NO)).unwrap();
+                s.set(PARTY_ORDER_OFFSET + slot, &[*order.get(slot).unwrap_or(&NO)]).unwrap();
             }
             assert_eq!(party_slots_shown(&s), slots, "{order:?}");
         }
@@ -728,7 +730,7 @@ mod tests {
         let mut s = early();
         for (order, slot, want) in [(&[0, 1][..], 0, &[][..]), (&[0, 1, 2], 1, &[0, 2]), (&[0, 1, 2, NO, 7, 8], 4, &[0, 1, 2, 8]), (&[0, 1, 2, NO, 4], 3, &[]), (&[0, 1, 2], 3, &[])] {
             for i in 0..CHARACTER_COUNT {
-                set_party_member(&mut s, i, *order.get(i).unwrap_or(&NO)).unwrap();
+                s.set(PARTY_ORDER_OFFSET + i, &[*order.get(i).unwrap_or(&NO)]).unwrap();
             }
             assert_eq!(party_swaps(&s, slot), want, "{order:?}, slot {slot}");
         }

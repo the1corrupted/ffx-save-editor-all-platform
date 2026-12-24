@@ -5,7 +5,7 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
-use crate::actions::{HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
+use crate::actions::{HEADER_GIL, HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
 use crate::copying::{self, Source};
@@ -517,8 +517,8 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
 /// Bytes that are written along with something else.
 fn ignore_derived(d: &mut Diff) {
     let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
-    // `actions::sync_party_header`, `sync_misc_header` and `sync_primer_count`.
-    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (PRIMER_COUNT, 1)];
+    // `actions::sync_party_header`, `sync_wetsuit` and `sync_copies`.
+    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (HEADER_GIL, 4), (PRIMER_COUNT, 1)];
     let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
     // `Field::write` keeps the second copy the same.
     let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));

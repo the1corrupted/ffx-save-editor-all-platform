@@ -2,7 +2,7 @@
 //! more times the character has to do the mode's action, 0 once it is learned. In every real save seen, a mode
 //! is learned exactly when its counter is 0, so changing one here changes the other.
 
-use crate::edit::{char_offset, character_flag, set_character_flag, FIRST_AEON, PARTY_MODES};
+use crate::edit::{char_offset, character_flag, set_character_flag, PARTY_MODES};
 use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
 use std::collections::HashMap;
@@ -68,11 +68,6 @@ impl Counts {
         Ok(())
     }
 
-    /// Note the counters of everything these characters haven't learned, before an action teaches it.
-    pub fn remember_all(&mut self, s: &Save, chars: std::ops::Range<usize>) -> Result<(), String> {
-        chars.filter(|&ch| ch < FIRST_AEON).try_for_each(|ch| (0..OVERDRIVE_MODE_FLAGS.len()).try_for_each(|i| self.remember(s, ch, i)))
-    }
-
     fn remember(&mut self, s: &Save, ch: usize, i: usize) -> Result<(), String> {
         if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
             self.0.insert((ch, i), left(s, ch, i)?);
@@ -85,6 +80,7 @@ impl Counts {
 mod tests {
     use super::*;
     use crate::actions;
+    use crate::edit::FIRST_AEON;
     use crate::fixtures::{early, later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 
     fn count(s: &Save, ch: usize, i: usize) -> u32 {
@@ -121,8 +117,7 @@ mod tests {
         counts.set_learned(&mut s, 0, healer, true).unwrap();
         assert_eq!((count(&s, 0, healer), character_flag(&s, &OVERDRIVE_MODE_FLAGS[healer], 0)), (0, Ok(true)));
         // Learning it again doesn't lose the count.
-        counts.remember_all(&s, 0..FIRST_AEON).unwrap();
-        actions::get_all_overdrive_modes_everyone(&mut s).unwrap();
+        actions::get_all_overdrive_modes_everyone(&mut s, &mut counts).unwrap();
         for (ch, i) in (0..FIRST_AEON).flat_map(|ch| (0..17).map(move |i| (ch, i))) {
             let was = Save::from_bytes(&before).unwrap();
             if !character_flag(&was, &OVERDRIVE_MODE_FLAGS[i], ch).unwrap() {

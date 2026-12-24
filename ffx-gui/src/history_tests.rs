@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::write_tests::{frame, tap, Folder, Target};
 use crate::{fixtures, widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
-use ffx_core::{chapter, misc};
+use ffx_core::{actions, chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
 
@@ -255,8 +255,8 @@ fn a_name_still_being_typed_can_be_undone() {
 #[test]
 fn a_remembered_count_is_no_step_and_stays() {
     let mut t = Test::new("undo-counts");
-    let s = &t.app.session.as_ref().unwrap().opened.save;
-    t.app.chars.mode_counts.remember_all(s, 0..7).unwrap();
+    let mut s = t.app.session.as_ref().unwrap().opened.save.clone();
+    actions::get_all_overdrive_modes_everyone(&mut s, &mut t.app.chars.mode_counts).unwrap();
     let counts = t.app.chars.mode_counts.clone();
     assert!(counts != Default::default());
     t.app.record(Default::default());

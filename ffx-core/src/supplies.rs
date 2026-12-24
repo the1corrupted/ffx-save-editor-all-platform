@@ -7,7 +7,7 @@
 //! The battles count because the aeons grow with them (`aeon::OwnStats`).
 
 use crate::edit::{self, CHARACTER_COUNT, FIRST_AEON};
-use crate::misc::{BATTLES_FOUGHT, GIL};
+use crate::misc::{BATTLES_FIELD, BATTLES_FOUGHT, GIL, GIL_FIELD};
 use crate::save::Save;
 use crate::stat_caps;
 use crate::tables;
@@ -78,9 +78,9 @@ impl Shortfall {
     /// when it loads the save, but not these. If something doesn't fit after all, the save is left as it was.
     pub fn give(&self, save: &mut Save) -> Result<(), String> {
         let mut s = save.clone();
-        for (offset, more) in [(GIL, self.gil), (BATTLES_FOUGHT, self.battles)].into_iter().filter(|(_, more)| *more > 0) {
-            let now = s.uint(offset, 4)?;
-            s.set_uint(offset, 4, now.saturating_add(more))?;
+        for (field, more) in [(GIL_FIELD, self.gil), (BATTLES_FIELD, self.battles)].into_iter().filter(|(_, more)| *more > 0) {
+            let now = field.read(&s)?;
+            field.write(&mut s, now.saturating_add(more))?;
         }
         add_items(&mut s, &self.items)?;
         if self.battles > 0 {

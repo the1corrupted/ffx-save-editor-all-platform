@@ -408,9 +408,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &
     egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));
     egui::CentralPanel::default().show_inside(ui, |ui| dirty |= page(ui, st, save, shown, saved));
     if dirty {
-        // The Java Misc dialog's Apply copies the game time to 16-19 and refreshes Rikku's
-        // wetsuit model in bytes 5-11.
-        let _ = actions::sync_misc_header(save);
+        // The Java Misc dialog's Apply refreshes Rikku's wetsuit model in bytes 5-11.
+        let _ = actions::sync_wetsuit(save);
     }
     dirty
 }

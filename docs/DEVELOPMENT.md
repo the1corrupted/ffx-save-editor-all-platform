@@ -632,7 +632,7 @@ a new game sets them: 272, 279, 3190, 3252-3257, 3471, 3478, 3479 and 3484. A ne
 saved at the first save sphere, on the highway in Zanarkand after Sinspawn Ammes, would narrow it down.
 
 Unlike a skip, it clears the key items (17612-17627) except the primer bits. 15696-15699 stay, and the
-primer count at 3212 is recounted. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
+primer count at 3212 is recounted when the file is written. Tidus is the only one who has joined, and Rikku and Shiva are "????" again. As with a skip back, gear stays
 in the inventory. Tested in the Steam version with `ffx_012` after New Game+: it loads, the opening plays, and
 with all 26 primers kept the Al Bhed subtitles are translated. The rest of the story has not been played.
 
@@ -743,8 +743,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   In the 110 developer saves and 28 other saves, a main character is in the party order exactly when their activation is 17 (enabled). Nobody is
   in it twice, it is never empty, and Seymour and the aeons are never in it. So a filled slot offers the enabled main characters who aren't in another slot. An empty one offers whoever of the main characters and Seymour isn't in the party, and enables them.
   Slots 1 to 3 are always filled from the front, while later slots can be empty between members (slot 4 often is). So slot 1 doesn't offer Nobody,
-  and a gap in the first three gets a gray warning. `actions::set_activation` keeps the order in step with a main character's activation, and
-  `actions::change_party_slot` the other way around. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
+  and a gap in the first three gets a gray warning. One function writes the order: `actions::set_party`. It enables who comes in, turns off
+  who leaves and refuses an empty party. The slots, the swap buttons, Activation (Seymour's too), Set Activation, Only Tidus In Party and the fix for someone who is in it twice
+  only work out the new order for it, and `history_stress::only_set_party_writes_the_party_order` checks that nothing else writes it. A chapter skip and New Game+
+  give it the chapter's order, and then copy what the order doesn't say from the same save of the game: who is disabled rather than inactivated, which aeons have joined, and the load screen's party. Who leaves gets 0 (inactivated): in the real saves, 200 of the 212 main characters outside the party have 0 and
   12 have 16 (disabled), and those who left the party for a while mostly have 0 too.
   Seymour gets 16, as in every developer save after his time in the party. The aeons keep theirs.
   The strip shows `edit::party_slots_shown` slots, the last one empty to add someone, or all 18 with Override.
@@ -848,10 +850,10 @@ Rules the GUI follows so it only ever writes what you changed:
   Dark Ifrit and Dark Magus Sisters clear their whole byte, Geosgaeno and Catcher Chocobo write a
   second bit). Those boxes carry a `+` marker, and "Checkboxes with side effects" below has the exact bits. Equipment
   "Slot Occupied" is locked unless the item is unequipped and byte +3 is 0, as in Java.
-* Some Java buttons also changed summary bytes every time their dialog was applied. These run
-  after an edit in the matching tab: key items recount the Al Bhed Primers into byte 3212, party
-  edits refresh bytes 5-11, and Misc edits copy the game time to bytes 16-19. The primer count and
-  time copy already match both real saves. The party rule writes all seven slots, though the early
+* Some Java buttons also changed summary bytes every time their dialog was applied. Here
+  `actions::sync_copies` runs whenever a file is written, whatever changed the originals: it counts the Al Bhed Primers into byte 3212, and copies the
+  game time to bytes 16-19 and the gil, which Java forgot, to 20-23. All three match both real saves. Party
+  edits refresh bytes 5-11, and Misc edits the wetsuit there. The party rule writes all seven slots, though the early
   real save shows the game filling only the first three.
 
 ### Checkboxes with side effects
@@ -890,7 +892,8 @@ Rules the GUI follows so it only ever writes what you changed:
   Seymour to 16, and refreshes bytes 5-11. Java's version emptied the order and left activation
   alone, but in the 110 developer saves a character is enabled exactly when they are in the order.
 * Equipment: Copy, and Paste with Java's rules (the target keeps byte +3, +7 and its wearer; when in
-  use it also keeps its type, and its owner when +3 is set).
+  use it also keeps its type, and its owner when +3 is set). Added in the port: worn gear keeps its owner too, and where the
+  character or type isn't the copied one's, the look and name move to ones that fit.
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
   if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
   asks first), and the gentler "Set owned items to 99".
@@ -1017,7 +1020,8 @@ seven party members, so the editor keeps them the same:
   has both abilities. The other direction hasn't been tested in the game.
 * In the app, abilities added or removed on the Characters tab are staged as pending grid changes, so the grid window
   shows them before a save. `sphere_window::Pending::stage` does that for any edit to the grid: it runs
-  the edit on a copy and stages the node types, activations and positions that differ. A node with a
+  the edit on a copy and stages the node types, activations and positions that differ. `Pending::edit` also writes
+  the rest of the change to the save, so an edit that can touch both (abilities, Max Stats, Auto-build, the fixes, Clone) needs nothing of its own for that. A node with a
   staged type has a dashed yellow ring.
 * Several nodes with one ability (only on an edited grid): any active one counts. Learning activates the
   lowest-numbered node, forgetting turns off all of them.

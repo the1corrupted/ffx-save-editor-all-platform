@@ -153,6 +153,11 @@ pub fn write_bonus(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, bonu
     Ok(())
 }
 
+/// Set a stat typed in or cloned: an aeon's base stat is the bonus, with the total that goes with it.
+pub fn set_stat(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, v: u32) -> Result<(), String> {
+    if ch >= FIRST_AEON && BASE_STATS.contains(stat) { write_bonus(save, own, ch, stat, v) } else { edit::write_stat(save, stat, ch, v).map(drop) }
+}
+
 /// Bring every bonus of an aeon to the game's limit and no further.
 pub fn max_bonuses(save: &mut Save, ch: usize) -> Result<(), String> {
     let own = OwnStats::read(save);

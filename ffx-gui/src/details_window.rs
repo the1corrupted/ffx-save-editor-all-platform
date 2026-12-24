@@ -1,17 +1,14 @@
 //! The Details window: what the open file is, what a save would change in it, and how it differs from
 //! another save. One tab each, so that only one list shows at a time.
 
-use crate::characters;
 use crate::misc_tab::clock;
 use crate::sphere_window::{cat, Pending};
 use crate::unmapped_view;
 use crate::widgets::{card_fill_with_note, file_dialog, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::abilities;
 use ffx_core::changes::{self, Changes, Comparison, Line, RawChange, Sign};
 use ffx_core::copying::{self, Source};
 use ffx_core::detect;
-use ffx_core::edit;
 use ffx_core::misc;
 use ffx_core::overdrive_modes::Counts;
 use ffx_core::save::Save;
@@ -70,19 +67,10 @@ impl State {
 /// Give the open save one value of another one, as an edit like any other. Returns whether the save itself
 /// changed: what is on the sphere grid waits there.
 pub fn clone_value(what: Source, from: &Save, save: &mut Save, grid: &mut Pending, counts: &mut Counts) -> Result<bool, String> {
-    let before = grid.applied(save)?;
-    let (mut after, mut new_counts) = (before.clone(), counts.clone());
-    copying::copy(what, from, &mut after, &mut new_counts)?;
-    if let Source::Ability(ch, flag) = what {
-        if let Some(a) = abilities::with_flag(flag) {
-            let on = edit::character_flag(from, flag, ch)?;
-            return Ok(before.buf != after.buf && characters::set_abilities(save, grid, &[ch], std::slice::from_ref(a), on));
-        }
-    }
+    let mut new_counts = counts.clone();
+    let changed = grid.edit(save, |s| copying::copy(what, from, s, &mut new_counts))?;
     *counts = new_counts;
-    let changed: Vec<usize> = (0..after.buf.len()).filter(|&i| after.buf[i] != before.buf[i]).collect();
-    changed.iter().for_each(|&i| save.buf[i] = after.buf[i]);
-    Ok(!changed.is_empty())
+    Ok(changed)
 }
 
 /// `open` is only needed while two saves are compared.

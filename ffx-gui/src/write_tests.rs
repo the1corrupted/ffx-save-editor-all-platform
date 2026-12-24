@@ -976,7 +976,7 @@ fn the_party_order_offers_only_who_can_join() {
     // Tidus is in slot 1 now, Lulu in slot 2 and Kimahri in slot 3. The rest of the party comes last, to swap with.
     assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri"]);
     // An aeon in the party is like anyone else there, also without Override.
-    save(&mut app, &|s| edit::set_party_member(s, 3, 8).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 3, &[8]).unwrap());
     assert_eq!(offered(&mut app, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri", "Valefor"]);
     save(&mut app, &|s| actions::only_tidus_in_party(s).unwrap());
     let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
@@ -1023,16 +1023,16 @@ fn the_party_order_offers_only_who_can_join() {
         all.into_iter().filter(|w| w.text.to_lowercase().contains("party")).map(|w| (w.text, w.fix)).collect()
     };
     assert_eq!(warned(&app), []);
-    save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| edit::set_party_member(s, i + 1, id).unwrap()));
+    save(&mut app, &|s| [2, 0].into_iter().enumerate().for_each(|(i, id)| s.set(edit::PARTY_ORDER_OFFSET + i + 1, &[id]).unwrap()));
     assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None), ("Tidus is in the party again in slot 3".into(), Some(Fix::RepeatedMembers))]);
     app.fix(Fix::RepeatedMembers);
-    save(&mut app, &|s| edit::set_party_member(s, 2, 8).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 2, &[8]).unwrap());
     assert_eq!(warned(&app)[1], ("Valefor is in party slot 3".into(), None), "an aeon only gets a note");
-    save(&mut app, &|s| edit::set_party_member(s, 2, edit::NOBODY).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET + 2, &[edit::NOBODY]).unwrap());
     assert_eq!(warned(&app), [("Auron is in party slot 2".into(), None)]);
-    save(&mut app, &|s| edit::set_party_member(s, 0, edit::NOBODY).unwrap());
+    save(&mut app, &|s| s.set(edit::PARTY_ORDER_OFFSET, &[edit::NOBODY]).unwrap());
     assert_eq!(warned(&app)[0], ("Party slot 1 is empty, but a later one isn't".into(), None));
-    save(&mut app, &|s| (0..2).for_each(|i| edit::set_party_member(s, i, edit::NOBODY).unwrap()));
+    save(&mut app, &|s| (0..2).for_each(|i| s.set(edit::PARTY_ORDER_OFFSET + i, &[edit::NOBODY]).unwrap()));
     assert_eq!(warned(&app), [("Nobody is in the party".into(), None)]);
     assert!(folder.untouched());
 }
