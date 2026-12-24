@@ -4,7 +4,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 
 ## Starting out
 
-- **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
+- **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder. If there are several, it takes the one with the latest save.
 - **Generate me a save** makes a new save. While a save is open, the same menu is under **New** at the top. It never replaces a save you have.
   - **New game** starts at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is a Steam save in English. Both kinds load in the game. The Standard one has been played into the first battle so far.
   - **New Game+** starts the story over with what you have earned in another save. See below.
@@ -23,7 +23,8 @@ This makes a copy of a save and takes the story back to the opening. The save it
 
 - **Save** writes your changes from every tab and window at once.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
-- **Save As** keeps your original as it is. After that you are editing the new file.
+- **Files that aren't Final Fantasy X saves** can't be opened.
+- **Save As** keeps your original as it is. After that you are editing the new file. It suggests the next number up. If you replace another file, that one gets a `.bak` copy too.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
 - **Saving also corrects a few things.** A note tells you when you open a save that needs it. Everyone who has joined, except Seymour, gets full HP and MP. An overdrive gauge with an impossible value is fixed. Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
 
@@ -136,7 +137,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - If Lulu knows a spell but not its Fury, the editor adds the Fury when you open the save, as the game does. A gray ⚠ shows when she has a Fury without its spell, and **Fix** removes it.
 - **Energy Blast** is Valefor's optional second overdrive.
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
-- The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
+- The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
@@ -162,7 +163,8 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
 - **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.
 - **Equipping an item** takes off what that character was wearing in its place.
-- **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first.
+- **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first. Worn armor does come off when you give it to someone else.
+- **Some names appear twice** in the game's list, such as Buckler. They show their code so that you can tell them apart.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
@@ -172,6 +174,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 - **Add item…** lists the items by type, from weak to strong or from common to rare.
 - The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
+- **To remove an item**, pick **Nothing** on its line. Untick **Hide empty slots** to see all 112 slots.
 - If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
 - **Actions** starts with what changes the whole inventory:
   - **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
@@ -242,7 +245,12 @@ Most of the **Actions** menu is different. It changes the grid right away, and *
 
 **Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
 
-## Moving around
+## Finding your way
+
+- **To find a character**, pick them at the top. The map moves to the node they stand on. Everyone has a pin with their initial.
+- **To find a node**, type its number or type above the list, then click its name.
+- **Small dots** around a node show who else has it. **Fit** shows the whole grid.
+- **Clean empty nodes** removes unlocks from nodes with nothing in them, which only edited saves have.
 
 Use the mouse wheel to zoom. Hold the left or middle button and drag to move the map. A small slip of the mouse still counts as a click.
 
@@ -291,10 +299,10 @@ Use **Save As** afterwards with an unused slot, so your original save stays as i
 
 ## If you are behind
 
-When you skip ahead, the editor compares your sphere levels and supplies with what you would normally have at that point. If you are short of something, you choose how to catch up:
+When you skip ahead, the editor compares your sphere levels and supplies with what you would normally have at that point. If you are short of something, you choose how to catch up. The game has no character levels, so the editor counts the sphere levels someone has earned, spent or not. Auron starts at 12 and Rikku at 25.
 
 - **Do it yourself** adds nothing.
-- **Add levels and spheres** gives you both, to spend on the grid in the game.
+- **Add levels and spheres** gives you both, to spend on the grid in the game. The game holds 99 of each sphere, so after a very long skip there may be too few.
 - **Auto-build** spends the levels for you, along with any you had saved up, and tops up your supplies.
   - Each character follows their own path first, then the one they usually take next.
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.

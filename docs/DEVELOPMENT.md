@@ -24,6 +24,10 @@ winit 0.30 has no file drops on Wayland. Listening for them beside winit doesn't
 tells only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. Try Wayland again
 once eframe uses a winit that reports drops there. `FFX_WINDOW_SYSTEM=wayland` skips X11.
 
+On Windows the app draws with Direct3D 12 (through wgpu), and starts over once with OpenGL if that fails. Elsewhere OpenGL comes first, then wgpu.
+`FFX_RENDERER=glow` or `FFX_RENDERER=wgpu` picks one. If neither works, an error box says why, and the error goes to `ffx-save-editor-error.log` in
+the temp folder. The question on closing with unsaved edits is a system alert. On Linux that needs `zenity`; without it the app asks in its own window.
+
 ## Finding your way
 
 To follow what happens to a save, start with `ffx-core/src/session.rs`, which opens and writes one, then
@@ -231,6 +235,14 @@ files and attaches them to the release. If the release doesn't exist yet, it cre
 auto-generated notes, so to publish written notes, create the release on the website with them. This takes
 about six minutes, so a release made on the website shows only the source archives until the build
 finishes.
+
+## Where the game keeps its saves
+
+`saves_folder.rs` looks in the places the README lists, and a test compares the two. The Windows and Proton paths are from the
+[SteamDB cloud-save entry for app 359870](https://steamdb.info/app/359870/ufs), the
+[Protagonist Labs save-location guide](https://protagonistlabs.app/guides/final-fantasy-x-x-2-hd-remaster-save-location/) (Proton, OneDrive and Game Pass) and
+[GamingOnLinux on Proton prefixes](https://www.gamingonlinux.com/guides/view/how-to-find-where-steam-stores-proton-game-files/) (Flatpak). The
+`FINAL FANTASY X` subfolder is confirmed on a Proton install. Game Pass saves are in another container format under `%LOCALAPPDATA%\Packages\`, which the editor doesn't read.
 
 ## Save structure and data notes
 
