@@ -119,9 +119,9 @@ pub fn walk(s: &mut Save, w: &Walked) -> Result<(), String> {
     w.links.iter().try_for_each(|&(link, ch)| set_travelled(s, link, ch, true))
 }
 
-/// The type byte alone, for use inside `grid_edit`.
+/// The type alone, for use inside `grid_edit`. Nobody keeps an emptied node, because there is nothing left to have.
 fn write_type(s: &mut Save, i: usize, t: u8) -> Result<(), String> {
-    s.set(node_offset(i), &[t])
+    s.set(node_offset(i), if t == EMPTY_NODE { &[EMPTY_NODE, 0] } else { std::slice::from_ref(&t) })
 }
 
 pub fn activated(s: &Save, i: usize, ch: usize) -> Result<bool, String> {
@@ -390,7 +390,7 @@ fn retype(s: &mut Save, f: impl Fn(u8) -> Option<u8>) -> Result<(), String> {
 
 /// Turn every matching node into an empty one with no activation.
 fn delete_nodes(s: &mut Save, matching: impl Fn(u8) -> bool) -> Result<(), String> {
-    edit_nodes(s, |s, i, t| if matching(t) { s.set(node_offset(i), &[EMPTY_NODE, 0]) } else { Ok(()) })
+    edit_nodes(s, |s, i, t| if matching(t) { write_type(s, i, EMPTY_NODE) } else { Ok(()) })
 }
 
 /// Everything but ability nodes and unused slots: types 0..=41, 127 and 0x81.

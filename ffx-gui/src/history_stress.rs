@@ -276,7 +276,9 @@ pub fn one_of_each() -> Vec<Edit> {
         on_grid(&["pending::toggle"], |p, s| p.toggle(s, stat_node(s, AURON), AURON)),
         on_grid(&["pending::switch"], |p, s| p.switch(s, stat_node(s, 3), 3, true)),
         on_grid(&["pending::toggle_lock"], |p, s| assert!(p.toggle_lock(s, (0..sphere::NODE_SLOTS).find(|&n| sphere::is_lock(sphere::node_type(s, n).unwrap())).unwrap()))),
-        on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
+        on_grid(&["pending::move_to"], |p, s| p.move_to(s, AURON, 5, true)),
+        on_grid(&["pending::walk_and_open"], |p, s| p.walk_and_open(s, TIDUS, 300)),
+        on_grid(&["pending::clear_trails"], |p, s| p.clear_trails(s, TIDUS)),
         on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
         on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
         edit("Learn an ability", &["pending::edit", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
@@ -320,7 +322,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // Still pending at the end.
         edit("Two stat nodes", &[], |a| change(a, |s| [20, 21].into_iter().try_for_each(|n| sphere::set_node_type(s, n, 2)))),
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
-        Edit { name: "Move someone".into(), ..on_grid(&["pending::set_position"], |p, s| p.set_position(s, YUNA, 21)) },
+        Edit { name: "Move someone".into(), ..on_grid(&["pending::move_to"], |p, s| p.move_to(s, YUNA, 21, false)) },
     ];
     // Details › Compare.
     type Kind = fn(Source) -> bool;
@@ -370,14 +372,13 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 13] = [
+const NO_EDIT: [(&str, &str); 12] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("actions::sync_copies", "runs when the file is written"),
     ("actions::sync_wetsuit", "goes along with an edit under Misc / Flags"),
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
-    ("trails::walk_to_character", "goes along with a pending position"),
-    ("trails::walk_on", "goes along with a pending lock"),
+    ("trails::walk", "writes the pending changes when the file is written"),
     ("sphere::walk", "writes what Auto-build walked when the file is written"),
     ("sphere::change_nodes", "writes the pending changes when the file is written"),
     ("sphere::set_position", "writes the pending changes when the file is written"),

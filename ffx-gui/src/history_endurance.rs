@@ -152,7 +152,7 @@ impl Random {
                 if self.seed.below(12) == 0 {
                     app.sphere.pending.set_contents(s, node, if sphere::node_type(s, node) == Ok(sphere::EMPTY_NODE) { 35 } else { sphere::EMPTY_NODE });
                 } else if self.seed.below(4) == 0 {
-                    app.sphere.pending.set_position(s, ch, node as u32);
+                    app.sphere.pending.move_to(s, ch, node as u32, self.seed.below(2) == 0);
                 } else if !app.sphere.pending.toggle_lock(s, node) {
                     app.sphere.pending.toggle(s, node, ch);
                 }
