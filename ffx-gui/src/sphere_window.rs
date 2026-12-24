@@ -816,6 +816,8 @@ pub struct State {
     center_on: Option<usize>,
     /// Wheel events the map has acted on (shown in the Zoom tooltip, to help diagnose).
     wheel_events: u32,
+    /// The list of pending changes was clicked, which shows them in full in File details.
+    pub show_details: bool,
     pub save_all: widgets::SaveAll,
 }
 
@@ -840,6 +842,7 @@ impl Default for State {
             any_type: false,
             wheel_events: 0,
             center_on: None,
+            show_details: false,
             save_all: Default::default(),
         }
     }
@@ -904,6 +907,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.separator();
             widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions_menu(ui, st, save));
         });
+        ui.scope(|ui| {
+            // As high as its small text.
+            ui.spacing_mut().interact_size.y = 0.0;
+            ui.horizontal_wrapped(|ui| {
+                for u in [Unlock::On, Unlock::TurningOn, Unlock::TurningOff] {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
+                    ring(ui.painter(), r.center(), 5.0, 2.0, u.color(), u != Unlock::On);
+                    ui.label(RichText::new(u.label()).small().color(u.color()));
+                }
+            });
+        });
         if let Ok(e) = sphere::edition(save) {
             ui.label(RichText::new(&e.summary).small().color(MUTED));
             if let Some(w) = e.warning {
@@ -918,7 +932,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     egui::TopBottomPanel::bottom("sg_pending").show_inside(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            let n = st.pending.len();
             let has = !st.pending.is_empty();
             st.save_all.button(ui);
             let discard_tip = tr("Forget the pending grid changes, including Auto-build, and abilities changed and Max Stats used on the Characters tab. Other edits, and those made with the Actions menu, are kept.");
@@ -936,32 +949,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             st.save_all.message(ui);
             if has {
                 ui.separator();
-                let on = st.pending.act.values().filter(|v| **v).count();
-                let off = st.pending.act.len() - on;
-                ui.label(RichText::new(trn!(n, "{n} pending:", "{n} pending:", n)).color(cat::YELLOW));
-                if on > 0 {
-                    ui.label(RichText::new(trn!(on, "{n} will unlock", "{n} will unlock", n = on)).color(Unlock::TurningOn.color()));
-                }
-                if off > 0 {
-                    ui.label(RichText::new(trn!(off, "{n} will lock", "{n} will lock", n = off)).color(Unlock::TurningOff.color()));
-                }
-                if !st.pending.types.is_empty() {
-                    ui.label(RichText::new(trn!(st.pending.types.len(), "{n} will change", "{n} will change", n = st.pending.types.len())).color(cat::YELLOW));
-                }
-                for c in st.pending.redrawn() {
-                    ui.label(RichText::new(tr!("{who}'s trails will change", who = tr(NAMES[c]))).color(cat::PEACH));
-                }
-                for (&c, &n) in &st.pending.pos {
-                    ui.label(RichText::new(tr!("{who} moves to node {n}", who = tr(NAMES[c]), n)).color(cat::PEACH));
-                }
+                st.show_details |= pending_line(ui, &st.pending);
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                for u in [Unlock::TurningOff, Unlock::TurningOn, Unlock::On] {
-                    ui.label(RichText::new(u.label()).small().color(u.color()));
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
-                    ring(ui.painter(), r.center(), 5.0, 2.0, u.color(), u != Unlock::On);
-                }
-            });
         });
         ui.add_space(4.0);
     });
@@ -980,6 +969,38 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         map_view(ui, st, save);
     });
     dirty
+}
+
+/// What is pending, on one line that is cut off where the room ends. Returns whether it was clicked.
+fn pending_line(ui: &mut Ui, p: &Pending) -> bool {
+    let mut line = egui::text::LayoutJob::default();
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let mut say = |text: String, color| {
+        let space = if line.is_empty() { 0.0 } else { ui.spacing().item_spacing.x };
+        line.append(&text, space, egui::TextFormat::simple(font.clone(), color));
+    };
+    let n = p.len();
+    say(trn!(n, "{n} pending:", "{n} pending:", n), cat::YELLOW);
+    let on = p.act.values().filter(|v| **v).count();
+    let off = p.act.len() - on;
+    if on > 0 {
+        say(trn!(on, "{n} will unlock", "{n} will unlock", n = on), Unlock::TurningOn.color());
+    }
+    if off > 0 {
+        say(trn!(off, "{n} will lock", "{n} will lock", n = off), Unlock::TurningOff.color());
+    }
+    if !p.types.is_empty() {
+        say(trn!(p.types.len(), "{n} will change", "{n} will change", n = p.types.len()), cat::YELLOW);
+    }
+    for c in p.redrawn() {
+        say(tr!("{who}'s trails will change", who = tr(NAMES[c])), cat::PEACH);
+    }
+    for (&c, &n) in &p.pos {
+        say(tr!("{who} moves to node {n}", who = tr(NAMES[c]), n), cat::PEACH);
+    }
+    let text = egui::WidgetText::from(line).into_galley(ui, Some(egui::TextWrapMode::Truncate), ui.available_width(), egui::TextStyle::Body);
+    let r = ui.add(egui::Label::new(text).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
+    r.on_hover_text(tr("Click to see the changes in File details.")).clicked()
 }
 
 /// Runs a change to the save from a button with this label and hover text.
@@ -1851,6 +1872,29 @@ mod tests {
         check(&before.1, &before.0);
         p.discard(&mut save);
         check(&p, &save);
+    }
+
+    /// The list of pending changes takes one line, however long it gets, and stays clear of the legend at the top. A click
+    /// on it asks for File details.
+    #[test]
+    fn a_long_pending_list_is_cut_off() {
+        let mut s = Screen::new(300, 1.0, 1.0);
+        for who in [1, PARTY] {
+            for c in 0..who {
+                s.st.pending.clear_trails(&s.save, c);
+                s.st.pending.move_to(&s.save, c, 100 + c as u32, true);
+            }
+            (0..3).for_each(|_| s.frame(vec![]));
+            let texts: Vec<_> = s.shapes.iter().filter_map(|x| if let egui::Shape::Text(t) = &x.shape { Some((t.galley.clone(), t.visual_bounding_rect())) } else { None }).collect();
+            let find = |start: &str| texts.iter().find(|t| t.0.text().contains(start)).unwrap();
+            let (list, place) = find("pending:");
+            assert_eq!((list.rows.len(), list.elided), (1, who == PARTY), "{}", list.text());
+            assert!(place.max.x <= 1400.0 && find("Clean empty nodes").1.max.x < place.min.x);
+            assert!(find("unlocked (saved)").1.max.y < find("Standard sphere grid").1.min.y + 1.0);
+            let at = place.center();
+            s.drag(PointerButton::Primary, at, &[]);
+            assert!(std::mem::take(&mut s.st.show_details));
+        }
     }
 
     /// Clicking a filtered node's name centres the map on it and changes nothing; the tick box
