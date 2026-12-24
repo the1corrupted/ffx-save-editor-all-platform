@@ -69,6 +69,7 @@ const BRACKET: usize = 5784;
 pub(crate) const BRACKET_LEN: usize = 14;
 /// Lines drawn on the bracket for matches already won.
 pub(crate) const MARKERS: usize = 5958;
+pub(crate) const MARKERS_LEN: usize = 14;
 
 /// A number kept for each player or each team.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -740,9 +741,17 @@ fn settle(s: &mut Save, from: u8) -> R {
 /// contracts, experience, goals, salaries and tech finds. League and tournament standings, prizes
 /// and the total games won stay.
 pub fn import_players(s: &mut Save, from: &Save) -> R {
-    for r in [3252..3258, 4652..5132, 5266..5686, 5702..5750, 5974..6034, 6036..6156, 6356..6716, 6732..7212] {
-        let data = from.get(r.start, r.len())?.to_vec();
-        s.set(r.start, &data)?;
+    let stats = [CONTRACT, LEVEL, EXPERIENCE, LEAGUE_GOALS, TOURNAMENT_GOALS, SALARY].map(|stat| (stat.offset, stat.size * PLAYERS));
+    let others = [
+        (TEAM_SIZE, TEAMS.len()),
+        (KNOWN[0], TECH_BYTES),
+        (EQUIPPED, TECH_SLOTS * PLAYERS),
+        (SLOTS, PLAYERS),
+        (ROSTERS, ROSTER * TEAMS.len()),
+        (FOUND[0], TECH_BYTES),
+    ];
+    for (start, len) in others.into_iter().chain(stats) {
+        s.set(start, from.get(start, len)?)?;
     }
     Ok(())
 }
@@ -793,6 +802,17 @@ pub fn problems(s: &Save) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// The ranges Java copies.
+    #[test]
+    fn an_import_copies_every_byte_java_does() {
+        let mut s = crate::fixtures::later();
+        let other = Save { buf: s.buf.iter().map(|b| !b).collect() };
+        let before = s.clone();
+        import_players(&mut s, &other).unwrap();
+        let ranges = [3252..3258, 4652..5132, 5266..5686, 5702..5750, 5974..6034, 6036..6156, 6356..6716, 6732..7212];
+        assert_eq!(changed(&before, &s), ranges.into_iter().flatten().collect::<Vec<_>>());
+    }
+
     #[test]
     fn techniques_are_sorted_by_name() {
         for t in 1..=TECHS {

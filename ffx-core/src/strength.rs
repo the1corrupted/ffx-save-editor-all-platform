@@ -10,6 +10,7 @@
 //! bringing everyone who has joined to it.
 
 use crate::edit::{self, char_offset, TIDUS, WAKKA};
+use crate::new_save::{start_levels, start_nodes};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
 use crate::supplies::{self, held, Supplies, MAX_HELD};
@@ -20,10 +21,6 @@ const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
 const SPENT: usize = edit::SPHERE_LEVELS_USED.offset;
 /// The game stops counting spent levels here.
 pub const SPENT_CAP: u32 = 101;
-/// Spent levels and activated nodes at the start of the game, per party member. The same in the
-/// developer saves (Expert grid) and the fixtures (Standard grid).
-const START_SPENT: [u32; PARTY] = [0, 2, 12, 6, 2, 2, 25];
-const START_NODES: [u32; PARTY] = [0, 2, 1, 1, 1, 4, 2];
 
 /// The spheres that activate nodes, and those that open locks.
 const NODE_SPHERES: [&str; 5] = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"];
@@ -32,9 +29,9 @@ const KEY_SPHERES: [&str; 4] = ["Lv. 1 Key Sphere", "Lv. 2 Key Sphere", "Lv. 3 K
 /// Index into `NODE_SPHERES` of the sphere a node needs, or `None` for empty nodes and locks.
 fn sphere_for(node_type: u8) -> Option<usize> {
     match sphere::stat_nodes(node_type).map(|n| n.stat) {
-        Some("Strength" | "Defense" | "Base HP") => Some(0),
-        Some("Magic" | "Magic Defense" | "Base MP") => Some(1),
-        Some("Agility" | "Evasion" | "Accuracy") => Some(2),
+        Some(edit::STRENGTH | edit::DEFENSE | edit::BASE_HP) => Some(0),
+        Some(edit::MAGIC | edit::MAGIC_DEFENSE | edit::BASE_MP) => Some(1),
+        Some(edit::AGILITY | edit::EVASION | edit::ACCURACY) => Some(2),
         Some(_) => Some(4), // Luck
         None => sphere::is_ability(node_type).then_some(3),
     }
@@ -77,7 +74,7 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     }
     for (c, s) in out.iter_mut().enumerate() {
         // Nodes activated in an editor don't raise the game's count, so count at least those.
-        let from_nodes = START_SPENT[c] + s.nodes().saturating_sub(START_NODES[c]);
+        let from_nodes = start_levels(c) + s.nodes().saturating_sub(start_nodes(c));
         s.spent = spent(save, c).max(from_nodes);
     }
     out
@@ -105,7 +102,7 @@ pub fn player(save: &Save) -> [Strength; PARTY] {
     let mut out = party(save);
     for (c, s) in out.iter_mut().enumerate().filter(|(_, s)| s.spent >= SPENT_CAP) {
         let walked = save.buf[sphere::LINKS..][..sphere::LINK_COUNT].iter().filter(|&&b| b >> c & 1 == 1).count();
-        s.spent = s.spent.max(START_SPENT[c] + walked as u32);
+        s.spent = s.spent.max(start_levels(c) + walked as u32);
     }
     out
 }
@@ -143,12 +140,12 @@ impl Goal {
                 let since = if i == 0 { 0 } else { p[c].nodes().saturating_sub(parties[i - 1][c].nodes()) };
                 levels[c] = if p[c].spent < SPENT_CAP { p[c].level() } else { p[c].level().max(levels[c] + since) };
             }
-            let joined: [bool; PARTY] = std::array::from_fn(|c| levels[c] > START_SPENT[c] || edit::activation(save, c).is_ok_and(|a| a & 1 == 1));
+            let joined: [bool; PARTY] = std::array::from_fn(|c| levels[c] > start_levels(c) || edit::activation(save, c).is_ok_and(|a| a & 1 == 1));
             // Tidus and Wakka set the pace: their average, or Tidus alone until Wakka joins.
             let pace = if joined[WAKKA] { (levels[TIDUS] + levels[WAKKA]).div_ceil(2) } else { levels[TIDUS] };
             reached = pace.max(reached);
-            let nodes: u32 = (0..PARTY).map(|c| p[c].nodes().saturating_sub(START_NODES[c])).sum();
-            let spent: u32 = (0..PARTY).map(|c| (levels[c] - p[c].unspent.min(levels[c])).saturating_sub(START_SPENT[c])).sum();
+            let nodes: u32 = (0..PARTY).map(|c| p[c].nodes().saturating_sub(start_nodes(c))).sum();
+            let spent: u32 = (0..PARTY).map(|c| (levels[c] - p[c].unspent.min(levels[c])).saturating_sub(start_levels(c))).sum();
             out.push(Goal {
                 level: reached,
                 joined,
@@ -329,7 +326,7 @@ mod tests {
     fn tidus_alone_sets_the_pace_before_wakka_joins() {
         let mut s = early();
         s.buf[SPENT] = 9;
-        s.buf[char_offset(SPENT, WAKKA)] = START_SPENT[WAKKA] as u8;
+        s.buf[char_offset(SPENT, WAKKA)] = start_levels(WAKKA) as u8;
         s.buf[char_offset(SPHERE_LEVEL, WAKKA)] = 0;
         edit::set_activation(&mut s, WAKKA, 0).unwrap();
         let g = goal(&s);

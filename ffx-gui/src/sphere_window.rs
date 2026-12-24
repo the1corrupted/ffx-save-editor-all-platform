@@ -58,6 +58,15 @@ pub enum Unlock {
 }
 
 impl Unlock {
+    pub fn of(saved: bool, now: bool) -> Unlock {
+        match (saved, now) {
+            (false, false) => Unlock::Off,
+            (true, true) => Unlock::On,
+            (false, true) => Unlock::TurningOn,
+            (true, false) => Unlock::TurningOff,
+        }
+    }
+
     pub fn color(self) -> Color32 {
         match self {
             Unlock::Off => cat::OVERLAY0,
@@ -68,7 +77,7 @@ impl Unlock {
     }
 
     /// Not yet in the save.
-    fn pending(self) -> bool {
+    pub fn pending(self) -> bool {
         matches!(self, Unlock::TurningOn | Unlock::TurningOff)
     }
 
@@ -91,6 +100,8 @@ const CLICK_ROOM: f32 = 12.0;
 /// A click this near to a node's middle is always enough, however small the node is.
 const NODE_REACH: f32 = 8.0;
 const MIN_ZOOM: f32 = 0.25;
+/// What the zoom buttons and the + and - keys multiply or divide the zoom by.
+const ZOOM_STEP: f32 = 1.25;
 const MAX_ZOOM: f32 = 4.0;
 
 /// Every node is drawn at this radius (map units).
@@ -121,16 +132,16 @@ impl Kind {
             return (Kind::Lock, level.to_string());
         }
         let (kind, glyph) = match sphere::stat_nodes(t).map(|n| n.stat) {
-            Some("Strength") => (Kind::Red, tr_in("on a sphere grid node", "St")),
-            Some("Magic") => (Kind::Red, tr_in("on a sphere grid node", "Ma")),
-            Some("Defense") => (Kind::Blue, tr_in("on a sphere grid node", "Df")),
-            Some("Magic Defense") => (Kind::Blue, tr_in("on a sphere grid node", "MD")),
-            Some("Agility") => (Kind::Yellow, tr_in("on a sphere grid node", "Ag")),
-            Some("Luck") => (Kind::Yellow, tr_in("on a sphere grid node", "Lk")),
-            Some("Evasion") => (Kind::Yellow, tr_in("on a sphere grid node", "Ev")),
-            Some("Accuracy") => (Kind::Yellow, tr_in("on a sphere grid node", "Ac")),
-            Some("Base HP") => (Kind::Green, tr_in("on a sphere grid node", "H")),
-            Some("Base MP") => (Kind::Green, tr_in("on a sphere grid node", "M")),
+            Some(edit::STRENGTH) => (Kind::Red, tr_in("on a sphere grid node", "St")),
+            Some(edit::MAGIC) => (Kind::Red, tr_in("on a sphere grid node", "Ma")),
+            Some(edit::DEFENSE) => (Kind::Blue, tr_in("on a sphere grid node", "Df")),
+            Some(edit::MAGIC_DEFENSE) => (Kind::Blue, tr_in("on a sphere grid node", "MD")),
+            Some(edit::AGILITY) => (Kind::Yellow, tr_in("on a sphere grid node", "Ag")),
+            Some(edit::LUCK) => (Kind::Yellow, tr_in("on a sphere grid node", "Lk")),
+            Some(edit::EVASION) => (Kind::Yellow, tr_in("on a sphere grid node", "Ev")),
+            Some(edit::ACCURACY) => (Kind::Yellow, tr_in("on a sphere grid node", "Ac")),
+            Some(edit::BASE_HP) => (Kind::Green, tr_in("on a sphere grid node", "H")),
+            Some(edit::BASE_MP) => (Kind::Green, tr_in("on a sphere grid node", "M")),
             _ if t == sphere::EMPTY_NODE => (Kind::Empty, ""),
             _ if sphere::is_ability(t) => (Kind::Ability, "◆"),
             _ => (Kind::Unknown, "?"),
@@ -361,12 +372,7 @@ impl Pending {
     /// Saved versus pending state of a node for one character.
     pub fn state(&self, save: &Save, node: usize, ch: usize) -> Unlock {
         let saved = sphere::activated(save, node, ch).unwrap_or(false);
-        match (saved, self.act.get(&(node, ch))) {
-            (false, Some(true)) => Unlock::TurningOn,
-            (true, Some(false)) => Unlock::TurningOff,
-            (true, _) => Unlock::On,
-            (false, _) => Unlock::Off,
-        }
+        Unlock::of(saved, self.act.get(&(node, ch)).copied().unwrap_or(saved))
     }
 
     /// Whether a character's bit on this node can be changed here.
@@ -761,6 +767,10 @@ impl Default for State {
 
 impl State {
     /// Load the map for `grid` if a different one (or none) is loaded.
+    fn zoom_by(&mut self, factor: f32) {
+        self.zoom = (self.zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+    }
+
     fn ensure_map(&mut self, grid: Grid) {
         if self.loaded == Some(grid) {
             return;
@@ -1104,19 +1114,19 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         let zoom_tip = tr("Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too.");
         ui.label(tr("Zoom")).on_hover_text(format!("{zoom_tip}\n{}", tr!("Wheel events seen by the map: {n}", n = st.wheel_events)));
         if ui.small_button("-").on_hover_text(tr("Zoom out (- key)")).clicked() {
-            st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+            st.zoom_by(1.0 / ZOOM_STEP);
         }
         ui.add(egui::Slider::new(&mut st.zoom, MIN_ZOOM..=MAX_ZOOM).step_by(0.05));
         if ui.small_button("+").on_hover_text(tr("Zoom in (+ key)")).clicked() {
-            st.zoom = (st.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+            st.zoom_by(ZOOM_STEP);
         }
         if !ui.ctx().wants_keyboard_input() {
             let (zin, zout) = ui.input(|i| (i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals), i.key_pressed(egui::Key::Minus)));
             if zin {
-                st.zoom = (st.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+                st.zoom_by(ZOOM_STEP);
             }
             if zout {
-                st.zoom = (st.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+                st.zoom_by(1.0 / ZOOM_STEP);
             }
         }
         if ui.button(tr("Fit")).on_hover_text(tr("Fit the whole grid in the view")).clicked() {
@@ -1496,7 +1506,7 @@ fn contents_menu(ui: &mut Ui, st: &mut State, save: &Save, node: usize, t: u8) -
         ui.label(tr("Fill with:")).on_hover_text(tr(FILL_TIP));
         egui::Grid::new("sg_fill").num_columns(2).show(ui, |ui| {
             for (i, stat) in edit::BASE_STATS.iter().enumerate() {
-                let Some(new) = sphere::nodes_for(stat.label).map(sphere::StatNodes::strongest) else { continue };
+                let Some(new) = sphere::nodes_for(stat).map(sphere::StatNodes::strongest) else { continue };
                 if ui.add_sized([MENU_W / 2.0 - 6.0, 24.0], egui::Button::new(node_name(new))).on_hover_text(tr(FILL_TIP)).clicked() {
                     st.pending.set_contents(save, node, new);
                     done = true;
@@ -1639,7 +1649,7 @@ mod tests {
         p.set_position(&save, 0, 100);
         check(&p, &save);
         let before = (save.clone(), p.clone());
-        edit::write_stat(&mut save, &edit::BASE_STATS[2], 0, 77).unwrap();
+        edit::write_stat(&mut save, &edit::STRENGTH, 0, 77).unwrap();
         check(&p, &save);
         crate::characters::max_stats(&mut save, &mut p, &[0, 1]);
         check(&p, &save);
@@ -1811,7 +1821,7 @@ mod tests {
             abilities::set(s, edit::LULU, &ultima, true)?;
             abilities::set(s, edit::LULU, &flare, true)?;
             abilities::set(s, 0, &holy, true)?;
-            edit::write_stat(s, &edit::BASE_STATS[2], 0, 77)?;
+            edit::write_stat(s, &edit::STRENGTH, 0, 77)?;
             edit::write_stat(s, &edit::SPHERE_LEVEL, 0, 55)?;
             made = Some(s.clone());
             Ok(())
@@ -1823,12 +1833,12 @@ mod tests {
         assert!(knows(&save, &flare, edit::LULU) && !knows(&save, &ultima, edit::LULU) && !knows(&save, &holy, 0), "only Flare can't wait");
         // Discard leaves what was written to the save, as if it had been typed in.
         p.discard(&mut save);
-        assert_eq!([&edit::BASE_STATS[2], &edit::SPHERE_LEVEL].map(|s| edit::read_stat(&save, s, 0)), [Ok(77), Ok(55)]);
+        assert_eq!([&edit::STRENGTH, &edit::SPHERE_LEVEL].map(|s| edit::read_stat(&save, s, 0)), [Ok(77), Ok(55)]);
         assert!(p.is_empty() && !on_grid(edit::char_offset(edit::SPHERE_LEVEL.offset, 0)));
         assert!((0..save.buf.len()).filter(|&i| on_grid(i)).all(|i| save.buf[i] == start.buf[i]));
         // An error changes nothing.
         let before = (save.clone(), p.clone());
-        assert!(p.edit(&mut save, |s| edit::write_stat(s, &edit::BASE_STATS[2], 0, 1).and(Err("no".into()))).is_err());
+        assert!(p.edit(&mut save, |s| edit::write_stat(s, &edit::STRENGTH, 0, 1).and(Err("no".into()))).is_err());
         assert!(save.buf == before.0.buf && p == before.1);
     }
 
@@ -2250,7 +2260,7 @@ mod tests {
     #[test]
     fn a_reset_base_and_low_hp_use_the_same_maximum() {
         let mut save = fixtures::save(fixtures::LATER);
-        let (hp, mp) = (&edit::BASE_STATS[0], &edit::BASE_STATS[1]);
+        let (hp, mp) = (&edit::BASE_HP, &edit::BASE_MP);
         let mut p = Pending::default();
         for kind in [34, 36] {
             let node = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(kind) && sphere::activated(&save, n, 0) == Ok(false)).unwrap();
@@ -2266,7 +2276,7 @@ mod tests {
             assert!(p.mismatched(&save).is_empty(), "{} doesn't leave the other warning behind", stat.label);
         }
         let new = p.applied(&save).unwrap();
-        let bonus = |s: &Stat| stat_caps::sphere_bonus(&new, 0, s.label);
+        let bonus = |s: &Stat| stat_caps::sphere_bonus(&new, 0, s);
         assert!(bonus(hp) > 400 && bonus(mp) > 120, "the pending nodes count");
         let full = (520 + bonus(hp), 12 + bonus(mp));
         assert_eq!(now(&save), full);
@@ -2283,7 +2293,7 @@ mod tests {
         let start = fixtures::save(fixtures::LATER);
         let (mut save, mut p) = (start.clone(), Pending::default());
         // With 420 battles done, her stats count only once they are higher than in this save.
-        let hp = &edit::BASE_STATS[0];
+        let hp = &edit::BASE_HP;
         edit::write_stat(&mut save, hp, 1, 8000).unwrap();
         p.fix_hp_mp(&mut save).unwrap();
         assert!(p.mismatched(&save).is_empty());

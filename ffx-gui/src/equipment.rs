@@ -3,7 +3,7 @@
 use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
-use ffx_core::edit::CHARACTERS;
+use ffx_core::edit::{CHARACTERS, NOBODY};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
@@ -115,16 +115,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
             let mut clicked: Option<usize> = None;
             ui.spacing_mut().button_padding.x = 6.0;
             let item_w = (ui.available_width() - SLOT_W - 8.0).max(120.0);
-            let cell = |ui: &mut Ui, add: &mut dyn FnMut(&mut Ui)| {
-                ui.horizontal(|ui| {
-                    ui.set_min_width(item_w);
-                    ui.set_max_width(item_w);
-                    add(ui);
-                });
-            };
             egui::Grid::new("equip_table").num_columns(2).striped(true).spacing([8.0, 4.0]).min_col_width(SLOT_W).show(ui, |ui| {
                 ui.label(RichText::new(tr("Slot")).color(MUTED));
-                cell(ui, &mut |ui| {
+                widgets::cell(ui, item_w, |ui| {
                     ui.label(RichText::new(tr("Item")).color(MUTED));
                 });
                 ui.end_row();
@@ -134,13 +127,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     if e.fixed && !fixed_header {
                         // The Add row closes the party slots; the fixed records follow.
                         ui.label(RichText::new("  +").monospace().color(ACCENT));
-                        cell(ui, &mut |ui| add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save));
+                        widgets::cell(ui, item_w, |ui| add_copy |= add_row(ui, st.clipboard.as_ref().map(|c| c.0.as_str()), &st.list[st.selected], save));
                         ui.end_row();
                         if !st.show_special {
                             break;
                         }
                         ui.label("");
-                        cell(ui, &mut |ui| {
+                        widgets::cell(ui, item_w, |ui| {
                             ui.label(RichText::new(tr("Seymour, aeons & Magus Sisters")).small().color(MUTED));
                         });
                         ui.end_row();
@@ -158,10 +151,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -
                     let mut rt = RichText::new(&name);
                     if !r.occupied() {
                         rt = rt.color(MUTED).italics();
-                    } else if r.equipped_on() != 0xFF {
+                    } else if r.equipped_on() != NOBODY {
                         rt = rt.strong();
                     }
-                    cell(ui, &mut |ui| {
+                    widgets::cell(ui, item_w, |ui| {
                         let row = widgets::list_row(ui, st.selected == i, rt.clone()).on_hover_text(offset_tip(eq::record_offset(e.record), eq::RECORD_LEN));
                         if st.reveal && st.selected == i {
                             row.scroll_to_me(Some(egui::Align::Center));
@@ -378,7 +371,7 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
                 };
             }
             if let Ok(n) = Record::read(save, rec) {
-                if n.owner() != was.owner() && n.equipped_on() == eq::NOBODY && was.equipped_on() != eq::NOBODY {
+                if n.owner() != was.owner() && n.equipped_on() == NOBODY && was.equipped_on() != NOBODY {
                     let wearer = member(was.equipped_on());
                     *status = tr!("{item} was taken off {who}: it belongs to another character now", item = label(&n), who = wearer);
                 }

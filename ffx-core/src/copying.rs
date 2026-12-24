@@ -10,7 +10,7 @@
 use crate::abilities;
 use crate::aeon::{self, OwnStats};
 use crate::bits::MultiFlag;
-use crate::edit::{self, Stat, CHARACTERS, FIRST_AEON};
+use crate::edit::{self, InventorySlot, Stat, CHARACTERS, FIRST_AEON};
 use crate::equipment::{self, Record};
 use crate::flags::{Flag, OVERDRIVE_MODE_FLAGS};
 use crate::language;
@@ -124,12 +124,8 @@ fn name(from: &Save, to: &mut Save, ch: usize) -> Result<(), String> {
 
 /// Own as many of an item as `from` does, on the line it has or a new one. None removes it.
 fn amount(from: &Save, to: &mut Save, item: &Entry) -> Result<(), String> {
-    let lines = |s: &Save| -> Result<Vec<(usize, u8)>, String> {
-        let slots = edit::inventory(s)?.into_iter().enumerate();
-        Ok(slots.filter(|(_, s)| !s.is_empty() && item.matches_memory(&[s.index, s.kind])).map(|(i, s)| (i, s.quantity)).collect())
-    };
-    let total = |lines: &[(usize, u8)]| lines.iter().map(|&(_, n)| u32::from(n)).sum::<u32>().min(edit::MAX_QUANTITY.into()) as u8;
-    let (wanted, held) = (lines(from)?, lines(to)?);
+    let total = |lines: &[(usize, InventorySlot)]| lines.iter().map(|(_, s)| u32::from(s.quantity)).sum::<u32>().min(edit::MAX_QUANTITY.into()) as u8;
+    let (wanted, held) = (edit::lines_of(from, item)?, edit::lines_of(to, item)?);
     let n = total(&wanted);
     if wanted.is_empty() == held.is_empty() && n == total(&held) {
         return Ok(());
@@ -391,7 +387,7 @@ mod tests {
 
     #[test]
     fn an_aeons_total_goes_along_with_its_bonus() {
-        let strength = &BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         let (mut from, to) = (later(), later());
         aeon::write_bonus(&mut from, &OwnStats::read(&later()), FIRST_AEON, strength, 7).unwrap();
         let new = copied(Source::Stat(FIRST_AEON, strength), &from, &to);
@@ -426,7 +422,7 @@ mod tests {
     #[test]
     fn equipment_is_added_without_replacing_any() {
         let (mut from, to) = (later(), later());
-        let spare = (0..34).find(|&i| Record::read(&to, i).is_ok_and(|r| r.occupied() && r.equipped_on() == equipment::NOBODY)).unwrap();
+        let spare = (0..34).find(|&i| Record::read(&to, i).is_ok_and(|r| r.occupied() && r.equipped_on() == edit::NOBODY)).unwrap();
         equipment::set_attack_power(&mut from, spare, 99).unwrap();
         let new = copied(Source::Equipment(spare), &from, &to);
         assert_eq!(Record::read(&new, spare), Record::read(&to, spare), "the piece in the same slot");

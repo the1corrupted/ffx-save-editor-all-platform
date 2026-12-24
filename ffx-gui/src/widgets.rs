@@ -144,10 +144,14 @@ pub fn card_fill<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) ->
     card_fill_with_note(ui, title, &[], "", add)
 }
 
+/// The width inside a card that fills the space: less the frame's margin (12 each side) and its 1 px stroke.
+fn card_width(ui: &Ui) -> f32 {
+    (ui.available_width() - 26.0).max(50.0)
+}
+
 /// `card_fill` with counts of unsaved changes and a small text beside its title.
 pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    // Less the frame's margin (12 each side) and its 1 px stroke.
-    let w = (ui.available_width() - 26.0).max(50.0);
+    let w = card_width(ui);
     card_with_note(ui, title, unsaved, note, |ui| {
         ui.set_width(w);
         add(ui)
@@ -156,7 +160,7 @@ pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], not
 
 /// `card_fill_with_note` with a button at the right end of its title. Returns whether that was clicked, and what `add` returned.
 pub fn card_fill_with_button<R>(ui: &mut Ui, title: &str, note: &str, button: &str, add: impl FnOnce(&mut Ui) -> R) -> (bool, R) {
-    let w = (ui.available_width() - 26.0).max(50.0);
+    let w = card_width(ui);
     card_frame(ui, |ui| {
         ui.set_width(w);
         let head = ui.horizontal(|ui| {
@@ -543,6 +547,15 @@ pub fn add_list(
     edit
 }
 
+/// One cell of a table's row, always this wide.
+pub fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
+    ui.horizontal(|ui| {
+        ui.set_min_width(width);
+        ui.set_max_width(width);
+        add(ui);
+    });
+}
+
 /// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
 pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
     ui.menu_button(format!("{label} ⏷"), contents);
@@ -607,11 +620,11 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: 
         return always_on(ui, f, owner);
     }
     let on = overdrives::is_on(shown, i);
-    let (state, color) = match (overdrives::is_on(saved, i), on) {
-        (true, true) => (Unlock::On, ui.visuals().strong_text_color()),
-        (false, false) => (Unlock::Off, MUTED),
-        (false, true) => (Unlock::TurningOn, Unlock::TurningOn.color()),
-        (true, false) => (Unlock::TurningOff, Unlock::TurningOff.color()),
+    let state = Unlock::of(overdrives::is_on(saved, i), on);
+    let color = match state {
+        Unlock::On => ui.visuals().strong_text_color(),
+        Unlock::Off => MUTED,
+        _ => state.color(),
     };
     let earned = overdrives::is_earned(shown, i);
     let why = match (on, earned) {
@@ -620,7 +633,7 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: 
         (false, _) => tr!("Lulu unlocks this with {spell}, on the sphere grid or under Abilities.", spell = tr(spell.label)),
     };
     let mut tip = format!("{owner}{why}\n{}", bit_tip(f.offset, f.bit));
-    if matches!(state, Unlock::TurningOn | Unlock::TurningOff) {
+    if state.pending() {
         tip = format!("{}\n{tip}", tr(NOT_SAVED));
     }
     ui.horizontal(|ui| {

@@ -454,8 +454,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             if bonus && now > own.limit(ch, s) {
                 widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
             }
-        } else if let Some(i) = ["Current HP", "Current MP"].iter().position(|l| *l == s.label).filter(|_| ch >= edit::FIRST_AEON) {
-            let base = &edit::BASE_STATS[i];
+        } else if let Some((_, base)) = [(edit::CURRENT_HP, &edit::BASE_HP), (edit::CURRENT_MP, &edit::BASE_MP)].iter().find(|(now, _)| now == s && ch >= edit::FIRST_AEON) {
             if let Some(most) = edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)) {
                 ui.label(RichText::new(format!("/ {}", thousands(most))).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
             }
@@ -463,16 +462,9 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         if *s == edit::OVERDRIVE_GAUGE {
             gauge_max(ui, save, ch);
         }
-        // The game adds the activated sphere grid nodes (pending ones too, once saved) to the stored
-        // stat; flag a total over the cap. The value is kept as it is.
-        if let Some(o) = stat_caps::over_now(shown, ch, s) {
-            widgets::review(ui, &tr!("{who}: {text}", who = tr(edit::CHARACTERS[ch]), text = crate::warnings::over_now(s, &o)));
-        } else if let Some(o) = stat_caps::overflow(shown, ch, s).filter(|_| stat_caps::start_base(ch, s).is_none()) {
-            // Under the limit the Break armor allows, only the armor is missing.
-            let mark = if o.total() > s.max { widgets::caution } else { widgets::review };
-            mark(ui, &tr!("{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}.", stat = tr(s.label), base = thousands(o.base), nodes = thousands(o.bonus), total = thousands(o.total()), cap = thousands(o.cap), why = o.why));
-        } else if let Some(max) = stat_caps::over_base_max(shown, ch, s) {
-            ui.label(RichText::new("⚠").small().color(widgets::REVIEW)).on_hover_text(crate::warnings::soft_tip(s.short(), max, s.max));
+        // By the nodes with the pending ones, as after a save. The value is kept as it is.
+        if let Some(why) = stat_caps::too_high(shown, ch, s) {
+            crate::warnings::mark_stat(ui, shown, ch, s, &why);
         }
     });
     ui.end_row();
@@ -714,7 +706,7 @@ mod tests {
             max_stats(&mut save, &mut grid, chars);
             set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true);
             // A stat typed in by hand afterwards stays.
-            let strength = &edit::BASE_STATS[2];
+            let strength = &edit::STRENGTH;
             edit::write_stat(&mut save, strength, chars[0], 50).unwrap();
             grid.discard(&mut save);
             assert!(grid.is_empty() && nodes(&save) == nodes(&start));
@@ -727,7 +719,7 @@ mod tests {
             // The aeons count on Yuna's nodes. If she has none pending, theirs stay as maxed.
             let after = |ch| if chars.contains(&1) && ch >= edit::FIRST_AEON { &start } else { &want };
             for &ch in chars.iter().filter(|&&ch| ch >= sphere::PARTY) {
-                assert_eq!(edit::read_stat(&save, &edit::BASE_STATS[0], ch), edit::read_stat(after(ch), &edit::BASE_STATS[0], ch));
+                assert_eq!(edit::read_stat(&save, &edit::BASE_HP, ch), edit::read_stat(after(ch), &edit::BASE_HP, ch));
             }
         }
     }

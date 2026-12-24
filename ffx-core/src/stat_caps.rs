@@ -2,69 +2,68 @@
 //! cap the game shows. The save keeps the stats without the nodes (verified: in the later test
 //! save, Tidus has Base HP 520 plus two HP +200 nodes, and Current HP 920; Base MP 12 plus two
 //! MP +40 and two MP +20, and Current MP 132; Yuna, Kimahri and Wakka match with their HP +5%
-//! armor on top). `overflow` is for a caution only and changes nothing; `fill` sets current HP and MP
+//! armor on top). `too_high` is for a caution only and changes nothing; `fill` sets current HP and MP
 //! to the most the character can have.
 //!
 //! Added in the port; the Java editor had no such check.
 
 use crate::aeon::OwnStats;
-use crate::edit::{self, Stat};
+use crate::edit::{self, Stat, BASE_HP, BASE_MP, CURRENT_HP, CURRENT_MP};
 use crate::equipment::{self as eq, Record};
 use crate::save::Save;
 use crate::sphere;
-use crate::translate::tr;
 
 pub const HP_CAP: u32 = 9999;
 pub const HP_CAP_BREAK: u32 = 99999;
 pub const MP_CAP: u32 = 999;
 pub const MP_CAP_BREAK: u32 = 9999;
 /// Break HP Limit / Break MP Limit, stored low byte first.
-const BREAK_HP: [u8; 2] = [23, 0x80];
-const BREAK_MP: [u8; 2] = [24, 0x80];
+const BREAK_HP: [u8; 2] = eq::ability_code(23);
+const BREAK_MP: [u8; 2] = eq::ability_code(24);
 
 /// The most HP and MP the character has, with nodes and armor. The game works them out again when it
 /// loads a save, and shows them next to the current HP and MP.
 pub const MAX_HP: Stat = Stat { label: "Max HP", offset: 22064, size: 4, max: HP_CAP_BREAK };
 pub const MAX_MP: Stat = Stat { label: "Max MP", offset: 22068, size: 4, max: MP_CAP_BREAK };
-/// HP +5%, +10%, +20% and +30% by the first byte of their code; the second is 0x80.
+/// HP +5%, +10%, +20% and +30% by the first byte of their code.
 const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
 const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];
 
 /// Total of the nodes character `ch` (0..7) has activated for this stat.
-pub fn sphere_bonus(save: &Save, ch: usize, label: &str) -> u32 {
+pub fn sphere_bonus(save: &Save, ch: usize, stat: &Stat) -> u32 {
     if ch >= sphere::PARTY {
         return 0;
     }
-    nodes_of(save, label).filter(|&(i, _)| sphere::activated(save, i, ch) == Ok(true)).map(|(_, v)| v).sum()
+    nodes_of(save, stat).filter(|&(i, _)| sphere::activated(save, i, ch) == Ok(true)).map(|(_, v)| v).sum()
 }
 
 /// Total of every node of this stat on the grid, activated or not.
-pub fn grid_total(save: &Save, label: &str) -> u32 {
-    nodes_of(save, label).map(|(_, v)| v).sum()
+pub fn grid_total(save: &Save, stat: &Stat) -> u32 {
+    nodes_of(save, stat).map(|(_, v)| v).sum()
 }
 
 /// The nodes of a stat, and what each adds.
-fn nodes_of<'a>(save: &'a Save, label: &str) -> impl Iterator<Item = (usize, u32)> + 'a {
-    let nodes = sphere::nodes_for(label);
+fn nodes_of<'a>(save: &'a Save, stat: &Stat) -> impl Iterator<Item = (usize, u32)> + 'a {
+    let nodes = sphere::nodes_for(stat);
     (0..sphere::NODE_SLOTS).filter_map(move |i| Some((i, nodes?.bonus(sphere::node_type(save, i).ok()?)?)))
 }
 
 /// The highest base stat that stays within `limit` with every node of the stat on the save's grid active. `None` if
 /// the nodes reach it on their own.
 pub fn recommended_base(save: &Save, stat: &Stat, limit: u32) -> Option<u32> {
-    limit.checked_sub(grid_total(save, stat.label)).filter(|&m| m > 0)
+    limit.checked_sub(grid_total(save, stat)).filter(|&m| m > 0)
 }
 
 /// Base HP and MP of Tidus to Rikku at the start of the game. The same in published guides
 /// (vorxu.com/final-fantasy-x/characters) and in the real saves.
 const START_HP_MP: [(u32, u32); sphere::PARTY] = [(520, 12), (475, 84), (1030, 33), (644, 78), (618, 10), (380, 92), (360, 85)];
 
-/// The starting value of "Base HP" or "Base MP" for Tidus to Rikku. `None` for the other stats and characters.
+/// The starting value of base HP or MP for Tidus to Rikku. `None` for the other stats and characters.
 pub fn start_base(ch: usize, stat: &Stat) -> Option<u32> {
     let &(hp, mp) = START_HP_MP.get(ch)?;
-    match stat.label {
-        "Base HP" => Some(hp),
-        "Base MP" => Some(mp),
+    match *stat {
+        BASE_HP => Some(hp),
+        BASE_MP => Some(mp),
         _ => None,
     }
 }
@@ -118,12 +117,12 @@ pub fn total(save: &Save, ch: usize, stat: &Stat, base: u32) -> Option<Total> {
     if ch >= edit::FIRST_AEON || !edit::BASE_STATS.contains(stat) {
         return None;
     }
-    let (percent, limit) = match stat.label {
-        "Base HP" => armor_effect(save, ch, HP_PERCENT, BREAK_HP, (HP_CAP, HP_CAP_BREAK)),
-        "Base MP" => armor_effect(save, ch, MP_PERCENT, BREAK_MP, (MP_CAP, MP_CAP_BREAK)),
+    let (percent, limit) = match *stat {
+        BASE_HP => armor_effect(save, ch, HP_PERCENT, BREAK_HP, (HP_CAP, HP_CAP_BREAK)),
+        BASE_MP => armor_effect(save, ch, MP_PERCENT, BREAK_MP, (MP_CAP, MP_CAP_BREAK)),
         _ => (0, stat.max),
     };
-    Some(Total { base, nodes: sphere_bonus(save, ch, stat.label), percent, limit })
+    Some(Total { base, nodes: sphere_bonus(save, ch, stat), percent, limit })
 }
 
 /// What the equipped armor adds to HP or MP in percent, and the limit with it.
@@ -132,7 +131,7 @@ fn armor_effect(save: &Save, ch: usize, percents: [(u8, u32); 4], code: [u8; 2],
     (armor_percent(&armor, percents), if armor.contains(&code) { broken } else { normal })
 }
 
-/// `OverNow` for "Base HP" or "Base MP" of Tidus to Rikku, if it is over. With the starting base or less it isn't worth a
+/// `OverNow` for base HP or MP of Tidus to Rikku, if it is over. With the starting base or less it isn't worth a
 /// word: the nodes can pass the limit in normal play. Nor is what Max Stats sets, or less, once they wear Break Limit
 /// armor: it can only be over because of HP +% or MP +% armor, which they may take off again.
 pub fn over_now(save: &Save, ch: usize, stat: &Stat) -> Option<OverNow> {
@@ -169,7 +168,7 @@ fn armor_abilities(save: &Save, ch: usize) -> Vec<[u8; 2]> {
 
 /// How much the armor's HP +% or MP +% abilities add up to.
 fn armor_percent(armor: &[[u8; 2]], percents: [(u8, u32); 4]) -> u32 {
-    percents.iter().map(|&(id, p)| p * armor.iter().filter(|&&a| a == [id, 0x80]).count() as u32).sum()
+    percents.iter().map(|&(id, p)| p * armor.iter().filter(|&&a| a == eq::ability_code(id)).count() as u32).sum()
 }
 
 /// The most HP and MP a character can have: the base stat and the activated nodes, raised by the HP +%
@@ -180,19 +179,14 @@ pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
         return OwnStats::read(save).hp_and_mp(save, ch);
     }
     let most = |stat| Ok::<_, String>(total(save, ch, stat, edit::read_stat(save, stat, ch)?).ok_or("no such stat")?.value());
-    Ok((most(&edit::BASE_STATS[0])?, most(&edit::BASE_STATS[1])?))
+    Ok((most(&BASE_HP)?, most(&BASE_MP)?))
 }
 
 /// Set a character's current HP and MP to their `maximum`, and store that maximum too.
 pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
     let (hp, mp) = maximum(save, ch)?;
-    for stat in edit::CHARACTER_STATS.iter().chain([&MAX_HP, &MAX_MP]) {
-        let full = match stat.label {
-            "Current HP" | "Max HP" => hp,
-            "Current MP" | "Max MP" => mp,
-            _ => continue,
-        };
-        edit::write_stat(save, stat, ch, full)?;
+    for (stat, full) in [(CURRENT_HP, hp), (MAX_HP, hp), (CURRENT_MP, mp), (MAX_MP, mp)] {
+        edit::write_stat(save, &stat, ch, full)?;
     }
     Ok(())
 }
@@ -216,57 +210,55 @@ pub fn mismatched(save: &Save) -> Vec<Mismatch> {
             return None;
         }
         let (hp, mp) = if ch >= edit::FIRST_AEON { own.hp_and_mp(save, ch) } else { maximum(save, ch) }.ok()?;
-        let now = |i: usize| edit::read_stat(save, &edit::CHARACTER_STATS[i], ch).ok();
-        let (now_hp, now_mp) = (now(0)?, now(1)?);
+        let now = |stat| edit::read_stat(save, stat, ch).ok();
+        let (now_hp, now_mp) = (now(&CURRENT_HP)?, now(&CURRENT_MP)?);
         let m = Mismatch { ch, hp: now_hp != hp, mp: now_mp != mp, over: now_hp > hp || now_mp > mp };
         (m.hp || m.mp).then_some(m)
     };
     (0..sphere::PARTY).chain(edit::FIRST_AEON..edit::CHARACTER_COUNT).filter_map(off).collect()
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Overflow {
-    pub base: u32,
-    pub bonus: u32,
-    pub cap: u32,
-    /// Why the cap is what it is, e.g. "no Break HP Limit equipped".
-    pub why: &'static str,
+/// What there is to say about a base stat that is too high.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TooHigh {
+    /// HP or MP of Tidus to Rikku that comes out over the limit now.
+    Now(OverNow),
+    /// The activated nodes reach the limit on their own.
+    NodesAlone(Total),
+    /// The base stat and the activated nodes add up to more than the limit.
+    Sum(Total),
+    /// The total is fine, but over the limit once every node is activated. With the highest base for which it isn't.
+    Recommended(u32),
 }
 
-impl Overflow {
-    pub fn total(&self) -> u32 {
-        self.base + self.bonus
+/// Whether one of the `BASE_STATS` is too high for Tidus to Rikku. The Characters tab and the ⚠ list both go by this.
+///
+/// Seymour is left out. He is only a guest, has no nodes, and his HP and MP don't matter for long; his other stats can't
+/// go over the limit. Aeons have no base stats, see `aeon::too_high`.
+pub fn too_high(save: &Save, ch: usize, stat: &Stat) -> Option<TooHigh> {
+    if ch >= sphere::PARTY {
+        return None;
     }
-}
-
-/// `Some` when base plus activated nodes is above the cap for this stat. Aeons have no base stats, see `aeon::too_high`.
-pub fn overflow(save: &Save, ch: usize, stat: &Stat) -> Option<Overflow> {
-    let Total { base, nodes, limit, .. } = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
-    let why = match (stat.label, limit == stat.max) {
-        ("Base HP", true) => tr("Break HP Limit is equipped"),
-        ("Base HP", false) => tr("no Break HP Limit armor is equipped"),
-        ("Base MP", true) => tr("Break MP Limit is equipped"),
-        ("Base MP", false) => tr("no Break MP Limit armor is equipped"),
-        _ => tr("the game's limit for this stat"),
-    };
-    (base + nodes > limit).then_some(Overflow { base, bonus: nodes, cap: limit, why })
+    if [BASE_HP, BASE_MP].contains(stat) {
+        return over_now(save, ch, stat).map(TooHigh::Now);
+    }
+    let total = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    if total.uncut() <= total.limit {
+        return over_base_max(save, ch, stat).map(TooHigh::Recommended);
+    }
+    Some(if total.nodes >= total.limit { TooHigh::NodesAlone(total) } else { TooHigh::Sum(total) })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::later;
-    use crate::edit::CHARACTER_STATS;
-
-    fn stat(n: &str) -> &'static Stat {
-        CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
-    }
+    use crate::fixtures::{later, stat};
 
     #[test]
     fn node_types_map_to_the_java_names() {
         for e in crate::tables::SPHERE_GRID_NODES {
             if let Some(n) = sphere::stat_nodes(e.id()) {
-                let want = format!("{} +{}", n.stat.trim_start_matches("Base "), n.bonus(e.id()).unwrap());
+                let want = format!("{} +{}", n.stat.label.trim_start_matches("Base "), n.bonus(e.id()).unwrap());
                 assert_eq!(e.name, want);
             }
         }
@@ -276,14 +268,14 @@ mod tests {
     fn base_plus_nodes_matches_the_stored_current_values() {
         let s = later();
         // Tidus is at full HP and MP in this save.
-        let full = |label: &str, ch| edit::read_stat(&s, stat(label), ch).unwrap() + sphere_bonus(&s, ch, label);
+        let full = |label: &str, ch| edit::read_stat(&s, stat(label), ch).unwrap() + sphere_bonus(&s, ch, stat(label));
         assert_eq!(full("Base HP", 0), edit::read_stat(&s, stat("Current HP"), 0).unwrap());
         assert_eq!(full("Base MP", 0), edit::read_stat(&s, stat("Current MP"), 0).unwrap());
         // Yuna, Kimahri and Wakka are at full HP with HP +5% armor on top.
         for ch in [1, 3, 4] {
             assert_eq!(full("Base HP", ch) * 105 / 100, edit::read_stat(&s, stat("Current HP"), ch).unwrap(), "HP of {ch}");
         }
-        assert_eq!(sphere_bonus(&s, 0, "Strength"), 6);
+        assert_eq!(sphere_bonus(&s, 0, &edit::STRENGTH), 6);
     }
 
     #[test]
@@ -357,7 +349,7 @@ mod tests {
             let mut s = start.clone();
             edit::write_stat(&mut s, st, ch, 9999).unwrap();
             let o = over_now(&s, ch, st).unwrap();
-            assert_eq!((o.total.limit, o.total.percent, o.break_armor, o.total.nodes), (limit, percent, false, sphere_bonus(&s, ch, st.label)));
+            assert_eq!((o.total.limit, o.total.percent, o.break_armor, o.total.nodes), (limit, percent, false, sphere_bonus(&s, ch, st)));
             let highest = o.highest.unwrap();
             edit::write_stat(&mut s, st, ch, highest).unwrap();
             assert_eq!(over_now(&s, ch, st), None);
@@ -392,15 +384,26 @@ mod tests {
     }
 
     #[test]
-    fn overflow_is_flagged_and_nothing_changes() {
+    fn a_stat_that_is_too_high_is_flagged_and_nothing_changes() {
         let mut s = later();
-        assert!(CHARACTER_STATS.iter().all(|st| overflow(&s, 0, st).is_none()));
-        edit::write_stat(&mut s, stat("Strength"), 0, 250).unwrap();
+        assert!(edit::BASE_STATS.iter().all(|st| too_high(&s, 0, st).is_none()));
+        edit::write_stat(&mut s, &edit::STRENGTH, 0, 250).unwrap();
         let before = s.buf.clone();
-        let o = overflow(&s, 0, stat("Strength")).unwrap();
-        assert_eq!((o.base, o.bonus, o.cap, o.total()), (250, 6, 255, 256));
+        let Some(TooHigh::Sum(t)) = too_high(&s, 0, &edit::STRENGTH) else { panic!() };
+        assert_eq!((t.base, t.nodes, t.limit, t.uncut()), (250, 6, 255, 256));
         assert_eq!(s.buf, before);
-        edit::write_stat(&mut s, stat("Base HP"), 0, 9700).unwrap();
-        assert_eq!(overflow(&s, 0, stat("Base HP")).unwrap().cap, 9999);
+        edit::write_stat(&mut s, &edit::STRENGTH, 0, 249).unwrap();
+        assert_eq!(too_high(&s, 0, &edit::STRENGTH), Some(TooHigh::Recommended(255 - 172)));
+        edit::write_stat(&mut s, &BASE_HP, 0, 9700).unwrap();
+        assert!(matches!(too_high(&s, 0, &BASE_HP), Some(TooHigh::Now(o)) if o.total.limit == HP_CAP));
+    }
+
+    #[test]
+    fn seymour_can_have_any_hp_and_mp() {
+        let mut s = later();
+        for stat in edit::BASE_STATS {
+            edit::write_stat(&mut s, stat, edit::SEYMOUR, stat.max).unwrap();
+            assert_eq!(too_high(&s, edit::SEYMOUR, stat), None);
+        }
     }
 }

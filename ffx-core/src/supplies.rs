@@ -136,8 +136,8 @@ pub(crate) fn add_items(save: &mut Save, items: &[(&'static str, u32)]) -> Resul
 
 /// How many of an item the inventory holds, over all its lines.
 pub(crate) fn held(save: &Save, name: &str) -> u32 {
-    let slots = edit::inventory(save).unwrap_or_default();
-    slots.iter().filter(|s| s.entry().is_some_and(|e| e.name == name)).map(|s| s.quantity as u32).sum()
+    let lines = tables::find_name(tables::ITEMS, name).and_then(|item| edit::lines_of(save, item).ok()).unwrap_or_default();
+    lines.iter().map(|(_, s)| s.quantity as u32).sum()
 }
 
 pub(crate) fn free_slots(save: &Save) -> usize {
@@ -213,9 +213,9 @@ mod tests {
         for stat in BASE_STATS.iter().filter(|s| s.label != "Luck") {
             assert!(after.base(VALEFOR, stat) >= before.base(VALEFOR, stat), "{}", stat.label);
         }
-        assert!(after.base(VALEFOR, &BASE_STATS[2]) > before.base(VALEFOR, &BASE_STATS[2]));
+        assert!(after.base(VALEFOR, &edit::STRENGTH) > before.base(VALEFOR, &edit::STRENGTH));
         let full = stat_caps::maximum(&s, VALEFOR).unwrap();
-        assert!(full.0 > before.base(VALEFOR, &BASE_STATS[0]).unwrap());
+        assert!(full.0 > before.base(VALEFOR, &edit::BASE_HP).unwrap());
         let now = |offset| s.uint(edit::char_offset(offset, VALEFOR), 4).unwrap();
         assert_eq!((now(22056), now(22060)), full);
     }

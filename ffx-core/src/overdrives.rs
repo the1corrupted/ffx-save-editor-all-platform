@@ -188,9 +188,9 @@ pub fn fix(save: &mut Save) -> Result<Vec<Missing>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::abilities::{self, GridAbility};
+    use crate::abilities;
     use crate::edit::{CHARACTERS, KIMAHRI, SEYMOUR, TIDUS, VALEFOR, WAKKA, YOJIMBO, YUNA};
-    use crate::fixtures::{early, later};
+    use crate::fixtures::{early, grid_ability, later};
 
     fn at(label: &str) -> usize {
         OVERDRIVES.iter().position(|f| f.label == label).unwrap()
@@ -264,10 +264,6 @@ mod tests {
         }
     }
 
-    fn spell(name: &str) -> &'static GridAbility {
-        abilities::all().iter().find(|a| a.flag.label == name).unwrap()
-    }
-
     fn on(s: &Save) -> Vec<&'static str> {
         of(LULU).filter(|&i| is_on(s, i)).map(|i| OVERDRIVES[i].label).collect()
     }
@@ -289,7 +285,7 @@ mod tests {
     /// From the abilities and from the grid, and only for Lulu.
     #[test]
     fn a_fury_follows_its_spell() {
-        let ultima = spell("Ultima");
+        let ultima = grid_ability("Ultima");
         let mut s = later();
         let node = (0..crate::sphere::NODE_SLOTS).find(|&i| crate::sphere::node_type(&s, i) == Ok(ultima.node)).unwrap();
         let by_node = |s: &mut Save, on: bool| crate::sphere::change_nodes(s, &Default::default(), &[((node, LULU), on)].into()).unwrap();
@@ -304,25 +300,25 @@ mod tests {
         }
         // What the node teaches can change too.
         by_node(&mut s, true);
-        crate::sphere::set_node_type(&mut s, node, spell("Flare").node).unwrap();
+        crate::sphere::set_node_type(&mut s, node, grid_ability("Flare").node).unwrap();
         assert!(is_on(&s, at("Flare Fury")) && !is_on(&s, at("Ultima Fury")));
 
         let mut s = later();
         abilities::set(&mut s, TIDUS, ultima, true).unwrap();
-        abilities::set(&mut s, LULU, spell("Cure"), true).unwrap();
+        abilities::set(&mut s, LULU, grid_ability("Cure"), true).unwrap();
         assert_eq!(on(&s), BASIC);
     }
 
     /// Whatever the order, Fire Fury is the one that stays, until she learns a spell again.
     #[test]
     fn one_fury_stays_without_any_spell() {
-        let basic = ["Fire", "Thunder", "Water", "Blizzard"].map(spell);
+        let basic = ["Fire", "Thunder", "Water", "Blizzard"].map(grid_ability);
         for first in 0..4 {
             let mut s = later();
             (0..4).for_each(|i| abilities::set(&mut s, LULU, basic[(first + i) % 4], false).unwrap());
             assert_eq!(on(&s), ["Fire Fury"]);
             assert!(is_stand_in(&s, at("Fire Fury")) && missing(&s).is_empty() && unearned(&s).is_empty());
-            abilities::set(&mut s, LULU, spell("Bio"), true).unwrap();
+            abilities::set(&mut s, LULU, grid_ability("Bio"), true).unwrap();
             assert_eq!(on(&s), ["Bio Fury"]);
             assert!(!is_stand_in(&s, at("Bio Fury")));
             // Fixing a save that has lost them all gives the same.

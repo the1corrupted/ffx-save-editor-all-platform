@@ -8,7 +8,7 @@
 //! What moving costs, as in the game: one sphere level for each new link, and one for up to four links
 //! already travelled. A node can be activated from the node next to it, which costs no level.
 
-use crate::edit::{AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
+use crate::edit::{self, AURON, KIMAHRI, LULU, TIDUS, WAKKA, YUNA};
 use crate::save::Save;
 use crate::sphere::{self, Grid, Walked, EMPTY_NODE, PARTY};
 use crate::stat_caps;
@@ -93,17 +93,14 @@ impl Build {
     fn with(save: &Save, levels: [u32; PARTY], mut keys: [u32; 4]) -> Result<Build, String> {
         let grid = Grid::read(save)?;
         let count = grid.node_count();
-        let mut links = vec![vec![]; count];
-        for (i, (a, b)) in sphere::links(grid).into_iter().enumerate() {
-            links[a].push((b, i));
-            links[b].push((a, i));
-        }
+        // `Walker` works with the nodes this grid has, not all the slots.
+        let links = &sphere::neighbors(grid)[..count];
         let mut types = (0..count).map(|n| sphere::node_type(save, n)).collect::<Result<Vec<u8>, String>>()?;
         let before = types.clone();
         let mut out = Build::default();
         for (ch, levels) in levels.into_iter().enumerate() {
             let mut w = Walker {
-                links: &links,
+                links,
                 types: &mut types,
                 keys: &mut keys,
                 locks: &mut out.locks,
@@ -117,7 +114,7 @@ impl Build {
             };
             if levels > 0 && w.at < count {
                 if ch != KIMAHRI {
-                    w.home = section(&links, &before, w.at);
+                    w.home = section(links, &before, w.at);
                 }
                 w.run();
             }
@@ -193,7 +190,7 @@ fn key_for(node_type: u8) -> Option<usize> {
 
 /// Nodes worth having. Luck is left out: Fortune Spheres are too rare to spend for the player.
 fn wanted(t: u8) -> bool {
-    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != "Luck")
+    sphere::is_ability(t) || sphere::stat_nodes(t).is_some_and(|n| n.stat != edit::LUCK)
 }
 
 /// A way to some node: the levels it costs, the new nodes on it, and each step's node and link.

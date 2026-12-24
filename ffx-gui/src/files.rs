@@ -2,10 +2,9 @@
 
 use crate::history::{self, History};
 use crate::low_hp_note::Bubble;
+use crate::warnings::OnSave;
 use crate::{characters, items, widgets, App, FullFolder, ToOpen};
-use ffx_core::edit;
 use ffx_core::new_save;
-use ffx_core::overdrives;
 use ffx_core::platform::Platform;
 use ffx_core::session::{self, Session};
 use ffx_core::translate::tr;
@@ -82,9 +81,8 @@ impl App {
         }
     }
 
-    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and set current
-    /// HP and MP to the maximum and wrong overdrive gauges right, and turn on
-    /// an overdrive that is never off in the game.
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and correct what
+    /// saving corrects (`OnSave`).
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         self.apply_name();
@@ -95,9 +93,9 @@ impl App {
             Ok(changed) => s.dirty |= changed,
             Err(e) => return Err(tr!("could not apply the pending sphere grid changes: {why}", why = e)),
         }
-        s.dirty |= !self.sphere.pending.fix_hp_mp(&mut s.opened.save)?.is_empty();
-        s.dirty |= !edit::fix_gauges(&mut s.opened.save)?.is_empty();
-        s.dirty |= !overdrives::fix(&mut s.opened.save)?.is_empty();
+        for fix in OnSave::ALL {
+            s.dirty |= fix.run(&mut self.sphere.pending, &mut s.opened.save)?;
+        }
         Ok(())
     }
 
