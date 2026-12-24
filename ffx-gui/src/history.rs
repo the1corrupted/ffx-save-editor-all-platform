@@ -16,7 +16,7 @@ pub const MAX_STEPS: usize = 1000;
 /// Between the two, steps are kept as long as all of them together stay below this many bytes.
 ///
 /// A step is about 26 KB, so 1000 of them take 26 MB. Pending sphere grid changes add to that: with the whole grid
-/// pending for everyone a step is 420 KB, and 200 of those take 84 MB.
+/// pending for everyone a step is 260 KB, and 200 of those take 52 MB.
 pub const MEMORY: usize = 100_000_000;
 
 /// Everything an edit can change.

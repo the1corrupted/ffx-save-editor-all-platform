@@ -9,6 +9,7 @@ use crate::format::Export;
 use crate::language::{self, Language};
 use crate::platform::Platform;
 use crate::save::Save;
+use crate::trails;
 use crate::translate::{self, tr};
 use std::path::{Path, PathBuf};
 
@@ -55,6 +56,9 @@ pub struct Session {
     /// Abilities and sphere grid nodes that didn't agree in the file and were matched when it was
     /// opened (see `abilities::sync`). Empty once that is saved.
     pub synced: Vec<(usize, &'static str)>,
+    /// Sphere grid trails that were missing in the file and were filled in when it was opened (see
+    /// `trails::fill_in`): the character and how many links. Empty once that is saved.
+    pub trails: Vec<(usize, usize)>,
     /// The language to write (see `language::default_choice`). `None` leaves it as it is.
     pub language: Option<Language>,
 }
@@ -67,7 +71,15 @@ impl Session {
         let language = language::default_choice(&opened.save);
         let on_disk = opened.save.clone();
         let synced = abilities::sync(&mut opened.save)?;
-        Ok(Session { path: path.to_path_buf(), on_disk, saved: opened.save.clone(), opened, dirty: !synced.is_empty(), cleared: vec![], synced, language })
+        let trails = trails::fill_in(&mut opened.save)?;
+        let mut s = Session { path: path.to_path_buf(), on_disk, saved: opened.save.clone(), opened, dirty: false, cleared: vec![], synced, trails, language };
+        s.dirty = s.changed_by_opening();
+        Ok(s)
+    }
+
+    /// `open` matched or filled in something that isn't in the file yet.
+    pub fn changed_by_opening(&self) -> bool {
+        !self.synced.is_empty() || !self.trails.is_empty()
     }
 
     /// A language was picked that saving in place would write. For a PS2 save the choice only
@@ -80,6 +92,7 @@ impl Session {
     /// a save, such as pending sphere grid changes.
     pub fn changes(&self, after: &Save) -> Result<Changes, String> {
         let mut c = changes::between(&self.saved, after, &self.synced)?;
+        c.add_trails(&self.trails);
         if let Some(l) = self.language.filter(|_| self.language_changed()) {
             c.add_language(&language::stored_name(&self.opened.save), l.name());
         }
@@ -117,13 +130,22 @@ impl Session {
         self.on_disk = self.saved.clone();
         self.dirty = false;
         self.synced.clear();
+        self.trails.clear();
         msgs.push(tr("Saved").to_string());
         msgs.extend(self.cleared_note());
         Ok(msgs)
     }
 
+    /// A status line saying what `open` changed, if anything.
+    pub fn opened_note(&self) -> Option<String> {
+        let names: Vec<_> = self.trails.iter().map(|&(ch, _)| tr(CHARACTERS[ch])).collect();
+        let trails = (!names.is_empty()).then(|| tr!("Filled in missing sphere grid trails for {names}", names = translate::list(&names)));
+        let notes: Vec<_> = self.synced_note().into_iter().chain(trails).collect();
+        (!notes.is_empty()).then(|| notes.join(" · "))
+    }
+
     /// A status line naming what `open` matched between abilities and the sphere grid, if anything.
-    pub fn synced_note(&self) -> Option<String> {
+    fn synced_note(&self) -> Option<String> {
         if self.synced.is_empty() {
             return None;
         }
@@ -173,6 +195,24 @@ mod tests {
         assert!(s.on_disk.buf == s.saved.buf);
         let again = Session::open(&p, None).unwrap();
         assert!(!again.dirty && again.synced_note().is_none());
+    }
+
+    /// Nodes unlocked in an editor, without the trails: they are filled in in memory, show as unsaved, and reach the file
+    /// only on save.
+    #[test]
+    fn opening_fills_in_missing_trails() {
+        let dir = Folder::new("session-trails");
+        let p = dir.join("ffx_000");
+        std::fs::write(&p, crate::fixtures::AEON_SOUL_BEFORE).unwrap();
+        let mut s = Session::open(&p, None).unwrap();
+        assert!(s.dirty && s.synced.is_empty());
+        assert_eq!(s.opened_note().unwrap(), "Filled in missing sphere grid trails for Tidus, Kimahri, Wakka, Lulu");
+        assert_eq!(s.changes(&s.opened.save).unwrap().text(), "4 sphere grid");
+        assert_eq!(std::fs::read(&p).unwrap(), crate::fixtures::AEON_SOUL_BEFORE);
+        s.save().unwrap();
+        assert!(!s.changed_by_opening() && s.changes(&s.opened.save).unwrap().is_empty());
+        let again = Session::open(&p, None).unwrap();
+        assert!(!again.dirty && again.opened_note().is_none());
     }
 
     #[test]

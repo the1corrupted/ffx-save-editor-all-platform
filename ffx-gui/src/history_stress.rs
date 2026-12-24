@@ -85,6 +85,9 @@ pub fn faulty() -> Vec<u8> {
     // A bit on an empty node, which the game never leaves.
     let empty = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&s, n) == Ok(sphere::EMPTY_NODE)).unwrap();
     s.set_bit(sphere::node_offset(empty) + 1, AURON, true).unwrap();
+    // The same ability on two nodes.
+    let stat = (0..sphere::NODE_SLOTS).rfind(|&n| sphere::is_stat(sphere::node_type(&s, n).unwrap())).unwrap();
+    s.set(sphere::node_offset(stat), &[abilities::all()[5].node]).unwrap();
     s.finalize(true);
     file[..SAVE_LEN].copy_from_slice(&s.buf);
     file
@@ -102,6 +105,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix a stat", &["pending::fix_stat", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
+        edit("Fix the misplaced abilities", &["abilities::put_back"], |a| a.fix(Fix::MisplacedAbilities)),
         edit("Combine duplicates", &["edit::combine_duplicates"], |a| a.fix(Fix::Combine)),
         edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::HpMp)),
         // Characters.
@@ -262,12 +266,14 @@ pub fn one_of_each() -> Vec<Edit> {
         on_grid(&["pending::set_active"], |p, s| p.set_active(s, stat_node(s, 3), 3, true)),
         on_grid(&["pending::toggle_lock"], |p, s| assert!(p.toggle_lock(s, (0..sphere::NODE_SLOTS).find(|&n| sphere::is_lock(sphere::node_type(s, n).unwrap())).unwrap()))),
         on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
+        on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
+        on_grid(&["pending::put_back"], |p, s| p.put_back(s, stat_node(s, AURON))),
         edit("Learn an ability", &["pending::stage", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();
             characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS);
         }),
-        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_stats"], |a| {
+        edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_stats", "pending::keep_route"], |a| {
             characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
         }),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
@@ -353,10 +359,14 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 8] = [
+const NO_EDIT: [(&str, &str); 12] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
+    ("trails::fill_in", "runs when a file is opened"),
+    ("trails::walk_to_character", "goes along with a pending position"),
+    ("trails::walk_on", "goes along with a pending lock"),
+    ("sphere::walk", "writes what Auto-build walked when the file is written"),
     ("sphere::change_nodes", "writes the pending changes when the file is written"),
     ("sphere::set_position", "writes the pending changes when the file is written"),
     ("sphere::set_travelled", "writes the pending changes when the file is written"),
@@ -751,7 +761,7 @@ fn the_history_has_a_minimum_and_a_maximum() {
         sphere::set_all_links(s, None, true)
     }).unwrap();
     misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
-    let kept = fill(&mut now, MIN_STEPS as u32 + 100);
-    assert!((MIN_STEPS..MIN_STEPS + 100).contains(&kept), "{kept}");
+    let kept = fill(&mut now, MIN_STEPS as u32 + 300);
+    assert!((MIN_STEPS..MIN_STEPS + 300).contains(&kept), "{kept} steps of {} bytes", now.memory());
     assert!(MIN_STEPS * now.memory() <= MEMORY, "the minimum fits as well: {}", now.memory());
 }

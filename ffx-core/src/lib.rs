@@ -36,6 +36,7 @@ pub mod strength;
 pub mod supplies;
 pub mod tables;
 pub mod text;
+pub mod trails;
 pub mod translate;
 pub mod unmapped;
 

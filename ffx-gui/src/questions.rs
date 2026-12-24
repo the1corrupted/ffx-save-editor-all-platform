@@ -1,8 +1,9 @@
 //! What the app asks or tells the user over the main window: before it quits or opens another save, about a save that
 //! may be damaged or has an item twice, when the saves folder is full, and after an export.
 
+use crate::first_screen::NEW_GAME_PLUS;
 use crate::widgets::{self, MUTED, WARN};
-use crate::{items, App};
+use crate::{items, App, NewSave, ToOpen};
 use eframe::egui::{self, RichText};
 use ffx_core::edit;
 use ffx_core::new_save;
@@ -64,6 +65,7 @@ impl App {
         self.ask_suspect(ctx);
         self.ask_duplicates(ctx);
         self.ask_unsaved(ctx);
+        self.ask_plus(ctx);
         self.ask_open(ctx);
     }
 
@@ -236,21 +238,68 @@ impl App {
         }
     }
 
-    /// Opening another save with unsaved edits.
-    fn ask_open(&mut self, ctx: &egui::Context) {
-        if let Some(p) = self.pending_open.clone() {
-            widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
-                ui.label(tr!("Discard your edits and open {path}?", path = p.display()));
-                ui.horizontal(|ui| {
-                    if ui.button(tr("Discard and open")).clicked() {
-                        self.pending_open = None;
-                        self.open(&p);
-                    }
-                    if ui.button(tr("Cancel")).clicked() {
-                        self.pending_open = None;
-                    }
-                });
+    /// What a New Game+ resets and what it keeps, before one is made.
+    fn ask_plus(&mut self, ctx: &egui::Context) {
+        let Some(NewSave::Plus(from, _)) = &self.plus_note else { return };
+        let name = from.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let mut go_on = None;
+        widgets::dialog(ctx, tr(NEW_GAME_PLUS), |ui| {
+            ui.set_max_width(460.0);
+            ui.label(RichText::new(&name).strong()).on_hover_text(from.display().to_string());
+            ui.label(RichText::new(format!("⚠ {}", tr("A copy of this save will be converted to a new game. Chapter markers and story markers will be reset."))).color(WARN));
+            ui.label(tr("Side quests, opened chests, the party, blitzball and key items go back to the start too."));
+            ui.label(tr("You will retain Al Bhed Primers, gil, battles, stats, levels and items."));
+            ui.label(RichText::new(tr!("The copy is a new file. {name} stays as it is.", name)).color(MUTED));
+            ui.horizontal(|ui| {
+                if ui.button(tr("Create New Game+")).clicked() {
+                    go_on = Some(true);
+                }
+                if ui.button(tr("Cancel")).clicked() {
+                    go_on = Some(false);
+                }
             });
+        });
+        if let Some(go_on) = go_on {
+            let new = self.plus_note.take().filter(|_| go_on);
+            new.into_iter().for_each(|new| self.request_new(new));
+        }
+    }
+
+    /// Opening or making another save with unsaved edits.
+    fn ask_open(&mut self, ctx: &egui::Context) {
+        let Some(next) = &self.pending_open else { return };
+        let (question, save, discard) = match next {
+            ToOpen::File(p) => (tr!("You have edits that aren't saved. Save them before opening {path}?", path = p.display()), tr("Save and open"), tr("Discard and open")),
+            ToOpen::New(_) => (tr("You have edits that aren't saved. Save them before making a new save?").to_string(), tr("Save and continue"), tr("Discard and continue")),
+        };
+        let mut choice = None;
+        widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
+            ui.label(question);
+            ui.horizontal(|ui| {
+                for (label, c) in [(save, CloseChoice::Save), (discard, CloseChoice::Discard), (tr("Cancel"), CloseChoice::Cancel)] {
+                    if ui.button(label).clicked() {
+                        choice = Some(c);
+                    }
+                }
+            });
+        });
+        let Some(choice) = choice else { return };
+        let next = self.pending_open.take();
+        match choice {
+            CloseChoice::Save => {
+                self.save();
+                // If that failed, stay, with the error in the status bar.
+                if self.unsaved() {
+                    return;
+                }
+            }
+            CloseChoice::Discard => {}
+            CloseChoice::Cancel => return,
+        }
+        match next {
+            Some(ToOpen::File(p)) => self.open(&p),
+            Some(ToOpen::New(new)) => self.generate(&new),
+            None => {}
         }
     }
 }

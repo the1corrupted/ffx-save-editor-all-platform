@@ -355,15 +355,15 @@ fn the_top_bar_leaves_room_between_its_buttons() {
             row = t.nodes(width).iter().filter_map(|n| Some((n.label()?.to_string(), n.bounds()?))).collect();
         }
         let x = |label: &str| row.iter().find(|(l, _)| l == label).map(|(_, b)| (b.x0 as f32, b.x1 as f32)).unwrap_or_else(|| panic!("no {label}"));
-        let names = ["Open…", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
+        let names = ["Open…", "New ⏷", "Save", "Save As…", "Export ⏷", "Undo", "Redo", "Revert", "Help", "About"].map(|l| (l, x(l)));
         for w in names.windows(2) {
             let ((a, (_, end)), (b, (start, _))) = (w[0], w[1]);
             let least = if a == "Revert" || b == "Revert" { 3.0 * widgets::BAR_GAP } else { widgets::BAR_GAP };
             assert!(start - end >= least - 0.5, "{width}: only {} between {a} and {b}", start - end);
         }
-        let undo = names[4].1;
+        let undo = names[5].1;
         assert!(undo.1 - undo.0 >= 36.0);
-        assert!(names[8].1 .1 <= width);
+        assert!(names[9].1 .1 <= width);
     }
 }
 
