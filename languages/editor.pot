@@ -162,6 +162,45 @@ msgstr ""
 msgid "Tournament: a round is being played, but the bracket doesn't fit it. {why}"
 msgstr ""
 
+#: ffx-core/src/bundles.rs
+msgid "Potions"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To restore HP and MP"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Remedies"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "To revive and to cure ailments"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#: ffx-core/src/item_groups.rs
+#: ffx-gui/src/chapter_window.rs
+msgid "Spheres"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "Every sphere for the sphere grid"
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "You already have 99."
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+msgid "You already have 99 of each."
+msgstr ""
+
+#: ffx-core/src/bundles.rs
+#, python-brace-format
+msgid "Not enough empty slots. Needed: {needed}. Empty: {free}."
+msgstr ""
+
 #: ffx-core/src/changes.rs
 #, python-brace-format
 msgid "{name} {old} → {new}"
@@ -853,11 +892,6 @@ msgid "Distillers"
 msgstr ""
 
 #: ffx-core/src/item_groups.rs
-#: ffx-gui/src/chapter_window.rs
-msgid "Spheres"
-msgstr ""
-
-#: ffx-core/src/item_groups.rs
 msgid "Other items"
 msgstr ""
 
@@ -1036,6 +1070,10 @@ msgid "Maximum number of a single item in the game is 99. Please consider modify
 msgstr ""
 
 #: ffx-core/src/supplies.rs
+msgid "Nothing is missing."
+msgstr ""
+
+#: ffx-core/src/supplies.rs
 #, python-brace-format
 msgid "the inventory has no room for {n} {item}"
 msgstr ""
@@ -1141,6 +1179,7 @@ msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spi
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/items.rs
 #: ffx-gui/src/sphere_window.rs
 msgid "Actions"
 msgstr ""
@@ -1640,6 +1679,7 @@ msgid "{n} {item}"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "You have {n}"
 msgstr ""
@@ -2660,6 +2700,98 @@ msgid "Not inventory items"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99 of each."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "{n} × {item}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All of these"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "Added: {what}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Adds to what you have, up to 99."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get 99 of Every Item"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Replaces the whole inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Set owned items to 99"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Fills up what you have, without adding anything new"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Clear Inventory"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Empties all 112 slots. Key items stay."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Sort by"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Type, ascending"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Medicine first, then attack items, support items, distillers, spheres and the rest, each from weak to strong"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Type, descending"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "The same order backwards"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "It is in this order already."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Moves the items to other slots in the save. Empty slots go last."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Sorted the inventory by type"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "What you lack at chapter {number}, {place}, by the Chapter Skip table"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Add suggested missing items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+#, python-brace-format
+msgid "Added what was missing at {place}"
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Key Items"
 msgstr ""
 
@@ -2688,24 +2820,20 @@ msgid "Replace inventory"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Clear the inventory?"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "This removes every item. Key items stay."
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Find item…"
 msgstr ""
 
 #: ffx-gui/src/items.rs
 #, python-brace-format
 msgid "{used} / {INVENTORY_SLOTS} slots used"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Set owned items to 99"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Get 99 of Every Item"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Replaces the whole inventory"
 msgstr ""
 
 #: ffx-gui/src/items.rs

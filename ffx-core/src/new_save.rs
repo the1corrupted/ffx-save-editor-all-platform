@@ -264,9 +264,9 @@ fn write_items(s: &mut Save) -> Result<(), String> {
     for off in (edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET).step_by(2) {
         s.set(off, &edit::EMPTY_SLOT)?;
     }
-    for (name, quantity) in ITEMS {
+    edit::add_items(s, &ITEMS)?;
+    for (name, _) in ITEMS {
         let item = tables::find_name(tables::ITEMS, name).ok_or(format!("no item called {name}"))?;
-        edit::add_item(s, item, quantity)?;
         // One bit for each item that was ever in the inventory.
         s.set_bit(ITEMS_HELD, item.memory_bytes()[0] as usize, true)?;
     }

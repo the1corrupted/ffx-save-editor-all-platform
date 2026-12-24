@@ -585,6 +585,30 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
     ui.menu_button(format!("{label} ⏷"), contents);
 }
 
+/// An entry of an Actions menu that adds several things, grayed out if `blocked` says why it can't. The hover text says
+/// what it is for, lists what it adds, in columns if there is much, and ends with `note` or the reason. Returns true if it
+/// was clicked, and closes the menu.
+pub fn menu_action(ui: &mut Ui, label: &str, about: &str, adds: Vec<String>, note: &str, blocked: Option<String>) -> bool {
+    const ROWS: usize = 10;
+    let tip = |ui: &mut Ui| {
+        ui.label(about);
+        ui.horizontal_top(|ui| {
+            for column in adds.chunks(ROWS) {
+                ui.label(RichText::new(column.join("\n")).color(ACCENT));
+            }
+        });
+        match &blocked {
+            Some(why) => ui.label(RichText::new(why).color(WARN)),
+            None => ui.label(RichText::new(note).color(MUTED)),
+        };
+    };
+    let clicked = ui.add_enabled(blocked.is_none(), egui::Button::new(label)).on_hover_ui(tip).on_disabled_hover_ui(tip).clicked();
+    if clicked {
+        ui.close_menu();
+    }
+    clicked
+}
+
 /// Small yellow warning triangle for a value the save holds that isn't what the game expects.
 /// The value itself is left as it is.
 pub fn caution(ui: &mut Ui, why: &str) {

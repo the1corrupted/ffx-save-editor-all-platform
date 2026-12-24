@@ -39,6 +39,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
 | `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `bundles` | the sets of items in the Items tab's Actions menu |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
 | `saves_folder` | where the game keeps its saves |
 | `translate`, `templates` | the text in other languages, and the lists a translator fills in |
@@ -901,7 +902,12 @@ Rules the GUI follows so it only ever writes what you changed:
   character or type isn't the copied one's, the look and name move to ones that fit.
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
   if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
-  asks first), and the gentler "Set owned items to 99".
+  asks first), and the gentler "Set owned items to 99". Added in the port: Clear Inventory, which also
+  asks; Sort by type (`edit::sort_by_type`), which moves the items to other slots, as the list always shows the slots in
+  the game's order; and three bundles (`bundles`). Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
+  has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.
+  Add suggested missing items (`Chapter::missing_items`) gives the healing items and Key Spheres of the closest chapter,
+  and spheres for the unspent levels, split by kind as in "Add levels and spheres". Not Fortune Spheres, gil, battles or levels. Auto-build and generated saves use it too.
 * Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
   lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
   For what New Game+ writes, see Chapter Skip above.

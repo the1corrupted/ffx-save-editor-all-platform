@@ -466,3 +466,105 @@ fn the_play_time_follows_edits_and_undo() {
         t.undo();
     }
 }
+
+/// Bundles add to the lines that are there, and each is one step to undo.
+#[test]
+fn an_item_bundle_is_one_step() {
+    use ffx_core::edit;
+    let mut t = Test::new("bundle");
+    t.app.tab = Tab::Items;
+    // The file has 97, with little room for more.
+    edit::set_slot_quantity(&mut t.app.session.as_mut().unwrap().opened.save, 0, 50).unwrap();
+    t.frame(vec![]);
+    let save = |t: &Test| t.app.session.as_ref().unwrap().opened.save.clone();
+    let potions = |t: &Test| edit::inventory(&save(t)).unwrap().iter().filter(|s| s.name() == "Potion").map(|s| s.quantity).collect::<Vec<_>>();
+    let (start, had) = (save(&t), potions(&t));
+    assert_eq!(had, [50]);
+    for n in 1..=2 {
+        t.click("Actions ⏷");
+        t.click("Potions");
+        t.click(if n == 1 { "All of these" } else { "10 × Potion" });
+        assert_eq!(potions(&t), [(had[0] + 10 * n).min(99)]);
+    }
+    t.app.go(Move::Undo);
+    assert_eq!(potions(&t), [(had[0] + 10).min(99)]);
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // Sorting is one step too, and its button is off when there is nothing to move.
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    t.click("Type, ascending");
+    assert!(edit::is_sorted_by_type(&save(&t), false) && !save(&t).same_content(&start));
+    t.click("Actions ⏷");
+    t.click("Sort by");
+    assert!(t.at("Type, ascending").is_none() && t.at("Type, descending").is_some());
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // What this point of the story calls for, and no gil.
+    let gil = t.gil();
+    t.click("Actions ⏷");
+    t.click("Add suggested missing items");
+    assert!(!save(&t).same_content(&start) && t.gil() == gil);
+    t.click("Actions ⏷");
+    assert!(t.at("Add suggested missing items").is_none(), "nothing is missing any more");
+    t.click("Actions ⏷");
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+
+    // Without room for what is new in it, the button is off.
+    let s = &mut t.app.session.as_mut().unwrap().opened.save;
+    ffx_core::actions::get_99_of_every_item(s).unwrap();
+    s.set(edit::ITEM_CODES_OFFSET, &edit::EMPTY_SLOT).unwrap();
+    s.set(edit::ITEM_QUANTITIES_OFFSET, &[0]).unwrap();
+    t.click("Actions ⏷");
+    t.click("Potions");
+    assert!(t.at("All of these").is_some() && t.at("10 × Potion").is_some(), "Potion is new, and has a slot");
+    assert!(t.at("10 × Ether").is_none(), "at 99");
+    t.click("Remedies");
+    assert!(t.at("All of these").is_none() && t.at("10 × Remedy").is_none(), "all at 99");
+    t.click("Actions ⏷");
+    t.app.session.as_mut().unwrap().opened.save = start.clone();
+
+    t.click("Actions ⏷");
+    t.click("Clear Inventory");
+    assert_eq!(potions(&t), had, "it asks first");
+    t.click("Clear Inventory");
+    assert!(edit::inventory(&save(&t)).unwrap().iter().all(|s| s.is_empty()));
+    t.app.go(Move::Undo);
+    assert!(save(&t).same_content(&start));
+}
+
+/// The hover text of a bundle lists what is in it, and says why when it is grayed out.
+#[test]
+fn a_bundle_says_what_is_in_it_and_why_it_is_off() {
+    use crate::write_tests::frame_with_shapes;
+    use egui::Shape;
+    let mut t = Test::new("bundle-tip");
+    t.app.tab = Tab::Items;
+    let pointing_at = |t: &mut Test, menu: Option<&str>, label: &str| {
+        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        t.click("Actions ⏷");
+        menu.into_iter().for_each(|m| t.click(m));
+        // Also finds what is grayed out.
+        let nodes = t.nodes(1600.0);
+        let bounds = nodes.iter().find(|n| n.label() == Some(label)).unwrap().bounds().unwrap();
+        let at = pos2((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0);
+        // As a mouse moves: egui waits until it has, and then until it rests.
+        (0..5).for_each(|i| drop(t.frame(vec![Event::PointerMoved(pos2(at.x - 5.0 + i as f32, at.y))])));
+        (0..20).for_each(|_| drop(t.frame(vec![])));
+        let shapes = frame_with_shapes(&t.ctx, &mut t.app, vec![]).1;
+        t.click("Actions ⏷");
+        let text = |s: &Shape| if let Shape::Text(t) = s { t.galley.text().to_string() } else { String::new() };
+        shapes.iter().map(|s| text(&s.shape) + "\n").collect::<String>()
+    };
+    let shown = pointing_at(&mut t, Some("Spheres"), "All of these");
+    assert!(shown.contains("20 × Power Sphere") && shown.contains("10 × Warp Sphere"), "{shown}");
+    actions::get_99_of_every_item(&mut t.app.session.as_mut().unwrap().opened.save).unwrap();
+    let shown = pointing_at(&mut t, Some("Spheres"), "All of these");
+    assert!(shown.contains("You already have 99 of each."), "{shown}");
+    let shown = pointing_at(&mut t, None, "Add suggested missing items");
+    assert!(shown.contains("Nothing is missing."), "{shown}");
+}

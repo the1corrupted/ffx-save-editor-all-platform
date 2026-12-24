@@ -13,7 +13,7 @@ use crate::edit::{self, char_offset, TIDUS, WAKKA};
 use crate::new_save::{start_levels, start_nodes};
 use crate::save::Save;
 use crate::sphere::{self, NODE_SLOTS, PARTY};
-use crate::supplies::{self, held, Supplies, MAX_HELD};
+use crate::supplies::{self, held, Shortfall, Supplies, MAX_HELD};
 use crate::translate::msg;
 
 const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
@@ -174,6 +174,29 @@ impl Goal {
         std::array::from_fn(|c| if self.joined[c] { self.level.saturating_sub(have[c].level()) } else { 0 })
     }
 
+    /// The spheres (see `NODE_SPHERES`) to spend this many levels per character on nodes. The kinds are split like the
+    /// developers' nodes. Characters who haven't joined by then get none.
+    fn node_spheres(&self, levels: [u32; PARTY]) -> [u32; 5] {
+        let mut needed = [0; 5];
+        for c in (0..PARTY).filter(|&c| self.joined[c]) {
+            let nodes = (levels[c] * self.nodes_per_100).div_ceil(100);
+            let all: u32 = self.mix[c].iter().sum();
+            for (n, k) in needed.iter_mut().zip(self.mix[c]) {
+                *n += (nodes * k).div_ceil(all.max(1));
+            }
+        }
+        needed
+    }
+
+    /// The healing items and Key Spheres `mine` lacks, and the spheres for the levels it has left to spend. No gil,
+    /// battles or levels. Fortune Spheres are left out: rounding up would ask for some long before the first Luck node.
+    pub(crate) fn missing_items(&self, mine: &Save) -> Shortfall {
+        let nodes = NODE_SPHERES.into_iter().zip(self.node_spheres(std::array::from_fn(|c| unspent(mine, c))));
+        let wanted = self.supplies.wanted().chain(nodes.filter(|n| n.0 != "Fortune Sphere")).chain(KEY_SPHERES.into_iter().zip(self.keys));
+        let (items, no_room) = supplies::fit(mine, wanted);
+        Shortfall { items, no_room, ..Shortfall::default() }
+    }
+
     /// The goal as one line of the chapter table; `parse` reads it back. The mix is the same for
     /// every chapter and has its own line.
     pub fn line(&self) -> String {
@@ -235,20 +258,14 @@ impl CatchUp {
     pub fn new(mine: &Save, goal: &Goal) -> CatchUp {
         let (have, gaps) = (player(mine), goal.gaps(mine));
         let mut out = CatchUp::default();
-        let mut needed = [0u32; 5];
         for c in (0..PARTY).filter(|&c| goal.joined[c]) {
-            let h = have[c];
-            out.levels[c] = gaps[c].min(MAX_LEVELS.saturating_sub(h.unspent));
-            // Spheres for every level still to spend. The kinds are split like the developers' nodes.
-            let nodes = (goal.level.saturating_sub(h.spent) * goal.nodes_per_100).div_ceil(100);
-            let all: u32 = goal.mix[c].iter().sum();
-            for (n, k) in needed.iter_mut().zip(goal.mix[c]) {
-                *n += (nodes * k).div_ceil(all.max(1));
-            }
+            out.levels[c] = gaps[c].min(MAX_LEVELS.saturating_sub(have[c].unspent));
         }
         if out.is_empty() {
             return out;
         }
+        // Spheres for every level still to spend.
+        let needed = goal.node_spheres(have.map(|h| goal.level.saturating_sub(h.spent)));
         let keys = KEY_SPHERES.into_iter().zip(goal.keys);
         let wanted: Vec<_> = NODE_SPHERES.into_iter().zip(needed).chain(keys).collect();
         out.over_limit = wanted.iter().any(|&(name, n)| n > held(mine, name).max(MAX_HELD));

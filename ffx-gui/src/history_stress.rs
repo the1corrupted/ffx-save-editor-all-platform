@@ -13,7 +13,7 @@ use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, sphere, unmapped};
+use ffx_core::{abilities, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, sphere, unmapped};
 use std::collections::BTreeSet;
 
 pub struct Edit {
@@ -151,9 +151,12 @@ pub fn one_of_each() -> Vec<Edit> {
             let n = edit::inventory_slot(s, 0)?.quantity;
             edit::set_slot_quantity(s, 0, if n == 50 { 51 } else { 50 })
         }),
+        in_save(&["edit::sort_by_type"], |s| edit::sort_by_type(s, !edit::is_sorted_by_type(s, true))),
         in_save(&["edit::set_slot_item"], |s| edit::set_slot_item(s, 0, tables::find_memory(tables::ITEMS, &edit::EMPTY_SLOT).unwrap())),
         in_save(&["edit::max_owned_quantities"], edit::max_owned_quantities),
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
+        in_save(&["edit::clear_inventory"], edit::clear_inventory),
+        in_save(&["bundles::add", "edit::add_items"], |s| bundles::add(s, bundles::BUNDLES[0].items)),
         edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].java_checked(s)?))),
         in_save(&["actions::get_all_key_items"], actions::get_all_key_items),
         // Equipment.

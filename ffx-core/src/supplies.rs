@@ -6,6 +6,7 @@
 //!
 //! The battles count because the aeons grow with them (`aeon::OwnStats`).
 
+use crate::bundles::no_slots;
 use crate::edit::{self, CHARACTER_COUNT, FIRST_AEON};
 use crate::misc::{BATTLES_FIELD, BATTLES_FOUGHT, GIL, GIL_FIELD};
 use crate::save::Save;
@@ -37,6 +38,11 @@ impl Supplies {
         Supplies { gil: number(GIL), battles: number(BATTLES_FOUGHT), items: ITEMS.map(|name| held(save, name)) }
     }
 
+    /// Each item with how many to have.
+    pub(crate) fn wanted(&self) -> impl Iterator<Item = (&'static str, u32)> {
+        ITEMS.into_iter().zip(self.items)
+    }
+
     /// As one part of a line of the chapter table; `parse` reads it back.
     pub(crate) fn line(&self) -> String {
         let items: Vec<String> = self.items.iter().map(|n| n.to_string()).collect();
@@ -65,13 +71,22 @@ pub struct Shortfall {
 impl Shortfall {
     pub fn new(mine: &Save, goal: &Supplies) -> Shortfall {
         let have = Supplies::read(mine);
-        let (items, no_room) = fit(mine, ITEMS.into_iter().zip(goal.items));
+        let (items, no_room) = fit(mine, goal.wanted());
         Shortfall { gil: goal.gil.saturating_sub(have.gil), battles: goal.battles.saturating_sub(have.battles), items, no_room }
     }
 
     /// Nothing can be added.
     pub fn is_empty(&self) -> bool {
         self.gil == 0 && self.battles == 0 && self.items.is_empty()
+    }
+
+    /// Why the items can't all be added: they don't fit, or none is missing.
+    pub fn items_blocked(&self, save: &Save) -> Option<String> {
+        if self.items.is_empty() && self.no_room.is_empty() {
+            return Some(tr("Nothing is missing.").into());
+        }
+        let new = self.items.iter().filter(|(name, _)| held(save, name) == 0).count();
+        no_slots(save, new + self.no_room.len())
     }
 
     /// Add it all. With more battles, the aeons who have joined get full HP and MP: the game raises their maximum
@@ -122,20 +137,17 @@ pub(crate) fn fit(save: &Save, wanted: impl IntoIterator<Item = (&'static str, u
     (fits, no_room)
 }
 
-/// Put items in the inventory. Stops with an error if one doesn't fit.
+/// Put items in the inventory. If one doesn't fit, not even partly, nothing is added.
 pub(crate) fn add_items(save: &mut Save, items: &[(&'static str, u32)]) -> Result<(), String> {
-    for &(name, add) in items {
-        let item = tables::find_name(tables::ITEMS, name).ok_or_else(|| format!("unknown item {name}"))?;
-        if held(save, name) + add > MAX_HELD {
-            return Err(tr!("the inventory has no room for {n} {item}", n = add, item = tr(name)));
-        }
-        edit::add_item(save, item, add as u8)?;
+    if let Some(&(name, n)) = items.iter().find(|&&(name, n)| held(save, name) + n > MAX_HELD) {
+        return Err(tr!("the inventory has no room for {n} {item}", n, item = tr(name)));
     }
-    Ok(())
+    let items: Vec<_> = items.iter().map(|&(name, n)| (name, n as u8)).collect();
+    edit::add_items(save, &items)
 }
 
 /// How many of an item the inventory holds, over all its lines.
-pub(crate) fn held(save: &Save, name: &str) -> u32 {
+pub fn held(save: &Save, name: &str) -> u32 {
     let lines = tables::find_name(tables::ITEMS, name).and_then(|item| edit::lines_of(save, item).ok()).unwrap_or_default();
     lines.iter().map(|(_, s)| s.quantity as u32).sum()
 }
@@ -218,6 +230,28 @@ mod tests {
         assert!(full.0 > before.base(VALEFOR, &edit::BASE_HP).unwrap());
         let now = |offset| s.uint(edit::char_offset(offset, VALEFOR), 4).unwrap();
         assert_eq!((now(22056), now(22060)), full);
+    }
+
+    #[test]
+    fn missing_items_leave_gil_and_battles_alone() {
+        let c = &chapter::all()[81];
+        let mut s = early();
+        (0..crate::sphere::PARTY).for_each(|ch| s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, ch)] = 0);
+        s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)] = 90;
+        let had = Supplies::read(&s);
+        let short = c.missing_items(&s);
+        assert!(short.items_blocked(&s).is_none());
+        short.give(&mut s).unwrap();
+        let now = Supplies::read(&s);
+        assert_eq!((now.gil, now.battles), (had.gil, had.battles));
+        assert_eq!(s.u8(edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)), Ok(90), "no levels either");
+        // For the 70 nodes that 90 levels reach. There were enough Mana Spheres.
+        assert_eq!(["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"].map(|n| held(&s, n)), [32, 15, 19, 9, 0]);
+        assert!(held(&s, "Lv. 1 Key Sphere") >= c.goal.keys[0] && c.goal.keys[0] > 0);
+        assert!((0..ITEMS.len()).all(|i| now.items[i] == had.items[i].max(c.goal.supplies.items[i])));
+        assert!(c.missing_items(&s).items_blocked(&s).is_some(), "nothing is missing any more");
+        fill_inventory(&mut s, &ITEMS);
+        assert!(c.missing_items(&s).items_blocked(&s).is_some(), "no slots");
     }
 
     #[test]
