@@ -3198,6 +3198,11 @@ msgstr[1] ""
 
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
+msgid "{who}'s trails will change"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
 msgid "{who} moves to node {n}"
 msgstr ""
 
@@ -3235,7 +3240,8 @@ msgid "Activate All Links"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Deactivate All Links"
+#, python-brace-format
+msgid "Clear {who}'s trails"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3259,7 +3265,7 @@ msgid "Activate / Deactivate by type (everyone)"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Deactivate All Links (everyone)"
+msgid "Clear everyone's trails"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3448,7 +3454,27 @@ msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
-msgid "Move {who} here"
+msgid "Walk {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "No path leads here."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Walk here and open {n} lock"
+msgid_plural "Walk here and open {n} locks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_window.rs
+#, python-brace-format
+msgid "Teleport {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like the game's Teleport Sphere: no trail, and locks don't matter. The next walk starts here."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs

@@ -770,7 +770,7 @@ fn save_all_in_blitzball_saves_everything() {
     let s = app.session.as_mut().unwrap();
     blitz::set_level(&mut s.opened.save, 5, 42).unwrap();
     s.dirty = true;
-    app.sphere.pending.set_position(&app.session.as_ref().unwrap().opened.save, 0, 3);
+    app.sphere.pending.move_to(&app.session.as_ref().unwrap().opened.save, 0, 3, true);
     frame(&ctx, &mut app, vec![]);
     let at = button(&frame(&ctx, &mut app, vec![])).expect("the button");
     assert!(folder.untouched());

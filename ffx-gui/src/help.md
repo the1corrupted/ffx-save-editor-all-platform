@@ -192,7 +192,15 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 - **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
-- To move a character, type a node number in **Standing on node**.
+
+## Moving characters
+
+Right-click a node to move the selected character there.
+
+- **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
+- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
+- **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
 ## Before you save
 

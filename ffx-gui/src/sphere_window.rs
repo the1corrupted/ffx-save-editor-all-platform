@@ -10,7 +10,7 @@ use ffx_core::{abilities, actions, aeon};
 use ffx_core::auto_build::Build;
 use ffx_core::edit::{self, Stat, CHARACTERS, CHARACTER_STATS};
 use ffx_core::save::Save;
-use ffx_core::trails;
+use ffx_core::trails::{self, Way};
 use ffx_core::sphere::{self, Grid, Walked, CATEGORIES, NODE_SLOTS, PARTY};
 use ffx_core::stat_caps::{self, Mismatch};
 use ffx_core::strength;
@@ -244,9 +244,14 @@ pub struct Pending {
     pos: BTreeMap<usize, u32>,
     /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
-    /// What Auto-build walked, and the route Max Stats drew. The nodes and locks are also in `act` and `types`. The way to a
-    /// character who was moved isn't kept: it follows from `pos` (`ffx_core::trails`).
+    /// What Auto-build walked, and the route Max Stats drew. The nodes and locks are also in `act` and `types`.
     walked: Walked,
+    /// The walks someone took on the map: (character, from, to), in order. Their trails aren't kept, as they depend on
+    /// the locks (`trails::walk`).
+    walks: Vec<(usize, usize, usize)>,
+    /// (link, character) -> whether it gets a trail or loses it: trails that were cleared, and what there is of a walk
+    /// that ended at a lock.
+    trails: BTreeMap<(usize, usize), bool>,
     /// character -> sphere levels to count as spent, and the change to their unspent ones
     levels: BTreeMap<usize, (u32, i32)>,
     /// character -> stats Max Stats or Auto-build changed in the save because of nodes that are still pending:
@@ -277,12 +282,12 @@ fn on_grid(byte: usize) -> bool {
 
 impl Pending {
     pub fn is_empty(&self) -> bool {
-        self.len() == 0 && self.walked == Walked::default() && self.levels.is_empty()
+        self.len() == 0 && self.walked == Walked::default() && self.walks.is_empty() && self.trails.is_empty() && self.levels.is_empty()
     }
 
     /// Changes to count for the user. Auto-build's links and spent levels go along with its nodes.
     pub fn len(&self) -> usize {
-        self.act.len() + self.pos.len() + self.types.len()
+        self.act.len() + self.pos.len() + self.types.len() + self.redrawn().count()
     }
 
     /// Roughly how much memory it takes. The maps leave some room in between.
@@ -291,7 +296,7 @@ impl Pending {
             n * size_of::<T>() * 3 / 2
         }
         let stats: usize = self.stats.values().map(|v| size_of_val(&v[..])).sum();
-        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.walked.links.len() + self.walked.nodes.len()) + entries::<(usize, u8)>(self.types.len()) + stats
+        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.walked.links.len() + self.walked.nodes.len()) + entries::<(usize, u8)>(self.types.len()) + entries::<((usize, usize), bool)>(self.trails.len()) + size_of_val(&self.walks[..]) + stats
     }
 
     /// Node type as it will be after saving.
@@ -344,7 +349,9 @@ impl Pending {
     /// Forget the trails that were walked through a lock that is closed again.
     fn drop_walked_links(&mut self, save: &Save, node: usize) {
         let links = sphere::links(Grid::of(save));
-        self.walked.links.retain(|&(l, _)| links.get(l).is_none_or(|&(a, b)| a != node && b != node));
+        let elsewhere = |l: usize| links.get(l).is_none_or(|&(a, b)| a != node && b != node);
+        self.walked.links.retain(|&(l, _)| elsewhere(l));
+        self.trails.retain(|&(l, _), on| !*on || elsewhere(l));
     }
 
     /// A Key Sphere on a lock node: in the game the lock is removed and an empty node is left in
@@ -436,12 +443,61 @@ impl Pending {
         self.pos.get(&ch).copied().or_else(|| sphere::position(save, ch).ok())
     }
 
-    pub fn set_position(&mut self, save: &Save, ch: usize, node: u32) {
+    fn set_position(&mut self, save: &Save, ch: usize, node: u32) {
         if sphere::position(save, ch).ok() == Some(node) {
             self.pos.remove(&ch);
         } else {
             self.pos.insert(ch, node);
         }
+    }
+
+    /// Move a character. If they walk, they draw a trail there from where they stand, up to the first closed lock, and
+    /// opening that lock carries it on. If they `teleport`, they draw none, and a walk that still waits at a lock ends there.
+    pub fn move_to(&mut self, save: &Save, ch: usize, node: u32, teleport: bool) {
+        let Some(from) = self.position(save, ch).filter(|&from| from != node) else { return };
+        if teleport {
+            self.end_walks(save, ch);
+        } else if trails::way(&self.shown(save), ch, from as usize, node as usize).is_some_and(|w| !w.links.is_empty()) {
+            self.walks.push((ch, from as usize, node as usize));
+        }
+        self.set_position(save, ch, node);
+    }
+
+    /// Walk to a node and open every lock in the way.
+    pub fn walk_and_open(&mut self, save: &Save, ch: usize, node: u32) {
+        let from = self.position(save, ch).unwrap_or(node) as usize;
+        for lock in trails::way(&self.shown(save), ch, from, node as usize).unwrap_or_default().locks {
+            self.toggle_lock(save, lock);
+        }
+        self.move_to(save, ch, node, false);
+    }
+
+    /// Keep what a character has drawn of the walks that wait at a lock, without the rest.
+    fn end_walks(&mut self, save: &Save, ch: usize) {
+        let shown = self.shown(save);
+        let waits = |&(c, from, to): &(usize, usize, usize)| c == ch && trails::way(&shown, c, from, to).is_some_and(|w| !w.locks.is_empty());
+        if !self.walks.iter().any(waits) {
+            return;
+        }
+        self.walks.retain(|w| !waits(w));
+        let without = self.shown(save);
+        let drawn = |&l: &usize| sphere::travelled(&shown, l, ch) != sphere::travelled(&without, l, ch);
+        self.trails.extend((0..sphere::LINK_COUNT).filter(drawn).map(|l| ((l, ch), true)));
+    }
+
+    /// Take away all of a character's trails, the pending ones too.
+    pub fn clear_trails(&mut self, save: &Save, ch: usize) {
+        self.walks.retain(|w| w.0 != ch);
+        self.walked.links.retain(|l| l.1 != ch);
+        self.trails.retain(|&(_, c), _| c != ch);
+        self.trails.extend((0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(save, l, ch) == Ok(true)).map(|l| ((l, ch), false)));
+    }
+
+    /// Whose trails change although they stay where they are, or because they were cleared.
+    fn redrawn(&self) -> impl Iterator<Item = usize> + '_ {
+        let drawn = |ch| self.walks.iter().any(|w| w.0 == ch) || self.trails.keys().any(|k| k.1 == ch);
+        let cleared = |ch| self.trails.iter().any(|(k, on)| k.1 == ch && !on);
+        (0..PARTY).filter(move |&ch| cleared(ch) || !self.pos.contains_key(&ch) && drawn(ch))
     }
 
     /// Stage a change to the grid made by any `sphere` or `abilities` function, so it shows as pending
@@ -451,7 +507,11 @@ impl Pending {
     /// Anything else it writes is dropped, but is in the copy this returns. `edit` writes it to the save.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
         let mut new = self.applied(save)?;
+        let stood: Vec<_> = (0..PARTY).map(|c| sphere::position(&new, c)).collect();
         change(&mut new)?;
+        for c in (0..PARTY).filter(|&c| sphere::position(&new, c) != stood[c]) {
+            self.end_walks(save, c);
+        }
         let mut p = Pending::default();
         for n in 0..NODE_SLOTS {
             let t = sphere::node_type(&new, n)?;
@@ -475,6 +535,8 @@ impl Pending {
         }
         p.stats = std::mem::take(&mut self.stats);
         p.walked = std::mem::take(&mut self.walked);
+        p.walks = std::mem::take(&mut self.walks);
+        p.trails = std::mem::take(&mut self.trails);
         let gone: Vec<_> = p.walked.nodes.iter().copied().filter(|n| p.act.get(n) != Some(&true)).collect();
         gone.into_iter().for_each(|(n, c)| p.drop_act(n, c));
         p.walked.locks.retain(|n| p.types.get(n) == Some(&sphere::EMPTY_NODE));
@@ -498,8 +560,10 @@ impl Pending {
         let party = || chars.iter().copied().filter(|&c| c < PARTY);
         self.walked.nodes.extend(self.act.iter().filter(|(k, on)| **on && chars.contains(&k.1)).map(|(&k, _)| k));
         let on = |s: &Save, l, c| sphere::travelled(s, l, c) == Ok(true);
+        let trails = &self.trails;
+        let cleared = move |l, c| trails.get(&(l, c)) == Some(&false);
         self.walked.links.retain(|l| !chars.contains(&l.1));
-        self.walked.links.extend(party().flat_map(|c| (0..sphere::LINK_COUNT).filter(move |&l| on(new, l, c) && !on(save, l, c)).map(move |l| (l, c))));
+        self.walked.links.extend(party().flat_map(|c| (0..sphere::LINK_COUNT).filter(move |&l| on(new, l, c) && (!on(save, l, c) || cleared(l, c))).map(move |l| (l, c))));
     }
 
     /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
@@ -625,12 +689,9 @@ impl Pending {
         Ok(new)
     }
 
-    /// The closed lock that stops the way to where a character stands, if their trail leads up to one. `shown` is the
-    /// save with the pending changes.
-    pub fn stopped_at(&self, save: &Save, shown: &Save, ch: usize) -> Option<usize> {
-        let start = if self.pos.contains_key(&ch) { sphere::position(save, ch).ok()? as usize } else { trails::start(shown, ch).ok()? };
-        let way = trails::way_to_character(shown, ch, start).ok()?;
-        way.lock.filter(|_| way.links.is_empty())
+    /// The closed lock that a character's walk waits at. `shown` is the save with the pending changes.
+    pub fn stopped_at(&self, shown: &Save, ch: usize) -> Option<usize> {
+        self.walks.iter().filter(|w| w.0 == ch).find_map(|&(_, from, to)| trails::way(shown, ch, from, to)?.locks.first().copied())
     }
 
     /// `applied` for showing: the save as it is if the changes don't fit it. Each frame needs it in several places, so
@@ -649,8 +710,12 @@ impl Pending {
         })
     }
 
-    /// Drop staged types of nodes whose type was just changed in the save itself.
-    fn yield_types(&mut self, old: &Save, new: &Save) {
+    /// Drop staged types of nodes whose type was just changed in the save itself, and the clearing of trails that were
+    /// just added to there.
+    fn yield_to(&mut self, old: &Save, new: &Save) {
+        let added = |c| (0..sphere::LINK_COUNT).any(|l| sphere::travelled(old, l, c) == Ok(false) && sphere::travelled(new, l, c) == Ok(true));
+        let added: Vec<_> = (0..PARTY).map(added).collect();
+        self.trails.retain(|&(_, c), on| *on || !added[c]);
         self.types.retain(|&n, _| sphere::node_type(old, n) == sphere::node_type(new, n));
     }
 
@@ -661,7 +726,8 @@ impl Pending {
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
         self.walked.nodes.retain(|n| self.act.get(n) == Some(&true));
         self.walked.locks.retain(|n| self.types.contains_key(n));
-        self.walked.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false));
+        self.trails.retain(|&(l, c), on| sphere::travelled(save, l, c) != Ok(*on));
+        self.walked.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false) || self.trails.get(&(l, c)) == Some(&false));
         // There is nothing to take back once the save holds every stat node and none is being turned off.
         let act = &self.act;
         self.stats.retain(|&c, _| act.keys().any(|&(n, k)| k == c && sphere::node_type(save, n).is_ok_and(sphere::is_stat)) || (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
@@ -670,19 +736,16 @@ impl Pending {
     /// Write everything to the save. Returns true if anything changed.
     pub fn apply(&mut self, save: &mut Save) -> Result<bool, String> {
         let any = !self.is_empty();
-        let opened: Vec<_> = self.types.iter().filter(|&(&n, &t)| t == sphere::EMPTY_NODE && sphere::node_type(save, n).is_ok_and(sphere::is_lock)).map(|t| *t.0).collect();
         if any {
             sphere::change_nodes(save, &self.types, &self.act)?;
+            // Cleared trails go first, because someone may have walked there again since.
+            for on in [false, true] {
+                self.trails.iter().filter(|t| *t.1 == on).try_for_each(|(&(l, c), _)| sphere::set_travelled(save, l, c, on))?;
+            }
             sphere::walk(save, &self.walked)?;
         }
-        for (&c, &n) in &self.pos {
-            let before = sphere::position(save, c)? as usize;
-            sphere::set_position(save, c, n)?;
-            trails::walk_to_character(save, c, before)?;
-        }
-        if !opened.is_empty() {
-            trails::walk_on(save, &opened)?;
-        }
+        self.pos.iter().try_for_each(|(&c, &n)| sphere::set_position(save, c, n))?;
+        self.walks.iter().try_for_each(|&(c, from, to)| trails::walk(save, c, from, to))?;
         for (&c, &(spent, unspent)) in &self.levels {
             strength::change_levels(save, c, spent, unspent);
         }
@@ -728,6 +791,8 @@ pub struct State {
     press: Option<Press>,
     /// The right-click menu of a node.
     menu: Option<Menu>,
+    /// The way that a button in the menu under the mouse would draw, and whether it opens the locks.
+    preview: Option<(Way, bool)>,
     /// Let the Type list make any node an ability, and change those that are.
     any_type: bool,
     /// Save node to pan the map to on the next frame (set when a character, or a name in the node list, is picked).
@@ -754,6 +819,7 @@ impl Default for State {
             msg: String::new(),
             press: None,
             menu: None,
+            preview: None,
             any_type: false,
             wheel_events: 0,
             center_on: None,
@@ -865,6 +931,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 if !st.pending.types.is_empty() {
                     ui.label(RichText::new(trn!(st.pending.types.len(), "{n} will change", "{n} will change", n = st.pending.types.len())).color(cat::YELLOW));
                 }
+                for c in st.pending.redrawn() {
+                    ui.label(RichText::new(tr!("{who}'s trails will change", who = tr(NAMES[c]))).color(cat::PEACH));
+                }
                 for (&c, &n) in &st.pending.pos {
                     ui.label(RichText::new(tr!("{who} moves to node {n}", who = tr(NAMES[c]), n)).color(cat::PEACH));
                 }
@@ -920,7 +989,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         if r.clicked() {
             let old = save.clone();
             dirty |= f(save).is_ok();
-            st.pending.yield_types(&old, save);
+            st.pending.yield_to(&old, save);
             ui.close_menu();
         }
     };
@@ -929,14 +998,16 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     run(ui, tr("Deactivate All Nodes"), "", &mut |s| sphere::deactivate_all(s, Some(ch)));
     by_type(ui, tr("Activate / Deactivate by type"), Some(ch), &mut run);
     run(ui, tr("Activate All Links"), "", &mut |s| sphere::set_all_links(s, Some(ch), true));
-    run(ui, tr("Deactivate All Links"), "", &mut |s| sphere::set_all_links(s, Some(ch), false));
+    let mut clear = ui.button(tr!("Clear {who}'s trails", who = tr(NAMES[ch]))).clicked().then_some(ch..ch + 1);
     ui.separator();
     ui.label(RichText::new(tr("All characters")).small().color(MUTED));
     run(ui, tr("Activate All Nodes (everyone)"), "", &mut |s| sphere::activate_all(s, None));
     run(ui, tr("Deactivate All Nodes (everyone)"), "", &mut |s| sphere::deactivate_all(s, None));
     run(ui, tr("Activate All Links (everyone)"), "", &mut |s| sphere::set_all_links(s, None, true));
     by_type(ui, tr("Activate / Deactivate by type (everyone)"), None, &mut run);
-    run(ui, tr("Deactivate All Links (everyone)"), "", &mut |s| sphere::set_all_links(s, None, false));
+    if ui.button(tr("Clear everyone's trails")).clicked() {
+        clear = Some(0..PARTY);
+    }
     ui.separator();
     ui.label(RichText::new(tr("Grid contents")).small().color(MUTED));
     run(ui, tr("Max Sphere Grid"), tr("Fills every node that isn't an ability with +4 stats"), &mut |s| sphere::max_sphere_grid(s));
@@ -956,6 +1027,10 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let mut rng = sphere::SplitMix(seed);
             sphere::scramble(s, lo, hi, &mut |n| rng.below(n))
         });
+    }
+    if let Some(chars) = clear {
+        chars.for_each(|c| st.pending.clear_trails(save, c));
+        ui.close_menu();
     }
     dirty
 }
@@ -1035,7 +1110,7 @@ fn positions_card(ui: &mut Ui, st: &mut State, save: &Save) {
                     let who = tr(NAMES[c]);
                     ui.label(RichText::new(if staged { format!("{who}*") } else { who.to_string() }).color(CHAR_COLORS[c]));
                     if let Some(n) = widgets::number(ui, v, (NODE_SLOTS - 1) as u32, sphere::POSITIONS + 2 * c, 2) {
-                        st.pending.set_position(save, c, n);
+                        st.pending.move_to(save, c, n, true);
                     }
                     ui.end_row();
                 }
@@ -1214,7 +1289,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
         let to_screen = |q: Pos2| rect.min + q.to_vec2() * z;
         let m = &st.grid_map;
         draw_links(&p, st, save, &shown, &to_screen);
-        let stopped_at = st.pending.stopped_at(save, &shown, st.ch);
+        let stopped_at = st.pending.stopped_at(&shown, st.ch);
         // Nodes, all at one size and in one style.
         let hover = resp.hover_pos();
         // With a button down, only what it would click.
@@ -1232,7 +1307,7 @@ fn map_view(ui: &mut Ui, st: &mut State, save: &Save) {
             }
             let t = st.pending.node_type(save, n).unwrap_or(sphere::EMPTY_NODE);
             let (kind, glyph) = Kind::of_type(t);
-            if stopped_at == Some(n) {
+            if stopped_at == Some(n) || st.preview.as_ref().is_some_and(|w| w.0.locks.contains(&n)) {
                 // A glowing disc behind it, which nothing else on the map has.
                 p.circle(c, r + 9.0 * z, CHAR_COLORS[st.ch].gamma_multiply(0.45), Stroke::new((3.0 * z).max(2.0), CHAR_COLORS[st.ch]));
             }
@@ -1424,9 +1499,13 @@ impl State {
 
 /// Everything that can be done with one node.
 fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
-    let Some((node, at)) = st.menu.as_ref().map(|m| (m.node, m.at)) else { return };
+    let Some((node, at)) = st.menu.as_ref().map(|m| (m.node, m.at)) else {
+        st.preview = None;
+        return;
+    };
     let mut close = ui.input(|i| i.key_pressed(egui::Key::Escape));
     let t = st.pending.node_type(save, node).unwrap_or(sphere::EMPTY_NODE);
+    let mut preview = None;
     let area = egui::Area::new(ui.id().with("sg_menu")).order(egui::Order::Foreground).fixed_pos(at + Vec2::new(18.0, 0.0)).constrain_to(ui.ctx().screen_rect());
     let r = area.show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
@@ -1437,8 +1516,29 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
             let who = tr(NAMES[st.ch]);
             let here = st.pending.position(save, st.ch) == Some(node as u32);
             let why = if here { tr!("{who} is here", who) } else { tr("Nobody can stand on a lock.").into() };
-            if ui.add_enabled(!here && !sphere::is_lock(t), egui::Button::new(tr!("Move {who} here", who))).on_disabled_hover_text(why).clicked() {
-                st.pending.set_position(save, st.ch, node as u32);
+            let can = !here && !sphere::is_lock(t);
+            let way = st.pending.position(save, st.ch).filter(|_| can).and_then(|from| trails::way(&st.pending.shown(save), st.ch, from as usize, node));
+            let walk = ui.add_enabled(way.is_some(), egui::Button::new(tr!("Walk {who} here", who)));
+            let walk = walk.on_disabled_hover_text(if can { tr("No path leads here.") } else { &why });
+            if walk.clicked() {
+                st.pending.move_to(save, st.ch, node as u32, false);
+                close = true;
+            }
+            if let Some(way) = way {
+                let locks = way.locks.len();
+                let open = (locks > 0).then(|| ui.button(trn!(locks, "Walk here and open {n} lock", "Walk here and open {n} locks", n = locks)));
+                if open.as_ref().is_some_and(|r| r.clicked()) {
+                    st.pending.walk_and_open(save, st.ch, node as u32);
+                    close = true;
+                }
+                let opens = open.is_some_and(|r| r.hovered());
+                if !close && (opens || walk.hovered()) {
+                    preview = Some((way, opens));
+                }
+            }
+            let teleport = ui.add_enabled(can, egui::Button::new(tr!("Teleport {who} here", who)));
+            if teleport.on_hover_text(tr("Like the game's Teleport Sphere: no trail, and locks don't matter. The next walk starts here.")).on_disabled_hover_text(&why).clicked() {
+                st.pending.move_to(save, st.ch, node as u32, true);
                 close = true;
             }
             if sphere::is_stat(t) || sphere::is_ability(t) {
@@ -1457,6 +1557,11 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
             }
         });
     });
+    if st.preview != preview {
+        // The map is drawn before the menu.
+        st.preview = preview;
+        ui.ctx().request_repaint();
+    }
     if let Some(m) = st.menu.as_mut() {
         if m.rect.is_none() {
             // Its size, and so where it fits, is known from the second frame on.
@@ -1549,7 +1654,14 @@ fn draw_links(p: &egui::Painter, st: &State, save: &Save, shown: &Save, to_scree
             (true, true) => _ = p.add(egui::Shape::line(middle, wide)),
             (false, true) => p.extend(egui::Shape::dashed_line(&middle, wide, dash, dash * 0.7)),
             (true, false) => p.extend(egui::Shape::dashed_line(&middle, Stroke::new((2.2 * z).max(1.0), Unlock::TurningOff.color()), dash, dash)),
-            (false, false) => {}
+            (false, false) => {
+                let at = st.preview.as_ref().and_then(|(way, opens)| Some((way.links.iter().position(|&x| x == l)?, way.open, *opens)));
+                if let Some((i, open, opens)) = at {
+                    // Fainter past a lock that stays closed.
+                    let color = wide.color.gamma_multiply(if opens || i < open { 0.6 } else { 0.25 });
+                    p.add(egui::Shape::line(middle, Stroke::new(wide.width, color)));
+                }
+            }
         }
     }
 }
@@ -1569,6 +1681,7 @@ fn ring(p: &egui::Painter, c: Pos2, r: f32, w: f32, col: Color32, dashed: bool) 
 mod tests {
     use super::*;
     use crate::fixtures;
+    use std::collections::BTreeSet;
 
     #[test]
     fn maps_are_the_games_own_layouts() {
@@ -1593,46 +1706,102 @@ mod tests {
         assert_eq!(881, sphere::LINK_COUNT);
     }
 
-    /// Moving someone past a lock draws the way up to it. Opening the lock carries it on, and closing it takes that
-    /// back. Nothing touches the save before it is written, and a lock can be opened after that too.
+    /// The links a character has with these changes.
+    fn trail(p: &Pending, save: &Save, ch: usize) -> BTreeSet<usize> {
+        let new = p.applied(save).unwrap();
+        (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&new, l, ch).unwrap()).collect()
+    }
+
+    /// Somewhere Tidus can walk to with this many locks and some new links before the first.
+    fn behind(save: &Save, locks: usize) -> (u32, Way) {
+        let from = sphere::position(save, 0).unwrap() as usize;
+        let free = |&n: &usize| !sphere::is_lock(sphere::node_type(save, n).unwrap());
+        let ways = (0..NODE_SLOTS).filter(free).filter_map(|n| Some((n as u32, trails::way(save, 0, from, n)?)));
+        ways.into_iter().find(|(_, w)| w.locks.len() == locks && w.open > 0 && w.links.len() > w.open).unwrap()
+    }
+
+    /// Walking past a lock draws the way up to it. Opening the lock carries it on, and closing it takes that back.
     #[test]
-    fn opening_the_lock_completes_the_way_to_a_moved_character() {
+    fn opening_the_lock_completes_the_walk() {
         let save = fixtures::save(fixtures::LATER);
-        let on = |p: &Pending, s: &Save| {
-            let new = p.applied(s).unwrap();
-            (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&new, l, 0).unwrap()).count()
-        };
-        let stop = |p: &Pending, s: &Save| p.stopped_at(s, &p.applied(s).unwrap(), 0);
-        let free = |n: &usize| !sphere::is_lock(sphere::node_type(&save, *n).unwrap());
-        assert_eq!(stop(&Pending::default(), &save), None);
-        // Somewhere behind exactly one lock.
-        let (mut p, lock) = (0..NODE_SLOTS).filter(free).find_map(|n| {
-            let mut p = Pending::default();
-            p.set_position(&save, 0, n as u32);
-            let lock = stop(&p, &save)?;
-            let mut open = p.clone();
-            open.toggle_lock(&save, lock);
-            (stop(&open, &save).is_none() && on(&p, &save) > on(&Pending::default(), &save)).then_some((p, lock))
-        }).unwrap();
-        let short = on(&p, &save);
-        p.toggle_lock(&save, lock);
-        assert!(on(&p, &save) > short);
-        p.toggle_lock(&save, lock);
-        assert_eq!((on(&p, &save), stop(&p, &save)), (short, Some(lock)));
-
-        // Saved with the lock still closed.
-        let mut saved = save.clone();
-        p.apply(&mut saved).unwrap();
-        assert_eq!((on(&p, &saved), stop(&p, &saved)), (short, Some(lock)));
-        p.toggle_lock(&saved, lock);
-        assert!(on(&p, &saved) > short);
-        assert_eq!(stop(&p, &saved), None);
-
-        // Moving back takes it all away.
+        let stop = |p: &Pending| p.stopped_at(&p.applied(&save).unwrap(), 0);
+        let old = trail(&Pending::default(), &save, 0);
+        let (to, way) = behind(&save, 1);
         let mut p = Pending::default();
-        p.set_position(&save, 0, 100);
-        p.set_position(&save, 0, sphere::position(&save, 0).unwrap());
-        assert!(p.is_empty() && p.applied(&save).unwrap().buf == save.buf);
+        assert_eq!(stop(&p), None);
+        p.move_to(&save, 0, to, false);
+        let short: BTreeSet<_> = old.iter().chain(&way.links[..way.open]).copied().collect();
+        let long: BTreeSet<_> = old.iter().chain(&way.links).copied().collect();
+        assert_eq!((trail(&p, &save, 0), stop(&p)), (short.clone(), Some(way.locks[0])));
+        p.toggle_lock(&save, way.locks[0]);
+        assert_eq!((trail(&p, &save, 0), stop(&p)), (long.clone(), None));
+        p.toggle_lock(&save, way.locks[0]);
+        assert_eq!((trail(&p, &save, 0), stop(&p)), (short, Some(way.locks[0])));
+
+        // Or all locks at once.
+        let (to, way) = behind(&save, 2);
+        let mut p = Pending::default();
+        p.walk_and_open(&save, 0, to);
+        assert_eq!((trail(&p, &save, 0), stop(&p)), (old.iter().chain(&way.links).copied().collect(), None));
+        assert!(way.locks.iter().all(|&n| p.unlocking(n)) && p.position(&save, 0) == Some(to));
+    }
+
+    /// Teleporting draws nothing and ends a walk that waits at a lock, but keeps what was drawn. The next walk starts there.
+    #[test]
+    fn a_teleport_leaves_a_gap() {
+        let save = fixtures::save(fixtures::LATER);
+        let old = trail(&Pending::default(), &save, 0);
+        let (to, way) = behind(&save, 1);
+        let mut p = Pending::default();
+        p.move_to(&save, 0, to, true);
+        assert_eq!((trail(&p, &save, 0), p.position(&save, 0)), (old.clone(), Some(to)));
+
+        let mut p = Pending::default();
+        p.move_to(&save, 0, to, false);
+        let short = trail(&p, &save, 0);
+        assert!(short.len() > old.len());
+        p.move_to(&save, 0, to + 1, true);
+        assert_eq!((trail(&p, &save, 0), p.stopped_at(&p.applied(&save).unwrap(), 0)), (short.clone(), None));
+        p.toggle_lock(&save, way.locks[0]);
+        assert_eq!(trail(&p, &save, 0), short, "opening the lock draws nothing any more");
+
+        // One link on from where they landed.
+        let near = |&&(a, b): &&(usize, usize)| [a, b].contains(&(to as usize + 1)) && [a, b].iter().all(|&n| !sphere::is_lock(p.node_type(&save, n).unwrap()));
+        let links = sphere::links(Grid::of(&save));
+        let link = links.iter().find(near).unwrap();
+        let next = if link.0 == to as usize + 1 { link.1 } else { link.0 };
+        p.move_to(&save, 0, next as u32, false);
+        let new: Vec<_> = trail(&p, &save, 0).difference(&short).copied().collect();
+        assert!(new.len() <= 1 && new.iter().all(|&l| links[l] == *link), "{new:?}");
+    }
+
+    /// Clearing takes all of one character's trails, those not saved yet too. They can walk again after it.
+    #[test]
+    fn trails_can_be_cleared() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let before = save.clone();
+        let (to, way) = behind(&save, 1);
+        let mut p = Pending::default();
+        p.move_to(&save, 0, to, false);
+        p.clear_trails(&save, 0);
+        assert!(trail(&p, &save, 0).is_empty());
+        assert!((1..PARTY).all(|c| trail(&p, &save, c) == trail(&Pending::default(), &before, c)));
+        assert_eq!((p.position(&save, 0), p.redrawn().collect::<Vec<_>>()), (Some(to), vec![0]));
+        // Back over the same links, into a lock, and away from there.
+        p.move_to(&save, 0, sphere::position(&save, 0).unwrap(), true);
+        p.move_to(&save, 0, to, false);
+        let again = trail(&p, &save, 0);
+        assert!(!again.is_empty() && way.links[..way.open].iter().all(|l| again.contains(l)));
+        p.move_to(&save, 0, 0, true);
+        p.prune(&save);
+        assert_eq!(trail(&p, &save, 0), again);
+        // Another change to the grid keeps it.
+        p.stage(&save, |s| sphere::activate_all(s, Some(3))).unwrap();
+        assert_eq!(trail(&p, &save, 0), again);
+        assert!(save.buf == before.buf);
+        p.apply(&mut save).unwrap();
+        assert_eq!(trail(&p, &save, 0), again);
+        assert!(p.is_empty());
     }
 
     /// The kept answer never outlives a change to the save or to what is pending.
@@ -1642,7 +1811,7 @@ mod tests {
         let mut p = Pending::default();
         let check = |p: &Pending, s: &Save| (0..2).for_each(|_| assert!(p.shown(s).buf == p.applied(s).unwrap().buf));
         check(&p, &save);
-        p.set_position(&save, 0, 100);
+        p.move_to(&save, 0, 100, false);
         check(&p, &save);
         let before = (save.clone(), p.clone());
         edit::write_stat(&mut save, &edit::STRENGTH, 0, 77).unwrap();
@@ -1979,8 +2148,19 @@ mod tests {
         assert_eq!(s.st.pending.new_type(n), Some(35));
 
         s.drag(PointerButton::Secondary, at, &[]);
-        s.click_text("Move Tidus here");
-        assert_eq!(s.st.pending.position(&s.save, 0), Some(n as u32));
+        let start = s.st.pending.clone();
+        let over = s.text("Walk Tidus here").unwrap();
+        s.frame(vec![egui::Event::PointerMoved(over)]);
+        s.frame(vec![]);
+        assert!(s.st.preview.as_ref().is_some_and(|(way, opens)| !way.links.is_empty() && !opens) && s.st.pending == start);
+        s.click_text("Walk Tidus here");
+        assert!(s.st.pending.position(&s.save, 0) == Some(n as u32) && !s.st.pending.walks.is_empty());
+        s.frame(vec![]);
+        assert!(s.st.preview.is_none());
+        s.st.pending = start;
+        s.drag(PointerButton::Secondary, at, &[]);
+        s.click_text("Teleport Tidus here");
+        assert!(s.st.pending.position(&s.save, 0) == Some(n as u32) && s.st.pending.walks.is_empty());
         s.drag(PointerButton::Secondary, at, &[]);
         let old = node_name(sphere::node_type(&s.save, n).unwrap());
         s.click_text(&format!("Change back to {old}"));
@@ -2085,7 +2265,7 @@ mod tests {
         let mut passed = 0;
         for to in (0..NODE_SLOTS).step_by(7).filter(|&n| sphere::node_type(&save, n).is_ok_and(|t| t != 0xFF && !sphere::is_lock(t))) {
             let mut p = Pending::default();
-            p.set_position(&save, 0, to as u32);
+            p.move_to(&save, 0, to as u32, false);
             let new = p.applied(&save).unwrap();
             assert!(nodes(&new) == nodes(&save));
             let on = |s: &Save, l| sphere::travelled(s, l, 0).unwrap();
@@ -2133,7 +2313,7 @@ mod tests {
         assert!(save.buf == before, "staging must not touch the save");
         p.toggle(&save, n, tidus);
         assert_eq!(p.len(), 1, "toggling back drops the change");
-        p.set_position(&save, yuna, 6);
+        p.move_to(&save, yuna, 6, true);
         assert!(p.apply(&mut save).unwrap());
         assert!(p.is_empty());
         assert_eq!(sphere::activated(&save, n, yuna).unwrap(), !y0);
@@ -2166,11 +2346,7 @@ mod tests {
             op(&mut direct).unwrap();
             p.prune(&save);
             assert!(save.buf == start);
-            // Moving someone also draws their way there, which `sphere::set_position` alone doesn't.
-            let mut staged = p.applied(&save).unwrap();
-            let links = sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT;
-            staged.buf[links.clone()].copy_from_slice(&direct.buf[links]);
-            assert!(staged.buf == direct.buf);
+            assert!(p.applied(&save).unwrap().buf == direct.buf);
             assert_eq!(abilities::sync(&mut direct.clone()).unwrap(), []);
         }
         // Staging the way back leaves nothing pending.
