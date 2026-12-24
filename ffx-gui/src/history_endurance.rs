@@ -360,7 +360,7 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
             Ok(())
         }),
         5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2))),
-        6 => change(app, actions::get_all_overdrive_modes_everyone),
+        6 => change(app, |s| actions::get_all_overdrive_modes_everyone(s, &mut Default::default())),
         7 => change(app, |s| misc::GIL_FIELD.write(s, round as u32)),
         8 => grid(app, |p, s| drop(p.stage(s, |s| sphere::deactivate_all(s, None)).unwrap())),
         _ => grid(app, whole_grid),

@@ -4,7 +4,7 @@ use crate::misc_tab;
 use crate::sphere_window::{Pending, Unlock};
 use crate::widgets::{self, card, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, Align, Layout, RichText, Ui};
-use ffx_core::edit::{self, CHARACTER_COUNT, CHARACTER_STATS};
+use ffx_core::edit::{self, CHARACTER_COUNT};
 use ffx_core::aeon::{self, OwnStats};
 use ffx_core::stat_caps;
 use ffx_core::overdrive_modes::Counts;
@@ -30,7 +30,7 @@ You can still change their abilities here, but whether they work in the game is 
 const ONLY_TIDUS_TIP: &str = msg!("Puts Tidus in the first party slot, empties the rest and inactivates the other mainline characters, \
 as in the game's own saves where he is alone. To bring someone back, set their Activation to Enabled.");
 
-const ACTIVATION_TIP: &str = msg!("Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
+const ACTIVATION_TIP: &str = msg!("Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off.");
 const ACTIVATION_ALL_TIP: &str = msg!("The party order follows. Disabled and Inactivated leave the first mainline character in the party as they are, because the party can't be empty.");
 const PARTY_LIST_TIP: &str = msg!("Lists the mainline characters who are enabled and not in another slot. To add someone else, use the empty slot at the end or set their Activation to Enabled.");
 const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party swaps the two.");
@@ -113,7 +113,7 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
             ui.close_menu();
         }
         if ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone.")).clicked() {
-            dirty |= counts.remember_all(save, 0..CHARACTER_COUNT).and_then(|_| actions::get_all_overdrive_modes_everyone(save)).is_ok();
+            dirty |= actions::get_all_overdrive_modes_everyone(save, counts).is_ok();
             ui.close_menu();
         }
         ui.menu_button(tr("Set Activation"), |ui| {
@@ -305,7 +305,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     ui.label(tr("Activation"));
                     let off = edit::char_offset(edit::ACTIVATION_OFFSET, ch);
                     let mut tip = offset_tip(off, 1);
-                    if ch < edit::SEYMOUR {
+                    if ch <= edit::SEYMOUR {
                         tip = format!("{tip}\n{}", tr(ACTIVATION_TIP));
                     }
                     let allowed: Vec<u8> = tables::ACTIVATION.iter().map(Entry::id).filter(|&v| v == a || actions::can_set_activation(save, ch, v)).collect();
@@ -338,7 +338,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         ui.close_menu();
                     }
                     if !aeon && ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner")).clicked() {
-                        dirty |= st.mode_counts.remember_all(save, ch..ch + 1).and_then(|_| actions::get_all_overdrive_modes(save, ch)).is_ok();
+                        dirty |= actions::get_all_overdrive_modes(save, &mut st.mode_counts, ch).is_ok();
                         ui.close_menu();
                     }
                 });
@@ -436,12 +436,8 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     }
     ui.horizontal(|ui| {
         let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
-            Some(n) if bonus => {
-                dirty |= aeon::write_bonus(save, own, ch, s, n).is_ok();
-                n
-            }
             Some(n) => {
-                dirty |= edit::write_stat(save, s, ch, n).is_ok();
+                dirty |= aeon::set_stat(save, own, ch, s, n).is_ok();
                 n
             }
             None => v,
@@ -529,18 +525,8 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
 /// `actions::max_stats` with the stat nodes as pending grid changes. The stats themselves go into the
 /// save, and `grid` remembers the old ones so that Discard takes both back.
 pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
-    let Ok(maxed) = grid.stage(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))) else { return false };
+    let Ok((maxed, dirty)) = grid.edit_with_stats(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))) else { return false };
     grid.keep_route(save, &maxed, chars);
-    let mut dirty = false;
-    for &ch in chars {
-        grid.keep_stats(save, &maxed, ch);
-        for stat in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX, &stat_caps::MAX_HP, &stat_caps::MAX_MP]) {
-            dirty |= edit::read_stat(&maxed, stat, ch).and_then(|v| edit::write_stat(save, stat, ch, v)).is_ok();
-        }
-        for total in edit::BASE_STATS.iter().map(aeon::total_stat).filter(|_| ch >= edit::FIRST_AEON) {
-            dirty |= edit::read_stat(&maxed, &total, ch).and_then(|v| edit::write_stat(save, &total, ch, v)).is_ok();
-        }
-    }
     dirty
 }
 
@@ -548,35 +534,17 @@ pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
 /// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
 /// straight into the save. Returns whether the save itself changed.
 pub fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
-    let each = || chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
-    if grid.stage(save, |s| each().try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).is_err() {
-        return false;
-    }
-    let Ok(new) = grid.applied(save) else { return false };
-    let mut dirty = false;
-    for (ch, a) in each() {
-        if edit::character_flag(&new, a.flag, ch) != Ok(on) {
-            dirty |= edit::set_character_flag(save, a.flag, ch, on).is_ok();
-        }
-    }
-    dirty
+    let mut each = chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
+    grid.edit(save, |s| each.try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).unwrap_or(false)
 }
 
 /// Put what one character knows back to how it was last opened or saved. Returns whether the save itself changed.
 pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
-    let want = grid.stage(save, |s| {
+    let restored = grid.edit(save, |s| {
         let list: Vec<_> = abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect();
         list.into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))
     });
-    let (Ok(want), Ok(new)) = (want, grid.applied(save)) else { return false };
-    let mut dirty = false;
-    for a in abilities::all() {
-        let on = edit::character_flag(&want, a.flag, ch);
-        if on != edit::character_flag(&new, a.flag, ch) {
-            dirty |= on.and_then(|on| edit::set_character_flag(save, a.flag, ch, on)).is_ok();
-        }
-    }
-    dirty
+    restored.unwrap_or(false)
 }
 
 /// The character's overdrives, with the space below the card. Yojimbo has none in the list, but his compatibility.

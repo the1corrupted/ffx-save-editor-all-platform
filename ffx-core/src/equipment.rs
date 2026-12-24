@@ -112,6 +112,11 @@ impl Record {
     pub fn occupied(&self) -> bool {
         self.raw[OCCUPIED] & 1 == 1
     }
+    /// The capacity (0..=4) closest to `v` that it can have. Rule added in the port (Java let it go below the
+    /// abilities): it never goes below the number of filled ability slots.
+    pub(crate) fn capacity_for(&self, v: u8) -> u8 {
+        v.min(AUTO_ABILITY_SLOTS as u8).max(self.filled_abilities() as u8)
+    }
     pub fn owner(&self) -> u8 {
         self.raw[OWNER]
     }
@@ -301,11 +306,10 @@ pub fn set_attack_power(save: &mut Save, record: usize, v: u8) -> Result<(), Str
 pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     set_byte(save, record, CRITICAL, v)
 }
-/// Set the capacity (0..=4). Rule added in the port (Java let it go below the abilities): it
-/// never goes below the number of filled ability slots.
+/// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
-    let filled = Record::read(save, record)?.filled_abilities() as u8;
-    set_byte(save, record, CAPACITY, v.min(4).max(filled))
+    let v = Record::read(save, record)?.capacity_for(v);
+    set_byte(save, record, CAPACITY, v)
 }
 
 /// Write a two-byte table code (Java order `[high, low]`) at a field, low byte first.
@@ -568,6 +572,9 @@ pub fn can_toggle_occupied(r: &Record) -> bool {
 /// worn target keeps its owner too, so it isn't left on a character it doesn't belong to. The dialog then writes the
 /// merged values through its fields, which cover +0..=+1, bit 0 of +2, +4, +5, +6 and +8..=+21.
 /// Bytes +3, +7 and the other bits of +2 keep the target's values.
+///
+/// Also added in the port: where the target keeps a character or type that isn't the clipboard's, a look or name of the
+/// wrong one moves to the first that fits, as when the character is changed (`set_owner_linked`).
 pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String> {
     let target = Record::read(save, record)?;
     let w = target.raw;
@@ -585,7 +592,11 @@ pub fn paste(save: &mut Save, record: usize, clip: &Record) -> Result<(), String
     }
     out[8..].copy_from_slice(&m[8..]);
     out[OCCUPIED] = (w[OCCUPIED] & !1) | (m[OCCUPIED] & 1);
-    save.set(record_offset(record), &out)
+    save.set(record_offset(record), &out)?;
+    if (out[OWNER], out[KIND]) != (clip.raw[OWNER], clip.raw[KIND]) {
+        fix_look_and_name(save, record)?;
+    }
+    Ok(())
 }
 
 /// The first free party slot in the Java list order (Slot 1 onwards, never the fixed aeon /
@@ -766,7 +777,19 @@ mod tests {
             paste(&mut s, rec, &clip).unwrap();
             let r = Record::read(&s, rec).unwrap();
             assert_eq!((r.owner(), r.equipped_on()), (owner, owner));
+            // Wakka's blitzball doesn't come along, nor would a shield.
+            assert_eq!((look_owner(r.appearance_code()), name_is_armor(&r)), (Some((owner, false)), Some(false)));
+            assert_eq!(r.raw[AUTO_ABILITY..], clip.raw[AUTO_ABILITY..]);
         }
+        let shield = Record::read(&s, free_item(&s, 4, true)).unwrap();
+        paste(&mut s, worn, &shield).unwrap();
+        let r = Record::read(&s, worn).unwrap();
+        assert_eq!((r.is_armor(), look_owner(r.appearance_code()), name_is_armor(&r)), (false, Some((0, false)), Some(false)));
+        // The same character's item keeps its own look and name.
+        let clip = Record::read(&s, free_item(&s, 0, false)).unwrap();
+        paste(&mut s, worn, &clip).unwrap();
+        let r = Record::read(&s, worn).unwrap();
+        assert_eq!((r.appearance_code(), r.name_code()), (clip.appearance_code(), clip.name_code()));
         assert_worn_gear_agrees(&s);
     }
 

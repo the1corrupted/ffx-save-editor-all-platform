@@ -258,12 +258,10 @@ fn whose_nodes(ch: usize) -> usize {
     if ch >= edit::FIRST_AEON { 1 } else { ch }
 }
 
-/// Copy one character's `kept_stats` from `new`.
-fn copy_stats(save: &mut Save, new: &Save, ch: usize) -> Result<(), String> {
-    for stat in kept_stats() {
-        edit::write_stat(save, &stat, ch, edit::read_stat(new, &stat, ch)?)?;
-    }
-    Ok(())
+/// Whether a byte of the save is about the grid itself, which `Pending` holds.
+fn on_grid(byte: usize) -> bool {
+    let len = [2 * NODE_SLOTS, sphere::LINK_COUNT, 2 * PARTY];
+    [sphere::NODES, sphere::LINKS, sphere::POSITIONS].into_iter().zip(len).any(|(start, len)| (start..start + len).contains(&byte))
 }
 
 impl Pending {
@@ -434,7 +432,7 @@ impl Pending {
     /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
     /// applied; node types, activations, positions and sphere levels that then differ from the save are
     /// staged. Trails follow from those.
-    /// Anything else it writes is dropped: write that to the save itself. It is in the copy this returns.
+    /// Anything else it writes is dropped, but is in the copy this returns. `edit` writes it to the save.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
         let mut new = self.applied(save)?;
         change(&mut new)?;
@@ -471,7 +469,7 @@ impl Pending {
     /// Stage an Auto-build. The HP and MP it fills up go into the save, for Discard to take back.
     /// If it fails, nothing changes.
     pub fn build(&mut self, save: &mut Save, build: &Build) -> Result<(), String> {
-        self.stage_with_stats(save, build.built(), |s| build.apply(s))?;
+        self.split(save, true, Pending::unlocks_for, |s| build.apply(s))?;
         let new = build.walked();
         self.walked.nodes.extend(new.nodes);
         self.walked.links.extend(new.links);
@@ -496,29 +494,73 @@ impl Pending {
     /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
     /// stat goes into the save, for Discard to take back.
     pub fn fix_stat(&mut self, save: &mut Save, ch: usize, stat: &Stat) -> Result<(), String> {
-        self.stage_with_stats(save, [ch], |s| actions::fix_stat(s, ch, stat))
+        self.edit_with_stats(save, |s| actions::fix_stat(s, ch, stat)).map(drop)
     }
 
-    /// `stage` a change that also sets stats of `chars`. The stats go into the save.
-    fn stage_with_stats(&mut self, save: &mut Save, chars: impl IntoIterator<Item = usize>, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
+    /// Make any change to what the user sees, which is the save with everything pending in it. What it does to the grid,
+    /// and the abilities that go with nodes, become pending. The rest goes into the save, so that saving gives what the change made.
+    /// Only trails don't wait on their own: they follow from the nodes. Returns whether the save itself changed.
+    ///
+    /// Whatever can touch both comes through here: learning abilities, Max Stats, Auto-build, the fixes and Clone.
+    pub fn edit(&mut self, save: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<bool, String> {
+        self.split(save, false, |_, _| false, change).map(|(_, changed)| changed)
+    }
+
+    /// `edit` for a change that works stats out from the grid, such as Max Stats: Discard puts them back along with the nodes they count on.
+    /// Also returns the save as the change left it.
+    pub fn edit_with_stats(&mut self, save: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(Save, bool), String> {
+        self.split(save, false, Pending::unlocks_for, change)
+    }
+
+    /// What `edit` and the like have in common. `levels_wait` keeps sphere levels pending, as Auto-build spends them on its nodes, and
+    /// `remember` says for whom Discard should put the stats back.
+    fn split(&mut self, save: &mut Save, levels_wait: bool, remember: fn(&Pending, usize) -> bool, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(Save, bool), String> {
+        let before = self.applied(save)?;
         let new = self.stage(save, change)?;
-        for ch in chars {
-            self.keep_stats(save, &new, ch);
-            copy_stats(save, &new, ch)?;
+        if !levels_wait {
+            for (c, (spent, unspent)) in self.levels.iter_mut() {
+                // A level count set by hand or by Max Stats replaces what was pending.
+                *spent = if strength::spent(&new, *c) == strength::spent(&before, *c) { *spent } else { 0 };
+                *unspent = if strength::unspent(&new, *c) == strength::unspent(&before, *c) { *unspent } else { 0 };
+            }
+            self.levels.retain(|_, l| *l != (0, 0));
         }
-        Ok(())
+        for ch in 0..edit::CHARACTER_COUNT {
+            if remember(self, ch) && kept_stats().any(|st| edit::read_stat(save, &st, ch) != edit::read_stat(&new, &st, ch)) {
+                self.remember(save, &new, ch);
+            }
+        }
+        let mut changed = false;
+        // What goes into the save can change what the pending nodes do: with another spell known, Lulu's Fire Fury no
+        // longer has to stand in. So look again.
+        for _ in 0..3 {
+            let now = self.applied(save)?;
+            let differs: Vec<usize> = (0..now.buf.len()).filter(|&i| now.buf[i] != new.buf[i] && !on_grid(i)).collect();
+            if differs.is_empty() {
+                break;
+            }
+            for i in differs {
+                // The other bits of the byte can belong to something pending.
+                let bits = now.buf[i] ^ new.buf[i];
+                save.buf[i] = save.buf[i] & !bits | new.buf[i] & bits;
+            }
+            changed = true;
+        }
+        Ok((new, changed))
     }
 
-    /// Remember one character's stats before Max Stats or Auto-build replaces them with those in `new`, if nodes it
-    /// counts on are only pending. After a second time, the first "before" still holds.
-    pub fn keep_stats(&mut self, save: &Save, new: &Save, ch: usize) {
-        if !self.act.iter().any(|(&(_, c), &on)| c == whose_nodes(ch) && on) {
-            return;
-        }
-        self.remember(save, new, ch);
+    /// Whether nodes that count for this character's stats are waiting to be unlocked.
+    fn unlocks_for(&self, ch: usize) -> bool {
+        self.act.iter().any(|(&(_, c), &on)| c == whose_nodes(ch) && on)
     }
 
-    /// Note one character's stats in `save`, about to become those in `new`, for Discard to put back.
+    /// Whether anything pending can change this character's stats.
+    fn matters_to(&self, ch: usize) -> bool {
+        !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == whose_nodes(ch))
+    }
+
+    /// Note one character's stats in `save`, about to become those in `new`, for Discard to put back. After a second time,
+    /// the first "before" still holds.
     fn remember(&mut self, save: &Save, new: &Save, ch: usize) {
         let read = |s: &Save| kept_stats().map(|st| edit::read_stat(s, &st, ch).unwrap_or(0)).collect::<Vec<_>>();
         let (old, new) = (read(save), read(new));
@@ -539,27 +581,16 @@ impl Pending {
     /// The main window's warnings menu and every save run this. Discard puts the old values back for those
     /// with pending changes.
     pub fn fix_hp_mp(&mut self, save: &mut Save) -> Result<Vec<Mismatch>, String> {
-        let mut new = self.applied(save)?;
-        let list = stat_caps::mismatched(&new);
-        for ch in list.iter().map(|m| m.ch) {
-            stat_caps::fill(&mut new, ch)?;
-            if !self.types.is_empty() || self.act.keys().any(|&(_, c)| c == whose_nodes(ch)) {
-                self.remember(save, &new, ch);
-            }
-            copy_stats(save, &new, ch)?;
+        let list = stat_caps::mismatched(&self.applied(save)?);
+        if !list.is_empty() {
+            self.split(save, false, Pending::matters_to, |s| list.iter().try_for_each(|m| stat_caps::fill(s, m.ch)))?;
         }
         Ok(list)
     }
 
     /// Lower the aeons' bonuses that are over the limit with the pending changes.
     pub fn fix_aeons(&mut self, save: &mut Save) -> Result<(), String> {
-        let mut new = self.applied(save)?;
-        for t in aeon::fix(&mut new)? {
-            for stat in [*t.stat, aeon::total_stat(t.stat)] {
-                edit::write_stat(save, &stat, t.ch, edit::read_stat(&new, &stat, t.ch)?)?;
-            }
-        }
-        Ok(())
+        self.edit(save, |s| aeon::fix(s).map(drop)).map(drop)
     }
 
     /// Drop everything pending. Stats worked out from the pending nodes go back to what
@@ -848,7 +879,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 
     egui::SidePanel::right("sg_side").resizable(true).default_width(330.0).show_inside(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            dirty |= node_editor(ui, st, save, grid);
+            node_editor(ui, st, save, grid);
             ui.add_space(8.0);
             positions_card(ui, st, save);
             ui.add_space(8.0);
@@ -935,8 +966,7 @@ fn no_toggle_why(t: u8) -> &'static str {
     }
 }
 
-fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool {
-    let mut dirty = false;
+fn node_editor(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
     let i = st.node;
     card(ui, &tr!("Node {i}", i), |ui| {
         ui.set_min_width(ui.available_width());
@@ -948,8 +978,7 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.add_enabled_ui(any || !sphere::is_ability(t), |ui| {
                 let keep = |e: &tables::Entry| any || !sphere::is_ability(e.id());
                 if let Some(e) = widgets::table_combo_where(ui, ("sg_type", i, any), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
-                    dirty |= sphere::set_node_type(save, i, e.id()).is_ok();
-                    st.pending.types.remove(&i);
+                    st.pending.set_contents(save, i, e.id());
                 }
             });
             let tip = tr("Abilities stay on their nodes, because the game has each of them in one place. Tick this to change them anyway.");
@@ -992,7 +1021,6 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &mut Save, grid: Grid) -> bool
             ui.label(RichText::new(tr("Not a node on this grid (unused slot)")).color(MUTED));
         }
     });
-    dirty
 }
 
 fn positions_card(ui: &mut Ui, st: &mut State, save: &Save) {
@@ -1745,6 +1773,67 @@ mod tests {
     /// A stat node that nobody has, with neither the map's edge nor a character near it.
     fn free_node(save: &Save) -> usize {
         (200..NODE_SLOTS).find(|&n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && (0..PARTY).all(|c| !sphere::activated(save, n, c).unwrap())).unwrap()
+    }
+
+    /// The Type list waits for a save like the map's own menu, and an emptied node is locked for everyone. Discard undoes both.
+    #[test]
+    fn a_type_picked_in_the_list_waits_for_a_save() {
+        let save = fixtures::save(fixtures::LATER);
+        let who = |s: &Save, n: usize| (0..PARTY).filter(|&c| sphere::activated(s, n, c).unwrap()).count();
+        let n = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_stat) && who(&save, n) > 0).unwrap();
+        let mut s = Screen::new(n, 1.0, 1.0);
+        s.st.node = n;
+        s.frame(vec![]);
+        let name = |t: u8| tables::find_id(tables::SPHERE_GRID_NODES, t).unwrap().name;
+        // `frame` checks that the save isn't marked as changed.
+        s.click_text(name(sphere::node_type(&save, n).unwrap()));
+        s.click_text(name(sphere::EMPTY_NODE));
+        assert!(s.save.buf == save.buf && s.st.pending.new_type(n) == Some(sphere::EMPTY_NODE));
+        let new = s.st.pending.applied(&s.save).unwrap();
+        assert_eq!((sphere::node_type(&new, n), who(&new, n)), (Ok(sphere::EMPTY_NODE), 0));
+        s.st.pending.discard(&mut s.save);
+        assert!(s.st.pending.is_empty() && s.save.buf == save.buf);
+    }
+
+    /// `edit` shares a change out between the save and what is pending, and together they give what the change made.
+    #[test]
+    fn an_edit_is_split_between_the_grid_and_the_save() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let spell = |name: &str| *abilities::all().iter().find(|a| a.flag.label == name).unwrap();
+        let (holy, flare, ultima) = (spell("Holy"), spell("Flare"), spell("Ultima"));
+        for a in abilities::all() {
+            abilities::set(&mut save, edit::LULU, a, false).unwrap();
+        }
+        // No node teaches Flare here.
+        for n in (0..NODE_SLOTS).filter(|&n| sphere::node_type(&save, n) == Ok(flare.node)).collect::<Vec<_>>() {
+            sphere::set_node_type(&mut save, n, sphere::EMPTY_NODE).unwrap();
+        }
+        let start = save.clone();
+        let mut p = Pending::default();
+        let mut made = None;
+        let changed = p.edit(&mut save, |s| {
+            abilities::set(s, edit::LULU, &ultima, true)?;
+            abilities::set(s, edit::LULU, &flare, true)?;
+            abilities::set(s, 0, &holy, true)?;
+            edit::write_stat(s, &edit::BASE_STATS[2], 0, 77)?;
+            edit::write_stat(s, &edit::SPHERE_LEVEL, 0, 55)?;
+            made = Some(s.clone());
+            Ok(())
+        });
+        assert_eq!(changed, Ok(true));
+        let new = p.applied(&save).unwrap();
+        assert!((0..new.buf.len()).all(|i| on_grid(i) || new.buf[i] == made.as_ref().unwrap().buf[i]));
+        let knows = |s: &Save, a: &abilities::GridAbility, ch| edit::character_flag(s, a.flag, ch).unwrap();
+        assert!(knows(&save, &flare, edit::LULU) && !knows(&save, &ultima, edit::LULU) && !knows(&save, &holy, 0), "only Flare can't wait");
+        // Discard leaves what was written to the save, as if it had been typed in.
+        p.discard(&mut save);
+        assert_eq!([&edit::BASE_STATS[2], &edit::SPHERE_LEVEL].map(|s| edit::read_stat(&save, s, 0)), [Ok(77), Ok(55)]);
+        assert!(p.is_empty() && !on_grid(edit::char_offset(edit::SPHERE_LEVEL.offset, 0)));
+        assert!((0..save.buf.len()).filter(|&i| on_grid(i)).all(|i| save.buf[i] == start.buf[i]));
+        // An error changes nothing.
+        let before = (save.clone(), p.clone());
+        assert!(p.edit(&mut save, |s| edit::write_stat(s, &edit::BASE_STATS[2], 0, 1).and(Err("no".into()))).is_err());
+        assert!(save.buf == before.0.buf && p == before.1);
     }
 
     const SHAKE: [Vec2; 3] = [Vec2::new(6.0, -5.0), Vec2::new(-8.0, 8.0), Vec2::new(11.5, 0.0)];

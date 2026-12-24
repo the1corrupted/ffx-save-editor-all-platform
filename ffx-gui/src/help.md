@@ -131,8 +131,8 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 ## Party
 
 - **Party order** is for the whole save, not for the selected character.
-- **To add someone**, pick them in the empty slot at the end. That enables them too. Setting a mainline character's **Activation** to **Enabled** does the same. This is also how you bring people back after **Only Tidus In Party**.
-- **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off a mainline character's **Activation** does the same.
+- **To add someone**, pick them in the empty slot at the end. That enables them too. Setting their **Activation** to **Enabled** does the same. **Set Activation** with **Enabled** adds all seven mainline characters and Seymour. This is also how you bring people back after **Only Tidus In Party**.
+- **To take someone out**, set their slot to **Nobody**, and those behind them move up. Mainline characters become **Inactivated** and Seymour **Disabled**. Turning off their **Activation** does the same.
 - **To replace someone**, pick another name from the top of the list in their slot. It offers mainline characters who are **Enabled** but not in the party. Whoever you replace is turned off.
 - **Someone always stays.** You can't turn off the last one in the party, and slot 1 can't be Nobody. If you turn everyone off with **Set Activation**, the first one in the party stays enabled.
 - **To change the order**, press **↔** to swap two neighbors. In a party of three or more, you can also pick someone from another slot, below the line in the list, and the two trade places. Swapping doesn't change anyone's **Activation**.
@@ -150,7 +150,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
-- **Paste** overwrites the item in the selected slot. **Add a copy** puts it in a free slot and leaves the others alone.
+- **Paste** overwrites the item in the selected slot. An item in use stays with its character, so the name and look change to ones that fit them. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items
 
@@ -198,7 +198,8 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **Discard** drops all marked nodes. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
+- **A new Type** picked in the list beside the map waits for a save too.
+- **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
 

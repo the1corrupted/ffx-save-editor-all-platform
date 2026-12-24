@@ -56,8 +56,13 @@ pub fn is_on(save: &Save, i: usize) -> bool {
     save.bit(OVERDRIVES[i].offset, OVERDRIVES[i].bit) == Ok(true)
 }
 
+/// Switch one of `OVERDRIVES`. Everything that does goes through here.
+pub fn set_on(save: &mut Save, f: &Flag, on: bool) -> Result<(), String> {
+    save.set_bit(f.offset, f.bit, on)
+}
+
 fn switch(save: &mut Save, i: usize, on: bool) -> Result<(), String> {
-    save.set_bit(OVERDRIVES[i].offset, OVERDRIVES[i].bit, on)
+    set_on(save, &OVERDRIVES[i], on)
 }
 
 /// Lulu's Furies, as places in `OVERDRIVES`, each with the switch of its spell among the abilities.
@@ -131,7 +136,7 @@ pub(crate) fn changed_with_spell(before: &Save, after: &Save, i: usize) -> bool 
 
 /// Turn off everything `unearned` finds.
 pub fn remove_unearned(save: &mut Save) -> Result<(), String> {
-    unearned(save).iter().try_for_each(|f| save.set_bit(f.offset, f.bit, false))
+    unearned(save).iter().try_for_each(|f| set_on(save, f, false))
 }
 
 /// A character's overdrives, as places in `OVERDRIVES`. The command isn't among them.
@@ -175,7 +180,7 @@ pub fn missing(save: &Save) -> Vec<Missing> {
 pub fn fix(save: &mut Save) -> Result<Vec<Missing>, String> {
     let list = missing(save);
     for f in list.iter().flat_map(|m| &m.flags) {
-        save.set_bit(f.offset, f.bit, true)?;
+        set_on(save, f, true)?;
     }
     Ok(list)
 }

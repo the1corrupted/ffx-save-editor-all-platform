@@ -5,7 +5,7 @@
 //! come from. What a player would have done by then, such as battles, starts at 0.
 
 use crate::abilities;
-use crate::actions::sync_misc_header;
+use crate::actions::{sync_copies, sync_wetsuit};
 use crate::aeon::{self, OwnStats};
 use crate::chapter;
 use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
@@ -193,7 +193,8 @@ pub fn build(grid: Grid) -> Result<Save, String> {
     // The nodes of what everyone knows, which the game has activated from the start.
     abilities::sync(&mut s)?;
     s.set_uint(misc::GAME_TIME, 4, 60 * first.minutes())?;
-    sync_misc_header(&mut s)?;
+    sync_copies(&mut s)?;
+    sync_wetsuit(&mut s)?;
     s.finalize(true);
     Ok(s)
 }
@@ -250,7 +251,6 @@ fn write_equipment(s: &mut Save) -> Result<(), String> {
 
 fn write_items(s: &mut Save) -> Result<(), String> {
     s.set_uint(misc::GIL, 4, GIL)?;
-    s.set_uint(HEADER_GIL, 4, GIL)?;
     // The list goes on past the lines the game uses, up to the quantities.
     for off in (edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET).step_by(2) {
         s.set(off, &edit::EMPTY_SLOT)?;
@@ -264,8 +264,6 @@ fn write_items(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
-/// A copy of the gil, for the load screen.
-const HEADER_GIL: usize = 20;
 const ITEMS_HELD: usize = 16908;
 /// Offsets for Tidus, like those in `edit`.
 const TOTAL_AP: usize = 22048;

@@ -10,7 +10,7 @@
 //!
 //! Number 111, the Omega Ruins, isn't in the table: `omega_ruins` makes it from chapter 105.
 
-use crate::actions::{sync_primer_count, HEADER_PARTY, PRIMERS};
+use crate::actions::{HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
@@ -305,7 +305,6 @@ pub fn new_game_plus(save: &mut Save) -> Result<(), String> {
     for (b, primer) in new.buf[KEY_ITEM_BYTES].iter_mut().zip(primers) {
         *b &= primer;
     }
-    sync_primer_count(&mut new)?;
     *save = new;
     Ok(())
 }
@@ -594,6 +593,7 @@ mod tests {
                 assert_eq!(f.java_checked(&s).unwrap(), primer && f.java_checked(&from).unwrap(), "{}", f.label);
             }
             assert_eq!(s.buf[15696..15700], from.buf[15696..15700]);
+            crate::actions::sync_copies(&mut s).unwrap();
             assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.java_checked(&from).unwrap()).count());
             // Nothing outside what a skip covers.
             let covered = covered();
@@ -621,6 +621,7 @@ mod tests {
             // Doing it twice changes nothing more, and Chapter Skip works from there.
             let mut again = s.clone();
             new_game_plus(&mut again).unwrap();
+            crate::actions::sync_copies(&mut again).unwrap();
             assert!(again.buf == s.buf);
             assert_eq!(closest(&all, &s), Some(0));
         }

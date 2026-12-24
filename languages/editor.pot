@@ -1794,7 +1794,7 @@ msgid "Puts Tidus in the first party slot, empties the rest and inactivates the 
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Mainline characters: Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
+msgid "Enabled adds them at the end of the party order. Disabled and Inactivated take them out, and those behind them move up. The last one in the party can't be turned off."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

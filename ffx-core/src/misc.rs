@@ -260,6 +260,7 @@ pub const SAVE_SPHERE_TIPS: Group = Group { title: "Save Sphere Tips Seen", fiel
 
 /// The field for the party's gil.
 pub static GIL_FIELD: &Field = &GENERAL.fields[0];
+pub(crate) static BATTLES_FIELD: &Field = &GENERAL.fields[1];
 pub static PLAY_TIME_FIELD: &Field = &GENERAL.fields[2];
 
 /// Every group above.
