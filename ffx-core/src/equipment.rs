@@ -181,6 +181,15 @@ impl Record {
         CELESTIAL_FORMULAS.contains(&self.raw[DAMAGE_FORMULA]) && !self.is_celestial()
     }
 
+    /// An ability slot with zeros in it, the "Nothing" entry. No item in the game has one: a slot without an ability
+    /// holds "Empty", and only slots without an item are zero.
+    pub fn zero_ability(&self, i: usize) -> bool {
+        self.auto_ability_code(i) == [0, 0]
+    }
+    pub fn odd_zero_ability(&self) -> bool {
+        (0..AUTO_ABILITY_SLOTS).any(|i| self.zero_ability(i))
+    }
+
     /// Name code as stored (low, high).
     pub fn name_code(&self) -> [u8; 2] {
         [self.raw[NAME], self.raw[NAME + 1]]
@@ -379,6 +388,16 @@ pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
 /// Give every item with an unexpected damage formula the normal one.
 pub fn reset_damage_formulas(save: &mut Save) -> Result<(), String> {
     odd_items(save, Record::odd_formula).iter().try_for_each(|e| set_damage_formula(save, e.record, NORMAL_FORMULA))
+}
+/// Make every ability slot that holds zeros an empty one, on every item.
+pub fn empty_zero_abilities(save: &mut Save) -> Result<(), String> {
+    for e in odd_items(save, Record::odd_zero_ability) {
+        let r = Record::read(save, e.record)?;
+        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.zero_ability(i)) {
+            save.set(record_offset(e.record) + AUTO_ABILITY + 2 * i, &NO_ABILITY)?;
+        }
+    }
+    Ok(())
 }
 /// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
@@ -753,7 +772,7 @@ mod tests {
         for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
             let s = save(f);
             let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
-            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
+            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula() && !r.odd_zero_ability()));
         }
     }
 
@@ -773,6 +792,20 @@ mod tests {
         set_damage_formula(&mut s, 0, 2).unwrap();
         let r = Record::read(&s, 0).unwrap();
         assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
+    }
+
+    #[test]
+    fn zeros_in_ability_slots_are_found_and_emptied() {
+        let mut s = later();
+        with_abilities(&mut s, 5, ["Sensor", "Empty", "Empty", "Empty"]);
+        set_capacity(&mut s, 5, 4).unwrap();
+        let before = s.buf.clone();
+        with_abilities(&mut s, 5, ["Sensor", "Nothing", "Empty", "Nothing"]);
+        let found = odd_items(&s, Record::odd_zero_ability);
+        assert_eq!(found.iter().map(|e| e.record).collect::<Vec<_>>(), [5]);
+        empty_zero_abilities(&mut s).unwrap();
+        assert!(odd_items(&s, Record::odd_zero_ability).is_empty());
+        assert!(s.buf == before);
     }
 
     #[test]

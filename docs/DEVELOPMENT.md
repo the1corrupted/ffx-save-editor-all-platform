@@ -136,7 +136,8 @@ have none, as every save sets them to the maximum.
 
 The Equipment tab's Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To change what it offers, edit `SHORTCUTS`.
 A test checks that every ability, name and look is one the owner's gear can have. Each piece has its own look among the character's
-standard ones, but Auron and Rikku have only four, so one of their pieces shares the blank item's. The looks, formulas and other
+standard ones, but Auron and Rikku have only four, so their AP farming weapon shares the blank one's. Every piece fills
+all four slots, except the blank ones. The looks, formulas and other
 bytes of all seven celestial weapons, and the abilities of Tidus's and Yuna's at full power, are from real saves. The full-power
 abilities of the other five are from guides. As found, only Tidus's has been seen, with nothing but No AP; the others are assumed to be the same.
 

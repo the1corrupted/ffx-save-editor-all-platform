@@ -568,6 +568,9 @@ pub fn ability_caution(r: &Record, i: usize) -> Option<&'static str> {
     }
 }
 
+/// Why an ability slot with zeros gets a ⚠.
+pub const ZERO_ABILITY: &str = msg!("This slot holds zeros (00 00). The game writes Empty in a slot without an ability. What it does with zeros is untested.");
+
 /// Why an ability that an earlier slot has too gets a ⚠.
 pub const REPEATED: &str = msg!("This ability is already on the item. The game normally doesn't put one on twice.");
 
@@ -608,13 +611,17 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                     let own = r.auto_ability_code(i);
                     let keep = |e: &Entry| {
                         let fits = !filter || ability_types::fits(ability_types::kind_of_entry(e), armor);
-                        fits && (e.matches_memory(&own) || !e.memory_bytes().try_into().is_ok_and(|code| r.ability_elsewhere(i, code)))
+                        // Zeros are never offered. The closed box still names them.
+                        e.memory_bytes() != [0, 0] && fits && (e.matches_memory(&own) || !e.memory_bytes().try_into().is_ok_and(|code| r.ability_elsewhere(i, code)))
                     };
                     if let Some(e) = widgets::table_combo_where(ui, ("aa", i), tables::AUTO_ABILITIES, &own, 200.0, &mut st.combo_filter, offset_tip(off, 2), keep) {
                         dirty |= eq::set_auto_ability(save, rec, i, e).is_ok();
                     }
                     if let Some(why) = ability_caution(r, i) {
                         widgets::review(ui, why);
+                    }
+                    if r.occupied() && r.zero_ability(i) {
+                        widgets::review(ui, tr(ZERO_ABILITY));
                     }
                     if r.ability_repeated(i) {
                         widgets::review(ui, tr(REPEATED));

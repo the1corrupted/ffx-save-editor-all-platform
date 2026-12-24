@@ -28,7 +28,7 @@ struct Shortcut {
     /// Its place in the owner's name table, which is the same for everyone.
     name: u8,
     /// Its place in `eq::standard_looks`. Auron and Rikku have only four, so for them the fifth is the first one again,
-    /// which is the blank item's.
+    /// which is the blank weapon's.
     look: usize,
     abilities: &'static [&'static str],
 }
@@ -42,7 +42,7 @@ const fn armor(label: &'static str, about: &'static str, name: u8, look: usize, 
 }
 
 /// In the menu's order.
-static SHORTCUTS: [Shortcut; 11] = [
+static SHORTCUTS: [Shortcut; 10] = [
     weapon(msg!("Endgame weapon"), msg!("For the most damage with attacks"), For::Fighters, 4, 1, &["Break Damage Limit", "Strength +20%", "Strength +10%", "Strength +5%"]),
     weapon(msg!("Endgame weapon"), msg!("For the most damage with magic"), For::Mages, 4, 1, &["Break Damage Limit", "Magic +20%", "Magic +10%", "Magic +5%"]),
     weapon(msg!("Overdrive weapon"), msg!("Charges overdrives fast, for high damage and more AP"), For::Everyone, 4, 2, &["Break Damage Limit", "Triple Overdrive", "Triple AP", "Sensor"]),
@@ -52,8 +52,7 @@ static SHORTCUTS: [Shortcut; 11] = [
     armor(msg!("Endgame armor"), msg!("Against ailments, with more HP and turns"), 158, 1, &["Ribbon", "Auto-Haste", "Auto-Phoenix", "Break HP Limit"]),
     armor(msg!("Survival armor"), msg!("Heals over time and guards against death"), 94, 3, &["Auto-Haste", "Auto-Regen", "Deathproof", "Auto-Phoenix"]),
     // Without Pickpocket, which only raises the odds of the rare items that Master Thief always steals.
-    armor(msg!("Stealing armor"), msg!("Steals only rare items"), 87, 4, &["Master Thief", "Auto-Haste"]),
-    armor(msg!("No Encounters armor"), msg!("To walk around without random battles"), 99, 2, &["No Encounters"]),
+    armor(msg!("Stealing armor"), msg!("Steals only rare items, with more turns to do it"), 158, 2, &["Master Thief", "Ribbon", "Auto-Haste", "Auto-Phoenix"]),
     armor(msg!("Blank armor"), msg!("To customize yourself"), 141, 0, &[]),
 ];
 
@@ -166,11 +165,18 @@ mod tests {
 
     #[test]
     fn every_piece_is_one_the_game_could_have() {
-        assert_eq!(everything().len(), 7 * 10 + 14);
+        assert_eq!(everything().len(), 7 * 9 + 14);
         for p in everything() {
             let r = &p.record;
             let at = format!("{} {}", p.owner(), p.label);
             assert!(r.occupied() && r.equipped_on() == NOBODY && r.capacity() == 4, "{at}");
+            // Only these have free slots, on purpose.
+            let filled = match p.label.as_str() {
+                "Blank weapon" | "Blank armor" => 0,
+                _ if r.is_celestial() && !p.full_power => 1,
+                _ => 4,
+            };
+            assert_eq!(r.filled_abilities(), filled, "{at}");
             assert!((0..4).all(|i| !r.ability_mismatch(i) && !r.ability_repeated(i)), "{at}");
             let look = tables::find_memory(tables::EQUIPMENT_APPEARANCE, &r.appearance_code()).unwrap();
             assert_eq!(eq::look_fit(r.owner(), r.is_armor(), look), eq::LookFit::Own, "{at}");
@@ -190,10 +196,10 @@ mod tests {
             for armor in [false, true] {
                 let looks: Vec<_> = pieces(owner).unwrap().iter().filter(|p| p.record.is_armor() == armor).map(|p| p.record.appearance_code()).collect();
                 let standard = eq::standard_looks(owner as u8, armor).len();
-                assert_eq!((looks.len(), standard), (5, if [2, 6].contains(&owner) { 4 } else { 5 }));
-                let shared: Vec<_> = (0..5).filter(|&i| looks[..i].contains(&looks[i])).collect();
+                assert_eq!((looks.len(), standard), (if armor { 4 } else { 5 }, if [2, 6].contains(&owner) { 4 } else { 5 }));
+                let shared: Vec<_> = (0..looks.len()).filter(|&i| looks[..i].contains(&looks[i])).collect();
                 // The blank item is the last one.
-                assert_eq!(shared, if standard == 4 { vec![4] } else { vec![] }, "{owner} {armor}");
+                assert_eq!(shared, if looks.len() > standard { vec![4] } else { vec![] }, "{owner} {armor}");
             }
         }
     }

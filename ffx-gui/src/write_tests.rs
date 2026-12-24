@@ -221,17 +221,21 @@ fn odd_combat_values_take_one_line() {
     let mut s = fixtures::save(fixtures::LATER);
     let before = warnings::list(&s).len();
     let used: Vec<_> = eq::list().into_iter().filter(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).collect();
+    let zeros = ffx_core::tables::find_name(ffx_core::tables::AUTO_ABILITIES, "Nothing").unwrap();
     for e in &used {
         eq::set_attack_power(&mut s, e.record, 99).unwrap();
         eq::set_damage_formula(&mut s, e.record, 18).unwrap();
+        eq::set_auto_ability(&mut s, e.record, 3, zeros).unwrap();
     }
     let new = warnings::list(&s);
-    assert_eq!(new.len(), before + 2);
+    assert_eq!(new.len(), before + 3);
     let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
     assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
     assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
     let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
     assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
+    let zeros = new.iter().find(|w| w.fix == Some(Fix::ZeroAbilities)).unwrap();
+    assert_eq!(zeros.text, format!("{} items have zeros in an ability slot", used.len()));
 }
 
 /// The Actions menu adds one item as one undo step, and the combat values stay locked without the override.
@@ -1064,7 +1068,7 @@ fn an_item_is_not_offered_an_ability_it_has() {
         tap(&ctx, &mut app, picker);
         let open = frame(&ctx, &mut app, vec![]);
         let offered = |name: &str| open.iter().any(|t| t.label == name);
-        for (name, want) in [("Empty", true), ("Auto-Phoenix", true), ("Auto-Potion", true), ("Auto-Haste", false), ("Auto-Med", false), ("Alchemy", all)] {
+        for (name, want) in [("Empty", true), ("Auto-Phoenix", true), ("Auto-Potion", true), ("Auto-Haste", false), ("Auto-Med", false), ("Alchemy", all), ("Nothing", false)] {
             assert_eq!(offered(name), want, "{name}, all: {all}");
         }
         tap(&ctx, &mut app, at(&open, "Auto-Potion").center());

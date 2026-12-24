@@ -1128,15 +1128,7 @@ msgid "Stealing armor"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
-msgid "Steals only rare items"
-msgstr ""
-
-#: ffx-core/src/shortcuts.rs
-msgid "No Encounters armor"
-msgstr ""
-
-#: ffx-core/src/shortcuts.rs
-msgid "To walk around without random battles"
+msgid "Steals only rare items, with more turns to do it"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -2742,6 +2734,10 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "The code isn't in the ability list."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This slot holds zeros (00 00). The game writes Empty in a slot without an ability. What it does with zeros is untested."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -4555,6 +4551,16 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{item}: zeros in an ability slot"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have zeros in an ability slot"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{item} in equipment slot {slot}"
 msgstr ""
 
@@ -4619,6 +4625,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Sets the damage formula to Normal on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets these slots to Empty on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4714,6 +4724,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "The damage formulas are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The ability slots with zeros are empty now"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
