@@ -244,6 +244,8 @@ pub struct Pending {
     pos: BTreeMap<usize, u32>,
     /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
+    /// The nodes were reset, so what becomes empty in `types` stays unlocked for whoever has it.
+    reset: bool,
     /// What Auto-build walked, and the route Max Stats drew. The nodes and locks are also in `act` and `types`.
     walked: Walked,
     /// The walks someone took on the map: (character, from, to), in order. Their trails aren't kept, as they depend on
@@ -327,6 +329,19 @@ impl Pending {
         }
     }
 
+    /// Stage what each node has in a new game, locks included. Only node types change: whoever has a node still has it.
+    pub fn reset(&mut self, save: &Save) -> Result<(), String> {
+        let opened: Vec<_> = self.walked.locks.iter().copied().collect();
+        self.stage(save, sphere::reset_nodes)?;
+        self.reset = !self.types.is_empty();
+        for n in opened {
+            if !self.walked.locks.contains(&n) {
+                self.drop_walked_links(save, n);
+            }
+        }
+        Ok(())
+    }
+
     /// Forget everything staged for a node.
     pub fn put_back(&mut self, save: &Save, node: usize) {
         self.types.remove(&node);
@@ -385,10 +400,10 @@ impl Pending {
     /// Lock nodes are opened by a Key Sphere, which changes the node type (see `toggle_lock`),
     /// not by their activation bits. Empty nodes give nothing when unlocked
     /// and the game leaves them without bits, so a bit the save holds can only be cleared (or put back
-    /// before saving), never newly set. A node staged to become empty has none left.
+    /// before saving), never newly set. A node emptied on the map has none left.
     pub fn can_set(&self, save: &Save, node: usize, ch: usize) -> bool {
         match self.node_type(save, node) {
-            Some(sphere::EMPTY_NODE) => self.new_type(node).is_none() && sphere::activated(save, node, ch).unwrap_or(false),
+            Some(sphere::EMPTY_NODE) => sphere::activated(save, node, ch).unwrap_or(false) && (self.new_type(node).is_none() || self.active(save, node, ch)),
             Some(t) => !sphere::is_lock(t),
             None => false,
         }
@@ -537,6 +552,7 @@ impl Pending {
         p.walked = std::mem::take(&mut self.walked);
         p.walks = std::mem::take(&mut self.walks);
         p.trails = std::mem::take(&mut self.trails);
+        p.reset = self.reset && !p.types.is_empty();
         let gone: Vec<_> = p.walked.nodes.iter().copied().filter(|n| p.act.get(n) != Some(&true)).collect();
         gone.into_iter().for_each(|(n, c)| p.drop_act(n, c));
         p.walked.locks.retain(|n| p.types.get(n) == Some(&sphere::EMPTY_NODE));
@@ -724,6 +740,7 @@ impl Pending {
         self.act.retain(|&(n, c), v| sphere::activated(save, n, c).ok() != Some(*v));
         self.pos.retain(|&c, v| sphere::position(save, c).ok() != Some(*v));
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
+        self.reset &= !self.types.is_empty();
         self.walked.nodes.retain(|n| self.act.get(n) == Some(&true));
         self.walked.locks.retain(|n| self.types.contains_key(n));
         self.trails.retain(|&(l, c), on| sphere::travelled(save, l, c) != Ok(*on));
@@ -737,7 +754,7 @@ impl Pending {
     pub fn apply(&mut self, save: &mut Save) -> Result<bool, String> {
         let any = !self.is_empty();
         if any {
-            sphere::change_nodes(save, &self.types, &self.act)?;
+            (if self.reset { sphere::change_types } else { sphere::change_nodes })(save, &self.types, &self.act)?;
             // Cleared trails go first, because someone may have walked there again since.
             for on in [false, true] {
                 self.trails.iter().filter(|t| *t.1 == on).try_for_each(|(&(l, c), _)| sphere::set_travelled(save, l, c, on))?;
@@ -983,6 +1000,7 @@ fn by_type(ui: &mut Ui, label: &str, ch: Option<usize>, run: &mut Run) {
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
     let ch = st.ch;
+    let changed = sphere::changed_nodes(&st.pending.shown(save)).is_ok_and(|c| !c.is_empty());
     let mut run = |ui: &mut Ui, label: &str, tip: &str, f: &mut dyn FnMut(&mut Save) -> Result<(), String>| {
         let r = ui.button(label);
         let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
@@ -1010,6 +1028,9 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     }
     ui.separator();
     ui.label(RichText::new(tr("Grid contents")).small().color(MUTED));
+    let reset = ui.add_enabled(changed, egui::Button::new(tr("Reset All Nodes")));
+    let reset = reset.on_hover_text(tr("Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."));
+    let reset = reset.on_disabled_hover_text(tr("Every node already has what it starts the game with.")).clicked();
     run(ui, tr("Max Sphere Grid"), tr("Fills every node that isn't an ability with +4 stats"), &mut |s| sphere::max_sphere_grid(s));
     run(ui, tr("Maximize All Stat Nodes"), "", &mut |s| sphere::maximize_stat_nodes(s));
     run(ui, tr("Minimize All Stat Nodes"), "", &mut |s| sphere::minimize_stat_nodes(s));
@@ -1027,6 +1048,10 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let mut rng = sphere::SplitMix(seed);
             sphere::scramble(s, lo, hi, &mut |n| rng.below(n))
         });
+    }
+    if reset {
+        st.msg = st.pending.reset(save).err().unwrap_or_default();
+        ui.close_menu();
     }
     if let Some(chars) = clear {
         chars.for_each(|c| st.pending.clear_trails(save, c));
@@ -1997,6 +2022,8 @@ mod tests {
         s.click_text("Clear node");
         assert!(s.st.pending.is_empty());
 
+        // The card has another height now, which moves what is below it a frame later.
+        s.frame(vec![]);
         s.open_advanced();
         for any in [false, true] {
             // The name in the list's own field, below the one at the top of the card.
@@ -2008,6 +2035,54 @@ mod tests {
             s.frame(vec![]);
             s.click_text("Advanced Override");
         }
+    }
+
+    /// Resetting the nodes and saving changes no activation byte, not even of nodes that become empty or a lock again.
+    /// It waits for the save, and with it everything else that is pending.
+    #[test]
+    fn a_reset_leaves_who_has_a_node_alone() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let start = sphere::new_game_types(Grid::of(&save));
+        let lock = start.iter().position(|&t| sphere::is_lock(t)).unwrap();
+        let empty = start.iter().rposition(|&t| t == sphere::EMPTY_NODE).unwrap();
+        sphere::max_sphere_grid(&mut save).unwrap();
+        sphere::activate_all(&mut save, Some(4)).unwrap();
+        sphere::change_nodes(&mut save, &BTreeMap::new(), &[((lock, 4), true), ((empty, 4), true)].into()).unwrap();
+        sphere::delete_ability_nodes(&mut save).unwrap();
+        // Known without a node.
+        abilities::all().iter().try_for_each(|a| abilities::set(&mut save, 2, a, true)).unwrap();
+        let before = save.clone();
+        let bits = |s: &Save| s.buf[sphere::NODES..][..2 * NODE_SLOTS].iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
+        assert!([lock, empty].iter().all(|&n| sphere::activated(&save, n, 4) == Ok(true)));
+
+        let mut p = Pending::default();
+        p.reset(&save).unwrap();
+        assert!(save.buf == before.buf && p.act.is_empty());
+        p.prune(&save);
+        let once = p.clone();
+        p.reset(&save).unwrap();
+        assert!(p == once, "nothing left to do");
+        let mut saved = save.clone();
+        p.clone().apply(&mut saved).unwrap();
+        assert_eq!(sphere::changed_nodes(&saved), Ok(BTreeMap::new()));
+        assert!(bits(&saved) == bits(&before));
+
+        // The bits left on empty nodes can still be cleaned.
+        assert!(p.clean_empty(&save) > 0);
+        p.apply(&mut save).unwrap();
+        assert!(sphere::activated(&save, empty, 4) == Ok(false) && sphere::activated(&save, lock, 4) == Ok(true));
+    }
+
+    /// Resetting closes locks that were opened but not saved, and with that ends the way through them.
+    #[test]
+    fn a_reset_takes_back_pending_types() {
+        let save = fixtures::save(fixtures::LATER);
+        let (to, way) = behind(&save, 1);
+        let mut p = Pending::default();
+        p.walk_and_open(&save, 0, to);
+        p.reset(&save).unwrap();
+        assert_eq!(p.stopped_at(&p.applied(&save).unwrap(), 0), Some(way.locks[0]));
+        assert_eq!(p.position(&save, 0), Some(to));
     }
 
     /// Nobody keeps a node that becomes empty, whichever way it does.
