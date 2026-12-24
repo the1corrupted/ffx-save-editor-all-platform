@@ -8,8 +8,8 @@ use crate::abilities;
 use crate::actions::{sync_copies, sync_wetsuit};
 use crate::aeon::{self, OwnStats};
 use crate::chapter;
-use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
-use crate::equipment::{self as eq, NOBODY};
+use crate::edit::{self, char_offset, ABILITIES_LEN, ABILITIES_OFFSET, BASE_HP, BASE_MP, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, NOBODY, SEYMOUR};
+use crate::equipment as eq;
 use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
 use crate::language::{Language, LANGUAGE_OFFSET};
@@ -37,7 +37,7 @@ struct Start {
     ap: u32,
     levels: u8,
     /// Commands and abilities, one bit each.
-    known: [u8; 12],
+    known: [u8; ABILITIES_LEN],
     /// Effects of what they wear.
     effects: [u8; 6],
     /// An unknown number from the game's own character data.
@@ -171,9 +171,23 @@ pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
 
 /// Whether a new game has this character know what nodes of this type teach.
 pub(crate) fn starts_with(ch: usize, node_type: u8) -> bool {
+    abilities::all().iter().any(|a| a.node == node_type && knows(ch, a.flag))
+}
+
+fn knows(ch: usize, f: &Flag) -> bool {
     // A flag's bit can be in a later byte.
-    let known = |f: &Flag| START[ch].known[f.offset - KNOWN + f.bit / 8] >> (f.bit % 8) & 1 == 1;
-    abilities::all().iter().any(|a| a.node == node_type && known(a.flag))
+    START[ch].known[f.offset - ABILITIES_OFFSET + f.bit / 8] >> (f.bit % 8) & 1 == 1
+}
+
+/// Sphere levels a party member has spent at the start of the game. The same in the developer saves (Expert grid)
+/// and the fixtures (Standard grid), like `start_nodes`.
+pub(crate) fn start_levels(ch: usize) -> u32 {
+    START[ch].levels.into()
+}
+
+/// Nodes a party member has activated at the start of the game: one for each ability they know that has a node.
+pub(crate) fn start_nodes(ch: usize) -> u32 {
+    abilities::all().iter().filter(|a| knows(ch, a.flag)).count() as u32
 }
 
 /// A new save at Baaj Temple with a full checksum, in English.
@@ -239,8 +253,8 @@ fn write_equipment(s: &mut Save) -> Result<(), String> {
         // Damage formula, attack power and critical hits are the same for all of them.
         s.set(off + eq::DAMAGE_FORMULA, &[1, 16, 3, g.capacity, g.look[0], g.look[1]])?;
         for i in 0..eq::AUTO_ABILITY_SLOTS {
-            let id = g.abilities.get(i).copied().unwrap_or(0xFF);
-            s.set(off + eq::AUTO_ABILITY + 2 * i, &[id, if id == 0xFF { 0 } else { 0x80 }])?;
+            let code = g.abilities.get(i).filter(|&&id| id != eq::NO_ABILITY[0]).map_or(eq::NO_ABILITY, |&id| eq::ability_code(id));
+            s.set(off + eq::AUTO_ABILITY + 2 * i, &code)?;
         }
         if worn {
             s.set(eq::worn_offset(g.owner as usize, g.armor), &[record as u8])?;
@@ -265,11 +279,7 @@ fn write_items(s: &mut Save) -> Result<(), String> {
 }
 
 const ITEMS_HELD: usize = 16908;
-/// Offsets for Tidus, like those in `edit`.
-const TOTAL_AP: usize = 22048;
-const KNOWN: usize = 22090;
-const EFFECTS: usize = 22102;
-/// Where the game's list of names has the character's, then the unknown number.
+/// For Tidus, like the offsets in `edit`. Where the game's list of names has the character's, then the unknown number.
 const NAME_IN_LIST: usize = 22028;
 
 fn write_characters(s: &mut Save) -> Result<(), String> {
@@ -278,17 +288,17 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
         let at = |off| char_offset(off, ch);
         let aeon = ch >= FIRST_AEON;
         for stat in BASE_STATS {
-            let v = match stat.label {
-                "Base HP" if ch == SEYMOUR => SEYMOUR_HP_MP.0,
-                "Base MP" if ch == SEYMOUR => SEYMOUR_HP_MP.1,
-                "Base HP" | "Base MP" => stat_caps::start_base(ch, stat).unwrap_or(0),
-                _ => start.stats[stat.offset - BASE_STATS[2].offset] as u32,
+            let v = match *stat {
+                BASE_HP if ch == SEYMOUR => SEYMOUR_HP_MP.0,
+                BASE_MP if ch == SEYMOUR => SEYMOUR_HP_MP.1,
+                BASE_HP | BASE_MP => stat_caps::start_base(ch, stat).unwrap_or(0),
+                _ => start.stats[stat.offset - edit::STRENGTH.offset] as u32,
             };
             edit::write_stat(s, stat, ch, v)?;
         }
-        s.set_uint(at(TOTAL_AP), 4, start.ap)?;
-        s.set(at(KNOWN), &start.known)?;
-        s.set(at(EFFECTS), &start.effects)?;
+        s.set_uint(at(edit::TOTAL_AP.offset), 4, start.ap)?;
+        s.set(at(ABILITIES_OFFSET), &start.known)?;
+        s.set(at(edit::EFFECTS_OFFSET), &start.effects)?;
         s.set(at(edit::SPHERE_LEVELS_USED.offset), &[start.levels])?;
         edit::write_stat(s, &edit::POISON_DAMAGE, ch, 25)?;
         s.set(at(edit::OVERDRIVE_GAUGE_MAX.offset), &[edit::overdrive_gauge_max(ch) as u8])?;
@@ -374,6 +384,13 @@ mod tests {
     use crate::detect;
     use crate::fixtures::{early, Folder};
     use crate::platform::Platform;
+
+    /// Counted in the developer saves and the fixtures.
+    #[test]
+    fn everyones_head_start() {
+        assert_eq!(std::array::from_fn(start_levels), [0, 2, 12, 6, 2, 2, 25] as [u32; sphere::PARTY]);
+        assert_eq!(std::array::from_fn(start_nodes), [0, 2, 1, 1, 1, 4, 2] as [u32; sphere::PARTY]);
+    }
 
     #[test]
     fn it_is_a_steam_save_the_editor_finds_nothing_wrong_with() {

@@ -240,15 +240,11 @@ pub fn remove_unexpected(s: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, later, save, set_activated, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
+    use crate::fixtures::{early, grid_ability, later, save, set_activated, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
     use crate::sphere::{node_type, set_node_type, SplitMix, CATEGORIES, EMPTY_NODE};
 
-    fn ability(name: &str) -> &'static GridAbility {
-        all().iter().find(|a| a.flag.label == name).unwrap()
-    }
-
     fn knows(s: &Save, ch: usize, name: &str) -> bool {
-        character_flag(s, ability(name).flag, ch).unwrap()
+        character_flag(s, grid_ability(name).flag, ch).unwrap()
     }
 
     /// Only the added abilities go: Shield, Boost and Dismiss, and what the other aeons know, stay.
@@ -258,10 +254,10 @@ mod tests {
             assert!(unexpected(&file).is_empty());
             let mut s = file.clone();
             for (ch, name) in [(13, "Ultima"), (14, "Ultima"), (14, "Cure"), (17, "Steal")] {
-                set(&mut s, ch, ability(name), true).unwrap();
+                set(&mut s, ch, grid_ability(name), true).unwrap();
             }
             let mut want = file.clone();
-            set(&mut want, 13, ability("Ultima"), true).unwrap();
+            set(&mut want, 13, grid_ability("Ultima"), true).unwrap();
             let found: Vec<_> = unexpected(&s).into_iter().map(|(ch, l)| (ch, l.iter().map(|a| a.flag.label).collect::<Vec<_>>())).collect();
             assert_eq!(found, [(14, vec!["Cure", "Ultima"]), (17, vec!["Steal"])]);
             remove_unexpected(&mut s).unwrap();
@@ -271,7 +267,7 @@ mod tests {
 
     /// The node that teaches an ability in an unedited grid.
     fn node(s: &Save, name: &str) -> usize {
-        nodes(s, ability(name)).unwrap()[0]
+        nodes(s, grid_ability(name)).unwrap()[0]
     }
 
     fn mismatches(s: &Save) -> Vec<(usize, &'static str)> {
@@ -283,7 +279,7 @@ mod tests {
         let count = |k| all().iter().filter(|a| a.kind == k).count();
         assert_eq!(Kind::ALL.map(count), [22, 22, 22, 19]);
         for (name, kind) in [("Full Break", Kind::Skill), ("Nab Gil", Kind::Skill), ("Pilfer Gil", Kind::Special), ("Doublecast", Kind::Special), ("Scan", Kind::WhiteMagic), ("Auto-Life", Kind::WhiteMagic), ("Blizzard", Kind::BlackMagic), ("Ultima", Kind::BlackMagic)] {
-            assert_eq!(ability(name).kind, kind, "{name}");
+            assert_eq!(grid_ability(name).kind, kind, "{name}");
         }
     }
 
@@ -297,12 +293,12 @@ mod tests {
             let (ultima, holy, flare) = (node(&file, "Ultima"), node(&file, "Holy"), node(&file, "Flare"));
             let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(node_type(&file, n).unwrap()) && file.buf[sphere::node_offset(n) + 1] == 0).unwrap();
             let mut s = file.clone();
-            set(&mut s, 3, ability("Flare"), true).unwrap();
+            set(&mut s, 3, grid_ability("Flare"), true).unwrap();
             // A copy of Ultima, with Holy and Flare in each other's place.
-            set_node_type(&mut s, stat, ability("Ultima").node).unwrap();
+            set_node_type(&mut s, stat, grid_ability("Ultima").node).unwrap();
             set_activated(&mut s, stat, 5, true);
-            set_node_type(&mut s, holy, ability("Flare").node).unwrap();
-            set_node_type(&mut s, flare, ability("Holy").node).unwrap();
+            set_node_type(&mut s, holy, grid_ability("Flare").node).unwrap();
+            set_node_type(&mut s, flare, grid_ability("Holy").node).unwrap();
             let knew = |s: &Save, name| (0..PARTY).filter(|&ch| knows(s, ch, name)).collect::<Vec<_>>();
             let before = ["Ultima", "Holy", "Flare"].map(|n| knew(&s, n));
             let mut nodes = vec![ultima, stat];
@@ -332,7 +328,7 @@ mod tests {
         assert_eq!(types, (42..=126).collect::<Vec<u8>>());
         let rest: Vec<&str> = CHARACTER_ABILITIES.iter().map(|f| f.label).filter(|l| all().iter().all(|a| a.flag.label != *l)).collect();
         assert_eq!(rest, ["Attack", "Switch", "Item", "Weapon", "Armor", "Escape", "Shield", "Boost", "Dismiss", "Defend"]);
-        assert_eq!([ability("Aim").node, ability("Focus").node, ability("Reflex").node], [65, 63, 64]);
+        assert_eq!([grid_ability("Aim").node, grid_ability("Focus").node, grid_ability("Reflex").node], [65, 63, 64]);
     }
 
     #[test]
@@ -361,7 +357,7 @@ mod tests {
     fn sync_switches_on_whichever_side_is_missing() {
         let mut s = early();
         let (holy, ultima) = (node(&s, "Holy"), node(&s, "Ultima"));
-        set_character_flag(&mut s, ability("Holy").flag, 4, true).unwrap();
+        set_character_flag(&mut s, grid_ability("Holy").flag, 4, true).unwrap();
         sphere::write_bit(&mut s, ultima, 5, true).unwrap();
         assert_eq!(sync(&mut s).unwrap(), [(4, "Holy"), (5, "Ultima")]);
         assert!(sphere::activated(&s, holy, 4).unwrap() && knows(&s, 5, "Ultima"));
@@ -373,14 +369,14 @@ mod tests {
         let mut s = early();
         let before = s.buf.clone();
         let n = node(&s, "Ultima");
-        set(&mut s, 5, ability("Ultima"), true).unwrap();
+        set(&mut s, 5, grid_ability("Ultima"), true).unwrap();
         assert!(sphere::activated(&s, n, 5).unwrap());
         set_activated(&mut s, n, 5, false);
         assert!(!knows(&s, 5, "Ultima"));
         assert!(s.buf == before);
         set_activated(&mut s, n, 5, true);
         assert!(knows(&s, 5, "Ultima"));
-        set(&mut s, 5, ability("Ultima"), false).unwrap();
+        set(&mut s, 5, grid_ability("Ultima"), false).unwrap();
         assert!(s.buf == before);
     }
 
@@ -389,7 +385,7 @@ mod tests {
         for ch in [7, 14] {
             let mut s = early();
             let grid = s.buf[sphere::NODES..sphere::LINKS].to_vec();
-            set(&mut s, ch, ability("Protect"), true).unwrap();
+            set(&mut s, ch, grid_ability("Protect"), true).unwrap();
             assert!(knows(&s, ch, "Protect"));
             all().iter().for_each(|a| set(&mut s, ch, a, true).unwrap());
             assert!(s.buf[sphere::NODES..sphere::LINKS] == grid);
@@ -402,14 +398,14 @@ mod tests {
         let mut s = early();
         let n = node(&s, "Full Break");
         set_node_type(&mut s, n, EMPTY_NODE).unwrap();
-        set(&mut s, 0, ability("Full Break"), true).unwrap();
+        set(&mut s, 0, grid_ability("Full Break"), true).unwrap();
         assert!(knows(&s, 0, "Full Break") && !sphere::activated(&s, n, 0).unwrap());
         assert_eq!(mismatches(&s), []);
         // Another change to the grid doesn't take it away, and a node for it comes activated.
         let cheer = node(&s, "Cheer");
         set_node_type(&mut s, cheer, EMPTY_NODE).unwrap();
         assert!(knows(&s, 0, "Full Break"));
-        set_node_type(&mut s, n, ability("Full Break").node).unwrap();
+        set_node_type(&mut s, n, grid_ability("Full Break").node).unwrap();
         assert!(sphere::activated(&s, n, 0).unwrap());
     }
 
@@ -418,15 +414,15 @@ mod tests {
         let mut s = early();
         let n = node(&s, "Flee");
         set_activated(&mut s, n, 0, true);
-        set_node_type(&mut s, n, ability("Holy").node).unwrap();
+        set_node_type(&mut s, n, grid_ability("Holy").node).unwrap();
         assert!(!knows(&s, 0, "Flee") && knows(&s, 0, "Holy"));
         // Holy is on two nodes now: it is known while either is on, and forgetting turns off both.
-        let other = nodes(&s, ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
+        let other = nodes(&s, grid_ability("Holy")).unwrap().into_iter().find(|&i| i != n).unwrap();
         set_activated(&mut s, other, 0, true);
         set_activated(&mut s, n, 0, false);
         assert!(knows(&s, 0, "Holy"));
         set_activated(&mut s, n, 0, true);
-        set(&mut s, 0, ability("Holy"), false).unwrap();
+        set(&mut s, 0, grid_ability("Holy"), false).unwrap();
         assert!(!sphere::activated(&s, n, 0).unwrap() && !sphere::activated(&s, other, 0).unwrap());
     }
 

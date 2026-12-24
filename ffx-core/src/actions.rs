@@ -81,36 +81,47 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
 /// grid, then sets the base stat to what is missing to the limit, but not below the
 /// starting value of HP and MP. Nothing else changes.
 fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
-    if let Some((lo, hi)) = sphere::nodes_for(stat.label).map(|n| n.types()) {
+    if let Some((lo, hi)) = sphere::nodes_for(stat).map(|n| n.types()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
     }
-    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    let nodes = stat_caps::sphere_bonus(s, ch, stat);
     let lowest = stat_caps::start_base(ch, stat).unwrap_or(1);
     edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(lowest)).map(drop)
 }
 
-/// Bring a stat that adds up to more than its limit back to the limit, the way `max_stats` reaches it.
-/// If all the stat's nodes together are too much for that, the nodes stay as they are and only the
-/// base stat goes down. HP and MP also fill up. Fails without a change if the activated nodes reach the limit
-/// on their own.
-///
-/// HP and MP of Tidus to Rikku are different: their limit depends on the armor, and the nodes can pass it on their
-/// own, so if they are over it now (`stat_caps::over_now`), only the base goes back to where the game starts it.
-pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+/// How `fix_stat` brings a stat down, with the new base stat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatFix {
+    /// HP or MP of Tidus to Rikku that is over the limit now: only the base goes back to where the game starts it, as the
+    /// limit depends on the armor and the nodes can pass it on their own.
+    Start { base: u32, break_armor: bool },
+    /// Every node of the stat is activated, the way `max_stats` reaches the limit. `nodes` is what all of them add.
+    EveryNode { base: u32, nodes: u32 },
+    /// All of them together are too much, so the nodes stay as they are. `nodes` is what the activated ones add.
+    SameNodes { base: u32, nodes: u32 },
+}
+
+/// What `fix_stat` will do. Fails if the activated nodes reach the limit on their own.
+pub fn stat_fix(s: &Save, ch: usize, stat: &Stat) -> Result<StatFix, String> {
     if let Some(over) = stat_caps::over_now(s, ch, stat) {
-        edit::write_stat(s, stat, ch, over.start)?;
-        return stat_caps::fill(s, ch);
+        return Ok(StatFix::Start { base: over.start, break_armor: over.break_armor });
     }
-    let nodes = stat_caps::sphere_bonus(s, ch, stat.label);
+    let nodes = stat_caps::sphere_bonus(s, ch, stat);
     if nodes >= stat.max {
         return Err(tr!("the sphere grid alone reaches the {stat} limit", stat = tr(stat.label)));
     }
-    if stat_caps::grid_total(s, stat.label) < stat.max {
-        max_stat(s, ch, stat)?;
-    } else {
-        edit::write_stat(s, stat, ch, stat.max - nodes)?;
+    let every = stat_caps::grid_total(s, stat);
+    Ok(if every < stat.max { StatFix::EveryNode { base: stat.max - every, nodes: every } } else { StatFix::SameNodes { base: stat.max - nodes, nodes } })
+}
+
+/// Bring a stat that adds up to more than its limit back to the limit (see `StatFix`). HP and MP also fill up. Fails
+/// without a change if that isn't possible.
+pub fn fix_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
+    match stat_fix(s, ch, stat)? {
+        StatFix::EveryNode { .. } => max_stat(s, ch, stat)?,
+        StatFix::Start { base, .. } | StatFix::SameNodes { base, .. } => edit::write_stat(s, stat, ch, base).map(drop)?,
     }
-    if matches!(stat.label, "Base HP" | "Base MP") {
+    if [edit::BASE_HP, edit::BASE_MP].contains(stat) {
         stat_caps::fill(s, ch)?;
     }
     Ok(())
@@ -535,16 +546,16 @@ mod tests {
                 let (mut fixed, mut maxed) = (s.clone(), s.clone());
                 fix_stat(&mut fixed, ch, stat).unwrap();
                 max_stats(&mut maxed, ch).unwrap();
-                let total = |s: &Save| edit::read_stat(s, stat, ch).unwrap() + stat_caps::sphere_bonus(s, ch, stat.label);
+                let total = |s: &Save| edit::read_stat(s, stat, ch).unwrap() + stat_caps::sphere_bonus(s, ch, stat);
                 assert_eq!((total(&fixed), total(&maxed)), (stat.max, stat.max), "{} of {ch}", stat.label);
                 assert_eq!(edit::read_stat(&fixed, stat, ch), edit::read_stat(&maxed, stat, ch));
                 // The other stats and their nodes, and everyone else's nodes, stay.
                 for other in edit::BASE_STATS.iter().filter(|o| o.label != stat.label) {
                     assert_eq!(edit::read_stat(&fixed, other, ch), edit::read_stat(&s, other, ch));
-                    assert_eq!(stat_caps::sphere_bonus(&fixed, ch, other.label), stat_caps::sphere_bonus(&s, ch, other.label));
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, ch, other), stat_caps::sphere_bonus(&s, ch, other));
                 }
                 for c in (0..sphere::PARTY).filter(|&c| c != ch) {
-                    assert_eq!(stat_caps::sphere_bonus(&fixed, c, stat.label), stat_caps::sphere_bonus(&s, c, stat.label));
+                    assert_eq!(stat_caps::sphere_bonus(&fixed, c, stat), stat_caps::sphere_bonus(&s, c, stat));
                 }
                 // Sphere levels, AP, gauge and kills too.
                 for o in [22052, 22085, 22087, 22088, 22112] {
@@ -576,27 +587,27 @@ mod tests {
         // With every node too, where the nodes stay and pass the limit on their own.
         let mut s = later();
         max_stats(&mut s, 0).unwrap();
-        let nodes = stat_caps::sphere_bonus(&s, 0, "Base HP");
-        fix_stat(&mut s, 0, &edit::BASE_STATS[0]).unwrap();
-        assert_eq!((edit::read_stat(&s, &edit::BASE_STATS[0], 0), stat_caps::sphere_bonus(&s, 0, "Base HP")), (Ok(520), nodes));
-        assert_eq!(edit::read_stat(&s, &edit::BASE_STATS[1], 0), Ok(8659), "MP stays");
-        assert_eq!(stat_caps::over_now(&s, 0, &edit::BASE_STATS[0]), None);
+        let nodes = stat_caps::sphere_bonus(&s, 0, &edit::BASE_HP);
+        fix_stat(&mut s, 0, &edit::BASE_HP).unwrap();
+        assert_eq!((edit::read_stat(&s, &edit::BASE_HP, 0), stat_caps::sphere_bonus(&s, 0, &edit::BASE_HP)), (Ok(520), nodes));
+        assert_eq!(edit::read_stat(&s, &edit::BASE_MP, 0), Ok(8659), "MP stays");
+        assert_eq!(stat_caps::over_now(&s, 0, &edit::BASE_HP), None);
     }
 
     /// A grid with too many Strength nodes: only the base goes down, or nothing does.
     #[test]
     fn fixing_a_stat_with_too_many_nodes() {
-        let strength = &edit::BASE_STATS[2];
+        let strength = &edit::STRENGTH;
         let mut s = later();
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
-        assert!(stat_caps::grid_total(&s, "Strength") >= 255);
+        assert!(stat_caps::grid_total(&s, strength) >= 255);
         for n in 0..10 {
             crate::fixtures::set_activated(&mut s, n, 0, true);
         }
         edit::write_stat(&mut s, strength, 0, 255).unwrap();
-        let nodes = stat_caps::sphere_bonus(&s, 0, "Strength");
+        let nodes = stat_caps::sphere_bonus(&s, 0, strength);
         fix_stat(&mut s, 0, strength).unwrap();
-        assert_eq!(stat_caps::sphere_bonus(&s, 0, "Strength"), nodes);
+        assert_eq!(stat_caps::sphere_bonus(&s, 0, strength), nodes);
         assert_eq!(edit::read_stat(&s, strength, 0), Ok(255 - nodes));
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 1]).unwrap());
         assert_eq!(stat_caps::over_base_max(&s, 0, strength), None, "no base stat would do");
@@ -854,7 +865,7 @@ mod tests {
                 }
                 for stat in edit::BASE_STATS {
                     let base = edit::read_stat(&s, stat, ch).unwrap();
-                    assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat.label), stat.max, "{} of {ch}", stat.label);
+                    assert_eq!(base + stat_caps::sphere_bonus(&s, ch, stat), stat.max, "{} of {ch}", stat.label);
                     // Without the armor, only the armor is missing: the nodes reach 9999 and 999 alone.
                     if edit::BASE_STATS[..2].contains(stat) {
                         assert!(stat_caps::over_now(&s, ch, stat).unwrap().needs_armor());

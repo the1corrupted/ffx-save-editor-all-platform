@@ -315,7 +315,6 @@ msgid "{names} and {n} more"
 msgstr ""
 
 #: ffx-core/src/changes.rs
-#: ffx-gui/src/characters.rs
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{who}: {text}"
@@ -1017,26 +1016,6 @@ msgstr[1] ""
 #: ffx-core/src/sphere.rs
 #, python-brace-format
 msgid "The grid flag says {grid}, but none of the International-only ability nodes are present. The nodes may have been edited."
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "Break HP Limit is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "no Break HP Limit armor is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "Break MP Limit is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "no Break MP Limit armor is equipped"
-msgstr ""
-
-#: ffx-core/src/stat_caps.rs
-msgid "the game's limit for this stat"
 msgstr ""
 
 #: ffx-core/src/strength.rs
@@ -1991,11 +1970,6 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap} ({why}). The game will likely cap it at {cap}."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-#, python-brace-format
 msgid "Base {base} + {nodes} from the sphere grid = {total}"
 msgstr ""
 
@@ -2782,21 +2756,6 @@ msgstr ""
 
 #: ffx-gui/src/items.rs
 msgid "Inventory full"
-msgstr ""
-
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will restore them to their maximum values."
-msgstr ""
-
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will correct them to known safe values."
-msgstr ""
-
-#: ffx-gui/src/low_hp_note.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will turn it back on."
 msgstr ""
 
 #: ffx-gui/src/main.rs
@@ -3835,6 +3794,45 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{problem}. Saving or exporting this will restore them to their maximum values."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will correct them to known safe values."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{problem}. Saving or exporting this will turn it back on."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on. Saving does this too."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{a} and {b}"
 msgstr ""
 
@@ -3955,26 +3953,36 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{who}: {stat} {total}, maximum {max}"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "Base {base} + sphere grid {nodes}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: base {stat} {base}. {text}"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{who}: the sphere grid alone goes over the maximum for {stats}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "A lower base stat doesn't change that. The game likely stops at the maximum."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{stat} {base} + sphere grid {nodes} = {total}, which is over the cap of {cap}. The game will likely cap it at {cap}."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {stat} {total}, maximum {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{max} is the recommended maximum. See Help."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{limit} - {nodes} from every {stat} node on this sphere grid = {max}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: base {stat} {base}. {text}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4056,16 +4064,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{max} is the recommended maximum. See Help."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{limit} - {nodes} from every {stat} node on this sphere grid = {max}"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{item} in equipment slot {slot}"
 msgstr ""
 
@@ -4129,18 +4127,6 @@ msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Turns them back on. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
 msgid "Turns them off. To use one, teach Lulu its spell instead."
 msgstr ""
 
@@ -4179,11 +4165,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "Lowers {who}'s base {stat} from {base} to the maximum of {limit}."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}."
 msgstr ""
 
@@ -4209,18 +4190,6 @@ msgid "{n} to review, nothing is broken"
 msgid_plural "{n} to review, nothing is broken"
 msgstr[0] ""
 msgstr[1] ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Current HP and MP now match the maximum"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The overdrive gauges now have values the game uses"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The missing overdrives are on again"
-msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu's Furies now match her spells"

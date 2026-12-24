@@ -57,6 +57,12 @@ pub const VALEFOR: usize = 8;
 pub const SHIVA: usize = 11;
 pub const YOJIMBO: usize = 14;
 
+/// What a character knows: one bit for each ability (`flags::CHARACTER_ABILITIES`), from Tidus's first byte.
+pub const ABILITIES_OFFSET: usize = 22090;
+pub const ABILITIES_LEN: usize = 12;
+/// Effects of the abilities on what a character wears, right after what they know.
+pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
+
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
 /// The full gauge, which the game stores beside it and never changes. Java let it be edited.
@@ -74,29 +80,43 @@ pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
 pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
 pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
 pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
+pub const TOTAL_AP: Stat = stat("Total AP Earned", 22048, 4, 999_999_999);
+
+pub const CURRENT_HP: Stat = stat("Current HP", 22056, 4, HP_CAP_BREAK);
+pub const CURRENT_MP: Stat = stat("Current MP", 22060, 4, MP_CAP_BREAK);
+pub const BASE_HP: Stat = stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK);
+pub const BASE_MP: Stat = stat("Base MP", 22036, 4, MP_CAP_BREAK);
+pub const STRENGTH: Stat = stat("Strength", 22040, 1, 255);
+pub const DEFENSE: Stat = stat("Defense", 22041, 1, 255);
+pub const MAGIC: Stat = stat("Magic", 22042, 1, 255);
+pub const MAGIC_DEFENSE: Stat = stat("Magic Defense", 22043, 1, 255);
+pub const AGILITY: Stat = stat("Agility", 22044, 1, 255);
+pub const LUCK: Stat = stat("Luck", 22045, 1, 255);
+pub const EVASION: Stat = stat("Evasion", 22046, 1, 255);
+pub const ACCURACY: Stat = stat("Accuracy", 22047, 1, 255);
 
 pub const POISON_DAMAGE: Stat = stat("Poison Damage %", 22083, 1, 255);
 
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
 pub static CHARACTER_STATS: &[Stat] = &[
-    stat("Current HP", 22056, 4, HP_CAP_BREAK),
-    stat("Current MP", 22060, 4, MP_CAP_BREAK),
+    CURRENT_HP,
+    CURRENT_MP,
     OVERDRIVE_GAUGE,
-    stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK),
-    stat("Base MP", 22036, 4, MP_CAP_BREAK),
-    stat("Strength", 22040, 1, 255),
-    stat("Defense", 22041, 1, 255),
-    stat("Magic", 22042, 1, 255),
-    stat("Magic Defense", 22043, 1, 255),
-    stat("Agility", 22044, 1, 255),
-    stat("Luck", 22045, 1, 255),
-    stat("Evasion", 22046, 1, 255),
-    stat("Accuracy", 22047, 1, 255),
+    BASE_HP,
+    BASE_MP,
+    STRENGTH,
+    DEFENSE,
+    MAGIC,
+    MAGIC_DEFENSE,
+    AGILITY,
+    LUCK,
+    EVASION,
+    ACCURACY,
     SPHERE_LEVEL,
     SPHERE_LEVELS_USED,
     ABILITY_POINTS,
-    stat("Total AP Earned", 22048, 4, 999_999_999),
+    TOTAL_AP,
     stat("Battles Fought", 22108, 4, 999_999),
     ENEMIES_DEFEATED,
     stat("Times Knocked Out", 22116, 4, 999_999),
@@ -374,6 +394,12 @@ pub fn inventory(save: &Save) -> Result<Vec<InventorySlot>, String> {
     (0..INVENTORY_SLOTS).map(|i| inventory_slot(save, i)).collect()
 }
 
+/// The lines (0-based) that hold this item. The game keeps one per item, so more than one is a duplicate.
+pub fn lines_of(save: &Save, item: &Entry) -> Result<Vec<(usize, InventorySlot)>, String> {
+    let holds = |s: &InventorySlot| !s.is_empty() && item.matches_memory(&[s.index, s.kind]);
+    Ok(inventory(save)?.into_iter().enumerate().filter(|(_, s)| holds(s)).collect())
+}
+
 /// The bytes an empty slot holds: item index 0xFF, item type 0 (the "Nothing" entry).
 pub const EMPTY_SLOT: [u8; 2] = [0xFF, 0];
 
@@ -412,7 +438,7 @@ fn check_item(item: &Entry) -> Result<(), String> {
 
 /// The first slot (0-based) that holds `item`.
 fn slot_holding(save: &Save, item: &Entry) -> Result<Option<usize>, String> {
-    Ok(inventory(save)?.iter().position(|s| !s.is_empty() && item.matches_memory(&[s.index, s.kind])))
+    Ok(lines_of(save, item)?.first().map(|l| l.0))
 }
 
 /// Slots (0-based) that hold the same item, one group for each item on more than one line.
@@ -498,12 +524,8 @@ pub fn max_owned_quantities(save: &mut Save) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fixtures::{early, fill_inventory, later};
+    use crate::fixtures::{early, fill_inventory, later, stat};
     use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES, OVERDRIVE_MODE_COUNTERS};
-
-    fn stat_named(n: &str) -> &'static Stat {
-        CHARACTER_STATS.iter().find(|s| s.label == n).unwrap()
-    }
 
     #[test]
     fn only_overdrive_modes_a_character_can_use_are_listed() {
@@ -626,12 +648,12 @@ mod tests {
     #[test]
     fn writes_clamp_to_the_limit_and_round_trip() {
         let mut s = early();
-        let hp = stat_named("Base HP");
+        let hp = stat("Base HP");
         assert_eq!(write_stat(&mut s, hp, 0, 1_000_000).unwrap(), 99999);
         assert_eq!(read_stat(&s, hp, 0).unwrap(), 99999);
         // neighbours untouched
         assert_eq!(read_stat(&s, hp, 1).unwrap(), 475);
-        assert_eq!(read_stat(&s, stat_named("Base MP"), 0).unwrap(), 12);
+        assert_eq!(read_stat(&s, stat("Base MP"), 0).unwrap(), 12);
     }
 
     #[test]

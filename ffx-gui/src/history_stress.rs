@@ -5,7 +5,7 @@
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
-use crate::warnings::Fix;
+use crate::warnings::{Fix, OnSave};
 use crate::{characters, fixtures, App};
 use ffx_core::copying::Source;
 use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
@@ -54,7 +54,7 @@ fn another<'a>(table: &'a [Entry], now: &[u8]) -> &'a Entry {
 
 /// Party gear nobody wears.
 fn spare(s: &Save, armor: bool) -> usize {
-    let free = |&i: &usize| Record::read(s, i).is_ok_and(|r| r.occupied() && r.equipped_on() == eq::NOBODY && r.owner() < 7 && r.is_armor() == armor);
+    let free = |&i: &usize| Record::read(s, i).is_ok_and(|r| r.occupied() && r.equipped_on() == edit::NOBODY && r.owner() < 7 && r.is_armor() == armor);
     (0..eq::RECORDS).find(free).unwrap()
 }
 
@@ -62,7 +62,7 @@ fn spare(s: &Save, armor: bool) -> usize {
 pub fn faulty() -> Vec<u8> {
     let mut file = fixtures::LATER.to_vec();
     let mut s = fixtures::save(&file);
-    edit::write_stat(&mut s, &edit::CHARACTER_STATS[0], YUNA, 1).unwrap();
+    edit::write_stat(&mut s, &edit::CURRENT_HP, YUNA, 1).unwrap();
     edit::write_stat(&mut s, &edit::OVERDRIVE_GAUGE_MAX, YUNA, 7).unwrap();
     // Ifrit's Hellfire.
     s.set_bit(15802, 1, false).unwrap();
@@ -99,17 +99,17 @@ pub fn one_of_each() -> Vec<Edit> {
     let mut all = vec![
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
-        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
-        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
+        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Saving(OnSave::Gauges))),
+        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Saving(OnSave::Overdrives))),
         edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
         edit("Fix a stat", &["pending::fix_stat", "pending::edit_with_stats", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
         edit("Fix the misplaced abilities", &["pending::stage", "abilities::put_back"], |a| a.fix(Fix::MisplacedAbilities)),
         edit("Combine duplicates", &["edit::combine_duplicates"], |a| a.fix(Fix::Combine)),
-        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::HpMp)),
+        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::Saving(OnSave::HpMp))),
         // Characters.
-        in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::CHARACTER_STATS[5], AURON, 77)),
+        in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
@@ -124,7 +124,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
-            aeon::set_stat(s, &own, VALEFOR + 1, &edit::BASE_STATS[3], 9)
+            aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)
         }),
         edit("Learn an overdrive mode", &["overdrive_modes::set_learned"], |a| {
             let s = &mut a.session.as_mut().unwrap().opened.save;

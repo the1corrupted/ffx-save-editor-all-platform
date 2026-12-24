@@ -323,7 +323,7 @@ pub(crate) static NAMED: &[Named] = &[
 
 /// Named values that every character has, with Tidus's offset.
 pub(crate) static PER_CHARACTER: &[Named] = &[
-    partly(PARTY, 22102, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
+    partly(PARTY, edit::EFFECTS_OFFSET, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
     partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
     partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."),
 ];
@@ -348,7 +348,7 @@ const MANAGED: &[Range<usize>] = &[
 ];
 
 /// The abilities and overdrive modes learned, of every character, from Tidus's offset.
-const MANAGED_PER_CHARACTER: &[Range<usize>] = &[22090..22102, edit::OVERDRIVE_MODE_FLAGS_OFFSET..edit::OVERDRIVE_MODE_FLAGS_OFFSET + 3];
+const MANAGED_PER_CHARACTER: &[Range<usize>] = &[edit::ABILITIES_OFFSET..edit::EFFECTS_OFFSET, edit::OVERDRIVE_MODE_FLAGS_OFFSET..edit::OVERDRIVE_MODE_FLAGS_OFFSET + 3];
 
 /// Every value the rest of the editor doesn't cover, in order of address. No two overlap.
 pub fn values() -> &'static [Value] {
