@@ -517,3 +517,34 @@ fn an_item_bundle_is_one_step() {
     t.app.go(Move::Undo);
     assert!(save(&t).same_content(&start));
 }
+
+/// The hover text of a bundle lists what is in it, and says why when it is grayed out.
+#[test]
+fn a_bundle_says_what_is_in_it_and_why_it_is_off() {
+    use crate::write_tests::frame_with_shapes;
+    use egui::Shape;
+    let mut t = Test::new("bundle-tip");
+    t.app.tab = Tab::Items;
+    let pointing_at = |t: &mut Test, label: &str| {
+        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        t.click("Actions ⏷");
+        // Also finds what is grayed out.
+        let nodes = t.nodes(1600.0);
+        let bounds = nodes.iter().find(|n| n.label() == Some(label)).unwrap().bounds().unwrap();
+        let at = pos2((bounds.x0 + bounds.x1) as f32 / 2.0, (bounds.y0 + bounds.y1) as f32 / 2.0);
+        // As a mouse moves: egui waits until it has, and then until it rests.
+        (0..5).for_each(|i| drop(t.frame(vec![Event::PointerMoved(pos2(at.x - 5.0 + i as f32, at.y))])));
+        (0..20).for_each(|_| drop(t.frame(vec![])));
+        let shapes = frame_with_shapes(&t.ctx, &mut t.app, vec![]).1;
+        t.click("Actions ⏷");
+        let text = |s: &Shape| if let Shape::Text(t) = s { t.galley.text().to_string() } else { String::new() };
+        shapes.iter().map(|s| text(&s.shape) + "\n").collect::<String>()
+    };
+    let shown = pointing_at(&mut t, "Spheres");
+    assert!(shown.contains("20 × Power Sphere") && shown.contains("10 × Warp Sphere"), "{shown}");
+    actions::get_99_of_every_item(&mut t.app.session.as_mut().unwrap().opened.save).unwrap();
+    let shown = pointing_at(&mut t, "Spheres");
+    assert!(shown.contains("You already have 99 of everything in it."), "{shown}");
+    let shown = pointing_at(&mut t, "Add suggested missing items");
+    assert!(shown.contains("Nothing is missing."), "{shown}");
+}
