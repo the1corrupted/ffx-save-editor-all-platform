@@ -832,6 +832,35 @@ fn the_technique_tabs_edit_their_own_list() {
     assert!(folder.untouched());
 }
 
+/// The Jecht Shot without its story flag is pointed out in the list and the window, and Fix turns on the flag only.
+#[test]
+fn the_jecht_shot_without_its_flag_gets_a_gray_warning() {
+    use crate::warnings::{self, Fix};
+    use ffx_core::misc_flags::JECHT_SHOT_CHALLENGE;
+    let folder = Folder::new("jecht-shot", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    app.blitz.open = true;
+    let shown = |app: &mut App| {
+        frame(&ctx, app, vec![]);
+        let shapes = frame_with_shapes(&ctx, app, vec![]).1;
+        let in_window = shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(warnings::JECHT_SHOT)));
+        let all = warnings::list(&app.session.as_ref().unwrap().opened.save);
+        (in_window, all.into_iter().find(|w| w.fix == Some(Fix::JechtShot)))
+    };
+    let start = app.session.as_ref().unwrap().opened.save.buf.clone();
+    assert_eq!(shown(&mut app), (false, None));
+    JECHT_SHOT_CHALLENGE.write(&mut app.session.as_mut().unwrap().opened.save, false).unwrap();
+    let (in_window, warning) = shown(&mut app);
+    assert!(in_window && warning.is_some_and(|w| w.soft));
+    app.fix(Fix::JechtShot);
+    assert_eq!(shown(&mut app), (false, None));
+    assert!(app.session.as_ref().unwrap().opened.save.buf == start);
+    assert!(folder.untouched());
+}
+
 /// The Abilities card adds and removes what its tab says. For a party member that waits on the grid; an aeon's goes into the save.
 #[test]
 fn the_ability_tabs_edit_their_own_kind() {

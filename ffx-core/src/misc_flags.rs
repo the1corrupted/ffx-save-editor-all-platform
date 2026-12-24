@@ -105,6 +105,9 @@ pub static BLITZBALL: &[MultiFlag] = &[
     MultiFlag::new("World Champion Unlocked", &[Bit::new(3189, 0, true)], None),
 ];
 
+/// The story flag of the challenge on the S.S. Winno, where Tidus learns the Jecht Shot.
+pub static JECHT_SHOT_CHALLENGE: &MultiFlag = &BLITZBALL[0];
+
 /// Story and world flags (Java Misc dialog). (4 entries, Java line 2451)
 pub static STORY: &[MultiFlag] = &[
     MultiFlag::new("Rikku Wearing Wetsuit", &[Bit::new(273, 0, true)], None),
