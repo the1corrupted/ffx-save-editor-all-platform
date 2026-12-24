@@ -241,7 +241,9 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 - **Dashed trail:** will be drawn.
 - **Discard** drops all marked nodes, new contents and moves. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
-Most of the **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that. Only the entries that clear trails wait for a save.
+Most of the **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that. Only **Reset All Nodes** and clearing trails wait for a save.
+
+**Reset All Nodes** gives every node what it has in a new game, locks included. Everyone keeps the nodes they unlocked and stays where they are.
 
 **Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
 

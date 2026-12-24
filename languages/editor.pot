@@ -3644,6 +3644,18 @@ msgid "Grid contents"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
+msgid "Reset All Nodes"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Every node already has what it starts the game with."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
 msgid "Max Sphere Grid"
 msgstr ""
 
