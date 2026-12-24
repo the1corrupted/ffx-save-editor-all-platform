@@ -1,9 +1,10 @@
 //! Items tab: the 112 inventory slots listed by position (like the Java editor, whether used or
-//! not) and the key-item flags.
+//! not) and the key-item flags. Only the lists to pick an item from are sorted by type.
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
+use ffx_core::item_groups::{self, ITEM_GROUPS};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
 use ffx_core::{actions, tables};
@@ -33,6 +34,38 @@ pub fn duplicate_list(save: &Save) -> Vec<Double> {
     let slot = |i: usize| edit::inventory_slot(save, i).ok();
     let double = |g: &Vec<usize>| Double { name: slot(g[0]).map(|s| s.name()).unwrap_or_default(), lines: g.iter().filter_map(|&i| Some((i, slot(i)?.quantity))).collect() };
     edit::duplicate_slots(save).unwrap_or_default().iter().map(double).collect()
+}
+
+/// A list of items to pick from, under a heading for each type. "Nothing" comes first and the battle moves last;
+/// `keep` can leave entries out.
+#[allow(clippy::too_many_arguments)]
+fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, width: f32, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
+    let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
+    let groups: Vec<widgets::Group> = titles.map(|title| widgets::Group { title, warn: None }).collect();
+    let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
+        _ if !keep(e) => (usize::MAX, 0),
+        Some((group, place)) => (group + 1, place),
+        None if e.matches_memory(&edit::EMPTY_SLOT) => (0, 0),
+        None => (ITEM_GROUPS.len() + 1, 0),
+    };
+    widgets::grouped_core(ui, id, tables::ITEMS, mem, current, width, filter, tip, none, &groups, place)
+}
+
+/// The space at the left of each column of the inventory.
+const COLUMN_GAP: f32 = 10.0;
+/// The width of the item boxes. They shrink to fit two columns of slots, but not below the first, which is wide enough for
+/// the names of the inventory items.
+const ITEM_W: std::ops::RangeInclusive<f32> = 180.0..=240.0;
+/// What two columns take up besides the item boxes, with a little to spare for the scroll bar.
+const TWO_COLUMNS_REST: f32 = 220.0;
+
+/// How many columns of slots fit in a width, and how wide their item boxes are.
+fn columns(width: f32) -> (usize, f32) {
+    let item_w = (width - TWO_COLUMNS_REST) / 2.0;
+    if item_w < *ITEM_W.start() {
+        return (1, *ITEM_W.end());
+    }
+    (2, item_w.min(*ITEM_W.end()))
 }
 
 pub struct State {
@@ -147,12 +180,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let taken: HashSet<&[u8]> = tables::ITEMS.iter().filter(on_a_line).map(|e| e.code).collect();
             let held = |e: &tables::Entry| taken.contains(e.code);
             let q = st.search.to_lowercase();
+            // Two columns go from left to right, then down, like the item menu in the game: odd slots left, even right.
+            let (columns, item_w) = columns(ui.available_width());
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
-                egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("Slot")).color(MUTED));
-                    ui.label(RichText::new(tr("Item")).color(MUTED));
-                    ui.label(RichText::new(tr("Qty")).color(MUTED));
+                // Each layout has an id of its own, as egui remembers the widths of a grid's columns.
+                egui::Grid::new(("inv", columns)).striped(true).spacing([COLUMN_GAP, 4.0]).show(ui, |ui| {
+                    for _ in 0..columns {
+                        ui.label(RichText::new(tr("Slot")).color(MUTED));
+                        ui.label(RichText::new(tr("Item")).color(MUTED));
+                        ui.label(RichText::new(tr("Qty")).color(MUTED));
+                    }
                     ui.end_row();
+                    let mut column = 0;
                     for i in 0..INVENTORY_SLOTS {
                         let Ok(slot) = edit::inventory_slot(save, i) else { continue };
                         if st.hide_empty && slot.is_empty() {
@@ -168,12 +207,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             tr("Items on other lines aren't listed.").to_string(),
                         ]
                         .join("\n");
-                        if let Some(e) = widgets::table_combo_where(ui, ("item", i), tables::ITEMS, &[slot.index, slot.kind], 240.0, &mut st.combo_filter, tip, |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
+                        if let Some(e) = item_combo(ui, ("item", i), &[slot.index, slot.kind], widgets::entry_label(tables::ITEMS, &[slot.index, slot.kind]), item_w, &mut st.combo_filter, tip, "", |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
                             dirty |= edit::set_slot_item(save, i, e).is_ok();
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
                             dirty |= edit::set_slot_quantity(save, i, v as u8).is_ok();
                         }
+                        column = (column + 1) % columns;
+                        if column == 0 {
+                            ui.end_row();
+                        }
+                    }
+                    if column > 0 {
                         ui.end_row();
                     }
 
@@ -183,7 +228,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
                         let tip = tr("Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.").to_string();
-                        if let Some(e) = widgets::table_picker(ui, "add_item", tables::ITEMS, tr("Add item…"), 240.0, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
+                        if let Some(e) = item_combo(ui, "add_item", &[], tr("Add item…").to_owned(), item_w, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
                                     dirty = true;
@@ -195,21 +240,38 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     })
                     .response
                     .on_disabled_hover_text(tr("All 112 slots are used. Clear a slot first."));
+                    let note = RichText::new(if free == 0 { tr("Inventory full") } else { &st.add_msg }).small().color(MUTED);
                     ui.horizontal(|ui| {
                         let mut q = st.add_qty as u32;
                         if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text(tr("Quantity to add")).changed() {
                             st.add_qty = q as u8;
                         }
-                        if free == 0 {
-                            ui.label(RichText::new(tr("Inventory full")).small().color(MUTED));
-                        } else if !st.add_msg.is_empty() {
-                            ui.label(RichText::new(&st.add_msg).small().color(MUTED));
+                        if columns == 1 {
+                            ui.label(note.clone());
                         }
                     });
+                    // Beside the quantity it would push the second column away.
+                    if columns == 2 {
+                        ui.label("");
+                        ui.label(note);
+                    }
                     ui.end_row();
                 });
             });
         });
     });
     dirty
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_columns_fit_in_the_smallest_window() {
+        // What the inventory gets in a window of 900 (the least the window allows) and of 1180 pixels (its first size).
+        assert_eq!(columns(626.0), (2, 203.0));
+        assert_eq!(columns(906.0), (2, 240.0));
+        assert_eq!(columns(500.0), (1, 240.0));
+    }
 }

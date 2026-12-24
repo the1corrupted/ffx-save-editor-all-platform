@@ -836,6 +836,31 @@ msgstr ""
 msgid "no Switch header was available from the source, so the default was used (override with --switch-header)"
 msgstr ""
 
+#: ffx-core/src/item_groups.rs
+msgid "Medicine"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Attack items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Support items"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Distillers"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+#: ffx-gui/src/chapter_window.rs
+msgid "Spheres"
+msgstr ""
+
+#: ffx-core/src/item_groups.rs
+msgid "Other items"
+msgstr ""
+
 #: ffx-core/src/language.rs
 msgid "English"
 msgstr ""
@@ -1645,10 +1670,6 @@ msgstr[1] ""
 #: ffx-gui/src/chapter_window.rs
 #, python-brace-format
 msgid "{left} left: no node within reach"
-msgstr ""
-
-#: ffx-gui/src/chapter_window.rs
-msgid "Spheres"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -2635,6 +2656,10 @@ msgid "{item}: {lines}"
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Not inventory items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Key Items"
 msgstr ""
 
@@ -2739,11 +2764,11 @@ msgid "All 112 slots are used. Clear a slot first."
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Quantity to add"
+msgid "Inventory full"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Inventory full"
+msgid "Quantity to add"
 msgstr ""
 
 #: ffx-gui/src/main.rs
