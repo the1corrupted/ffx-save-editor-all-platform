@@ -3,12 +3,13 @@
 
 use crate::widgets::{self, card, number, offset_tip, MUTED};
 use eframe::egui::{self, RichText, Ui};
-use ffx_core::bundles::BUNDLES;
+use ffx_core::bundles::{self, Bundle, BUNDLES};
 use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
 use ffx_core::item_groups::{self, ITEM_GROUPS};
 use ffx_core::misc_flags::KEY_ITEMS;
 use ffx_core::save::Save;
+use ffx_core::supplies;
 use ffx_core::{actions, tables};
 use ffx_core::translate::{self, msg, tr};
 use std::collections::HashSet;
@@ -116,6 +117,41 @@ impl State {
     }
 }
 
+const ADDS: &str = msg!("Adds to what you have, up to 99 of each.");
+
+/// Such as "10 × Potion".
+fn amount(name: &str, n: u32) -> String {
+    tr!("{n} × {item}", n, item = tr(name))
+}
+
+/// The submenu of a bundle: all of it, then each item, in columns so that the spheres fit too. Returns true if the save was
+/// changed.
+fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle) -> bool {
+    const ROWS: usize = 10;
+    const COLUMN_W: f32 = 160.0;
+    let mut dirty = false;
+    let all = bundle.items.iter().map(|&(name, n)| amount(name, n.into())).collect();
+    if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), all, tr(ADDS), bundles::blocked(save, bundle.items)) {
+        dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
+    }
+    ui.separator();
+    ui.horizontal_top(|ui| {
+        for column in bundle.items.chunks(ROWS) {
+            ui.allocate_ui_with_layout(egui::vec2(COLUMN_W, 0.0), egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                for item in column {
+                    let (name, one) = (item.0, std::slice::from_ref(item));
+                    let label = amount(name, item.1.into());
+                    let have = tr!("You have {n}", n = supplies::held(save, name));
+                    if widgets::menu_action(ui, &label, &have, vec![], tr("Adds to what you have, up to 99."), bundles::blocked(save, one)) {
+                        dirty |= st.did(bundles::add(save, one), tr!("Added: {what}", what = label));
+                    }
+                }
+            });
+        }
+    });
+    dirty
+}
+
 /// The Actions menu: what changes the whole inventory, sorting, the bundles, then what the party lacks at its point of the
 /// story. Returns true if the save was changed.
 fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
@@ -150,14 +186,9 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             }
         }
     });
-    let amount = |name: &str, n: u32| tr!("{n} × {item}", n, item = tr(name));
-    let note = tr("Adds to what you have, up to 99 of each.");
     ui.separator();
     for bundle in &BUNDLES {
-        let items = bundle.items.iter().map(|&(name, n)| amount(name, n.into())).collect();
-        if widgets::menu_action(ui, tr(bundle.name), tr(bundle.about), items, note, bundle.blocked(save)) {
-            dirty |= st.did(bundle.add(save), tr!("Added: {what}", what = tr(bundle.name)));
-        }
+        ui.menu_button(tr(bundle.name), |ui| dirty |= bundle_menu(ui, st, save, bundle));
     }
     ui.separator();
     if st.chapters.is_empty() {
@@ -167,7 +198,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let missing = c.missing_items(save);
         let items = missing.items.iter().chain(&missing.no_room).map(|&(name, n)| amount(name, n)).collect();
         let about = tr!("What you lack at chapter {number}, {place}, by the Chapter Skip table", number = c.number, place = c.place());
-        if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, note, missing.items_blocked(save)) {
+        if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, tr(ADDS), missing.items_blocked(save)) {
             let done = tr!("Added what was missing at {place}", place = c.place());
             dirty |= st.did(missing.give(save), done);
         }

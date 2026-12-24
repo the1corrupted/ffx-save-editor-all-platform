@@ -1,4 +1,4 @@
-//! Sets of items of one kind to add to the inventory in one go, from the Items tab's Actions menu.
+//! Sets of items of one kind to add to the inventory, one by one or in one go, from the Items tab's Actions menu.
 //!
 //! What a party lacks at its point of the story isn't here: that is `Chapter::missing_items`.
 
@@ -82,22 +82,21 @@ pub static BUNDLES: [Bundle; 3] = [
     },
 ];
 
-impl Bundle {
-    /// Why the bundle can't be added: there aren't enough empty slots, or it would change nothing.
-    pub fn blocked(&self, save: &Save) -> Option<String> {
-        let held: Vec<u32> = self.items.iter().map(|(name, _)| held(save, name)).collect();
-        if held.iter().all(|&n| n >= MAX_QUANTITY.into()) {
-            return Some(tr("You already have 99 of everything in it.").into());
-        }
-        no_slots(save, held.iter().filter(|&&n| n == 0).count())
+/// Why these items (all of a bundle, or one of them) can't be added: there aren't enough empty slots, or it would change
+/// nothing.
+pub fn blocked(save: &Save, items: &[(&str, u8)]) -> Option<String> {
+    let held: Vec<u32> = items.iter().map(|(name, _)| held(save, name)).collect();
+    if held.iter().all(|&n| n >= MAX_QUANTITY.into()) {
+        return Some(if items.len() == 1 { tr("You already have 99.") } else { tr("You already have 99 of each.") }.into());
     }
+    no_slots(save, held.iter().filter(|&&n| n == 0).count())
+}
 
-    /// Add everything to what the inventory holds, up to 99 of each, or nothing if the bundle is blocked.
-    pub fn add(&self, save: &mut Save) -> Result<(), String> {
-        match self.blocked(save) {
-            Some(why) => Err(why),
-            None => edit::add_items(save, self.items),
-        }
+/// Add these items to what the inventory holds, up to 99 of each, or nothing if that is blocked.
+pub fn add(save: &mut Save, items: &[(&str, u8)]) -> Result<(), String> {
+    match blocked(save, items) {
+        Some(why) => Err(why),
+        None => edit::add_items(save, items),
     }
 }
 
@@ -125,8 +124,8 @@ mod tests {
         for bundle in &BUNDLES {
             for before in [early(), later()] {
                 let mut s = before.clone();
-                bundle.add(&mut s).unwrap();
-                bundle.add(&mut s).unwrap();
+                add(&mut s, bundle.items).unwrap();
+                add(&mut s, bundle.items).unwrap();
                 for &(name, n) in bundle.items {
                     let item = find_name(ITEMS, name).unwrap();
                     assert_eq!(held(&s, name), (held(&before, name) + 2 * u32::from(n)).min(99), "{} {name}", bundle.name);
@@ -150,12 +149,12 @@ mod tests {
         let clear = |s: &mut Save, slot| edit::empty_slot(s, slot).unwrap();
         clear(&mut s, 111);
         let before = s.clone();
-        assert!(bundle.blocked(&s).is_some() && bundle.add(&mut s).is_err());
+        assert!(blocked(&s, bundle.items).is_some() && add(&mut s, bundle.items).is_err());
         assert!(s.buf == before.buf);
         // With a slot for each, both fit.
         clear(&mut s, 110);
-        assert!(bundle.blocked(&s).is_none());
-        bundle.add(&mut s).unwrap();
+        assert!(blocked(&s, bundle.items).is_none());
+        add(&mut s, bundle.items).unwrap();
         assert_eq!((held(&s, "Soft"), held(&s, "Remedy"), free_slots(&s)), (10, 10, 0));
     }
 
@@ -164,7 +163,7 @@ mod tests {
         let mut s = early();
         crate::actions::get_99_of_every_item(&mut s).unwrap();
         let before = s.clone();
-        assert!(BUNDLES.iter().all(|b| b.add(&mut s).is_err()));
+        assert!(BUNDLES.iter().all(|b| add(&mut s, b.items).is_err()));
         assert!(s.buf == before.buf);
     }
 }
