@@ -733,7 +733,7 @@ mod tests {
     }
 
     /// The route of Max Stats is saved as it was drawn, also with other changes pending: a node, an ability taken
-    /// away, a lock opened. A second click keeps it, and locking a node again takes the trail there away.
+    /// away, a lock opened. A second click keeps it, and so does locking one of its nodes again.
     #[test]
     fn max_stats_keeps_its_route_among_pending_changes() {
         let mut save = fixtures::save(fixtures::LATER);
@@ -760,9 +760,7 @@ mod tests {
 
         let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::sphere_window::Unlock::TurningOn);
         grid.toggle(&save, node, 0);
-        let new = grid.applied(&save).unwrap();
-        let touching: Vec<_> = sphere::links(sphere::Grid::of(&save)).into_iter().enumerate().filter(|(_, (a, b))| *a == node || *b == node).collect();
-        assert!(touching.iter().all(|&(l, _)| !sphere::travelled(&new, l, 0).unwrap()));
+        assert!(links(&grid.applied(&save).unwrap()) == links(&want));
     }
 
     /// Once the nodes are saved, a later Discard leaves the stats alone.
@@ -817,7 +815,7 @@ mod tests {
         assert!(overdrives::of(edit::LULU).all(|i| overdrives::is_on(&save, i)));
     }
 
-    /// Ticking an ability here saves the same as clicking its node on the map: the ability, the node, the trails and
+    /// Ticking an ability here saves the same as clicking its node on the map: the ability, the node and
     /// Lulu's Fury. So does going back, also among the pending nodes of Max Stats.
     #[test]
     fn an_ability_and_its_node_change_alike() {

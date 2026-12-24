@@ -266,18 +266,6 @@ impl Changes {
         }
     }
 
-    /// Trails that were filled in when the save was opened (`trails::fill_in`): character and number of links.
-    pub(crate) fn add_trails(&mut self, filled: &[(usize, usize)]) {
-        let trail = |&(ch, n): &(usize, usize)| on_node(ch, &trn!(n, "{n} missing trail", "{n} missing trails", n), true);
-        let new: Vec<_> = filled.iter().map(trail).collect();
-        match self.areas.iter_mut().find(|a| a.about == About::SphereGrid) {
-            Some(grid) => grid.changes.extend(new),
-            None if new.is_empty() => {}
-            // Before the other areas, as in `fields`.
-            None => self.areas.insert(0, Area { about: About::SphereGrid, changes: new }),
-        }
-    }
-
     pub(crate) fn add_language(&mut self, old: &str, new: &str) {
         self.add(About::Language, vec![Change::other(tr("Save as"), old, new)]);
     }

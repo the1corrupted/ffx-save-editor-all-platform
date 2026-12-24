@@ -8,7 +8,7 @@
 //!   The Java editor always walks 8748..=10466, i.e. 860 slots, whatever the grid.
 //! * the grid in use: byte 15693, bit 6 = Standard, bit 7 = Expert, neither = Original.
 //! * links: 881 bytes from 11308 with the same per-character bits, set for links that character has
-//!   walked along (Java "Activate All Links"). `trails` keeps them in step with the nodes.
+//!   walked along (Java "Activate All Links"). See `trails`.
 //! * where each party member stands: 7 little-endian u16 node numbers from 12588.
 //!
 //! Every change made here keeps what the characters know in step with their activated ability nodes
@@ -16,7 +16,7 @@
 //!
 //! The save holds no geometry: nodes and links are numbered lists. Where they are is in `map_text`.
 
-use crate::abilities::{grid_edit, grid_edit_alone};
+use crate::abilities::grid_edit;
 use crate::save::Save;
 use crate::translate::{tr, trn};
 use std::collections::{BTreeMap, BTreeSet};
@@ -98,8 +98,7 @@ pub fn change_nodes(s: &mut Save, types: &BTreeMap<usize, u8>, act: &BTreeMap<(u
     })
 }
 
-/// What someone does on the grid as they walk, the way Auto-build plans it: their trails come from their steps, and
-/// not from the nodes they unlock.
+/// What someone does on the grid as they walk, the way Auto-build plans it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Walked {
     /// (node, character) for each node unlocked on the way.
@@ -112,7 +111,7 @@ pub struct Walked {
 
 pub fn walk(s: &mut Save, w: &Walked) -> Result<(), String> {
     w.nodes.iter().map(|(i, _)| i).chain(&w.locks).try_for_each(|&i| check_node(i))?;
-    grid_edit_alone(s, |s| {
+    grid_edit(s, |s| {
         w.locks.iter().try_for_each(|&i| write_type(s, i, EMPTY_NODE))?;
         w.nodes.iter().try_for_each(|&(i, ch)| write_bit(s, i, ch, true))
     })?;

@@ -233,8 +233,8 @@ pub struct Pending {
     pos: BTreeMap<usize, u32>,
     /// save node -> new node type (for example, a lock removed with a Key Sphere becomes an empty node)
     types: BTreeMap<usize, u8>,
-    /// What Auto-build walked, and the route Max Stats drew. The nodes and locks are also in `act` and `types`. The trails of all other nodes aren't
-    /// kept: they follow from the nodes (`ffx_core::trails`).
+    /// What Auto-build walked, and the route Max Stats drew. The nodes and locks are also in `act` and `types`. The way to a
+    /// character who was moved isn't kept: it follows from `pos` (`ffx_core::trails`).
     walked: Walked,
     /// character -> sphere levels to count as spent, and the change to their unspent ones
     levels: BTreeMap<usize, (u32, i32)>,
@@ -314,25 +314,26 @@ impl Pending {
     /// Forget everything staged for a node.
     pub fn put_back(&mut self, save: &Save, node: usize) {
         self.types.remove(&node);
-        (0..PARTY).for_each(|ch| self.drop_act(save, node, ch));
+        (0..PARTY).for_each(|ch| self.drop_act(node, ch));
         if self.walked.locks.remove(&node) || sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
-            self.drop_walked_links(save, node, |_| true);
+            self.drop_walked_links(save, node);
         }
     }
 
-    /// Forget a staged change to who has a node. If Auto-build made it, the trail it walked there goes too.
-    fn drop_act(&mut self, save: &Save, node: usize, ch: usize) {
+    /// Forget a staged change to who has a node. The trail that was walked past it stays, until the last node
+    /// unlocked along the way is gone.
+    fn drop_act(&mut self, node: usize, ch: usize) {
         self.act.remove(&(node, ch));
         if self.walked.nodes.remove(&(node, ch)) {
             let last = !self.walked.nodes.iter().any(|n| n.1 == ch);
-            self.drop_walked_links(save, node, |c| c == ch);
             self.walked.links.retain(|l| l.1 != ch || !last);
         }
     }
 
-    fn drop_walked_links(&mut self, save: &Save, node: usize, whose: impl Fn(usize) -> bool) {
+    /// Forget the trails that were walked through a lock that is closed again.
+    fn drop_walked_links(&mut self, save: &Save, node: usize) {
         let links = sphere::links(Grid::of(save));
-        self.walked.links.retain(|&(l, c)| !whose(c) || links.get(l).is_none_or(|&(a, b)| a != node && b != node));
+        self.walked.links.retain(|&(l, _)| links.get(l).is_none_or(|&(a, b)| a != node && b != node));
     }
 
     /// A Key Sphere on a lock node: in the game the lock is removed and an empty node is left in
@@ -342,7 +343,7 @@ impl Pending {
         if self.unlocking(node) && sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
             self.types.remove(&node);
             self.walked.locks.remove(&node);
-            self.drop_walked_links(save, node, |_| true);
+            self.drop_walked_links(save, node);
             return true;
         }
         if self.node_type(save, node).is_some_and(sphere::is_lock) {
@@ -399,7 +400,7 @@ impl Pending {
             return;
         }
         if sphere::activated(save, node, ch).ok() == Some(on) {
-            self.drop_act(save, node, ch);
+            self.drop_act(node, ch);
         } else {
             self.act.insert((node, ch), on);
         }
@@ -443,7 +444,7 @@ impl Pending {
     /// Stage a change to the grid made by any `sphere` or `abilities` function, so it shows as pending
     /// in this window and waits for a save. `change` runs on a copy of the save with everything pending
     /// applied; node types, activations, positions and sphere levels that then differ from the save are
-    /// staged. Trails follow from those.
+    /// staged.
     /// Anything else it writes is dropped, but is in the copy this returns. `edit` writes it to the save.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
         let mut new = self.applied(save)?;
@@ -472,7 +473,7 @@ impl Pending {
         p.stats = std::mem::take(&mut self.stats);
         p.walked = std::mem::take(&mut self.walked);
         let gone: Vec<_> = p.walked.nodes.iter().copied().filter(|n| p.act.get(n) != Some(&true)).collect();
-        gone.into_iter().for_each(|(n, c)| p.drop_act(save, n, c));
+        gone.into_iter().for_each(|(n, c)| p.drop_act(n, c));
         p.walked.locks.retain(|n| p.types.get(n) == Some(&sphere::EMPTY_NODE));
         *self = p;
         Ok(new)
@@ -489,13 +490,8 @@ impl Pending {
         Ok(())
     }
 
-    /// Keep the trails that Max Stats drew for `chars`, which `new` from `stage` has: they are a route, and don't follow
-    /// from the nodes one by one.
+    /// Keep the trails that Max Stats drew for `chars`, which `new` from `stage` has.
     pub fn keep_route(&mut self, save: &Save, new: &Save, chars: &[usize]) {
-        // Nodes taken away have taken their trails along by then.
-        let mut save = save.clone();
-        _ = self.before_routes(&mut save);
-        let save = &save;
         let party = || chars.iter().copied().filter(|&c| c < PARTY);
         self.walked.nodes.extend(self.act.iter().filter(|(k, on)| **on && chars.contains(&k.1)).map(|(&k, _)| k));
         let on = |s: &Save, l, c| sphere::travelled(s, l, c) == Ok(true);
@@ -511,7 +507,7 @@ impl Pending {
 
     /// Make any change to what the user sees, which is the save with everything pending in it. What it does to the grid,
     /// and the abilities that go with nodes, become pending. The rest goes into the save, so that saving gives what the change made.
-    /// Only trails don't wait on their own: they follow from the nodes. Returns whether the save itself changed.
+    /// Returns whether the save itself changed.
     ///
     /// Whatever can touch both comes through here: learning abilities, Max Stats, Auto-build, the fixes and Clone.
     pub fn edit(&mut self, save: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<bool, String> {
@@ -662,20 +658,10 @@ impl Pending {
         self.types.retain(|&n, t| sphere::node_type(save, n).ok() != Some(*t));
         self.walked.nodes.retain(|n| self.act.get(n) == Some(&true));
         self.walked.locks.retain(|n| self.types.contains_key(n));
-        // A trail in the save can still be needed: nodes taken away take it along first.
-        let loses: [bool; PARTY] = std::array::from_fn(|c| self.act.iter().any(|(&(_, k), &on)| k == c && !on));
-        self.walked.links.retain(|&(l, c)| loses[c] || sphere::travelled(save, l, c) == Ok(false));
+        self.walked.links.retain(|&(l, c)| sphere::travelled(save, l, c) == Ok(false));
         // There is nothing to take back once the save holds every stat node and none is being turned off.
         let act = &self.act;
         self.stats.retain(|&c, _| act.keys().any(|&(n, k)| k == c && sphere::node_type(save, n).is_ok_and(sphere::is_stat)) || (0..NODE_SLOTS).any(|n| sphere::node_type(save, n).is_ok_and(sphere::is_stat) && sphere::activated(save, n, c) == Ok(false)));
-    }
-
-    /// Write the new contents and the nodes taken away.
-    fn before_routes(&self, save: &mut Save) -> Result<(), String> {
-        let own = |n: &usize| self.walked.locks.contains(n);
-        let types = self.types.iter().filter(|t| !own(t.0)).map(|(&n, &t)| (n, t)).collect();
-        let lost = self.act.iter().filter(|((n, _), on)| !**on && !own(n)).map(|(&k, &on)| (k, on)).collect();
-        sphere::change_nodes(save, &types, &lost)
     }
 
     /// Write everything to the save. Returns true if anything changed.
@@ -683,10 +669,8 @@ impl Pending {
         let any = !self.is_empty();
         let opened: Vec<_> = self.types.iter().filter(|&(&n, &t)| t == sphere::EMPTY_NODE && sphere::node_type(save, n).is_ok_and(sphere::is_lock)).map(|t| *t.0).collect();
         if any {
-            // The routes come after what they have to find, and before the rest, whose trails join them.
-            self.before_routes(save)?;
-            sphere::walk(save, &self.walked)?;
             sphere::change_nodes(save, &self.types, &self.act)?;
+            sphere::walk(save, &self.walked)?;
         }
         for (&c, &n) in &self.pos {
             let before = sphere::position(save, c)? as usize;
@@ -2024,28 +2008,41 @@ mod tests {
         Pending::default().can_set(save, n, ch)
     }
 
-    /// Trails follow what is pending, so taking a change back takes its trails along, to the byte.
+    /// Moving someone draws their way there, also past nodes they haven't unlocked, and unlocks nothing.
     #[test]
-    fn taking_a_change_back_leaves_no_trail() {
+    fn a_move_draws_the_way_and_unlocks_nothing() {
+        let save = fixtures::save(fixtures::LATER);
+        let nodes = |s: &Save| s.buf[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
+        let mut passed = 0;
+        for to in (0..NODE_SLOTS).step_by(7).filter(|&n| sphere::node_type(&save, n).is_ok_and(|t| t != 0xFF && !sphere::is_lock(t))) {
+            let mut p = Pending::default();
+            p.set_position(&save, 0, to as u32);
+            let new = p.applied(&save).unwrap();
+            assert!(nodes(&new) == nodes(&save));
+            let on = |s: &Save, l| sphere::travelled(s, l, 0).unwrap();
+            let drawn = sphere::links(Grid::of(&save)).into_iter().enumerate().filter(|&(l, _)| on(&new, l) && !on(&save, l));
+            passed += drawn.filter(|(_, (a, b))| [*a, *b].iter().all(|&n| sphere::node_type(&save, n).unwrap() != sphere::EMPTY_NODE && !sphere::activated(&save, n, 0).unwrap())).count();
+        }
+        assert!(passed > 50, "{passed}");
+    }
+
+    /// Unlocking or locking a node draws no trail and takes none away. Taking it back leaves the save as it was.
+    #[test]
+    fn a_click_on_a_node_leaves_the_trails_alone() {
         let save = fixtures::save(fixtures::LATER);
         let trails = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
         let mut p = Pending::default();
-        let (mut drawn, mut erased) = (0, 0);
         for (n, ch) in (0..NODE_SLOTS).flat_map(|n| (0..PARTY).map(move |ch| (n, ch))).filter(|&(n, ch)| p_can(&save, n, ch)) {
-            let on = sphere::activated(&save, n, ch).unwrap();
             // Every node they have, and some of the others.
-            if !on && n % 9 != 0 {
+            if !sphere::activated(&save, n, ch).unwrap() && n % 9 != 0 {
                 continue;
             }
             p.toggle(&save, n, ch);
-            let count = |s: &Save| trails(s).iter().map(|b| b.count_ones()).sum::<u32>();
-            let (before, after) = (count(&save), count(&p.applied(&save).unwrap()));
-            *(if on { &mut erased } else { &mut drawn }) += usize::from(before != after);
-            assert!(if on { after <= before } else { after >= before });
+            let new = p.applied(&save).unwrap();
+            assert!(new.buf != save.buf && trails(&new) == trails(&save));
             p.toggle(&save, n, ch);
             assert!(p.is_empty() && p.applied(&save).unwrap().buf == save.buf);
         }
-        assert!(drawn > 0 && erased > 50, "{drawn} {erased}");
     }
 
     #[test]
@@ -2100,7 +2097,7 @@ mod tests {
             op(&mut direct).unwrap();
             p.prune(&save);
             assert!(save.buf == start);
-            // Which way trails go through empty nodes depends on what was unlocked first.
+            // Moving someone also draws their way there, which `sphere::set_position` alone doesn't.
             let mut staged = p.applied(&save).unwrap();
             let links = sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT;
             staged.buf[links.clone()].copy_from_slice(&direct.buf[links]);

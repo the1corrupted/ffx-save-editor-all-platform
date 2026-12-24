@@ -15,7 +15,6 @@ use crate::overdrives;
 use crate::save::Save;
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::SPHERE_GRID_NODES;
-use crate::trails;
 use crate::translate::tr;
 use std::sync::OnceLock;
 
@@ -93,16 +92,9 @@ fn nodes(s: &Save, a: &GridAbility) -> Result<Vec<usize>, String> {
     Ok(found)
 }
 
-/// Teach a character an ability or take it away, on the sphere grid too, trails included. If several nodes teach it,
-/// all of them go on or off.
+/// Teach a character an ability or take it away, on the sphere grid too. If several nodes teach it, all of them
+/// go on or off.
 pub fn set(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
-    let before = trails::nodes(s);
-    set_alone(s, ch, a, on)?;
-    trails::follow(s, &before)
-}
-
-/// `set` without the trails.
-fn set_alone(s: &mut Save, ch: usize, a: &GridAbility, on: bool) -> Result<(), String> {
     set_character_flag(s, a.flag, ch, on)?;
     if ch >= PARTY {
         return Ok(());
@@ -137,15 +129,8 @@ fn on_grid(s: &Save) -> Result<Vec<(bool, u8)>, String> {
 }
 
 /// Make any change to the grid, then let what each character knows follow it: an ability whose last
-/// active node went is forgotten, one that gained an active node is learned. Their trails follow too.
+/// active node went is forgotten, one that gained an active node is learned.
 pub(crate) fn grid_edit(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
-    let before = trails::nodes(s);
-    grid_edit_alone(s, change)?;
-    trails::follow(s, &before)
-}
-
-/// `grid_edit` without the trails.
-pub(crate) fn grid_edit_alone(s: &mut Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<(), String> {
     let before = on_grid(s)?;
     change(s)?;
     let after = on_grid(s)?;
@@ -166,8 +151,7 @@ pub fn sync(s: &mut Save) -> Result<Vec<(usize, &'static str)>, String> {
     for ch in 0..PARTY {
         for (a, &(exists, active)) in all().iter().zip(&grid) {
             if exists && character_flag(s, a.flag, ch)? != (active >> ch & 1 == 1) {
-                // Without trails: a new game has none, and `trails::fill_in` adds those a save is missing.
-                set_alone(s, ch, a, true)?;
+                set(s, ch, a, true)?;
                 fixed.push((ch, a.flag.label));
             }
         }

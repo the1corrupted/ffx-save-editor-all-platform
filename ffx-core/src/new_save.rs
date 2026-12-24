@@ -10,7 +10,7 @@ use crate::aeon::{self, OwnStats};
 use crate::chapter;
 use crate::edit::{self, char_offset, BASE_STATS, CHARACTERS, CHARACTER_COUNT, FIRST_AEON, SEYMOUR};
 use crate::equipment::{self as eq, NOBODY};
-use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
+use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
 use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
@@ -167,13 +167,6 @@ pub(crate) fn positions(grid: Grid) -> [u32; sphere::PARTY] {
         Grid::Expert => [43, 9, 38, 13, 24, 19, 80],
         _ => [0, 341, 540, 637, 56, 224, 448],
     }
-}
-
-/// Whether a new game has this character know what nodes of this type teach.
-pub(crate) fn starts_with(ch: usize, node_type: u8) -> bool {
-    // A flag's bit can be in a later byte.
-    let known = |f: &Flag| START[ch].known[f.offset - KNOWN + f.bit / 8] >> (f.bit % 8) & 1 == 1;
-    abilities::all().iter().any(|a| a.node == node_type && known(a.flag))
 }
 
 /// A new save at Baaj Temple with a full checksum, in English.

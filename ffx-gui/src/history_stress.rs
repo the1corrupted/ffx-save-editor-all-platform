@@ -350,13 +350,12 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 14] = [
+const NO_EDIT: [(&str, &str); 13] = [
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("actions::sync_copies", "runs when the file is written"),
     ("actions::sync_wetsuit", "goes along with an edit under Misc / Flags"),
     ("language::apply", "runs when the file is written; the pick itself is an edit"),
-    ("trails::fill_in", "runs when a file is opened"),
     ("trails::walk_to_character", "goes along with a pending position"),
     ("trails::walk_on", "goes along with a pending lock"),
     ("sphere::walk", "writes what Auto-build walked when the file is written"),

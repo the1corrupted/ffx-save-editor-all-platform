@@ -322,13 +322,6 @@ msgid "{who}: {text}"
 msgstr ""
 
 #: ffx-core/src/changes.rs
-#, python-brace-format
-msgid "{n} missing trail"
-msgid_plural "{n} missing trails"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ffx-core/src/changes.rs
 #: ffx-gui/src/files.rs
 msgid "Save as"
 msgstr ""
@@ -964,11 +957,6 @@ msgstr ""
 #: ffx-core/src/session.rs
 #: ffx-gui/src/widgets.rs
 msgid "Saved"
-msgstr ""
-
-#: ffx-core/src/session.rs
-#, python-brace-format
-msgid "Filled in missing sphere grid trails for {names}"
 msgstr ""
 
 #: ffx-core/src/session.rs
