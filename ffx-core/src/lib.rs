@@ -19,6 +19,7 @@ pub mod edit;
 pub mod equipment;
 pub mod flags;
 pub mod format;
+pub mod item_groups;
 pub mod language;
 pub mod misc;
 pub mod misc_flags;
