@@ -923,7 +923,7 @@ The Java editor's number for each action, for finding it in the Java source:
 | Activate All Nodes: one character, everyone | 22, 15 |
 | Deactivate All Nodes: one character, everyone | 23, 16 |
 | Activate All Links: one character, everyone | 37, 35 |
-| Deactivate All Links: one character, everyone | 38, 36 |
+| Clear trails (Java: Deactivate All Links): one character, everyone | 38, 36 |
 | Max Sphere Grid | 19 |
 | Maximize, Minimize All Stat Nodes | 17, 33 |
 | Delete All Nodes, Non-Ability, Lock, Stat, Ability | 11, 12, 13, 14, 32 |
@@ -947,10 +947,10 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
   showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
   source, clicking a lock no longer toggles its activation bits: it stages a node type change to
-  Empty (type 1), written on save. The activation byte is left as saved.
+  Empty (type 1), written on save. Any node that becomes empty also loses its activation bits.
   Checked against two Steam saves from before and after Tidus used a Lv. 1 Key Sphere on node 1
   (`ffx-core/tests/fixtures/keysphere_before` and `keysphere_after`): the node's type went from 39
-  to 1 and its activation byte was unchanged. The game also used up one Lv. 1 Key Sphere
+  to 1 and its activation byte, set by hand, was unchanged. The game also used up one Lv. 1 Key Sphere
   (inventory quantity 2 to 1), and Tidus moved onto the node, which set his bit on link 0, moved
   his position from node 0 to 1, and spent a sphere level (5 to 4, levels used 0 to 1). The editor
   only does the node type change; moving and the item count stay separate edits.
@@ -987,8 +987,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 * Unlocking: pick a character at the top. Nodes they have unlocked are ringed, and small
   dots around a node show which other characters have it too (several characters can share a node,
   e.g. after a Friend Sphere). A click toggles the node for that character.
-  The mouse never moves a character: change where a character stands only by typing the node
-  number in "Standing on node". Changes are staged in
+  The right-click menu and "Standing on node" move a character through `Pending::move_to`. Walking draws
+  the way (`trails::walk`) up to the first closed lock, and is kept as a walk until the save is written, so
+  opening the lock carries it on. Teleporting draws nothing and ends such a walk (see Known issues). Changes are staged in
   `sphere_window::Pending`, which belongs to the app, not the window: closing and reopening the grid
   window keeps them, and the main window's Sphere Grid button shows how many are waiting. "Save all"
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
@@ -1031,6 +1032,13 @@ seven party members, so the editor keeps them the same:
   node types go Focus, Reflex, Aim.
 * Attack, Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss and Defend aren't on the grid and are the
   same for a given character in every save checked. They aren't shown and are never written.
+
+#### Known issues
+
+* **A walk stopped at a lock ends when the save is written.** Opening that lock after saving doesn't continue the trail.
+  The save holds only links and where a character stands, so a stopped walk looks the same as a teleport, and drawing
+  the rest would give a trail to someone who teleported. Decided not to fix. To get the trail, open the lock before
+  saving, or walk the character there again from the near side of the lock.
 
 #### Edition detection
 

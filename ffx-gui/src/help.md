@@ -190,7 +190,17 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
 - **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
-- To move a character, type a node number in **Standing on node**.
+- **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
+- **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
+
+## Moving characters
+
+Right-click a node to move the selected character there.
+
+- **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
+- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
+- **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
 ## Before you save
 
@@ -198,7 +208,7 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **A new Type** picked in the list beside the map waits for a save too.
+- **A node's new contents** wait for a save too.
 - **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
