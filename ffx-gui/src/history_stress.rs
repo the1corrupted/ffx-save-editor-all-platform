@@ -263,7 +263,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // Changes that wait on the sphere grid.
         on_grid(&["pending::clean_empty"], |p, s| assert!(p.clean_empty(s) > 0)),
         on_grid(&["pending::toggle"], |p, s| p.toggle(s, stat_node(s, AURON), AURON)),
-        on_grid(&["pending::set_active"], |p, s| p.set_active(s, stat_node(s, 3), 3, true)),
+        on_grid(&["pending::switch"], |p, s| p.switch(s, stat_node(s, 3), 3, true)),
         on_grid(&["pending::toggle_lock"], |p, s| assert!(p.toggle_lock(s, (0..sphere::NODE_SLOTS).find(|&n| sphere::is_lock(sphere::node_type(s, n).unwrap())).unwrap()))),
         on_grid(&["pending::set_position"], |p, s| p.set_position(s, AURON, 5)),
         on_grid(&["pending::set_contents"], |p, s| p.set_contents(s, stat_node(s, AURON), sphere::EMPTY_NODE)),
