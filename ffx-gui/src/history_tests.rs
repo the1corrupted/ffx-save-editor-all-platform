@@ -470,6 +470,7 @@ fn the_play_time_follows_edits_and_undo() {
 /// Bundles add to the lines that are there, and each is one step to undo.
 #[test]
 fn an_item_bundle_is_one_step() {
+    use ffx_core::bundles::{BUNDLES, MISC};
     use ffx_core::edit;
     let mut t = Test::new("bundle");
     t.app.tab = Tab::Items;
@@ -482,7 +483,7 @@ fn an_item_bundle_is_one_step() {
     assert_eq!(had, [50]);
     for n in 1..=2 {
         t.click("Actions ⏷");
-        t.click("Potions");
+        t.click("Healing");
         t.click(if n == 1 { "All of these" } else { "10 × Potion" });
         assert_eq!(potions(&t), [(had[0] + 10 * n).min(99)]);
     }
@@ -520,9 +521,20 @@ fn an_item_bundle_is_one_step() {
     s.set(edit::ITEM_CODES_OFFSET, &edit::EMPTY_SLOT).unwrap();
     s.set(edit::ITEM_QUANTITIES_OFFSET, &[0]).unwrap();
     t.click("Actions ⏷");
-    t.click("Potions");
+    t.click("Healing");
     assert!(t.at("All of these").is_some() && t.at("10 × Potion").is_some(), "Potion is new, and has a slot");
     assert!(t.at("10 × Ether").is_none(), "at 99");
+    // In the smallest window, each list is on the screen as a whole.
+    let lists = BUNDLES.iter().map(|b| (b.name, b)).chain(MISC.iter().map(|b| ("Misc", b)));
+    for (menu, bundle) in lists {
+        t.click(menu);
+        (0..2).for_each(|_| drop(t.nodes(900.0)));
+        let nodes = t.nodes(900.0);
+        for (name, n) in bundle.items {
+            let b = nodes.iter().find(|x| x.label() == Some(&format!("{n} × {name}"))).unwrap().bounds().unwrap();
+            assert!(b.x0 >= 0.0 && b.x1 <= 900.0 && b.y0 >= 0.0 && b.y1 <= 600.0, "{name}: {b:?}");
+        }
+    }
     t.click("Remedies");
     assert!(t.at("All of these").is_none() && t.at("10 × Remedy").is_none(), "all at 99");
     t.click("Actions ⏷");
