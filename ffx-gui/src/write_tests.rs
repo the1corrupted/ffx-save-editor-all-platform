@@ -269,7 +269,7 @@ fn the_equipment_menu_adds_an_item() {
         let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
         hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
     }
-    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "4. One MP Cost"] {
+    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "Appearance: Nirvana", "4. One MP Cost"] {
         assert!(hover.contains(want), "{want}");
     }
     press(&mut app, "Nirvana+");

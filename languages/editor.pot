@@ -1076,11 +1076,27 @@ msgid "For the most damage with magic"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
+msgid "Overdrive weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Charges overdrives fast, for high damage and more AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
 msgid "AP farming weapon"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
 msgid "Turns overdrive charge into AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Monster catching weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Catches fiends for the Monster Arena. Those not immune to death fall in one hit"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -1097,6 +1113,22 @@ msgstr ""
 
 #: ffx-core/src/shortcuts.rs
 msgid "Against ailments, with more HP and turns"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Survival armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Heals over time and guards against death"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Stealing armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Steals only rare items"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -1142,6 +1174,11 @@ msgstr ""
 #: ffx-core/src/shortcuts.rs
 #, python-brace-format
 msgid "Critical Hit: +{n}%"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Appearance: {look}"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs

@@ -27,26 +27,34 @@ struct Shortcut {
     armor: bool,
     /// Its place in the owner's name table, which is the same for everyone.
     name: u8,
+    /// Its place in `eq::standard_looks`. Auron and Rikku have only four, so for them the fifth is the first one again,
+    /// which is the blank item's.
+    look: usize,
     abilities: &'static [&'static str],
 }
 
-const fn weapon(label: &'static str, about: &'static str, who: For, name: u8, abilities: &'static [&'static str]) -> Shortcut {
-    Shortcut { label, about, who, armor: false, name, abilities }
+const fn weapon(label: &'static str, about: &'static str, who: For, name: u8, look: usize, abilities: &'static [&'static str]) -> Shortcut {
+    Shortcut { label, about, who, armor: false, name, look, abilities }
 }
 
-const fn armor(label: &'static str, about: &'static str, name: u8, abilities: &'static [&'static str]) -> Shortcut {
-    Shortcut { label, about, who: For::Everyone, armor: true, name, abilities }
+const fn armor(label: &'static str, about: &'static str, name: u8, look: usize, abilities: &'static [&'static str]) -> Shortcut {
+    Shortcut { label, about, who: For::Everyone, armor: true, name, look, abilities }
 }
 
 /// In the menu's order.
-static SHORTCUTS: [Shortcut; 7] = [
-    weapon(msg!("Endgame weapon"), msg!("For the most damage with attacks"), For::Fighters, 4, &["Break Damage Limit", "Strength +20%", "Strength +10%", "Strength +5%"]),
-    weapon(msg!("Endgame weapon"), msg!("For the most damage with magic"), For::Mages, 4, &["Break Damage Limit", "Magic +20%", "Magic +10%", "Magic +5%"]),
-    weapon(msg!("AP farming weapon"), msg!("Turns overdrive charge into AP"), For::Everyone, 5, &["Overdrive -> AP", "Triple Overdrive", "Triple AP"]),
-    weapon(msg!("Blank weapon"), msg!("To customize yourself"), For::Everyone, 60, &[]),
-    armor(msg!("Endgame armor"), msg!("Against ailments, with more HP and turns"), 158, &["Ribbon", "Auto-Haste", "Auto-Phoenix", "Break HP Limit"]),
-    armor(msg!("No Encounters armor"), msg!("To walk around without random battles"), 99, &["No Encounters"]),
-    armor(msg!("Blank armor"), msg!("To customize yourself"), 141, &[]),
+static SHORTCUTS: [Shortcut; 11] = [
+    weapon(msg!("Endgame weapon"), msg!("For the most damage with attacks"), For::Fighters, 4, 1, &["Break Damage Limit", "Strength +20%", "Strength +10%", "Strength +5%"]),
+    weapon(msg!("Endgame weapon"), msg!("For the most damage with magic"), For::Mages, 4, 1, &["Break Damage Limit", "Magic +20%", "Magic +10%", "Magic +5%"]),
+    weapon(msg!("Overdrive weapon"), msg!("Charges overdrives fast, for high damage and more AP"), For::Everyone, 4, 2, &["Break Damage Limit", "Triple Overdrive", "Triple AP", "Sensor"]),
+    weapon(msg!("AP farming weapon"), msg!("Turns overdrive charge into AP"), For::Everyone, 5, 4, &["Overdrive -> AP", "Triple Overdrive", "Triple AP", "First Strike"]),
+    weapon(msg!("Monster catching weapon"), msg!("Catches fiends for the Monster Arena. Those not immune to death fall in one hit"), For::Everyone, 2, 3, &["Deathstrike", "Capture", "First Strike", "Sensor"]),
+    weapon(msg!("Blank weapon"), msg!("To customize yourself"), For::Everyone, 60, 0, &[]),
+    armor(msg!("Endgame armor"), msg!("Against ailments, with more HP and turns"), 158, 1, &["Ribbon", "Auto-Haste", "Auto-Phoenix", "Break HP Limit"]),
+    armor(msg!("Survival armor"), msg!("Heals over time and guards against death"), 94, 3, &["Auto-Haste", "Auto-Regen", "Deathproof", "Auto-Phoenix"]),
+    // Without Pickpocket, which only raises the odds of the rare items that Master Thief always steals.
+    armor(msg!("Stealing armor"), msg!("Steals only rare items"), 87, 4, &["Master Thief", "Auto-Haste"]),
+    armor(msg!("No Encounters armor"), msg!("To walk around without random battles"), 99, 2, &["No Encounters"]),
+    armor(msg!("Blank armor"), msg!("To customize yourself"), 141, 0, &[]),
 ];
 
 /// Byte +3 of a celestial weapon in every save that has one. It is 0 on the gear in `SHORTCUTS`.
@@ -84,7 +92,7 @@ pub fn pieces(owner: usize) -> Result<Vec<Piece>, String> {
     SHORTCUTS
         .iter()
         .filter(fits)
-        .map(|s| Ok(Piece { label: tr(s.label).into(), about: tr(s.about), full_power: false, record: Record::party(owner, s.armor, s.name, eq::NORMAL_FORMULA, s.abilities)? }))
+        .map(|s| Ok(Piece { label: tr(s.label).into(), about: tr(s.about), full_power: false, record: Record::party(owner, s.armor, s.name, s.look, eq::NORMAL_FORMULA, s.abilities)? }))
         .collect()
 }
 
@@ -93,7 +101,7 @@ pub fn celestials() -> Result<Vec<Piece>, String> {
     let mut v = Vec::new();
     for (owner, (formula, full)) in CELESTIALS.iter().enumerate() {
         for full_power in [false, true] {
-            let mut record = Record::party(owner, false, 0, *formula, if full_power { full } else { AS_FOUND })?;
+            let mut record = Record::party(owner, false, 0, 0, *formula, if full_power { full } else { AS_FOUND })?;
             record.raw[KIND_OF_ITEM] = CELESTIAL_KIND;
             let about = if full_power { tr("At full power, with crest and sigil") } else { tr("As found, without crest and sigil") };
             v.push(Piece { label: record.name(), about, full_power, record });
@@ -127,6 +135,7 @@ impl Piece {
             tr!("Damage Formula: {formula}", formula = name(tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]])),
             tr!("Attack Power: {n}", n = r.raw[eq::ATTACK_POWER]),
             tr!("Critical Hit: +{n}%", n = r.raw[eq::CRITICAL]),
+            tr!("Appearance: {look}", look = name(tables::EQUIPMENT_APPEARANCE, &r.appearance_code())),
             tr!("Ability slots: {n}", n = r.capacity()),
         ];
         v.extend((0..r.capacity() as usize).map(|i| format!("{}. {}", i + 1, name(tables::AUTO_ABILITIES, &r.auto_ability_code(i)))));
@@ -157,7 +166,7 @@ mod tests {
 
     #[test]
     fn every_piece_is_one_the_game_could_have() {
-        assert_eq!(everything().len(), 7 * 6 + 14);
+        assert_eq!(everything().len(), 7 * 10 + 14);
         for p in everything() {
             let r = &p.record;
             let at = format!("{} {}", p.owner(), p.label);
@@ -171,7 +180,21 @@ mod tests {
             assert_eq!(look.name == r.name(), r.is_celestial(), "{at}");
             assert_ne!(look.name, "Brotherhood");
             assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "{at}");
-            assert_eq!(p.spec().len(), 8);
+            assert_eq!(p.spec().len(), 9);
+        }
+    }
+
+    #[test]
+    fn each_piece_has_its_own_look() {
+        for owner in 0..PARTY {
+            for armor in [false, true] {
+                let looks: Vec<_> = pieces(owner).unwrap().iter().filter(|p| p.record.is_armor() == armor).map(|p| p.record.appearance_code()).collect();
+                let standard = eq::standard_looks(owner as u8, armor).len();
+                assert_eq!((looks.len(), standard), (5, if [2, 6].contains(&owner) { 4 } else { 5 }));
+                let shared: Vec<_> = (0..5).filter(|&i| looks[..i].contains(&looks[i])).collect();
+                // The blank item is the last one.
+                assert_eq!(shared, if standard == 4 { vec![4] } else { vec![] }, "{owner} {armor}");
+            }
         }
     }
 
@@ -207,7 +230,7 @@ mod tests {
         let all = celestials().unwrap();
         all[0].add(&mut s).unwrap();
         assert!(all[0].blocked(&s).is_some() && all[1].blocked(&s).is_some() && all[2].blocked(&s).is_none());
-        let blank = pieces(0).unwrap().remove(2);
+        let blank = pieces(0).unwrap().remove(4);
         while blank.add(&mut s).is_ok() {}
         let before = s.buf.clone();
         assert!(everything().iter().all(|p| p.blocked(&s).is_some() && p.add(&mut s).is_err()));

@@ -119,8 +119,8 @@ impl Record {
     }
 
     /// A weapon or armor of a party member with four ability slots that nobody wears. `name` is its place in the
-    /// character's name table. It gets the look the name calls for, or else a plain one of that character.
-    pub(crate) fn party(owner: usize, armor: bool, name: u8, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
+    /// character's name table. It gets the look the name calls for, or else number `look` of `standard_looks`.
+    pub(crate) fn party(owner: usize, armor: bool, name: u8, look: usize, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
         let mut raw = [0; RECORD_LEN];
         raw[NAME..NAME + 2].copy_from_slice(&[name, 0x50]);
         raw[OCCUPIED] = 1;
@@ -131,7 +131,8 @@ impl Record {
         raw[ATTACK_POWER] = NORMAL_ATTACK_POWER;
         raw[CRITICAL] = NORMAL_CRITICAL;
         raw[CAPACITY] = AUTO_ABILITY_SLOTS as u8;
-        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| plain_look(owner as u8, armor)).ok_or("no look for this character")?;
+        let standard = standard_looks(owner as u8, armor);
+        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| standard.get(look % standard.len().max(1)).copied()).ok_or("no look for this character")?;
         raw[APPEARANCE..APPEARANCE + 2].copy_from_slice(&look.memory_bytes());
         for i in 0..AUTO_ABILITY_SLOTS {
             let code = match abilities.get(i) {
@@ -506,9 +507,12 @@ fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
-/// The first look that isn't a special weapon's: Tidus's first one is the Brotherhood.
-fn plain_look(owner: u8, armor: bool) -> Option<&'static Entry> {
-    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)) && e.name != "Brotherhood")
+/// A party member's looks for weapons or armor, without those of the Brotherhood, the celestial weapon and the Buster
+/// Sword. There are five, or four for Auron and Rikku. The first is the one of their simplest gear.
+pub(crate) fn standard_looks(owner: u8, armor: bool) -> Vec<&'static Entry> {
+    let celestial = look_for_name(owner, 0, [0, 0]).map(|e| e.name);
+    let special = |e: &Entry| e.name == "Brotherhood" || e.memory_bytes() == BUSTER_SWORD || Some(e.name) == celestial;
+    tables::EQUIPMENT_APPEARANCE.iter().filter(|e| look_entry_owner(e) == Some((owner, armor)) && !special(e)).collect()
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
