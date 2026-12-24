@@ -2343,6 +2343,7 @@ msgid "Celestial Weapons"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
 msgid "Sort by"
 msgstr ""
 
@@ -2363,6 +2364,7 @@ msgid "Rikku first, Tidus last"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
 msgid "Type, ascending"
 msgstr ""
 
@@ -2371,6 +2373,7 @@ msgid "Weapons first, then armor"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
 msgid "Type, descending"
 msgstr ""
 
@@ -2379,6 +2382,7 @@ msgid "Armor first, then weapons"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
 msgid "It is in this order already."
 msgstr ""
 
@@ -2937,27 +2941,11 @@ msgid "Empties all 112 slots. Key items stay."
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Sort by"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Type, ascending"
-msgstr ""
-
-#: ffx-gui/src/items.rs
 msgid "Medicine first, then attack items, support items, distillers, spheres and the rest, each from weak to strong"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Type, descending"
-msgstr ""
-
-#: ffx-gui/src/items.rs
 msgid "The same order backwards"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "It is in this order already."
 msgstr ""
 
 #: ffx-gui/src/items.rs
