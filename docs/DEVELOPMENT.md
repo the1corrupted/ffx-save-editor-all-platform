@@ -1017,7 +1017,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
 * Saved versus pending: a solid green ring is unlocked in the save; a
   dashed teal ring with "+" will unlock on save; a dashed red ring with "-" is unlocked in the save
   but will lock on save. The node list and the node editor's checkboxes use the same colours
-  (pending locks are also struck through), and the bottom bar counts each kind.
+  (pending locks are also struck through), and the legend is at the top. The bottom bar counts each kind on one
+  line, cut off where the room ends. A click on it opens File details at the unsaved changes.
 * Empty nodes (type 1): the game needs no unlock for them, though it still draws the bit as a glow.
   In reference to Java source, which toggled any node, the port stopped the map click, the node
   list switch and the node editor's checkboxes from changing an empty node's bits; the saved bits

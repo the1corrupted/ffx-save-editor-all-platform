@@ -530,10 +530,13 @@ fn an_item_bundle_is_one_step() {
         t.click(menu);
         (0..2).for_each(|_| drop(t.nodes(900.0)));
         let nodes = t.nodes(900.0);
-        for (name, n) in bundle.items {
+        let places: Vec<_> = bundle.items.iter().map(|(name, n)| {
             let b = nodes.iter().find(|x| x.label() == Some(&format!("{n} × {name}"))).unwrap().bounds().unwrap();
             assert!(b.x0 >= 0.0 && b.x1 <= 900.0 && b.y0 >= 0.0 && b.y1 <= 600.0, "{name}: {b:?}");
-        }
+            (b.y0, b.x0)
+        }).collect();
+        // From left to right, then down.
+        assert!(places.is_sorted(), "{}: {places:?}", bundle.name);
     }
     t.click("Remedies");
     assert!(t.at("All of these").is_none() && t.at("10 × Remedy").is_none(), "all at 99");

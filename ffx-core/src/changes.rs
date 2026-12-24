@@ -510,7 +510,7 @@ fn ignore_derived(d: &mut Diff) {
     let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, blitz::MARKERS_LEN)];
     // `Field::write` keeps the second copy the same.
     let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));
-    // Links go along with the nodes they lead to.
+    // `sphere_grid` counts the new ones for each character.
     let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
     for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(copies).chain(grid) {
         d.bytes(off, len);
@@ -582,7 +582,8 @@ fn on_node(ch: usize, node: &str, on: bool) -> Change {
     Change::new(tr!("{who} {node}", who = tr(CHARACTERS[ch]), node), Line::has(node, on)).of(ch)
 }
 
-/// Node types, activations for each character, and where they stand: the same things the grid window counts.
+/// Node types, activations for each character, and where they stand: the same things the grid window counts. Also how
+/// far they walked, because the game draws their trail.
 fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
     let mut changes = vec![];
     for i in 0..sphere::NODE_SLOTS {
@@ -607,6 +608,11 @@ fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
         if let Some((old, new)) = d.number(sphere::POSITIONS + 2 * ch, 2) {
             let line = Line::other(tr("Grid position"), &tr!("node {n}", n = old), &tr!("node {n}", n = new));
             changes.push(Change::new(tr!("{who} position", who = tr(who)), line).of(ch));
+        }
+        let walked = (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(d.before, l, ch) == Ok(false) && sphere::travelled(d.after, l, ch) == Ok(true)).count();
+        if walked > 0 {
+            let line = Line::new(Sign::Up, trn!(walked, "Walked {n} node", "Walked {n} nodes", n = walked));
+            changes.push(Change::new(tr!("{who} trail", who = tr(who)), line).of(ch));
         }
     }
     Ok(changes)
@@ -984,6 +990,25 @@ mod tests {
         let offsets = |c: &Comparison| c.unmapped.iter().map(|r| r.offset).collect::<Vec<_>>();
         assert_eq!(offsets(&c), offsets(&back));
         assert!(c.unmapped.iter().zip(&back.unmapped).all(|(x, y)| (x.old, x.new, x.bits) == (y.new, y.old, y.bits)));
+    }
+
+    /// A walk is one line for its whole trail. A teleport or cleared trails add none.
+    #[test]
+    fn a_walk_is_one_line() {
+        let before = later();
+        let lines = |after: &Save| between(&before, after, &[]).unwrap().groups().into_iter().flat_map(|g| g.1).map(|l| l.text.clone()).collect::<Vec<_>>();
+        let from = sphere::position(&before, 0).unwrap() as usize;
+        let way = |to| crate::trails::way(&before, 0, from, to).filter(|w| w.locks.is_empty() && w.links.len() > 1);
+        let (to, steps) = (0..sphere::NODE_SLOTS).find_map(|to| Some((to, way(to)?.links.len()))).unwrap();
+        let mut after = before.clone();
+        sphere::set_position(&mut after, 0, to as u32).unwrap();
+        let teleport = lines(&after);
+        assert_eq!(teleport.len(), 1);
+        crate::trails::walk(&mut after, 0, from, to).unwrap();
+        assert_eq!(lines(&after), [teleport[0].clone(), format!("Walked {steps} nodes")]);
+        let mut after = before.clone();
+        sphere::set_all_links(&mut after, None, false).unwrap();
+        assert!(lines(&after).is_empty());
     }
 
     /// The same save before and after one Key Sphere was used in the game.
