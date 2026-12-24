@@ -318,7 +318,7 @@ impl Pending {
         }
         self.types.insert(node, t);
         if t == sphere::EMPTY_NODE {
-            (0..PARTY).for_each(|ch| self.set_active(save, node, ch, false));
+            self.act.extend((0..PARTY).filter(|&ch| sphere::activated(save, node, ch) == Ok(true)).map(|ch| ((node, ch), false)));
         }
     }
 
@@ -348,17 +348,15 @@ impl Pending {
     }
 
     /// A Key Sphere on a lock node: in the game the lock is removed and an empty node is left in
-    /// its place. Only the node type changes; the activation bits are left as saved. Calling it
+    /// its place. Calling it
     /// again on a staged node puts the lock back.
     pub fn toggle_lock(&mut self, save: &Save, node: usize) -> bool {
         if self.unlocking(node) && sphere::node_type(save, node).is_ok_and(sphere::is_lock) {
-            self.types.remove(&node);
-            self.walked.locks.remove(&node);
-            self.drop_walked_links(save, node);
+            self.put_back(save, node);
             return true;
         }
         if self.node_type(save, node).is_some_and(sphere::is_lock) {
-            self.types.insert(node, sphere::EMPTY_NODE);
+            self.set_contents(save, node, sphere::EMPTY_NODE);
             return true;
         }
         false
@@ -378,12 +376,12 @@ impl Pending {
     /// Whether a character's bit on this node can be changed here.
     ///
     /// Lock nodes are opened by a Key Sphere, which changes the node type (see `toggle_lock`),
-    /// not by their activation bits. Empty nodes (type 1, or a lock staged to become one) give
-    /// nothing when unlocked and the game leaves them without bits, so a bit the save holds can
-    /// only be cleared (or put back before saving), never newly set.
+    /// not by their activation bits. Empty nodes give nothing when unlocked
+    /// and the game leaves them without bits, so a bit the save holds can only be cleared (or put back
+    /// before saving), never newly set. A node staged to become empty has none left.
     pub fn can_set(&self, save: &Save, node: usize, ch: usize) -> bool {
         match self.node_type(save, node) {
-            Some(sphere::EMPTY_NODE) => sphere::activated(save, node, ch).unwrap_or(false),
+            Some(sphere::EMPTY_NODE) => self.new_type(node).is_none() && sphere::activated(save, node, ch).unwrap_or(false),
             Some(t) => !sphere::is_lock(t),
             None => false,
         }
@@ -412,8 +410,7 @@ impl Pending {
         }
     }
 
-    /// Stage clearing every character bit on empty nodes (including locks staged to become
-    /// empty), the state the game leaves them in. Returns how many bits will be cleared.
+    /// Stage clearing every character bit on empty nodes, the state the game leaves them in. Returns how many bits will be cleared.
     pub fn clean_empty(&mut self, save: &Save) -> usize {
         let mut n = 0;
         for node in 0..sphere::NODE_SLOTS {
@@ -421,7 +418,7 @@ impl Pending {
                 continue;
             }
             for ch in 0..PARTY {
-                if sphere::activated(save, node, ch).unwrap_or(false) {
+                if self.active(save, node, ch) {
                     self.set_active(save, node, ch, false);
                     n += 1;
                 }
@@ -978,46 +975,46 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
         ui.set_min_width(ui.available_width());
         let Some(t) = st.pending.node_type(save, i) else { return };
         let off = sphere::node_offset(i);
-        ui.horizontal(|ui| {
-            ui.label(tr("Type"));
-            let any = st.any_type;
-            ui.add_enabled_ui(any || !sphere::is_ability(t), |ui| {
-                let keep = |e: &tables::Entry| any || !sphere::is_ability(e.id());
-                if let Some(e) = widgets::table_combo_where(ui, ("sg_type", i, any), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
-                    st.pending.set_contents(save, i, e.id());
-                }
-            });
-            let tip = tr("Abilities stay on their nodes, because the game has each of them in one place. Tick this to change them anyway.");
-            ui.checkbox(&mut st.any_type, RichText::new(tr("Override")).small()).on_hover_text(tip);
-        });
-        if sphere::is_lock(t) || st.pending.unlocking(i) {
-            ui.horizontal(|ui| {
-                let staged = st.pending.unlocking(i);
-                let label = if staged { tr("Keep the lock") } else { tr("Remove lock (Key Sphere)") };
-                if ui.button(label).on_hover_text(tr("Like using a Key Sphere in the game: the lock becomes an empty node.")).clicked() {
-                    st.pending.toggle_lock(save, i);
-                }
-                if staged {
-                    ui.label(RichText::new(tr("Becomes an empty node")).small().color(Unlock::TurningOn.color()));
+        match st.pending.new_type(i) {
+            Some(new) => ui.label(RichText::new(format!("{} ➡ {}", node_name(sphere::node_type(save, i).unwrap_or(new)), node_name(new))).color(cat::YELLOW)),
+            None => ui.label(node_name(t)),
+        };
+        contents(ui, st, save, i, t);
+        // Nobody can have an empty node or a lock.
+        if (0..PARTY).any(|c| st.pending.can_set(save, i, c)) {
+            ui.label(RichText::new(tr("Unlocked by (green = saved, teal = will unlock, red = will lock)")).small().color(MUTED));
+            ui.horizontal_wrapped(|ui| {
+                for (c, who) in NAMES.iter().enumerate() {
+                    let who = tr(who);
+                    let on = st.pending.active(save, i, c);
+                    let u = st.pending.state(save, i, c);
+                    let mut v = on;
+                    let text = RichText::new(who).color(u.color());
+                    let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
+                    let tip = tr!("{who}: {state}. {offset}", who, state = u.label(), offset = widgets::bit_tip(off + 1, c));
+                    let can = st.pending.can_set(save, i, c);
+                    let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
+                    if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
+                        st.pending.switch(save, i, c, v);
+                    }
                 }
             });
         }
-        ui.label(RichText::new(tr("Unlocked by (green = saved, teal = will unlock, red = will lock)")).small().color(MUTED));
-        ui.horizontal_wrapped(|ui| {
-            for (c, who) in NAMES.iter().enumerate() {
-                let who = tr(who);
-                let on = st.pending.active(save, i, c);
-                let u = st.pending.state(save, i, c);
-                let mut v = on;
-                let text = RichText::new(who).color(u.color());
-                let text = if u == Unlock::TurningOff { text.strikethrough() } else { text };
-                let tip = tr!("{who}: {state}. {offset}", who, state = u.label(), offset = widgets::bit_tip(off + 1, c));
-                let can = st.pending.can_set(save, i, c);
-                let tip = if can { tip } else { format!("{tip}\n{}", no_toggle_why(t)) };
-                if ui.add_enabled(can, egui::Checkbox::new(&mut v, text)).on_hover_text(tip).on_disabled_hover_text(no_toggle_why(t)).changed() {
-                    st.pending.switch(save, i, c, v);
+        egui::CollapsingHeader::new(tr("Advanced")).id_salt("sg_advanced").show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tr("Type"));
+                let any = st.any_type;
+                ui.add_enabled_ui(any || !sphere::is_ability(t), |ui| {
+                    let keep = |e: &tables::Entry| any || !sphere::is_ability(e.id());
+                    if let Some(e) = widgets::table_combo_where(ui, ("sg_type", i, any), tables::SPHERE_GRID_NODES, &[t], 200.0, &mut st.combo_filter, offset_tip(off, 1), keep) {
+                        st.pending.set_contents(save, i, e.id());
+                    }
+                });
+                let tip = tr("Shows every type, and lets you change ability nodes. The game has each ability in one place, and characters know the abilities on the nodes they have unlocked.");
+                if ui.add(egui::Button::new(tr("Advanced Override")).selected(any)).on_hover_text(tip).clicked() {
+                    st.any_type = !any;
                 }
-            }
+            });
         });
         if i >= grid.node_count() {
             ui.label(RichText::new(tr!("Beyond the {grid} grid's {n} nodes.", grid = grid.name(), n = grid.node_count())).small().color(WARN));
@@ -1454,7 +1451,10 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
                     }
                 }
             }
-            close |= contents_menu(ui, st, save, node, t);
+            if !sphere::is_ability(t) || st.pending.new_type(node).is_some() {
+                ui.separator();
+                close |= contents(ui, st, save, node, t);
+            }
         });
     });
     if let Some(m) = st.menu.as_mut() {
@@ -1469,18 +1469,14 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
     }
 }
 
-const MENU_W: f32 = 250.0;
+const MENU_W: f32 = 270.0;
 
-/// The part of the menu that changes what is in the node, the way the game's spheres can. Abilities stay as they are.
+/// What changes the contents of a node the way the game's spheres do, for the menu and the card beside the map. Abilities
+/// stay as they are.
 /// Returns whether something was picked.
-fn contents_menu(ui: &mut Ui, st: &mut State, save: &Save, node: usize, t: u8) -> bool {
-    let staged = st.pending.new_type(node).is_some();
-    if sphere::is_ability(t) && !staged {
-        return false;
-    }
-    ui.separator();
+fn contents(ui: &mut Ui, st: &mut State, save: &Save, node: usize, t: u8) -> bool {
     let mut done = false;
-    if staged {
+    if st.pending.new_type(node).is_some() {
         let old = node_name(sphere::node_type(save, node).unwrap_or(sphere::EMPTY_NODE));
         if ui.button(tr!("Change back to {node}", node = old)).clicked() {
             st.pending.put_back(save, node);
@@ -1770,6 +1766,12 @@ mod tests {
             self.shapes.iter().rev().find_map(|s| found(&s.shape))
         }
 
+        fn open_advanced(&mut self) {
+            self.click_text("Advanced");
+            // It unfolds over a few frames.
+            (0..20).for_each(|_| self.frame(vec![]));
+        }
+
         fn click_text(&mut self, text: &str) {
             let at = self.text(text).unwrap_or_else(|| panic!("no {text:?} on screen"));
             self.drag(PointerButton::Primary, at, &[]);
@@ -1791,6 +1793,8 @@ mod tests {
         s.st.node = n;
         s.frame(vec![]);
         let name = |t: u8| tables::find_id(tables::SPHERE_GRID_NODES, t).unwrap().name;
+        assert!(s.text("Type").is_none(), "hidden at first");
+        s.open_advanced();
         // `frame` checks that the save isn't marked as changed.
         s.click_text(name(sphere::node_type(&save, n).unwrap()));
         s.click_text(name(sphere::EMPTY_NODE));
@@ -1799,6 +1803,61 @@ mod tests {
         assert_eq!((sphere::node_type(&new, n), who(&new, n)), (Ok(sphere::EMPTY_NODE), 0));
         s.st.pending.discard(&mut s.save);
         assert!(s.st.pending.is_empty() && s.save.buf == save.buf);
+    }
+
+    /// An empty node offers what the game's spheres make of it, HP and MP first, beside the map as in the menu. The list
+    /// under Advanced has abilities only with Advanced Override.
+    #[test]
+    fn an_empty_node_offers_the_spheres_of_the_game() {
+        let save = fixtures::save(fixtures::LATER);
+        let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(sphere::EMPTY_NODE)).unwrap();
+        let mut s = Screen::new(n, 1.0, 1.0);
+        s.st.node = n;
+        s.frame(vec![]);
+        let all = ["HP +300", "MP +40", "Strength +4", "Defense +4", "Magic +4", "Magic Defense +4", "Agility +4", "Luck +4", "Evasion +4", "Accuracy +4"];
+        let places: Vec<_> = all.iter().map(|t| s.text(t).unwrap_or_else(|| panic!("no {t}"))).collect();
+        // In rows of two.
+        assert!(places.chunks(2).all(|r| r[0].x < r[1].x && (r[0].y - r[1].y).abs() < 5.0) && places.windows(3).all(|p| p[0].y + 10.0 < p[2].y), "{places:?}");
+        s.click_text("MP +40");
+        assert_eq!(s.st.pending.new_type(n), Some(36));
+        s.click_text("Clear node");
+        assert!(s.st.pending.is_empty());
+
+        s.open_advanced();
+        for any in [false, true] {
+            // The name in the list's own field, below the one at the top of the card.
+            s.click_text("Empty");
+            s.st.combo_filter = "ultim".into();
+            s.frame(vec![]);
+            assert_eq!(s.text("Ultima").is_some(), any);
+            s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+            s.frame(vec![]);
+            s.click_text("Advanced Override");
+        }
+    }
+
+    /// Nobody keeps a node that becomes empty, whichever way it does.
+    #[test]
+    fn an_emptied_node_is_locked_for_everyone() {
+        let mut save = fixtures::save(fixtures::LATER);
+        // An edited save can have ticks on a lock.
+        let lock = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_lock)).unwrap();
+        let stat = free_node(&save);
+        sphere::change_nodes(&mut save, &BTreeMap::new(), &(0..PARTY).flat_map(|c| [((lock, c), true), ((stat, c), true)]).collect()).unwrap();
+        let empty = |s: &Save, n: usize| sphere::node_type(s, n) == Ok(sphere::EMPTY_NODE) && (0..PARTY).all(|c| sphere::activated(s, n, c) == Ok(false));
+        let mut p = Pending::default();
+        assert!(p.toggle_lock(&save, lock));
+        p.set_contents(&save, stat, sphere::EMPTY_NODE);
+        assert!((0..PARTY).all(|c| [lock, stat].iter().all(|&n| !p.active(&save, n, c) && !p.can_set(&save, n, c))));
+        let new = p.applied(&save).unwrap();
+        assert!(empty(&new, lock) && empty(&new, stat));
+        assert!(p.toggle_lock(&save, lock));
+        p.put_back(&save, stat);
+        assert!(p.is_empty());
+        for n in [lock, stat] {
+            sphere::set_node_type(&mut save, n, sphere::EMPTY_NODE).unwrap();
+            assert!(empty(&save, n));
+        }
     }
 
     /// `edit` shares a change out between the save and what is pending, and together they give what the change made.
@@ -2164,19 +2223,22 @@ mod tests {
         let mut p = Pending::default();
         assert!(p.toggle_lock(&save, 1));
         p.apply(&mut save).unwrap();
-        // Every node's type and activation byte now matches the game's save.
+        // Every node now matches the game's save. The game leaves the bit Tidus has on the lock, which was set by hand.
+        let mut want = game.clone();
+        sphere::change_nodes(&mut want, &BTreeMap::new(), &[((1, 0), false)].into()).unwrap();
         let nodes = sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS;
-        assert_eq!(save.buf[nodes.clone()], game.buf[nodes]);
+        assert!(game.buf[nodes.clone()] != want.buf[nodes.clone()] && save.buf[nodes.clone()] == want.buf[nodes]);
     }
 
     #[test]
     fn empty_node_bits_can_only_be_cleared() {
         // In the before save, node 1 is a Lv. 1 Lock with Tidus's bit set by hand.
-        let mut save = fixtures::save(fixtures::KEYSPHERE_BEFORE);
+        let before = fixtures::save(fixtures::KEYSPHERE_BEFORE);
         let mut p = Pending::default();
-        assert!(!p.can_set(&save, 1, 0), "a lock's bits aren't the lock");
-        p.toggle_lock(&save, 1);
-        // Staged to become empty: Tidus's bit can be cleared, Yuna's can't be set.
+        assert!(!p.can_set(&before, 1, 0), "a lock's bits aren't the lock");
+        // The game opened it and left the bit.
+        let mut save = fixtures::save(fixtures::KEYSPHERE_AFTER);
+        // Empty: Tidus's bit can be cleared, Yuna's can't be set.
         assert!(p.can_set(&save, 1, 0));
         assert!(!p.can_set(&save, 1, 1));
         p.set_active(&save, 1, 1, true);

@@ -947,10 +947,10 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   game by a Key Sphere, which removes the lock and leaves an empty node. Testing on a real save
   showed that setting a lock's activation bit leaves the lock in place. So, in reference to Java
   source, clicking a lock no longer toggles its activation bits: it stages a node type change to
-  Empty (type 1), written on save. The activation byte is left as saved.
+  Empty (type 1), written on save. Any node that becomes empty also loses its activation bits.
   Checked against two Steam saves from before and after Tidus used a Lv. 1 Key Sphere on node 1
   (`ffx-core/tests/fixtures/keysphere_before` and `keysphere_after`): the node's type went from 39
-  to 1 and its activation byte was unchanged. The game also used up one Lv. 1 Key Sphere
+  to 1 and its activation byte, set by hand, was unchanged. The game also used up one Lv. 1 Key Sphere
   (inventory quantity 2 to 1), and Tidus moved onto the node, which set his bit on link 0, moved
   his position from node 0 to 1, and spent a sphere level (5 to 4, levels used 0 to 1). The editor
   only does the node type change; moving and the item count stay separate edits.

@@ -2790,6 +2790,7 @@ msgid "Records & Settings"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
 msgid "Advanced"
 msgstr ""
 
@@ -3331,32 +3332,20 @@ msgid "Node {i}"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Abilities stay on their nodes, because the game has each of them in one place. Tick this to change them anyway."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Keep the lock"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Remove lock (Key Sphere)"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Like using a Key Sphere in the game: the lock becomes an empty node."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Becomes an empty node"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
 msgid "Unlocked by (green = saved, teal = will unlock, red = will lock)"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
 msgid "{who}: {state}. {offset}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Shows every type, and lets you change ability nodes. The game has each ability in one place, and characters know the abilities on the nodes they have unlocked."
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3469,6 +3458,10 @@ msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 msgid "Open lock"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Like using a Key Sphere in the game: the lock becomes an empty node."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
