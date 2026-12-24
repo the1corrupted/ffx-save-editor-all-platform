@@ -84,6 +84,13 @@ impl App {
             self.sphere.open = false;
         }
         self.save_if_asked(|a| &mut a.sphere.save_all);
+        if std::mem::take(&mut self.sphere.show_details) {
+            if self.details.open {
+                // It may be behind this window.
+                ctx.send_viewport_cmd_to(egui::ViewportId::from_hash_of("details"), egui::ViewportCommand::Focus);
+            }
+            self.details.show_unsaved();
+        }
     }
 
     fn blitzball_window(&mut self, ctx: &egui::Context) {
@@ -219,6 +226,10 @@ mod tests {
         assert_eq!(app.sphere.pending.len(), 1, "reopening the window picks up where it was left");
         assert!(app.unsaved(), "quitting would ask first");
         assert_eq!(app.changes().text(), "1 sphere grid");
+
+        app.sphere.show_details = true;
+        let _ = ctx.run(Default::default(), |ctx| app.sphere_grid_window(ctx));
+        assert!(app.details.open && !app.sphere.show_details);
 
         app.sphere.open = false;
         app.save();

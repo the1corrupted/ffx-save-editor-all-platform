@@ -470,6 +470,18 @@ msgstr ""
 
 #: ffx-core/src/changes.rs
 #, python-brace-format
+msgid "Walked {n} node"
+msgid_plural "Walked {n} nodes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} trail"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
 msgid "{item} ×{quantity}"
 msgstr ""
 
@@ -3575,6 +3587,10 @@ msgstr ""
 #: ffx-gui/src/sphere_window.rs
 #, python-brace-format
 msgid "{who} moves to node {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_window.rs
+msgid "Click to see the changes in File details."
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
