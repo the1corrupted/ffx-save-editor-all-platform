@@ -951,9 +951,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
 
     egui::SidePanel::right("sg_side").resizable(true).default_width(330.0).show_inside(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            node_editor(ui, st, save, grid);
-            ui.add_space(8.0);
             positions_card(ui, st, save);
+            ui.add_space(8.0);
+            node_editor(ui, st, save, grid);
             ui.add_space(8.0);
             node_list(ui, st, save, grid);
         });
@@ -1102,18 +1102,23 @@ fn node_editor(ui: &mut Ui, st: &mut State, save: &Save, grid: Grid) {
 }
 
 fn positions_card(ui: &mut Ui, st: &mut State, save: &Save) {
-    card(ui, tr("Standing on node"), |ui| {
-        egui::Grid::new("sg_pos").num_columns(2).show(ui, |ui| {
-            for c in 0..PARTY {
-                if let Some(v) = st.pending.position(save, c) {
-                    let staged = st.pending.pos.contains_key(&c);
-                    let who = tr(NAMES[c]);
-                    ui.label(RichText::new(if staged { format!("{who}*") } else { who.to_string() }).color(CHAR_COLORS[c]));
-                    if let Some(n) = widgets::number(ui, v, (NODE_SLOTS - 1) as u32, sphere::POSITIONS + 2 * c, 2) {
-                        st.pending.move_to(save, c, n, true);
+    widgets::card_fill(ui, tr("Standing on node"), |ui| {
+        // In the party's order, down the first column and then the second.
+        let rows = PARTY.div_ceil(2);
+        ui.columns(2, |columns| {
+            for (i, ui) in columns.iter_mut().enumerate() {
+                egui::Grid::new(("sg_pos", i)).num_columns(2).show(ui, |ui| {
+                    for c in (0..PARTY).skip(i * rows).take(rows) {
+                        let Some(v) = st.pending.position(save, c) else { continue };
+                        let staged = st.pending.pos.contains_key(&c);
+                        let who = tr(NAMES[c]);
+                        ui.label(RichText::new(if staged { format!("{who}*") } else { who.to_string() }).color(CHAR_COLORS[c]));
+                        if let Some(n) = widgets::number(ui, v, (NODE_SLOTS - 1) as u32, sphere::POSITIONS + 2 * c, 2) {
+                            st.pending.move_to(save, c, n, true);
+                        }
+                        ui.end_row();
                     }
-                    ui.end_row();
-                }
+                });
             }
         });
     });
