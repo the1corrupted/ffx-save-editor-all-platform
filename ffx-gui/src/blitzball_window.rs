@@ -1,6 +1,7 @@
 //! Blitzball window: players, teams, league and tournament, and prizes.
 
 use crate::sphere_window::Unlock;
+use crate::warnings;
 use crate::widgets::{self, card_fill, number, offset_tip, ListEdit, Unsaved, ACCENT, MUTED, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
@@ -112,6 +113,10 @@ fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) -> bool {
             n => trn!(n, "{n} thing here doesn't look like a normal save. Hover for the list.", "{n} things here don't look like a normal save. Hover for the list.", n),
         };
         ui.colored_label(widgets::REVIEW, format!("⚠ {text}")).on_hover_text(problems.join("\n"));
+    }
+    if blitz::jecht_shot_unearned(save) {
+        let tip = format!("{}\n{}", tr(warnings::JECHT_SHOT_TIP), tr("Fix in the ⚠ list turns it on. So does Jecht Shot Challenge Success under League & Prizes."));
+        ui.colored_label(widgets::REVIEW, format!("⚠ {}", tr(warnings::JECHT_SHOT))).on_hover_text(tip);
     }
     ui.separator();
     dirty |= match st.page {

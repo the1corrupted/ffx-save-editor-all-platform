@@ -1111,6 +1111,10 @@ reels at 187 to 189 match Fahrenheit's notes.
   drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
   team too.
 * Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
+* Tidus knows the Jecht Shot only if "Jecht Shot Challenge Success" (3176.0 and 1072.3) is on. The flag comes first, on the
+  S.S. Winno, and the technique by story 583, in Luca. In a save where the challenge was failed both stay off. The flag
+  is believed to only change what Yuna says afterwards, not whether the technique works. No save or game test confirms that
+  yet. `jecht_shot_unearned` gives a gray warning.
 * Equipped techniques are known. All but one are in open slots: Tidus starts with Sphere Shot in slot 1,
   which opens at level 3. So closing a slot leaves its technique in place (`open_slots`).
 
