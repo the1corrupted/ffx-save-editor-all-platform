@@ -260,8 +260,8 @@ from your save.
 
 ## Details and comparing saves
 
-**Details**, beside the file name, has three tabs. **File** says what the open file is, and **Unsaved changes** lists
-what a save would change. **Compare** lists what differs between the open file and another save, from the one with
+**Details**, beside the file name, has two tabs. **File** says what the open file is, and lists your unsaved changes
+under that. **Compare** lists what differs between the open file and another save, from the one with
 less game time to the one with more. It has every value, also those the editor has no field for, with their
 addresses. To find out what a value does, save in the game, do one thing, save in another slot, and compare the
 two. Point at a line to **Clone** the other save's value into the open one. That is an unsaved change like any other,

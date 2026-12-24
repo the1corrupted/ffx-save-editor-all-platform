@@ -1,5 +1,5 @@
-//! The Details window: what the open file is, what a save would change in it, and how it differs from
-//! another save. One tab each, so that only one list shows at a time.
+//! The Details window. One tab is about the open file: what it is, and what a save would change in it.
+//! The other compares it with another save.
 
 use crate::misc_tab::clock;
 use crate::sphere_window::{cat, Pending};
@@ -20,7 +20,6 @@ use std::path::{Path, PathBuf};
 enum Tab {
     #[default]
     File,
-    Unsaved,
     Compare,
 }
 
@@ -28,6 +27,8 @@ enum Tab {
 pub struct State {
     pub open: bool,
     tab: Tab,
+    /// Scroll to the unsaved changes the next time they are drawn.
+    to_unsaved: bool,
     compare: Compare,
     /// The line whose Clone button was clicked, until the app takes it.
     pub wanted: Option<Source>,
@@ -42,7 +43,8 @@ pub struct Open {
 impl State {
     pub fn show_unsaved(&mut self) {
         self.open = true;
-        self.tab = Tab::Unsaved;
+        self.tab = Tab::File;
+        self.to_unsaved = true;
     }
 
     /// Forget the other save and what was found in it, once the window is closed.
@@ -78,9 +80,7 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
     ui.horizontal(|ui| {
         // The same page tabs as in the Blitzball window.
         let mut page = |tab: Tab, name: String| ui.selectable_value(&mut st.tab, tab, name);
-        let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
         page(Tab::File, tr("File").into());
-        page(Tab::Unsaved, tr!("Unsaved changes ({n})", n = count));
         page(Tab::Compare, tr("Compare").into());
     });
     ui.separator();
@@ -89,11 +89,10 @@ pub fn show(ui: &mut Ui, st: &mut State, s: &Session, unsaved: &Changes, open: O
     }
     // One scroll position per tab.
     egui::ScrollArea::vertical().id_salt(st.tab as usize).auto_shrink([false; 2]).show(ui, |ui| match st.tab {
-        Tab::File => file(ui, s),
-        Tab::Unsaved if unsaved.is_empty() => {
-            ui.label(RichText::new(tr("Nothing to save.")).color(MUTED));
+        Tab::File => {
+            file(ui, s);
+            unsaved_changes(ui, unsaved, std::mem::take(&mut st.to_unsaved));
         }
-        Tab::Unsaved => changes_list(ui, unsaved, true, |_, _| {}),
         Tab::Compare => st.compare.list(ui, open, &mut st.wanted),
     });
 }
@@ -118,6 +117,20 @@ fn file(ui: &mut Ui, s: &Session) {
     for w in &o.detection.warnings {
         ui.colored_label(WARN, w);
     }
+}
+
+/// What a save would change in the file.
+fn unsaved_changes(ui: &mut Ui, unsaved: &Changes, scroll_here: bool) {
+    if unsaved.is_empty() {
+        return;
+    }
+    ui.separator();
+    let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
+    let heading = ui.label(RichText::new(tr!("Unsaved changes ({n})", n = count)).strong().color(WARN));
+    if scroll_here {
+        heading.scroll_to_me(Some(egui::Align::Min));
+    }
+    changes_list(ui, unsaved, true, |_, _| {});
 }
 
 /// The height a list may take before it scrolls by itself.

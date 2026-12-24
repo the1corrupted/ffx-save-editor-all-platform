@@ -2067,16 +2067,7 @@ msgid "File"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
-#, python-brace-format
-msgid "Unsaved changes ({n})"
-msgstr ""
-
-#: ffx-gui/src/details_window.rs
 msgid "Compare"
-msgstr ""
-
-#: ffx-gui/src/details_window.rs
-msgid "Nothing to save."
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
@@ -2096,6 +2087,11 @@ msgstr ""
 #: ffx-gui/src/details_window.rs
 #, python-brace-format
 msgid "{name}: {detail}"
+msgstr ""
+
+#: ffx-gui/src/details_window.rs
+#, python-brace-format
+msgid "Unsaved changes ({n})"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
