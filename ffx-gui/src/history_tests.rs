@@ -85,7 +85,9 @@ impl Test {
     fn gil_field(&mut self) -> Pos2 {
         self.app.tab = Tab::Misc;
         self.frame(vec![]);
-        let shown = self.frame(vec![]);
+        let mut shown = self.frame(vec![]);
+        // From the top, because a click further down can open a section and move everything.
+        shown.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
         let before = self.gil();
         // Fields have no label. It is the first one that the arrow key changes.
         for t in shown.iter().filter(|t| t.label.is_empty()) {

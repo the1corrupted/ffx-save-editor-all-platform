@@ -109,11 +109,11 @@ fn single_bits(ui: &mut Ui, save: &mut Save, id: &str, list: &[Flag], cols: usiz
     dirty
 }
 
-fn overdrive_list(ui: &mut Ui, save: &mut Save, cols: usize) -> bool {
+fn overdrive_list(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, cols: usize) -> bool {
     let mut dirty = false;
     let min_col = ui.spacing().interact_size.x;
     let all: Vec<usize> = (0..OVERDRIVES.len()).collect();
-    widgets::columns_grid(ui, "ods", &all, cols, min_col, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, i));
+    widgets::columns_grid(ui, "ods", &all, cols, min_col, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, shown, saved, i));
     dirty
 }
 
@@ -121,7 +121,8 @@ fn run_action(save: &mut Save, i: usize) -> bool {
     (MISC_ACTIONS[i].run)(save).is_ok()
 }
 
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+/// `shown` is the save with the pending grid changes, `saved` as it was last opened or saved.
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) -> bool {
     if st.unmapped.is_open() {
         return unmapped_view::show(ui, &mut st.unmapped, save);
     }
@@ -203,7 +204,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             None if i == arena_card => arena(ui, st, save),
                             None if i == GROUPS.len() => card_fill(ui, tr("Overdrives (all characters)"), |ui| {
                                 ui.label(RichText::new(tr("The same switches as on the Characters tab, plus the battle commands.")).small().color(MUTED));
-                                overdrive_list(ui, save, bit_cols)
+                                overdrive_list(ui, save, shown, saved, bit_cols)
                             }),
                             None => card_fill(ui, tr("Special Abilities (all characters)"), |ui| {
                                 ui.label(RichText::new(tr("Aeon and Yojimbo commands; their early-game meaning is unverified.")).small().color(MUTED));

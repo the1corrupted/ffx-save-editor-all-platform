@@ -469,7 +469,7 @@ mod tests {
                     let hp_mp = |i| new.uint(148 * ch + i, 4).unwrap();
                     assert_eq!((hp_mp(22056), hp_mp(22060)), stat_caps::maximum(&new, ch).unwrap(), "full HP and MP");
                 }
-                // Nothing already active is switched off, and only grid, levels, abilities, HP and MP change.
+                // Nothing already active is switched off, and only grid, levels, abilities, Lulu's Furies, HP and MP change.
                 for n in 0..NODE_SLOTS {
                     let o = sphere::node_offset(n) + 1;
                     assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
@@ -479,7 +479,7 @@ mod tests {
                     let grid = (sphere::NODES..sphere::NODES + 2 * NODE_SLOTS).contains(&i)
                         || (sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT).contains(&i)
                         || (sphere::POSITIONS..sphere::POSITIONS + 2 * PARTY).contains(&i);
-                    assert!(grid || per_char(i), "{i}");
+                    assert!(grid || per_char(i) || (15791..=15793).contains(&i), "{i}");
                 }
             }
         }
