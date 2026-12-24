@@ -243,6 +243,11 @@ pub struct Pending {
     stats: BTreeMap<usize, Vec<(u32, u32)>>,
 }
 
+thread_local! {
+    /// The last answer of `Pending::shown`, and what it was for.
+    static SHOWN: std::cell::RefCell<Option<(Save, Pending, Save)>> = const { std::cell::RefCell::new(None) };
+}
+
 /// The stats `Pending` puts back on Discard: the base stats, and the current and most HP and MP that go with them.
 fn kept_stats() -> impl Iterator<Item = Stat> {
     CHARACTER_STATS.iter().copied().filter(|s| s.label.starts_with("Current") || edit::BASE_STATS.iter().any(|b| b.label == s.label)).chain(edit::BASE_STATS.iter().map(aeon::total_stat))
@@ -586,9 +591,20 @@ impl Pending {
         way.lock.filter(|_| way.links.is_empty())
     }
 
-    /// `applied` for showing: the save as it is if the changes don't fit it.
+    /// `applied` for showing: the save as it is if the changes don't fit it. Each frame needs it in several places, so
+    /// the last answer is kept.
     pub fn shown(&self, save: &Save) -> Save {
-        self.applied(save).unwrap_or_else(|_| save.clone())
+        if self.is_empty() {
+            return save.clone();
+        }
+        SHOWN.with_borrow_mut(|last| match last {
+            Some((s, p, shown)) if s.buf == save.buf && p == self => shown.clone(),
+            _ => {
+                let shown = self.applied(save).unwrap_or_else(|_| save.clone());
+                *last = Some((save.clone(), self.clone(), shown.clone()));
+                shown
+            }
+        })
     }
 
     /// Drop staged types of nodes whose type was just changed in the save itself.
@@ -1497,7 +1513,8 @@ fn draw_links(p: &egui::Painter, st: &State, save: &Save, shown: &Save, to_scree
             }
         }
         let wide = Stroke::new((4.2 * z).max(2.0), CHAR_COLORS[st.ch]);
-        let dash = (6.0 * z).max(3.0);
+        // Shorter ones can't be told apart when the map is small, and take long to draw.
+        let dash = (6.0 * z).max(6.0);
         match (has(save, l, st.ch), has(shown, l, st.ch)) {
             (true, true) => _ = p.add(egui::Shape::line(middle, wide)),
             (false, true) => p.extend(egui::Shape::dashed_line(&middle, wide, dash, dash * 0.7)),
@@ -1513,10 +1530,9 @@ fn ring(p: &egui::Painter, c: Pos2, r: f32, w: f32, col: Color32, dashed: bool) 
         p.circle_stroke(c, r, Stroke::new(w, col));
         return;
     }
-    let n = 40;
-    let pts: Vec<Pos2> = (0..=n).map(|i| c + Vec2::angled(std::f32::consts::TAU * i as f32 / n as f32) * r).collect();
-    let dash = (std::f32::consts::TAU * r / 12.0).max(2.0);
-    p.extend(egui::Shape::dashed_line(&pts, Stroke::new(w, col), dash * 0.6, dash * 0.4));
+    // One straight piece per dash: a full grid has hundreds of rings, and pieces this short look round.
+    let at = |turn: f32| c + Vec2::angled(TAU * turn) * r;
+    p.extend((0..12).map(|k| egui::Shape::line_segment([at(k as f32 / 12.0), at((k as f32 + 0.6) / 12.0)], Stroke::new(w, col))));
 }
 
 #[cfg(test)]
@@ -1587,6 +1603,25 @@ mod tests {
         p.set_position(&save, 0, 100);
         p.set_position(&save, 0, sphere::position(&save, 0).unwrap());
         assert!(p.is_empty() && p.applied(&save).unwrap().buf == save.buf);
+    }
+
+    /// The kept answer never outlives a change to the save or to what is pending.
+    #[test]
+    fn what_is_shown_follows_every_change() {
+        let mut save = fixtures::save(fixtures::LATER);
+        let mut p = Pending::default();
+        let check = |p: &Pending, s: &Save| (0..2).for_each(|_| assert!(p.shown(s).buf == p.applied(s).unwrap().buf));
+        check(&p, &save);
+        p.set_position(&save, 0, 100);
+        check(&p, &save);
+        let before = (save.clone(), p.clone());
+        edit::write_stat(&mut save, &edit::BASE_STATS[2], 0, 77).unwrap();
+        check(&p, &save);
+        crate::characters::max_stats(&mut save, &mut p, &[0, 1]);
+        check(&p, &save);
+        check(&before.1, &before.0);
+        p.discard(&mut save);
+        check(&p, &save);
     }
 
     /// Clicking a filtered node's name centres the map on it and changes nothing; the tick box
