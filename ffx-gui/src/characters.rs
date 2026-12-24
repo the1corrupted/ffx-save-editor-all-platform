@@ -584,9 +584,9 @@ fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, on_disk: &
     let mut dirty = false;
     if ch == edit::YOJIMBO {
         card_fill(ui, tr("Compatibility"), |ui| {
-            ui.label(RichText::new(tr("Helps decide what he does in battle. It starts at 128. Also under Misc / Flags.")).small().color(MUTED));
+            ui.label(RichText::new(tr("Helps decide what he does in battle. It starts at 128.")).small().color(MUTED));
             ui.add_space(2.0);
-            dirty |= misc_tab::fields(ui, filter, save, "yojimbo", &misc::YOJIMBO);
+            dirty |= misc_tab::fields(ui, filter, save, "yojimbo", misc::YOJIMBO.fields);
         });
     } else {
         let list: Vec<usize> = overdrives::of(ch).collect();
@@ -596,7 +596,7 @@ fn overdrives_card(ui: &mut Ui, filter: &mut String, save: &mut Save, on_disk: &
                 ui.label(RichText::new(tr("Each Fury is unlocked by the Black Magic spell of the same name.")).small().color(MUTED));
                 ui.add_space(2.0);
             }
-            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, &shown, on_disk, i));
+            widgets::columns_grid_fill(ui, "overdrives", &list, OD_CELL, |ui, &i| dirty |= widgets::overdrive_checkbox(ui, save, &shown, on_disk, i, ""));
         });
     }
     ui.add_space(2.0);

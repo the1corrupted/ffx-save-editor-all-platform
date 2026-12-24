@@ -2,6 +2,7 @@
 //! click and point at everything, and look for text that is still English.
 
 use crate::write_tests::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN, VIEWS};
+use crate::misc_tab::Page;
 use crate::{details_window, fixtures, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Rect, Shape};
 use ffx_core::save::Save;
@@ -169,13 +170,20 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     let files = folder();
     let path = |name: &str| files.dir.join(name);
     type Open = fn(&mut App);
-    let places: [(&str, bool, Open); 13] = [
+    let places: [(&str, bool, Open); 20] = [
         ("ffx_012", false, |a| a.tab = Tab::Characters),
         ("ffx_013", false, |a| a.tab = Tab::Characters),
         ("ffx_012", false, |a| (a.tab, a.chars.ch) = (Tab::Characters, 13)),
         ("ffx_013", false, |a| a.tab = Tab::Equipment),
         ("ffx_013", false, |a| a.tab = Tab::Items),
-        ("ffx_012", false, |a| a.tab = Tab::Misc),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::SideQuests)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Bosses)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::MonsterArena)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Minigames)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Story)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Commands)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Records)),
+        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Advanced)),
         ("ffx_012", true, |a| a.sphere.open = true),
         ("ffx_012", true, |a| a.blitz.open = true),
         ("ffx_000", true, |a| a.blitz.open = true),

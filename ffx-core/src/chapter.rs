@@ -602,6 +602,17 @@ mod tests {
             for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err() && !names.iter().any(|n| n.contains(i))) {
                 assert_eq!(s.buf[i], from.buf[i], "{i}");
             }
+            // What the player is told they keep.
+            for f in crate::misc::GENERAL.fields {
+                assert_eq!(f.read(&s), f.read(&from), "{}", f.label);
+            }
+            for ch in 0..CHARACTER_COUNT {
+                for st in crate::edit::CHARACTER_STATS.iter().chain(crate::edit::BASE_STATS) {
+                    let at = char_offset(st.offset, ch);
+                    assert_eq!(s.uint(at, st.size), from.uint(at, st.size), "{} of {ch}", st.label);
+                }
+            }
+            assert_eq!(crate::edit::inventory(&s).unwrap(), crate::edit::inventory(&from).unwrap());
             // Where the player came from leaves no trace in the story.
             let mut other = early();
             new_game_plus(&mut other).unwrap();

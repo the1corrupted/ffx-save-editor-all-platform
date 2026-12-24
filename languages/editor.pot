@@ -1149,7 +1149,6 @@ msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spi
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
-#: ffx-gui/src/misc_tab.rs
 #: ffx-gui/src/sphere_window.rs
 msgid "Actions"
 msgstr ""
@@ -1362,6 +1361,7 @@ msgid "Add Tech Find…"
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/actions.rs
 msgid "Get all"
 msgstr ""
 
@@ -1415,6 +1415,7 @@ msgid "League"
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-core/src/misc.rs
 msgid "Records"
 msgstr ""
 
@@ -1530,6 +1531,7 @@ msgid "Place"
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-core/src/misc.rs
 msgid "Story"
 msgstr ""
 
@@ -1737,7 +1739,6 @@ msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
 #: ffx-gui/src/items.rs
-#: ffx-gui/src/misc_tab.rs
 #: ffx-gui/src/questions.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
@@ -2031,10 +2032,11 @@ msgid "Compatibility"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Helps decide what he does in battle. It starts at 128. Also under Misc / Flags."
+msgid "Helps decide what he does in battle. It starts at 128."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+#: ffx-gui/src/misc_tab.rs
 msgid "Overdrives"
 msgstr ""
 
@@ -2586,7 +2588,6 @@ msgid "From another save…"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
-#: ffx-core/src/actions.rs
 msgid "New Game+"
 msgstr ""
 
@@ -2818,11 +2819,81 @@ msgid "Could not clone it: {why}"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
+msgid "Side Quests"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Bosses"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Minigames"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Story & Airship"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Battle Commands"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Records & Settings"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
 msgid "Hours:minutes:seconds"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Monster Arena Captures"
+msgid "Weapon found"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Crest used"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Crest and sigil used"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Magus Sisters"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Zanarkand"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#: ffx-core/src/misc.rs
+msgid "Baaj Temple Seal Broken"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Collect Again"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Dark Aeons"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Other Bosses"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#, python-brace-format
+msgid "(up to {n} of each)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Captures"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -2831,15 +2902,71 @@ msgid "{place} ({done} of {n})"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Overdrives (all characters)"
+msgid "5 dodges"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "The same switches as on the Characters tab, plus the battle commands."
+msgid "10 dodges"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Special Abilities (all characters)"
+msgid "20 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "50 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "100 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "150 dodges"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Struck 30 times"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Struck 80 times"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Prize earned"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Prize taken"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Complete"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Best time (min : sec . 1/100)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Wobbly"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Dodger"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Hyper Dodger"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "(all characters)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Special Abilities"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -3604,15 +3731,11 @@ msgid "PS2 saves: only used by Export."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Advanced"
-msgstr ""
-
-#: ffx-gui/src/unmapped_view.rs
 msgid "Raw values from the save that have no field of their own yet."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Unmapped values…"
+msgid "Show them…"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -4373,7 +4496,7 @@ msgid "General"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Game Time (seconds)"
+msgid "Play Time (seconds)"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4381,7 +4504,7 @@ msgid "Gil Donated to O'aka"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Tidus Overdrive Count"
+msgid "Gil Spent on Bribes"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4389,7 +4512,7 @@ msgid "Rikku's Successful Steals"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Gil Spent on Bribes"
+msgid "Tidus Overdrive Count"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4401,11 +4524,11 @@ msgid "Yojimbo Compatibility Mode"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Overworld Character (Luca)"
+msgid "Location"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Game Coordinates"
+msgid "Story Progress"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4417,11 +4540,7 @@ msgid "Spawn Point"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Storyline Progress"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Story Flags"
+msgid "Overworld Character (Luca)"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4509,7 +4628,7 @@ msgid "Penance Disabled"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Lightning Bolt Dodging"
+msgid "Lightning Dodging"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4657,7 +4776,7 @@ msgid "Catcher Chocobo Complete"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Cactuar Village Sidequest"
+msgid "Cactuar Village"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4745,7 +4864,19 @@ msgid "Successful Missions"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Anima Sidequest"
+msgid "Luca Sphere Theater"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Music Spheres"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Movie Spheres"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Temple Treasures for Anima"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4770,10 +4901,6 @@ msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "Zanarkand Cloister Chest Opened"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Baaj Temple Seal Broken"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -4889,27 +5016,23 @@ msgid "Level 1"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Level 2"
+msgid "Level 2: Play Blitzball"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Level 3"
+msgid "Level 3: Board Airship"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Capture All Monsters"
+msgid "Capture all"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Unlock Extra Airship Destinations"
+msgid "Unlock extra"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Get All Luca Theater Spheres"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "Get All Lightning Dodging Prizes"
+msgid "Get all prizes"
 msgstr ""
 
 #: ffx-core/src/actions.rs
@@ -4922,21 +5045,6 @@ msgstr ""
 
 #: ffx-core/src/actions.rs
 msgid "Fix Dark Valefor Glitch"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "Get All Overdrives"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid ""
-"Starts the story over from the opening.\n"
-"\n"
-"Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n"
-"\n"
-"Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n"
-"\n"
-"To keep your current save too, use Save As with an unused slot."
 msgstr ""
 
 #: ffx-core/src/sphere.rs
@@ -5360,30 +5468,6 @@ msgid "Fix Dark Valefor Glitch writes this."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Music spheres owned"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Get All Luca Theater Spheres writes 71."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Movie spheres owned"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Get All Luca Theater Spheres writes 50."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Music spheres owned, second copy"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Movie spheres owned, second copy"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
 msgid "Skip the Jecht intro scenes"
 msgstr ""
 
@@ -5400,7 +5484,7 @@ msgid "Lightning dodging prizes"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Get All Lightning Dodging Prizes changes bits 1 to 3."
+msgid "Get all prizes under Lightning Dodging changes bits 1 to 3."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

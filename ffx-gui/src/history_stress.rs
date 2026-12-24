@@ -215,7 +215,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &["actions::sync_misc_header"], |a| {
             change(a, |s| {
-                misc::GROUPS[0].fields[1].write(s, 654_321)?;
+                misc::PLAY_TIME_FIELD.write(s, 654_321)?;
                 actions::sync_misc_header(s)
             })
         }),
@@ -323,7 +323,7 @@ pub fn one_of_each() -> Vec<Edit> {
         ("Clone equipment", |w| matches!(w, Source::Equipment(_))),
     ];
     all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
-    for a in actions::MISC_ACTIONS.iter().filter(|a| a.label != "New Game+") {
+    for a in actions::MISC_ACTIONS {
         // Some only do something once.
         all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
     }

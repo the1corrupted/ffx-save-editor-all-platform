@@ -520,9 +520,11 @@ fn ignore_derived(d: &mut Diff) {
     // `actions::sync_party_header`, `sync_misc_header` and `sync_primer_count`.
     let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (PRIMER_COUNT, 1)];
     let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, 14)];
+    // `Field::write` keeps the second copy the same.
+    let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));
     // Links go along with the nodes they lead to.
     let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
-    for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(grid) {
+    for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(copies).chain(grid) {
         d.bytes(off, len);
     }
     for ch in 0..CHARACTER_COUNT {
@@ -756,9 +758,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
     for (what, table, off, size) in codes.into_iter().chain(blitz::PRIZES.map(|(what, off)| (what, tables::BLITZ_PRIZES, off, 2))) {
         changes.extend(d.code_change(|| tr(what).into(), table, off, size));
     }
-    for g in misc::GROUPS.iter().filter(|g| g.title == BLITZBALL) {
-        changes.extend(group(d, g));
-    }
+    changes.extend(group(d, &misc::BLITZBALL));
     changes
 }
 
@@ -773,11 +773,8 @@ fn roster(d: &Diff, t: usize, team: &str) -> Change {
     Change { name: tr!("{team} players", team), lines, ch: None }
 }
 
-/// The title of the blitzball group on the Misc tab.
-const BLITZBALL: &str = "Blitzball";
-const GENERAL: &str = "General";
-/// Room, entrance and story progress: numbers of something, not amounts.
-const COORDINATES: &str = "Game Coordinates";
+/// Groups with plain totals, such as gil.
+const TOTALS: [&str; 3] = [misc::GENERAL.title, misc::RECORDS.title, misc::YOJIMBO.title];
 
 fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
     let mut changes = vec![];
@@ -788,9 +785,9 @@ fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
         let (old, new) = (f.read(d.before).unwrap_or(0), f.read(d.after).unwrap_or(0));
         changes.push(match f.kind {
             Kind::Choice(table) => Change::other(tr(f.label), &label(table, &[old as u8]), &label(table, &[new as u8])),
-            _ if g.title == COORDINATES => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
-            // Plain totals, such as Gil.
-            _ if g.title == GENERAL => Change::number(tr(f.label), old, new).from(Source::Field(f)),
+            // Numbers of something, not amounts.
+            _ if g.title == misc::LOCATION.title => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
+            _ if TOTALS.contains(&g.title) => Change::number(tr(f.label), old, new).from(Source::Field(f)),
             _ => Change::number(tr(f.label), old, new),
         });
     }
@@ -811,7 +808,7 @@ fn party(d: &mut Diff) -> Vec<Change> {
 
 /// The rest of the Misc / Flags tab. A Fury that changed along with its spell isn't listed.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
-    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != BLITZBALL).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
+    let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != misc::BLITZBALL.title).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
     for (i, f) in OVERDRIVES.iter().chain(SPECIAL_ABILITIES).enumerate() {
         if d.bit(f.offset, f.bit) && !overdrives::changed_with_spell(d.before, d.after, i) {
             changes.push(Change::has(tr(f.label), d.after.bit(f.offset, f.bit) == Ok(true)));

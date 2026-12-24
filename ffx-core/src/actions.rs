@@ -10,7 +10,6 @@
 
 use crate::aeon;
 use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
-use crate::chapter;
 use crate::edit::{self, char_offset, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::{OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::misc;
@@ -342,8 +341,6 @@ pub fn get_all_key_items(s: &mut Save) -> R {
 pub(crate) const LIGHTNING_PRIZES: [usize; 3] = [1075, 1076, 1090];
 pub(crate) const AIRSHIP_DESTINATIONS: usize = 3265;
 pub(crate) const OMEGA_TREASURE: usize = 1022;
-/// Music and movie spheres, and their second copy.
-pub(crate) const THEATER_SPHERES: [usize; 4] = [895, 896, 906, 907];
 pub(crate) const SANDRAGORAS: usize = 765;
 pub(crate) const DARK_VALEFOR_GLITCH: usize = 837;
 
@@ -379,7 +376,7 @@ fn reset_omega_treasure(s: &mut Save) -> R {
 
 /// Java action 25 ("Get All Luca Theater Spheres").
 fn luca_theater_spheres(s: &mut Save) -> R {
-    THEATER_SPHERES.into_iter().zip([71, 50, 71, 50]).try_for_each(|(o, n)| byte(s, o, n))
+    misc::SPHERE_THEATER.fields.iter().try_for_each(|f| f.write(s, f.max()).map(drop))
 }
 
 /// Java action 56 ("Reset Bikanel Island Sandragoras").
@@ -456,33 +453,26 @@ pub fn sync_misc_header(s: &mut Save) -> R {
     Ok(())
 }
 
-/// Every misc-tab action, for listing in a front end.
+/// A button on the Misc / Flags tab.
 pub struct MiscAction {
     pub label: &'static str,
     pub run: fn(&mut Save) -> R,
-    /// Ask before running.
-    pub confirm: Option<&'static str>,
 }
 
+pub const CAPTURE_ALL_MONSTERS: MiscAction = MiscAction { label: "Capture all", run: capture_all_monsters };
+/// Extra airship destinations.
+pub const UNLOCK_AIRSHIP: MiscAction = MiscAction { label: "Unlock extra", run: unlock_airship_destinations };
+pub const ALL_THEATER_SPHERES: MiscAction = MiscAction { label: "Get all", run: luca_theater_spheres };
+pub const ALL_LIGHTNING_PRIZES: MiscAction = MiscAction { label: "Get all prizes", run: lightning_prizes };
+pub const RESET_SANDRAGORAS: MiscAction = MiscAction { label: "Reset Bikanel Island Sandragoras", run: reset_sandragoras };
+pub const RESET_OMEGA_TREASURE: MiscAction = MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure };
+pub const FIX_DARK_VALEFOR: MiscAction = MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor };
+pub const ALL_OVERDRIVES: MiscAction = MiscAction { label: "Get all", run: get_all_overdrives };
+
+/// Every action above.
 pub static MISC_ACTIONS: &[MiscAction] = &[
-    MiscAction { label: "Capture All Monsters", run: capture_all_monsters, confirm: None },
-    MiscAction { label: "Unlock Extra Airship Destinations", run: unlock_airship_destinations, confirm: None },
-    MiscAction { label: "Get All Luca Theater Spheres", run: luca_theater_spheres, confirm: None },
-    MiscAction { label: "Get All Lightning Dodging Prizes", run: lightning_prizes, confirm: None },
-    MiscAction { label: "Reset Bikanel Island Sandragoras", run: reset_sandragoras, confirm: None },
-    MiscAction { label: "Reset Omega Ruins Treasure", run: reset_omega_treasure, confirm: None },
-    MiscAction { label: "Fix Dark Valefor Glitch", run: fix_dark_valefor, confirm: None },
-    MiscAction { label: "Get All Overdrives", run: get_all_overdrives, confirm: None },
-    MiscAction {
-        label: "New Game+",
-        run: chapter::new_game_plus,
-        confirm: Some(
-            "Starts the story over from the opening.\n\n\
-             Goes back: story and side quests, opened chests, party and who has joined, blitzball and key items.\n\n\
-             Stays: Al Bhed primers, so Al Bhed is still translated, and stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" again until the story names them, unless you renamed them.\n\n\
-             To keep your current save too, use Save As with an unused slot.",
-        ),
-    },
+    CAPTURE_ALL_MONSTERS, UNLOCK_AIRSHIP, ALL_THEATER_SPHERES, ALL_LIGHTNING_PRIZES, RESET_SANDRAGORAS, RESET_OMEGA_TREASURE, FIX_DARK_VALEFOR,
+    ALL_OVERDRIVES,
 ];
 
 #[cfg(test)]

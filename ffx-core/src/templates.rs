@@ -141,7 +141,7 @@ fn editor() -> Texts {
         }
         out.words(place, g.flags.iter().map(|f| f.label));
     }
-    out.words("ffx-core/src/actions.rs", actions::MISC_ACTIONS.iter().flat_map(|a| [Some(a.label), a.confirm]).flatten());
+    out.words("ffx-core/src/actions.rs", actions::MISC_ACTIONS.iter().map(|a| a.label));
     out.words("ffx-core/src/sphere.rs", sphere::CATEGORIES.iter().map(|c| c.0));
     let place = "ffx-core/src/blitzball.rs";
     use blitzball::{CONTRACT, EXPERIENCE, LEAGUE_GOALS, LEVEL, LOSSES, SALARY, TOURNAMENT_GOALS, WINS};

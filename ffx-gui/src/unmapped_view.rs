@@ -36,18 +36,14 @@ impl State {
     }
 }
 
-/// The section at the bottom of the Misc / Flags tab, and the note its button brings up.
+/// The last page of the Misc / Flags tab, and the note its button brings up.
 pub fn advanced(ui: &mut Ui, st: &mut State) {
-    let section = egui::CollapsingHeader::new(tr("Advanced")).show(ui, |ui| {
+    widgets::card_fill(ui, tr("Unmapped values"), |ui| {
         ui.label(RichText::new(tr("Raw values from the save that have no field of their own yet.")).color(MUTED));
-        if ui.button(tr("Unmapped values…")).clicked() {
+        if ui.button(tr("Show them…")).clicked() {
             st.step = Step::Asking;
         }
     });
-    // It is the last thing on the tab, so keep it in sight while it slides open.
-    if let Some(body) = section.body_response.filter(|_| section.openness < 1.0) {
-        body.scroll_to_me(Some(Align::Max));
-    }
     if st.step != Step::Asking {
         return;
     }

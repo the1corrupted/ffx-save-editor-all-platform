@@ -8,7 +8,7 @@ use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
-use ffx_core::translate::{self, msg, tr, trn};
+use ffx_core::translate::{self, msg, thousands, tr, trn};
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -112,34 +112,31 @@ pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// A card with counts of unsaved changes and a small text beside its title.
 fn card_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::Frame::group(ui.style())
-        .fill(ui.visuals().faint_bg_color)
-        .corner_radius(8.0)
-        .inner_margin(egui::Margin::same(12))
-        .show(ui, |ui| {
-            ui.vertical(|ui| {
-                let title = RichText::new(title).color(ACCENT);
-                if note.is_empty() && unsaved.iter().all(|c| c.names.is_empty()) {
+    card_frame(ui, |ui| {
+        let title = RichText::new(title).color(ACCENT);
+        if note.is_empty() && unsaved.iter().all(|c| c.names.is_empty()) {
+            ui.label(title);
+        } else {
+            ui.scope(|ui| {
+                // As high as a title without a note.
+                ui.spacing_mut().interact_size.y = 0.0;
+                ui.horizontal_wrapped(|ui| {
                     ui.label(title);
-                } else {
-                    ui.scope(|ui| {
-                        // As high as a title without a note.
-                        ui.spacing_mut().interact_size.y = 0.0;
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(title);
-                            unsaved_counts(ui, unsaved);
-                            if !note.is_empty() {
-                                ui.label(RichText::new(note).color(MUTED));
-                            }
-                        });
-                    });
-                }
-                ui.add_space(4.0);
-                add(ui)
-            })
-            .inner
-        })
-        .inner
+                    unsaved_counts(ui, unsaved);
+                    if !note.is_empty() {
+                        ui.label(RichText::new(note).color(MUTED));
+                    }
+                });
+            });
+        }
+        ui.add_space(4.0);
+        add(ui)
+    })
+}
+
+fn card_frame<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let frame = egui::Frame::group(ui.style()).fill(ui.visuals().faint_bg_color).corner_radius(8.0).inner_margin(egui::Margin::same(12));
+    frame.show(ui, |ui| ui.vertical(add).inner).inner
 }
 
 /// A card that fills the width it is given (used in the reflowing card layouts).
@@ -154,6 +151,23 @@ pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], not
     card_with_note(ui, title, unsaved, note, |ui| {
         ui.set_width(w);
         add(ui)
+    })
+}
+
+/// `card_fill_with_note` with a button at the right end of its title. Returns whether that was clicked, and what `add` returned.
+pub fn card_fill_with_button<R>(ui: &mut Ui, title: &str, note: &str, button: &str, add: impl FnOnce(&mut Ui) -> R) -> (bool, R) {
+    let w = (ui.available_width() - 26.0).max(50.0);
+    card_frame(ui, |ui| {
+        ui.set_width(w);
+        let head = ui.horizontal(|ui| {
+            ui.label(RichText::new(title).color(ACCENT));
+            if !note.is_empty() {
+                ui.label(RichText::new(note).color(MUTED));
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.button(button).clicked()).inner
+        });
+        ui.add_space(4.0);
+        (head.inner, add(ui))
     })
 }
 
@@ -175,14 +189,33 @@ pub fn file_dialog(title: impl Into<String>, folder: Option<&Path>) -> rfd::File
 /// A stored value above the editor's limit is shown as it is (never clamped just by being drawn);
 /// the limit applies only to values the user types or drags.
 pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Option<u32> {
+    number_field(ui, value, max, max, off, len, |field| field)
+}
+
+/// `number` for 4 bytes, with separators, for amounts that get long, such as gil. A stored value from `max` to `highest`
+/// can't be entered, but nothing is wrong with it.
+pub fn amount(ui: &mut Ui, value: u32, max: u32, highest: u32, off: usize) -> Option<u32> {
+    let digits = |text: &str| text.chars().filter(char::is_ascii_digit).collect::<String>().parse().ok();
+    number_field(ui, value, max, highest, off, 4, |field| field.custom_formatter(|n, _| thousands(n as u32)).custom_parser(digits))
+}
+
+fn number_field(
+    ui: &mut Ui,
+    value: u32,
+    max: u32,
+    highest: u32,
+    off: usize,
+    len: usize,
+    style: impl FnOnce(egui::DragValue) -> egui::DragValue,
+) -> Option<u32> {
     let mut v = value;
-    let over = value > max;
+    let over = value > highest;
     let mut tip = format!("{}\n{}", offset_tip(off, len), tr!("max {max}", max));
     if over {
         tip.push('\n');
         tip.push_str(tr("The stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it."));
     }
-    let dv = egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0);
+    let dv = style(egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0));
     let r = if over {
         ui.scope(|ui| {
             ui.visuals_mut().override_text_color = Some(WARN);
@@ -534,40 +567,44 @@ pub fn bit_tip(byte: usize, bit: usize) -> String {
 
 /// Checkbox for a single bit. Returns the new state when toggled.
 pub fn bit_checkbox(ui: &mut Ui, label: &str, on: bool, off: usize, bit: usize) -> Option<bool> {
+    checkbox_with_tip(ui, label, on, bit_tip(off + bit / 8, bit % 8))
+}
+
+fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Option<bool> {
     let mut v = on;
-    let byte = off + bit / 8;
-    let r = ui.checkbox(&mut v, label).on_hover_text(bit_tip(byte, bit % 8));
-    (r.changed()).then_some(v)
+    ui.checkbox(&mut v, label).on_hover_text(tip).changed().then_some(v)
 }
 
 /// Checkbox for one of `OVERDRIVES`, by its place in the list. It can't be unticked while its owner would be left without.
 /// Lulu's Furies follow her spells, so they are only shown: as they will be after saving (`shown`, the save with the pending
-/// grid changes), against `saved`. Returns true if the save was changed.
-pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, i: usize) -> bool {
+/// grid changes), against `saved`. `owner` goes at the top of the hover text, unless it is empty. Returns true if the save
+/// was changed.
+pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, i: usize, owner: &str) -> bool {
     let f = &OVERDRIVES[i];
+    let owner = if owner.is_empty() { String::new() } else { format!("{owner}\n") };
     if let Some(spell) = overdrives::spell_of(i) {
-        fury(ui, shown, saved, i, spell);
+        fury(ui, shown, saved, i, spell, &owner);
         return false;
     }
     let Ok(on) = save.bit(f.offset, f.bit) else { return false };
     if overdrives::must_stay(save, i) {
-        always_on(ui, f);
+        always_on(ui, f, &owner);
         return false;
     }
-    bit_checkbox(ui, tr(f.label), on, f.offset, f.bit).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
+    checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))).is_some_and(|v| save.set_bit(f.offset, f.bit, v).is_ok())
 }
 
 /// The grayed-out checkbox of an overdrive that has to stay.
-fn always_on(ui: &mut Ui, f: &Flag) {
-    let tip = format!("{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit));
+fn always_on(ui: &mut Ui, f: &Flag, owner: &str) {
+    let tip = format!("{owner}{}\n{}", tr("Always on. In the game, nobody is ever without an overdrive."), bit_tip(f.offset, f.bit));
     ui.add_enabled(false, egui::Checkbox::new(&mut true, tr(f.label))).on_disabled_hover_text(tip);
 }
 
 /// One of Lulu's Furies: a check mark if it is unlocked, and nothing to click.
-fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag) {
+fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: &str) {
     let f = &OVERDRIVES[i];
     if overdrives::is_stand_in(shown, i) {
-        return always_on(ui, f);
+        return always_on(ui, f, owner);
     }
     let on = overdrives::is_on(shown, i);
     let (state, color) = match (overdrives::is_on(saved, i), on) {
@@ -582,7 +619,7 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag) {
         (true, false) => tr!("Lulu doesn't know {spell}, but the save has this Fury. The ⚠ list has a Fix.", spell = tr(spell.label)),
         (false, _) => tr!("Lulu unlocks this with {spell}, on the sphere grid or under Abilities.", spell = tr(spell.label)),
     };
-    let mut tip = format!("{why}\n{}", bit_tip(f.offset, f.bit));
+    let mut tip = format!("{owner}{why}\n{}", bit_tip(f.offset, f.bit));
     if matches!(state, Unlock::TurningOn | Unlock::TurningOff) {
         tip = format!("{}\n{tip}", tr(NOT_SAVED));
     }
@@ -605,6 +642,11 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag) {
 /// Checkbox for a Java multi-bit flag; shows a mixed state and a marker for Java special handlers.
 /// Returns true if the save was changed.
 pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
+    multi_flag_as(ui, save, f, tr(f.label))
+}
+
+/// `multi_flag` with another label, for where a heading says the rest. The full one is in the hover text.
+pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) -> bool {
     let Ok(state) = f.state(save) else { return false };
     let mut on = state == FlagState::On;
     let mut tip: Vec<String> = f
@@ -615,6 +657,9 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
             if b.set_when_on { tr!("{offset} bit {bit}", offset, bit = b.bit) } else { tr!("{offset} bit {bit} (ticked when 0)", offset, bit = b.bit) }
         })
         .collect();
+    if label != tr(f.label) {
+        tip.insert(0, tr(f.label).into());
+    }
     if state == FlagState::Mixed {
         tip.push(tr("Mixed: these bits currently disagree. Ticking sets all of them.").into());
     }
@@ -623,7 +668,7 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
     }
     let mut changed = false;
     ui.horizontal(|ui| {
-        let r = ui.add(egui::Checkbox::new(&mut on, tr(f.label)).indeterminate(state == FlagState::Mixed));
+        let r = ui.add(egui::Checkbox::new(&mut on, label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
         if let Some(note) = f.handler_note() {
             ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
@@ -677,6 +722,39 @@ mod tests {
     #[test]
     fn markdown_headings_keep_to_the_font_sizes() {
         assert_eq!(two_headings("# A\n\n## B\ntext # c\n\n### C\n- d"), "# A\n\n# B\ntext # c\n\n**C**\n- d");
+    }
+
+    /// Gil above what can be entered, but not above what the game allows, looks like any other number and stays until it is edited.
+    #[test]
+    fn high_gil_is_no_warning() {
+        let show = |value: u32, typed: Option<&str>| {
+            let ctx = egui::Context::default();
+            let (mut new, mut warned, mut at) = (None, false, egui::Pos2::ZERO);
+            let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            for step in 0..5 {
+                let events = match (step, typed) {
+                    (1, Some(_)) => vec![egui::Event::PointerMoved(at), button(at, true)],
+                    (2, Some(_)) => vec![button(at, false)],
+                    (3, Some(text)) => vec![egui::Event::Text(text.into())],
+                    (4, Some(_)) => vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }],
+                    _ => vec![],
+                };
+                let out = ctx.run(egui::RawInput { events, ..Default::default() }, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        let start = ui.cursor().min;
+                        new = new.or(amount(ui, value, 99_999_999, 999_999_999, 0));
+                        at = start + egui::vec2(8.0, 8.0);
+                    });
+                });
+                warned |= out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.override_text_color == Some(WARN) || t.galley.job.sections.iter().any(|s| s.format.color == WARN)));
+            }
+            (new, warned)
+        };
+        assert_eq!(show(999_982_003, None), (None, false));
+        assert_eq!(show(1_000_000_000, None), (None, true));
+        assert_eq!(show(999_982_003, Some("500,000,000")), (Some(99_999_999), false));
+        assert_eq!(show(999_982_003, Some("")), (None, false), "a click alone leaves it");
+        assert_eq!(show(5, Some("1234567")), (Some(1_234_567), false));
     }
 
     /// Clicking a list row far from its text, near the right edge of its cell, still selects it.
