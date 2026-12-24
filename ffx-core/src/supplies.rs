@@ -237,17 +237,16 @@ mod tests {
         let c = &chapter::all()[81];
         let mut s = early();
         (0..crate::sphere::PARTY).for_each(|ch| s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, ch)] = 0);
-        s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)] = 30;
+        s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)] = 90;
         let had = Supplies::read(&s);
         let short = c.missing_items(&s);
         assert!(short.items_blocked(&s).is_none());
         short.give(&mut s).unwrap();
         let now = Supplies::read(&s);
         assert_eq!((now.gil, now.battles), (had.gil, had.battles));
-        assert_eq!(s.u8(edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)), Ok(30), "no levels either");
-        // Enough for the nodes that 30 levels reach, and the Key Spheres of that point.
-        let spheres: u32 = ["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere"].iter().map(|n| held(&s, n)).sum();
-        assert!((15..=34).contains(&spheres), "{spheres}");
+        assert_eq!(s.u8(edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)), Ok(90), "no levels either");
+        // For the 70 nodes that 90 levels reach. There were enough Mana Spheres.
+        assert_eq!(["Power Sphere", "Mana Sphere", "Speed Sphere", "Ability Sphere", "Fortune Sphere"].map(|n| held(&s, n)), [32, 15, 19, 9, 0]);
         assert!(held(&s, "Lv. 1 Key Sphere") >= c.goal.keys[0] && c.goal.keys[0] > 0);
         assert!((0..ITEMS.len()).all(|i| now.items[i] == had.items[i].max(c.goal.supplies.items[i])));
         assert!(c.missing_items(&s).items_blocked(&s).is_some(), "nothing is missing any more");
