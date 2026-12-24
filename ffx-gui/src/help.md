@@ -142,6 +142,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Equipment
 
+- **Actions** adds ready-made gear to a free slot: weapons and armor for each party member, and the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under Misc / Flags stay as they are.
+- **Actions › Sort** moves the items to other slots, by character or by type (weapons and armor), in either direction. Items that tie keep their order, so sort by character and then by type to get both. **Remove Unequipped** removes everything nobody wears, except celestial weapons and the Brotherhood, and sorts the rest by character. Everyone keeps wearing the same gear.
+- **Damage Formula, Attack Power and Critical Hit +%** are the same on all gear in the game, so they are locked. Only celestial weapons have another formula. **Advanced Override** unlocks them. A gray ⚠ shows for an attack power or critical hit that hasn't been tested in the game, and for a celestial formula on another item. **Fix** in the ⚠ list sets the normal values on every item it is about.
 - **Changing the character** gives the slot a matching item for the new owner. The abilities stay.
 - **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
 - **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.

@@ -564,7 +564,7 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
 /// An entry of an Actions menu that adds several things, grayed out if `blocked` says why it can't. The hover text says
 /// what it is for, lists what it adds, in columns if there is much, and ends with `note` or the reason. Returns true if it
 /// was clicked, and closes the menu.
-pub fn menu_action(ui: &mut Ui, label: &str, about: &str, adds: Vec<String>, note: &str, blocked: Option<String>) -> bool {
+pub fn menu_action(ui: &mut Ui, label: impl Into<egui::WidgetText>, about: &str, adds: Vec<String>, note: &str, blocked: Option<String>) -> bool {
     const ROWS: usize = 10;
     let tip = |ui: &mut Ui| {
         ui.label(about);

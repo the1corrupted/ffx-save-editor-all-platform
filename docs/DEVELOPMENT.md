@@ -38,6 +38,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
 | `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
 | `bundles` | the sets of items in the Items tab's Actions menu |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
 | `saves_folder` | where the game keeps its saves |
@@ -129,6 +130,13 @@ A line whose value can be cloned has a `copying::Source`, and `copying::copy` do
 own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
 same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
 have none, as every save sets them to the maximum.
+
+## Equipment shortcuts
+
+The Equipment tab's Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To change what it offers, edit `SHORTCUTS`.
+A test checks that every ability, name and look is one the owner's gear can have. The looks, formulas and other
+bytes of all seven celestial weapons, and the abilities of Tidus's and Yuna's at full power, are from real saves. The full-power
+abilities of the other five are from guides. As found, only Tidus's has been seen, with nothing but No AP; the others are assumed to be the same.
 
 ## Undo and redo
 

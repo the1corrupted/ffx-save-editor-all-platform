@@ -1007,6 +1007,92 @@ msgstr ""
 msgid "Cleared a quantity on empty inventory slot(s) {slots}"
 msgstr ""
 
+#: ffx-core/src/shortcuts.rs
+msgid "Endgame weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "For the most damage with attacks"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "For the most damage with magic"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "AP farming weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Turns overdrive charge into AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Blank weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "To customize yourself"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Endgame armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Against ailments, with more HP and turns"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "No Encounters armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "To walk around without random battles"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Blank armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "At full power, with crest and sigil"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "As found, without crest and sigil"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "{who} already has it, in slot {slot}."
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#: ffx-gui/src/equipment.rs
+msgid "Every equipment slot is in use."
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Damage Formula: {formula}"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Attack Power: {n}"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Critical Hit: +{n}%"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Ability slots: {n}"
+msgstr ""
+
 #: ffx-core/src/sphere.rs
 msgid "Original"
 msgstr ""
@@ -1154,6 +1240,7 @@ msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spi
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
 #: ffx-gui/src/sphere_window.rs
 msgid "Actions"
@@ -1744,6 +1831,7 @@ msgid "Your party already has the levels for this chapter."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
+#: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
 #: ffx-gui/src/questions.rs
 #: ffx-gui/src/unmapped_view.rs
@@ -2225,6 +2313,102 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 #, python-brace-format
+msgid "Added {item} for {who}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#: ffx-core/src/misc.rs
+msgid "Celestial Weapons"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Sort"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "By character, ascending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Tidus first, Rikku last"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "By character, descending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Rikku first, Tidus last"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "By type, ascending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Weapons first, then armor"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "By type, descending"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Armor first, then weapons"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "It is in this order already."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Items that tie keep their order. Everyone keeps wearing the same."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Sorted the equipment: {order}"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Removes {n} item"
+msgid_plural "Removes {n} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/equipment.rs
+msgid "There is nothing to remove."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove Unequipped"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove all unequipped items and sort the inventory"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Celestial weapons and the Brotherhood stay."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{item}, {who}'s armor"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "{item}, {who}'s weapon"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Goes into a free slot. Nobody wears it yet."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
 msgid "Copies {item} into the first free slot. Then edit it."
 msgstr ""
 
@@ -2241,16 +2425,30 @@ msgid "Add a copy"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "Every equipment slot is in use."
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
 msgid "Locked while the item is equipped, or when the save itself marks the slot as in use."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Not one of the party's normal weapon or armor looks. On a party member's gear this can freeze or crash a battle (in a test, Tidus attacking with the Knight Sword look soft-locked the fight). Pick a look from the top of the list."
 msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Remove unequipped items?"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "This removes {n} item that nobody wears and sorts the rest by character."
+msgid_plural "This removes {n} items that nobody wears and sorts the rest by character."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Removed {n} item and sorted the rest"
+msgid_plural "Removed {n} items and sorted the rest"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Search equipment…"
@@ -2404,6 +2602,18 @@ msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+msgid "All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Unexpected damage formula: in the game, only celestial weapons have this one."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
 msgid "Combat"
 msgstr ""
 
@@ -2417,6 +2627,10 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Critical Hit +%"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -4147,11 +4361,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{item} in equipment slot {slot}"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{item}: this look can freeze a battle"
 msgstr ""
 
@@ -4168,6 +4377,31 @@ msgstr ""
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{item}: {abilities} more than once"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: untested attack power or critical hit"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an untested attack power or critical hit"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: unexpected damage formula"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an unexpected damage formula"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item} in equipment slot {slot}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4223,6 +4457,14 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Keeps the first one and empties the other slots. The slots stay free for another ability."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the damage formula to Normal on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4310,6 +4552,14 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Emptied the slots with a repeated ability"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Attack power and critical hit are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The damage formulas are back to normal"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4977,10 +5227,6 @@ msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "World Champion Unlocked"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Celestial Weapons"
 msgstr ""
 
 #: ffx-core/src/misc.rs

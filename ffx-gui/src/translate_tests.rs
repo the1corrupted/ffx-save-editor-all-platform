@@ -80,6 +80,8 @@ fn odd_save() -> Save {
     for slot in [1, 3] {
         equipment::set_auto_ability(&mut s, worn, slot, twice).unwrap();
     }
+    equipment::set_critical(&mut s, worn, 50).unwrap();
+    equipment::set_damage_formula(&mut s, worn, 17).unwrap();
     let slots = edit::inventory(&s).unwrap();
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     s.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();

@@ -3,11 +3,14 @@
 use crate::widgets::{self, card, number, offset_tip, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
+use ffx_core::arrange::{self, Moves, SortBy};
 use ffx_core::edit::{CHARACTERS, NOBODY};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::save::Save;
+use ffx_core::shortcuts::{self, Piece};
 use ffx_core::tables::{self, Entry};
-use ffx_core::translate::{msg, tr};
+use ffx_core::sphere::PARTY;
+use ffx_core::translate::{msg, tr, trn};
 
 pub struct State {
     list: Vec<eq::ListEntry>,
@@ -20,6 +23,10 @@ pub struct State {
     all_abilities: bool,
     /// Keep character, type, look and name in step (on by default; not a hard lock).
     linked: bool,
+    /// Whether the values that are the same on all of the game's gear can be changed.
+    combat_override: bool,
+    /// Asking whether to remove what nobody wears.
+    confirm_remove: bool,
     /// Scroll the list to the selected item on the next draw.
     reveal: bool,
 }
@@ -33,12 +40,104 @@ impl State {
         self.show_special |= self.list[i].fixed;
         self.reveal = true;
     }
+
+    /// Items moved to other slots: stay with the selected one, or go to the first if it is gone.
+    fn follow(&mut self, moves: &Moves) {
+        if !self.list[self.selected].fixed {
+            let record = moves.get(&self.list[self.selected].record).copied().unwrap_or(self.list[0].record);
+            self.selected = self.list.iter().position(|e| e.record == record).unwrap_or(0);
+            self.reveal = true;
+        }
+    }
+
+    /// Report what a sort or a removal did. Returns true if it changed the save.
+    fn arranged(&mut self, moves: Result<Moves, String>, done: String, status: &mut String) -> bool {
+        match moves {
+            Ok(moves) => {
+                self.follow(&moves);
+                *status = done;
+                true
+            }
+            Err(e) => {
+                *status = e;
+                false
+            }
+        }
+    }
 }
 
 impl Default for State {
     fn default() -> Self {
-        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false, linked: true, reveal: false }
+        State { list: eq::list(), selected: 0, search: String::new(), hide_empty: true, show_special: false, clipboard: None, combo_filter: String::new(), all_abilities: false, linked: true, combat_override: false, confirm_remove: false, reveal: false }
     }
+}
+
+/// The Actions menu: the celestial weapons, then ready-made gear for each party member. Returns true if it added one.
+fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
+    let mut dirty = false;
+    let mut entries = |ui: &mut Ui, pieces: Result<Vec<Piece>, String>| {
+        let mut armor = false;
+        for p in pieces.unwrap_or_default() {
+            if p.record.is_armor() && !armor {
+                ui.separator();
+                armor = true;
+            }
+            if piece_action(ui, &p, save) {
+                match p.add(save) {
+                    Ok(record) => {
+                        st.select(record);
+                        *status = tr!("Added {item} for {who}", item = p.record.name(), who = p.owner());
+                        dirty = true;
+                    }
+                    Err(e) => *status = e,
+                }
+            }
+        }
+    };
+    ui.menu_button(tr("Celestial Weapons"), |ui| entries(ui, shortcuts::celestials()));
+    ui.separator();
+    for (owner, who) in CHARACTERS.iter().enumerate().take(PARTY) {
+        ui.menu_button(tr(who), |ui| entries(ui, shortcuts::pieces(owner)));
+    }
+    ui.separator();
+    ui.menu_button(tr("Sort"), |ui| {
+        let sorts = [
+            (SortBy::Character, false, tr("By character, ascending"), tr("Tidus first, Rikku last")),
+            (SortBy::Character, true, tr("By character, descending"), tr("Rikku first, Tidus last")),
+            (SortBy::Type, false, tr("By type, ascending"), tr("Weapons first, then armor")),
+            (SortBy::Type, true, tr("By type, descending"), tr("Armor first, then weapons")),
+        ];
+        for (by, descending, label, order) in sorts {
+            let mut sorted = save.clone();
+            let moves = arrange::sort(&mut sorted, by, descending);
+            let blocked = (sorted.buf == save.buf).then(|| tr("It is in this order already.").into());
+            if widgets::menu_action(ui, label, order, vec![], tr("Items that tie keep their order. Everyone keeps wearing the same."), blocked) {
+                *save = sorted;
+                dirty |= st.arranged(moves, tr!("Sorted the equipment: {order}", order), status);
+            }
+        }
+    });
+    let n = arrange::unequipped(save).map_or(0, |v| v.len());
+    let what = vec![trn!(n, "Removes {n} item", "Removes {n} items", n)];
+    let blocked = (n == 0).then(|| tr("There is nothing to remove.").into());
+    if widgets::menu_action(ui, tr("Remove Unequipped"), tr("Remove all unequipped items and sort the inventory"), what, tr("Celestial weapons and the Brotherhood stay."), blocked) {
+        st.confirm_remove = true;
+    }
+    dirty
+}
+
+/// The menu's entry for one piece: its short name, with a blue + at full power. The hover text has the whole item.
+fn piece_action(ui: &mut Ui, p: &Piece, save: &Save) -> bool {
+    let mut label = egui::text::LayoutJob::default();
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    // The placeholder color becomes the button's own, so a grayed out entry looks like one.
+    label.append(&p.label, 0.0, egui::TextFormat::simple(font.clone(), egui::Color32::PLACEHOLDER));
+    if p.full_power {
+        label.append("+", 4.0, egui::TextFormat::simple(font, ACCENT));
+    }
+    let (item, who) = (p.record.name(), p.owner());
+    let title = if p.record.is_armor() { tr!("{item}, {who}'s armor", item, who) } else { tr!("{item}, {who}'s weapon", item, who) };
+    widgets::menu_action(ui, label, &format!("{title}\n{}", p.about), p.spec(), tr("Goes into a free slot. Nobody wears it yet."), p.blocked(save))
 }
 
 /// The "+ Add a copy" row at the end of the party slots. It copies the clipboard item, or else the
@@ -94,9 +193,28 @@ const SLOT_W: f32 = 30.0;
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) -> bool {
     let mut dirty = false;
 
+    if st.confirm_remove {
+        let n = arrange::unequipped(save).map_or(0, |v| v.len());
+        widgets::dialog(ui.ctx(), tr("Remove unequipped items?"), |ui| {
+            ui.label(trn!(n, "This removes {n} item that nobody wears and sorts the rest by character.", "This removes {n} items that nobody wears and sorts the rest by character.", n));
+            ui.label(tr("Celestial weapons and the Brotherhood stay."));
+            ui.horizontal(|ui| {
+                if ui.button(tr("Remove Unequipped")).clicked() {
+                    let done = trn!(n, "Removed {n} item and sorted the rest", "Removed {n} items and sorted the rest", n);
+                    dirty |= st.arranged(arrange::remove_unequipped(save), done, status);
+                    st.confirm_remove = false;
+                }
+                if ui.button(tr("Cancel")).clicked() {
+                    st.confirm_remove = false;
+                }
+            });
+        });
+    }
+
     // A fixed width: the longest name (Elemental Armguard) plus the slot number fits.
     egui::SidePanel::left("equip_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
+        widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions_menu(ui, st, save, status));
         ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Search equipment…")).desired_width(f32::INFINITY));
         let used = st.list.iter().filter(|e| !e.fixed && Record::read(save, e.record).is_ok_and(|r| r.occupied())).count();
         let party_slots = st.list.iter().filter(|e| !e.fixed).count();
@@ -385,27 +503,51 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
     }
 }
 
+/// Why the combat values can't be changed without the override.
+const COMBAT_LOCKED: &str = msg!("All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them.");
+pub const UNTESTED_COMBAT: &str = msg!("All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game.");
+pub const UNEXPECTED_FORMULA: &str = msg!("Unexpected damage formula: in the game, only celestial weapons have this one.");
+
 fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
+    let on = st.combat_override;
+    // A field that only the override unlocks, with a ⚠ after it if there is a reason.
+    let field = |ui: &mut Ui, label: &str, why: Option<&'static str>, add: &mut dyn FnMut(&mut Ui)| {
+        ui.label(label);
+        ui.horizontal(|ui| {
+            let shown = ui.add_enabled_ui(on, |ui| add(ui)).response;
+            if !on {
+                shown.on_hover_text(tr(COMBAT_LOCKED));
+            }
+            if let Some(why) = why {
+                widgets::review(ui, tr(why));
+            }
+        });
+        ui.end_row();
+    };
     card(ui, tr("Combat"), |ui| {
         ui.set_min_width(min_w);
         egui::Grid::new("combat").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-            ui.label(tr("Damage Formula"));
-            if let Some(e) = widgets::table_combo(ui, "dmg", tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, &mut st.combo_filter, offset_tip(base + eq::DAMAGE_FORMULA, 1)) {
-                dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
-            }
-            ui.end_row();
-            ui.label(tr("Attack Power"));
-            if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
-                dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
-            }
-            ui.end_row();
-            ui.label(tr("Critical Hit +%"));
-            if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
-                dirty |= eq::set_critical(save, rec, v as u8).is_ok();
-            }
-            ui.end_row();
+            field(ui, tr("Damage Formula"), r.odd_formula().then_some(UNEXPECTED_FORMULA), &mut |ui| {
+                if let Some(e) = widgets::table_combo(ui, "dmg", tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, &mut st.combo_filter, offset_tip(base + eq::DAMAGE_FORMULA, 1)) {
+                    dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
+                }
+            });
+            let odd = |field: usize, normal: u8| (r.raw[field] != normal).then_some(UNTESTED_COMBAT);
+            field(ui, tr("Attack Power"), odd(eq::ATTACK_POWER, eq::NORMAL_ATTACK_POWER), &mut |ui| {
+                if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
+                    dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
+                }
+            });
+            field(ui, tr("Critical Hit +%"), odd(eq::CRITICAL, eq::NORMAL_CRITICAL), &mut |ui| {
+                if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
+                    dirty |= eq::set_critical(save, rec, v as u8).is_ok();
+                }
+            });
         });
+        if ui.add(egui::Button::new(tr("Advanced Override")).selected(on)).on_hover_text(tr(COMBAT_LOCKED)).clicked() {
+            st.combat_override = !on;
+        }
     });
     dirty
 }

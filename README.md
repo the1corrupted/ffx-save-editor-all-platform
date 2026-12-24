@@ -164,7 +164,11 @@ before opening it.
   in a "Slot | Item" list (empty slots hidden until you untick **Hide empty slots**; the special
   and aeon gear appears when you tick **Show special/aeon entries**). Click an item
   to edit it. **Add a copy** at the end of the slots copies the clipboard item, or the
-  selected one, into the first free slot.
+  selected one, into the first free slot. The **Actions** menu adds ready-made weapons and armor for each
+  party member, and their celestial weapons as found or at full power (marked with a blue **+**).
+  It also sorts the equipment, and **Remove Unequipped** clears out what nobody wears.
+  Damage formula, attack and critical are locked until you press **Advanced Override**, because all of the game's gear has the
+  same values there.
   You edit the slot, not a fixed item: changing the character swaps in that character's
   compatible item and keeps the abilities and combat values.
   Owner, type, name, appearance, who it's equipped on, damage formula, attack, critical,

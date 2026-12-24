@@ -213,6 +213,77 @@ fn clicking_in_equipment_writes_nothing() {
     click_everything("Equipment");
 }
 
+/// Many items with odd combat values still take one line each kind, and one Fix.
+#[test]
+fn odd_combat_values_take_one_line() {
+    use crate::warnings::{self, Fix};
+    use ffx_core::equipment as eq;
+    let mut s = fixtures::save(fixtures::LATER);
+    let before = warnings::list(&s).len();
+    let used: Vec<_> = eq::list().into_iter().filter(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).collect();
+    for e in &used {
+        eq::set_attack_power(&mut s, e.record, 99).unwrap();
+        eq::set_damage_formula(&mut s, e.record, 18).unwrap();
+    }
+    let new = warnings::list(&s);
+    assert_eq!(new.len(), before + 2);
+    let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
+    assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
+    assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
+    let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
+    assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
+}
+
+/// The Actions menu adds one item as one undo step, and the combat values stay locked without the override.
+#[test]
+fn the_equipment_menu_adds_an_item() {
+    use ffx_core::equipment::{self as eq, Record};
+    let folder = Folder::new("equipment-menu", &[("ffx_012", fixtures::LATER)]);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    let mut shown = vec![];
+    let mut press = |app: &mut App, label: &str| {
+        let at = |ts: &[Target]| ts.iter().find(|t| t.label == label).map(|t| t.rect.center());
+        for _ in 0..3 {
+            shown = frame(&ctx, app, vec![]);
+        }
+        let pos = at(&shown).unwrap_or_else(|| panic!("no {label}: {:?}", shown.iter().map(|t| &t.label).collect::<Vec<_>>()));
+        shown = tap(&ctx, app, pos);
+        shown.iter().map(|t| t.label.clone()).collect::<Vec<_>>()
+    };
+    let gear = |app: &App| {
+        let save = &app.session.as_ref().unwrap().opened.save;
+        (0..eq::RECORDS).map(|i| Record::read(save, i).unwrap()).filter(|r| r.occupied()).map(|r| r.name()).collect::<Vec<_>>()
+    };
+    press(&mut app, "Equipment");
+    let before = gear(&app);
+    press(&mut app, "Actions ⏷");
+    press(&mut app, "Celestial Weapons");
+    press(&mut app, "Nirvana+");
+    let after = gear(&app);
+    assert_eq!(after.len(), before.len() + 1);
+    assert!(after.contains(&"Nirvana".to_string()) && app.unsaved());
+    let sign = &app.status;
+    assert_eq!(sign, "Added Nirvana for Yuna");
+    // Now she has one, so both versions are grayed out.
+    press(&mut app, "Actions ⏷");
+    let menu = press(&mut app, "Celestial Weapons");
+    assert!(!menu.iter().any(|l| l.starts_with("Nirvana") && l.len() <= 8 && l != "Nirvana") && menu.iter().any(|l| l == "Caladbolg+"), "{menu:?}");
+    let modifiers = egui::Modifiers { ctrl: true, command: true, ..Default::default() };
+    let undo = |pressed| egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed, repeat: false, modifiers };
+    frame(&ctx, &mut app, vec![undo(true), undo(false)]);
+    frame(&ctx, &mut app, vec![]);
+    assert_eq!(gear(&app), before);
+    assert!(!app.unsaved() && folder.untouched());
+    // Removing asks first. The menu is still open.
+    press(&mut app, "Remove Unequipped");
+    assert_eq!(gear(&app), before);
+    press(&mut app, "Remove Unequipped");
+    assert!(gear(&app).len() < before.len() && app.status.starts_with("Removed "), "{}", app.status);
+}
+
 #[test]
 fn clicking_in_items_writes_nothing() {
     click_everything("Items");
@@ -1244,6 +1315,8 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     for slot in [1, 3] {
         eq::set_auto_ability(&mut odd, worn, slot, twice).unwrap();
     }
+    eq::set_critical(&mut odd, worn, 50).unwrap();
+    eq::set_damage_formula(&mut odd, worn, 17).unwrap();
     let slots = edit::inventory(&odd).unwrap();
     let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
     odd.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
@@ -1279,7 +1352,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
