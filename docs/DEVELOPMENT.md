@@ -38,7 +38,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
 | `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
-| `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build and "Generate me a save" |
+| `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build, and new saves: "Generate me a save" and New Game+ |
 | `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
 | `bundles` | the sets of items in the Items tab's Actions menu |
 | `changes`, `copying`, `unmapped` | comparing two saves, cloning a value, and values nobody has a field for |
@@ -143,7 +143,7 @@ abilities of the other five are from guides. As found, only Tidus's has been see
 
 `ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
 step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
-(`MIN_STEPS`). A step is about 26 KB, or up to 420 KB with the whole sphere grid pending for everyone.
+(`MIN_STEPS`). A step is about 26 KB, or up to 260 KB with the whole sphere grid pending for everyone.
 `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
@@ -166,7 +166,7 @@ xvfb-run -a cargo test --release -p ffx-gui endurance -- --ignored --nocapture -
 
 It does every value of every field, random sequences checked against a record of their own, the largest edits until the history
 is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
-sphere grid pending for everyone, and about 250 of those fill the 100 MB.
+sphere grid pending for everyone, and about 380 of those fill the 100 MB.
 
 `memory_tests.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
 Anything new that is kept for the open save belongs in `App::show_session`, which resets it.
@@ -255,6 +255,7 @@ in the order of `edit::CHARACTERS`. Numbers are little-endian, and "694.3" means
 | 248, 250-251 | spawn point, room |
 | 252-255 | game time in seconds |
 | 556-4651 | story and side quest flags (`misc_flags`); story progress is 3116-3117 |
+| 895, 896 | music and movie spheres owned in the Luca Sphere Theater, at most 71 and 50; copies at 906 and 907. Both unlock in a fixed order |
 | 3212 | number of Al Bhed primers held |
 | 8748-10467 | sphere grid nodes, 2 bytes each: type, then one activation bit per party member |
 | 11308-12188 | sphere grid links, one byte each; a character's bit is set once they have walked along the link |
@@ -622,7 +623,8 @@ developer saves two more values rise with every battle: each character's own bat
 
 #### New Game+
 
-`chapter::new_game_plus` (Misc / Flags › Actions) is a skip to a point before chapter 1. None of the
+`chapter::new_game_plus` is a skip to a point before chapter 1. The app always writes the result to a new file (`new_save::plus_file`), from the
+**New** menu or **Generate me a save** on the first screen. None of the
 developer saves is from the opening, so the point is chapter 1 (Baaj Temple) with the values in `OPENING`
 changed:
 
@@ -742,7 +744,7 @@ marker at 16,384 was kept exactly as Java wrote it.
 ### Desktop app: fields and write rules
 
 Four tabs under a top bar (drag a save onto the window to open it; Ctrl+S saves). The bar's first row
-has the files at the left (Open, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
+has the files at the left (Open, New, Save, Save As, Export), and at the right Undo and Redo, then Revert, then Help and About. Each group is set
 apart so that a click can't land on the wrong one (`history_tests` checks the gaps). The second is the
 open save: name, platform, state, Details, play time and language. The third is the tabs, with the editors
 that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. Hover any control to see the exact offset and size it writes.
@@ -770,6 +772,9 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   Each character's overdrives are on a card of their own, with the same bits as the list under Misc / Flags. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
   Dragon Fang, Jump, Element Reels, the four basic Furies, Mix, Requiem, and every aeon's overdrive but Energy Blast.
+  Lulu's 19 Furies (bits in 15791 to 15793) go with the Black Magic spell of the same name, so the app only shows them. `edit::set_character_flag`, which every
+  ability change goes through, does the same to the Fury (`overdrives::follow_spell`). Opening a save turns on the Fury of a spell she
+  knows (`overdrives::sync`), as the game does. One without its spell is left on, with a gray warning. If she knows no Black Magic, Fire Fury stays.
   Energy Blast is optional: off at first, on from the tenth developer save (story 214) and off in the later test save (story 583).
   So a command, and the last overdrive someone has, can't be unticked (`overdrives::must_stay`).
   Yojimbo has no overdrive in the list. His card has `misc::YOJIMBO` instead: compatibility (15844) and its mode (15848). The mode
@@ -843,9 +848,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   An item goes on one line only: `edit::set_slot_item` refuses a second.
   In the game, the sphere grid shows the wrong count for a second line and Sort deletes it. Saves
   that already have duplicates open unchanged, with a warning and a button to combine them.
-* **Misc / Flags**: gil, game time, battles, O'aka, Yojimbo, coordinates, story flags, optional
-  bosses, lightning dodging, chocobo training, cactuar sidequest, cloisters, blitzball flags, and the
-  global overdrive and special-ability unlocks.
+* **Misc / Flags** (`ffx-gui/src/misc_tab.rs`): gil, battles and play time in a row at the top, then one of eight pages (`Page`) of
+  cards, picked on the left: side quests, bosses, Monster Arena, minigames, story and airship, battle commands, records and settings, advanced.
+  The cards show the groups in `misc.rs`. An action's button is on the card it changes. Yojimbo's fields are only on his page of the Characters tab.
+  Gil and battles take up to 99,999,999 when typed. A save with more, up to 999,999,999, keeps it, also when it is cloned (`Field::highest`).
 
 Rules the GUI follows so it only ever writes what you changed:
 
@@ -916,9 +922,9 @@ Rules the GUI follows so it only ever writes what you changed:
   has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.
   Add suggested missing items (`Chapter::missing_items`) gives the healing items and Key Spheres of the closest chapter,
   and spheres for the unspent levels, split by kind as in "Add levels and spheres". Not Fortune Spheres, gil, battles or levels. Auto-build and generated saves use it too.
-* Misc / Flags › Actions: Capture All Monsters, airship destinations, Luca theater spheres,
-  lightning prizes, Bikanel and Omega resets, Dark Valefor fix, Get All Overdrives, New Game+.
-  For what New Game+ writes, see Chapter Skip above.
+* Misc / Flags, each on its card: capture all monsters, airship destinations, Luca theater spheres,
+  lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and get all overdrives (without the Furies of spells Lulu doesn't know, unlike Java).
+* New Game+ is in the New menu. For what it writes, see Chapter Skip above.
 
 The Java editor's number for each action, for finding it in the Java source:
 
@@ -930,14 +936,14 @@ The Java editor's number for each action, for finding it in the Java source:
 | Max Stats: one character, everyone | 44, 7 |
 | Only Tidus In Party (Java: Remove From Party) | 6 |
 | Get All Key Items, Get 99 of Every Item | 0, 5 |
-| Capture All Monsters | 21 |
-| Unlock Extra Airship Destinations | 18 |
-| Get All Luca Theater Spheres | 25 |
-| Get All Lightning Dodging Prizes | 9 |
+| Monster Arena: Capture all | 21 |
+| Airship Destinations: Unlock extra | 18 |
+| Luca Sphere Theater: Get all | 25 |
+| Lightning Dodging: Get all prizes | 9 |
 | Reset Bikanel Island Sandragoras, Reset Omega Ruins Treasure | 56, 24 |
 | Fix Dark Valefor Glitch | 57 |
-| Get All Overdrives | 4 |
-| Enable New Game+ | 55 |
+| Battle Commands, Overdrives: Get all | 4 |
+| New Game+ (Java: Enable New Game+) | 55 |
 | Activate All Nodes: one character, everyone | 22, 15 |
 | Deactivate All Nodes: one character, everyone | 23, 16 |
 | Activate All Links: one character, everyone | 37, 35 |
@@ -1022,8 +1028,9 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   least 1x), rings that node in their colour and labels it "<name> is here". Every party member
   has a pin with their initial above their node.
 * Map navigation: mouse wheel (or touchpad scroll / pinch) zooms toward the cursor, the + and -
-  keys and buttons zoom too, right- or middle-drag pans, "Fit" shows the whole grid. Hovering any
-  node shows its ID straight away.
+  keys and buttons zoom too, left- or middle-drag pans, "Fit" shows the whole grid. Hovering any
+  node shows its ID straight away. A press that moves less than 12 points (`CLICK_ROOM`) is a click however long it takes. Past that it is a pan and changes nothing.
+  A right-click opens the menu (`node_menu`), on nodes only.
 
 #### Abilities and the sphere grid
 
@@ -1048,6 +1055,8 @@ seven party members, so the editor keeps them the same:
 * No node for the ability, or a character who isn't on the grid (Seymour, the aeons): the bit stands alone.
 * Nodes and bits are paired by name. The numbers don't run in step: bits go Aim, Focus, Reflex and
   node types go Focus, Reflex, Aim.
+* An ability that is on several nodes, on the wrong one or missing, compared with the game's own layout for that grid, gets a yellow warning.
+  Its Fix (`abilities::put_back`) restores the nodes for everyone who knows the ability.
 * Attack, Switch, Item, Weapon, Armor, Escape, Shield, Boost, Dismiss and Defend aren't on the grid and are the
   same for a given character in every save checked. They aren't shown and are never written.
 

@@ -5,8 +5,19 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
-- **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is in English. It never replaces a save you have. Both kinds load in the game. The Standard one has been played into the first battle so far.
+- **Generate me a save** makes a new save. While a save is open, the same menu is under **New** at the top. It never replaces a save you have.
+  - **New game** starts at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is a Steam save in English. Both kinds load in the game. The Standard one has been played into the first battle so far.
+  - **New Game+** starts the story over with what you have earned in another save. See below.
+- **Unsaved changes:** if you open or make another save, the editor asks whether to save them first.
 - **"This save may be damaged"** means the file's contents don't match its built-in check. You can still open it, but keep a copy of the original.
+
+## New Game+
+
+This makes a copy of a save and takes the story back to the opening. The save it comes from stays as it is. Changes you haven't saved aren't in the copy.
+
+- **You keep** stats, sphere grid, equipment, items, gil, the number of battles and Al Bhed primers.
+- **You lose** story and side quest progress, party members, blitzball progress and all other key items. Chests are closed again.
+- Rikku and Shiva are "????" again until the story gives their names, unless you renamed them.
 
 ## Saving
 
@@ -120,7 +131,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 ## Overdrives
 
-- Tick an **overdrive** to teach it. The same boxes are under **Misc / Flags**. The last one can't be unticked, because in the game nobody is ever without one.
+- Tick an **overdrive** to teach it. The same boxes are under **Misc / Flags**, **Battle Commands**. The last one can't be unticked, because in the game nobody is ever without one.
+- **Lulu's Furies** follow her Black Magic, so you can't tick them. Teach her a spell and she gets its Fury. Remove the spell and the Fury goes too. If she has no Black Magic at all, she keeps Fire Fury.
+- If Lulu knows a spell but not its Fury, the editor adds the Fury when you open the save, as the game does. A gray ⚠ shows when she has a Fury without its spell, and **Fix** removes it.
 - **Energy Blast** is Valefor's optional second overdrive.
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
@@ -170,21 +183,21 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Misc / Flags
 
+Gil, battles fought and play time are at the top of every page. Pick a page in the list on the left.
+
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
-- **Actions** take effect as soon as you click them. Only **New Game+** asks first. Use **Undo** to take one back.
-- The **play time** shown beside the file name is changed here, under **General**, **Game Time**.
-- **Monster Arena Captures** is how many of each fiend you have caught, up to 10. **Capture All Monsters** sets them all to 10.
+- **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
+- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10.
+- **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
+- **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
+- **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
 - **Rikku's Successful Steals** and **Gil Spent on Bribes** each count towards an achievement.
-- Not every value on this page has been tried in the game, so test bigger changes on a copy.
-- **New Game+** starts the story over from the opening.
-  - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
-  - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
-  - Rikku and Shiva are "????" again until the story gives their names, unless you renamed them.
+- Not every value on this tab has been tried in the game, so test bigger changes on a copy.
 
 ## Unmapped values
 
-For experiments, not for everyday editing. Open **Advanced** at the bottom, then **Unmapped values**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
+For experiments, not for everyday editing. Open **Advanced**, the last page, then **Show them…**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
 
 - **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
 - **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
@@ -196,11 +209,13 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 
 - Pick a character at the top, then click a node to unlock it for them. Click it again to lock it.
 - **In the list**, the tick box unlocks a node. Clicking its name only shows you where it is.
+- **To unlock a node for several characters**, right-click it and tick them. The menu stays open until you click elsewhere.
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
 - **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
+- **Yellow ⚠:** an ability isn't where the game has it, is there more than once, or is missing. **Fix** puts every ability back on its own node, for everyone who knows it.
 
 ## Moving characters
 
@@ -209,6 +224,8 @@ Right-click a node to move the selected character there.
 - **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
 - **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
 - **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
+- Only walking draws a trail. Unlocking and locking nodes doesn't change the trails.
+- **Max Stats** draws one trail from where the character starts the game through the nodes it unlocks, up to the first closed locks.
 - **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
 ## Before you save
@@ -217,16 +234,17 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **A node's new contents** wait for a save too.
-- **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
+- **Dashed yellow ring:** will have new contents.
+- **Dashed trail:** will be drawn.
+- **Discard** drops all marked nodes, new contents and moves. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
-The **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
+Most of the **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that. Only the entries that clear trails wait for a save.
 
 **Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
 
 ## Moving around
 
-Use the mouse wheel to zoom. Hold the right or middle button and drag to move the map.
+Use the mouse wheel to zoom. Hold the left or middle button and drag to move the map. A small slip of the mouse still counts as a click.
 
 # Blitzball
 
@@ -236,7 +254,7 @@ Use the mouse wheel to zoom. Hold the right or middle button and drag to move th
 - **Tech Find** is a prize. It lets a player learn a technique they normally couldn't, but doesn't teach it. They still have to **Techcopy** it from an opponent in a match.
 - Tech Finds are marked **untested** because no save checked so far had one. Try them on a copy.
 - Equipping a technique also teaches it. Removing it from **Learned** also unequips it.
-- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag probably only changes what Yuna says afterwards, so the technique should work either way.
+- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag only changes what Yuna says afterwards. The technique works either way.
 - **Technique slots** open at levels 3, 7, 12, 20 and 30. A technique in a closed slot waits there until the slot opens.
 - Level and experience are set separately. Changing one doesn't change the other.
 

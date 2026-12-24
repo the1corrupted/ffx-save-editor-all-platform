@@ -84,8 +84,9 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
    If the game's saves folder is in one of the places above, **Open detected saves folder** on the first screen
    opens the same dialog there. With several, it takes the one with the latest save.
    No save yet? **Generate me a save** makes a new one for the Steam version, on the Standard or Expert sphere
-   grid, at Baaj Temple with only Tidus. It is in English. It goes into the same folder under the first free number from `ffx_001`, and never
-   replaces a file. Without a detected folder it asks where to put it.
+   grid, at Baaj Temple with only Tidus. It is in English. The same menu makes a [New Game+](#new-game) from a save you
+   have, and it is under **New** in the top bar while a save is open. The new file goes into the same folder under the
+   first free number from `ffx_001`, and never replaces a file. Without a detected folder it asks where to put it.
    The game doesn't list saves above `ffx_199`, so the editor stops there. If every number is
    taken, it warns that the saves directory is full.
 
@@ -95,7 +96,7 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 4. **Save** (Ctrl+S) writes the file back with every edit you've made, including sphere grid
    changes not yet applied and a name still being typed. The first time, the original is kept
    next to it as a `.bak` copy. Closing the app with unsaved edits asks first, in a system alert:
-   save and quit, quit without saving, or cancel. (On Linux the alert uses `zenity`; without it the
+   save and quit, quit without saving, or cancel. Opening or making another save asks too. (On Linux the alert uses `zenity`; without it the
    app asks in its own window.) Closing the main window also closes the sphere grid, Help, About and
    File details windows. **Save As** writes to the file you pick and suggests
    the next number up, such as `ffx_004` for `ffx_003`, or a free one after `ffx_199`. If that file already exists, it gets the
@@ -119,10 +120,10 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
-  on more than one line.
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, an item
+  on more than one line, or an ability that isn't on its own node of the sphere grid.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice, an attack power, critical hit or damage formula the game doesn't use there, a Fury of Lulu's without its spell,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
@@ -153,7 +154,7 @@ before opening it.
   tab. Additions not saved yet are teal, and **Discard** undoes that character's unsaved ability changes.
   For Yojimbo, Cindy, Sandy and Mindy a gray ⚠ says that the game normally doesn't let their abilities be changed.
   Each character's own overdrives have a check box. The last one can't be unticked, because in the game nobody is ever
-  without one. Yojimbo has his compatibility instead, as what he does depends on that and his pay.
+  without one. Lulu's Furies have none: they follow her Black Magic spells. Yojimbo has his compatibility instead, as what he does depends on that and his pay.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
@@ -195,12 +196,12 @@ before opening it.
   slot. If a save has the same item on more than one line, the editor warns you when you open it and
   offers to combine them. Picking **Nothing** sets the quantity to 0, and saving clears any count
   left on an empty slot (the status bar names those slots).
-* **Misc / Flags**: gil, game time, battles fought, O'aka donations, Yojimbo, location, story flags,
-  optional bosses, lightning dodging, chocobo training, the cactuar sidequest, cloisters, blitzball
-  flags, and the global overdrive and special-ability unlocks. Also Monster Arena captures by area, celestial
-  weapons, optional aeons, Jecht's Spheres, airship destinations, the game's settings, and Rikku's steals and
-  gil spent on bribes, which count towards achievements.
-  **Advanced** at the bottom leads to **Unmapped values**: raw values with their address that have no field
+* **Misc / Flags**: gil, battles fought and play time in a row at the top, and below that eight pages:
+  **Side Quests** (celestial weapons, optional aeons, temple treasures, Jecht's Spheres, the Luca Sphere Theater, the
+  cactuar sidequest), **Bosses**, **Monster Arena** (captures by area), **Minigames** (lightning dodging, chocobo training,
+  blitzball flags), **Story & Airship** (story, location, airship destinations, save sphere tips), **Battle Commands** (overdrives and
+  special abilities), **Records & Settings** (such as O'aka donations, and Rikku's steals and gil spent on bribes, which count towards achievements) and
+  **Advanced**. The last one leads to **Unmapped values**: raw values with their address that have no field
   of their own. We only kind of know what they do, so try changes on a copy.
 
 A value shown in amber is above the editor's normal limit. It is left exactly as stored until you
@@ -220,13 +221,18 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
   owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and
   menus that add Potions, Remedies and Spheres to what you have, one kind or all of them. Add suggested missing items adds the healing
   items, Key Spheres and spheres for unspent sphere levels that you lack at your point of the story.
-* **Misc / Flags › Actions:** Capture All Monsters, unlock airship destinations, Luca theater
-  spheres, lightning dodging prizes, reset Bikanel and Omega Ruins treasure, fix the Dark Valefor
-  glitch, Get All Overdrives, and New Game+.
+* **Equipment › Actions:** ready-made weapons and armor, celestial weapons, Sort by character or type, and Remove
+  Unequipped (asks first, and keeps celestial weapons and the Brotherhood).
+* **Misc / Flags**, each on the card it changes: capture all monsters, unlock extra airship destinations, get all Luca theater
+  spheres, get all lightning dodging prizes, reset the Bikanel and Omega Ruins treasure, fix the Dark Valefor
+  glitch, and get all overdrives (except the Furies of spells Lulu doesn't know).
 
-**New Game+** starts the story over from the opening, like a [chapter skip](#chapter-skip) to before the
+### New Game+
+
+**New Game+**, in the **New** menu and under **Generate me a save**, makes a copy of a save that starts the story over from the opening. The save
+it comes from isn't changed, and edits you haven't saved aren't in the copy. It works like a [chapter skip](#chapter-skip) to before the
 first point. Story, side quests, chests, party, blitzball and key items go back to the start. Your Al Bhed
-primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items and gil.
+primers stay, so Al Bhed is still translated, and so do stats, sphere grid, equipment, items, gil and the number of battles.
 Rikku and Shiva are called "????" again until the story names them, unless you renamed them.
 
 ## Sphere grid
@@ -238,28 +244,32 @@ Standard or Expert) and opens the grid in its own window. Every bubble on the ma
 from your save.
 
 * **Navigate:** the mouse wheel or a touchpad pinch zooms toward the cursor, the **+** and **-**
-  keys and buttons zoom too, and right- or middle-drag pans. **Fit** shows the whole grid. Hover a
+  keys and buttons zoom too, and left- or middle-drag pans. **Fit** shows the whole grid. Hover a
   node to see its number.
 * **Find a character:** pick a character at the top. The map centres on the node they stand on and
   labels it. Every party member has a pin with their initial.
 * **Find a node:** filter the node list by number or type, then click a node's name. The map
   centres on it and rings it. Only the tick box next to the name unlocks or locks the node.
 * **Unlock or lock nodes:** with a character picked, click a node to toggle it for them. Small dots
-  show which other characters have a node too. Every row in the node list also has a switch.
+  show which other characters have a node too. Right-click a node to unlock it for several characters at once. Every row in the node list also has a switch.
   Empty nodes can't be unlocked, by clicking or by the bulk actions. If your save has a character
   marked on one, it's shown as it is and you can clear it; **Clean empty nodes** in the bar at the
   bottom clears them all, as the game leaves empty nodes. Links are left alone.
 * **Remove a lock:** click a Lv. 1 to 4 Lock (or tick its box in the node list, or use **Remove
   lock** in the node card). Like a Key Sphere in the game, the lock becomes an empty node when you
-  save. Click it again to keep the lock. A lock's unlock bits aren't used for this
-  and are left as they are.
-* **Move a character:** type the node number in "Standing on node". You can't drag
-  characters to a new spot on the map.
+  save. Click it again to keep the lock.
+* **Fill or clear a node:** right-click it, or use the node card. An empty node takes what the game's spheres make: HP +300, MP +40
+  or +4 of another stat. **Clear node** empties a stat node and locks it for everyone. Other types are under
+  **Advanced** in the node card, and ability nodes only with **Advanced Override**.
+* **Move a character:** right-click a node. **Walk here** draws a trail in the character's color, up to the first closed
+  lock. Open that lock before you save and the trail goes on, or use **Walk here and open locks**. **Teleport here**, like typing the
+  node number in "Standing on node", draws no trail and ignores locks. The **Actions** menu can clear trails. Unlocking a
+  node never draws one.
 * **Save:** **Save all** (or Ctrl+S) saves the whole file, including pending changes from the other
   tabs. Closing the grid window keeps its pending changes for when you open it again. **Discard**
   drops them.
 * **Ring colours:** solid green is unlocked, dashed teal with "+" will unlock when you save, and
-  dashed red with "-" will lock.
+  dashed red with "-" will lock. Dashed yellow is a node with new contents.
 * **Grid-wide actions:** activate or deactivate everything (or by node type, for one character or
   everyone), Max Sphere Grid, maximise or minimise stat nodes, clear nodes, and Scramble, which
   shuffles stat or ability nodes among themselves.
