@@ -60,13 +60,10 @@ fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String
     widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
 }
 
+/// The space at the left of each column of the inventory.
+const COLUMN_GAP: f32 = 10.0;
 /// The room two columns of slots need, with a little to spare for the scroll bar.
-const TWO_COLUMNS_W: f32 = 760.0;
-
-/// The space between the two columns, besides the grid's own.
-fn column_gap(ui: &mut Ui) {
-    ui.allocate_space(egui::vec2(16.0, 0.0));
-}
+const TWO_COLUMNS_W: f32 = 710.0;
 
 pub struct State {
     hide_empty: bool,
@@ -265,11 +262,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let columns = if ui.available_width() >= TWO_COLUMNS_W { 2 } else { 1 };
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
                 // Each layout has an id of its own, as egui remembers the widths of a grid's columns.
-                egui::Grid::new(("inv", columns)).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
-                    for column in 0..columns {
-                        if column > 0 {
-                            column_gap(ui);
-                        }
+                egui::Grid::new(("inv", columns)).striped(true).spacing([COLUMN_GAP, 4.0]).show(ui, |ui| {
+                    for _ in 0..columns {
                         ui.label(RichText::new(tr("Slot")).color(MUTED));
                         ui.label(RichText::new(tr("Item")).color(MUTED));
                         ui.label(RichText::new(tr("Qty")).color(MUTED));
@@ -283,9 +277,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         if !q.is_empty() && !slot.name().to_lowercase().contains(&q) {
                             continue;
-                        }
-                        if column > 0 {
-                            column_gap(ui);
                         }
                         ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(MUTED));
                         let tip = [
@@ -339,7 +330,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     });
                     // Beside the quantity it would push the second column away.
                     if columns == 2 {
-                        column_gap(ui);
                         ui.label("");
                         ui.label(note);
                     }
