@@ -2768,11 +2768,11 @@ msgid "All 112 slots are used. Clear a slot first."
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Quantity to add"
+msgid "Inventory full"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Inventory full"
+msgid "Quantity to add"
 msgstr ""
 
 #: ffx-gui/src/main.rs

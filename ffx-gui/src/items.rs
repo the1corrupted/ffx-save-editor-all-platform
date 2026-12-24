@@ -51,6 +51,14 @@ fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String
     widgets::grouped_core(ui, id, tables::ITEMS, mem, current, 240.0, filter, tip, none, &groups, place)
 }
 
+/// The room two columns of slots need, with a little to spare for the scroll bar.
+const TWO_COLUMNS_W: f32 = 760.0;
+
+/// The space between the two columns, besides the grid's own.
+fn column_gap(ui: &mut Ui) {
+    ui.allocate_space(egui::vec2(16.0, 0.0));
+}
+
 pub struct State {
     hide_empty: bool,
     search: String,
@@ -163,12 +171,21 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             let taken: HashSet<&[u8]> = tables::ITEMS.iter().filter(on_a_line).map(|e| e.code).collect();
             let held = |e: &tables::Entry| taken.contains(e.code);
             let q = st.search.to_lowercase();
+            // Two columns go from left to right, then down, like the item menu in the game: odd slots left, even right.
+            let columns = if ui.available_width() >= TWO_COLUMNS_W { 2 } else { 1 };
             egui::ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
-                egui::Grid::new("inv").num_columns(3).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("Slot")).color(MUTED));
-                    ui.label(RichText::new(tr("Item")).color(MUTED));
-                    ui.label(RichText::new(tr("Qty")).color(MUTED));
+                // Each layout has an id of its own, as egui remembers the widths of a grid's columns.
+                egui::Grid::new(("inv", columns)).striped(true).spacing([14.0, 4.0]).show(ui, |ui| {
+                    for column in 0..columns {
+                        if column > 0 {
+                            column_gap(ui);
+                        }
+                        ui.label(RichText::new(tr("Slot")).color(MUTED));
+                        ui.label(RichText::new(tr("Item")).color(MUTED));
+                        ui.label(RichText::new(tr("Qty")).color(MUTED));
+                    }
                     ui.end_row();
+                    let mut column = 0;
                     for i in 0..INVENTORY_SLOTS {
                         let Ok(slot) = edit::inventory_slot(save, i) else { continue };
                         if st.hide_empty && slot.is_empty() {
@@ -176,6 +193,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         }
                         if !q.is_empty() && !slot.name().to_lowercase().contains(&q) {
                             continue;
+                        }
+                        if column > 0 {
+                            column_gap(ui);
                         }
                         ui.label(RichText::new(format!("{:>3}", i + 1)).monospace().color(MUTED));
                         let tip = [
@@ -190,6 +210,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
                             dirty |= edit::set_slot_quantity(save, i, v as u8).is_ok();
                         }
+                        column = (column + 1) % columns;
+                        if column == 0 {
+                            ui.end_row();
+                        }
+                    }
+                    if column > 0 {
                         ui.end_row();
                     }
 
@@ -211,17 +237,22 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     })
                     .response
                     .on_disabled_hover_text(tr("All 112 slots are used. Clear a slot first."));
+                    let note = RichText::new(if free == 0 { tr("Inventory full") } else { &st.add_msg }).small().color(MUTED);
                     ui.horizontal(|ui| {
                         let mut q = st.add_qty as u32;
                         if ui.add(egui::DragValue::new(&mut q).range(1..=MAX_QUANTITY as u32)).on_hover_text(tr("Quantity to add")).changed() {
                             st.add_qty = q as u8;
                         }
-                        if free == 0 {
-                            ui.label(RichText::new(tr("Inventory full")).small().color(MUTED));
-                        } else if !st.add_msg.is_empty() {
-                            ui.label(RichText::new(&st.add_msg).small().color(MUTED));
+                        if columns == 1 {
+                            ui.label(note.clone());
                         }
                     });
+                    // Beside the quantity it would push the second column away.
+                    if columns == 2 {
+                        column_gap(ui);
+                        ui.label("");
+                        ui.label(note);
+                    }
                     ui.end_row();
                 });
             });
