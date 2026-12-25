@@ -266,6 +266,47 @@ mod tests {
         assert!(set_summoned_before(&mut s, YUNA, true).is_err());
     }
 
+    /// Whatever the save had, a Chapter Skip keeps it for every aeon, also with everything it can add. So does New Game+.
+    #[test]
+    fn a_chapter_skip_keeps_who_was_summoned() {
+        use crate::{chapter, new_save, sphere::Grid};
+        let all = |s: &Save| s.buf[COMMANDS_USED..COMMANDS_USED + COMMANDS_LEN * CHARACTER_COUNT].to_vec();
+        let chapters = chapter::all();
+        for start in [new_save::build(Grid::Standard).unwrap(), new_save::build(Grid::Expert).unwrap(), later()] {
+            for flip in [false, true] {
+                let mut start = start.clone();
+                for ch in (FIRST_AEON..=CINDY).filter(|_| flip) {
+                    let on = summoned_before(&start, ch).unwrap();
+                    set_summoned_before(&mut start, ch, !on).unwrap();
+                }
+                for (i, c) in chapters.iter().enumerate() {
+                    let mut s = start.clone();
+                    c.apply(&mut s);
+                    assert!(all(&s) == all(&start), "chapter {}", c.number);
+                    c.catch_up(&s).give(&mut s).unwrap();
+                    c.shortfall(&s).give(&mut s).unwrap();
+                    // Auto-build is slow, so not at every chapter.
+                    if i % 20 == 6 {
+                        c.auto_build(&s).unwrap().apply(&mut s).unwrap();
+                    }
+                    assert!(all(&s) == all(&start), "chapter {} with additions", c.number);
+                }
+                let mut s = start.clone();
+                chapter::new_game_plus(&mut s).unwrap();
+                assert!(all(&s) == all(&start));
+            }
+        }
+    }
+
+    /// A generated save has nobody summoned yet.
+    #[test]
+    fn nobody_was_summoned_in_a_new_save() {
+        for grid in [crate::sphere::Grid::Standard, crate::sphere::Grid::Expert] {
+            let s = crate::new_save::build(grid).unwrap();
+            assert!((FIRST_AEON..CHARACTER_COUNT).all(|ch| summoned_before(&s, ch) == Ok(false)));
+        }
+    }
+
     /// The edit gives the same stat bytes as the game did.
     #[test]
     fn a_bonus_is_written_like_the_game_does() {

@@ -813,8 +813,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Summoned before** (`aeon::summoned_flag`): the game notes which commands each character has used, 44 bytes each from 24692,
   one bit per command. An aeon uses Summon Aeon (256) when it arrives, and without that bit the game plays the long animation. Tested
   in the game with Ifrit (25120.0 off: long, and on again afterwards) and Ixion (25164.0 on: short). The others follow from
-  the layout. The Magus Sisters share Cindy's bit (25384.0): in a developer save with all aeons summoned, Mindy had used a command of
-  her own, but only Cindy had this one. Unticking it for the sisters hasn't been tried in the game.
+  the layout. The Magus Sisters share Cindy's bit (25384.0): in a developer save and two players' finished PS2 saves, all three sisters or
+  Mindy had used commands of their own, but only Cindy had this one. Unticking it for the sisters hasn't been tried in the game.
+  A Chapter Skip and New Game+ leave the bits as they were, and a generated save has them all off.
+  In 64 different saves, no other bit is on exactly when Ifrit's is, and the same goes for Ixion's.
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
