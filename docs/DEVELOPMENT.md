@@ -83,12 +83,6 @@ no pack yet, so everyone gets English. There is no setting for it either.
 The packs are meant for the languages of the game: French, German, Italian, Spanish, Japanese, Traditional Chinese and
 Korean. The language of the *save* (`language`) is something else, and doesn't change the editor's.
 
-The game's words are already there: `languages/<language>/game.po` has the official names for each of them, taken from the
-Steam version's own files. Nothing uses them until a language has its `editor.po` too, because the editor would be half in English.
-What the game has no word for, such as "Longsword Red", is empty. One English word has one translation, so the few that name two
-things (Luck, Grenade, Shield, Healer, Avenger, Defender, Katana, Super Goalie, Golden Arm) have the right name for only one of them.
-The crests and sigils are named after other planets than in English. That is how the game has it.
-
 ### Writing text
 
 * `tr("Save")` for a fixed text, `tr!("Added a copy in {slot}", slot = name)` with a value in it, and
@@ -109,8 +103,8 @@ one, `no_text_stays_english`, clicks through the app in a made-up language and l
 
 ### Adding a language
 
-1. Copy `editor.pot` to `languages/es/editor.po` (Spanish here), and fill it in by hand or with a tool such as Poedit. It needs the
-   language's `Plural-Forms` in the header. What is left empty shows in English. `game.po` is there; fill in what is empty.
+1. Copy the two templates to `languages/es/editor.po` and `languages/es/game.po` (Spanish here), and fill them in by hand or with a tool
+   such as Poedit. They need the language's `Plural-Forms` in the header. What is left empty shows in English. The names in `game.po` should be the ones the game itself uses in that language.
 2. Translate `ffx-gui/src/help.md` to `languages/es/help.md`, with the same topics in the same order. This can come later.
 3. Add a `Translation` to `TRANSLATIONS` in `languages.rs`, with `include_str!` for the files. They become part of the app.
 4. `cargo test` checks the plurals and the values in braces. Then look at the app with `LANGUAGE=es` (Linux). The labels under
