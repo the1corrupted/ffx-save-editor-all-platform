@@ -904,6 +904,8 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     assert_eq!(max(&app), 200);
     app.open(&path);
     assert!(!app.chars.gauge_override && !app.unsaved());
+    let found = crate::warnings::list(&app.session.as_ref().unwrap().opened.save);
+    assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
     app.save();
     assert_eq!(max(&app), 200, "saving again without the override");
     app.fix(crate::warnings::Fix::Gauges);

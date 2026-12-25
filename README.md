@@ -119,10 +119,10 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 If there is anything yellow, **Save**, **Save As** and **Export** ask before they write. **Cancel** goes back to

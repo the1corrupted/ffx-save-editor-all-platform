@@ -514,7 +514,7 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
 }
 
 /// Why the overdrive gauge's maximum can't be changed without the override.
-const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. Other maximums haven't been tested in the game. Advanced Override lets you change it.");
+const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it.");
 
 /// What is folded away under the stats: the overdrive gauge's maximum, which only the override unlocks.
 fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) -> bool {
@@ -545,7 +545,12 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
     let Ok(max) = edit::read_stat(save, stat, ch) else { return };
     ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
     if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
-        widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem = crate::warnings::gauge_fix(w)));
+        let problem = crate::warnings::gauge_fix(w);
+        if w.is_over() {
+            widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem));
+        } else {
+            widgets::review(ui, &tr!("The maximum was edited. {problem}, in the ⚠ list.", problem));
+        }
     }
 }
 

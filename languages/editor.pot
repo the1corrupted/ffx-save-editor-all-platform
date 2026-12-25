@@ -2170,7 +2170,7 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Every save has 100 here, or 20 for an aeon. Other maximums haven't been tested in the game. Advanced Override lets you change it."
+msgid "Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2188,6 +2188,11 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 #, python-brace-format
 msgid "The game never uses this gauge. {problem}, in the ⚠ list."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "The maximum was edited. {problem}, in the ⚠ list."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -4284,6 +4289,13 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{who} has an overdrive gauge the game never uses"
 msgid_plural "{who} have an overdrive gauge the game never uses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who} has an edited overdrive gauge maximum"
+msgid_plural "{who} have an edited overdrive gauge maximum"
 msgstr[0] ""
 msgstr[1] ""
 

@@ -66,8 +66,8 @@ pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
-/// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, and what the game does
-/// with another one isn't known. Java let it be edited, as `write_gauge_max` does.
+/// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, but the game keeps an
+/// edited one through a battle and saving. Java let it be edited, as `write_gauge_max` does.
 pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
 
 /// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
@@ -203,6 +203,13 @@ pub struct WrongGauge {
     pub stored: (u32, u32),
     /// The same after `fix_gauges`.
     pub fixed: (u32, u32),
+}
+
+impl WrongGauge {
+    /// Over its own maximum, or without one. Otherwise only the maximum was edited, which the game accepts.
+    pub fn is_over(&self) -> bool {
+        self.stored.0 > self.stored.1 || self.stored.1 == 0
+    }
 }
 
 /// Everyone whose overdrive gauge or its maximum is wrong. A gauge that isn't full is fine.
@@ -797,6 +804,7 @@ mod tests {
             }
             let found = wrong_gauges(&s);
             assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
+            assert_eq!(found.iter().map(WrongGauge::is_over).collect::<Vec<_>>(), [true, false, false]);
             assert_eq!(fix_gauges(&mut s).unwrap(), found);
             assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
         }
