@@ -513,6 +513,7 @@ under their own part below. Names for many more values are in `unmapped.rs`.
 | 3265.2 | Omega Ruins on the airship's list | on at developer save 105, and the ruins were on Cid's list right away |
 | 14668-15179 | explored part of the first Omega Ruins floor (map 590) | all 0 before going there, 29 bits in a filled circle around the entrance after. 64 x 64 bits, 8 bytes a row, lowest bit first |
 | 17615.7 | Aeon's Soul | works with only this bit set. Its second switch, 3264.1, isn't needed and stayed 0 after using it |
+| 24692 on | commands used, 44 bytes per character, one bit per command. Summon Aeon is command 256, bit 0 of byte 32 in each block, so Ifrit's is 25120.0 and Ixion's 25164.0. For an aeon it means summoned before | with Ifrit's bit off and Ixion's on, Ifrit got the long summoning animation and Ixion the short one. Ifrit's bit was on in the save made afterwards |
 
 **Shown by comparing saves.** The value changes together with what it stands for. None of these was edited and then loaded.
 
@@ -543,7 +544,6 @@ under their own part below. Names for many more values are in `unmapped.rs`.
 | Address | What we have |
 |---|---|
 | 1166 | airship flags, inferred: a search of the game's scripts found the 3 bytes from 1165 only in the airship rooms (`hiku0000`, `0200`, `0500`, `0800`, `0801`) and a test room (`test21`). 1 from developer save 70, 29 from 103, 61 from 106; arriving at the Omega Ruins turned 29 into 125. What each bit does isn't known |
-| 24692 on | moves used, 44 bytes per character, one bit per command. Summon Aeon is command 256, so Ifrit's is 25120.0, which may decide whether he gets the long summoning animation. A game test is still to come |
 | 911.0, 915.0 | off up to story 583, on from 617 in players' saves; on from developer saves 30 and 31. Meaning unknown |
 | 296.0, 687.2, 744, 913.0, 917.2 | changed between story 617 and 734. Meaning unknown |
 | 3136 | 0, 1 or 2. No script searched names it |
