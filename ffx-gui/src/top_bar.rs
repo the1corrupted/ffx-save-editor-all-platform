@@ -268,7 +268,7 @@ fn play_time(save: &Save) -> String {
 fn language_texts(s: &Session) -> (String, String) {
     let current = s.language.map_or(tr("Leave as it is"), Language::name);
     let choice = if s.opened.platform == Platform::Ps2 { tr!("Export as: {language}", language = current) } else { tr!("Save as: {language}", language = current) };
-    (tr!("Detected language: {language}", language = language::stored_name(&s.opened.save)), choice)
+    (tr!("Detected language: {language}", language = language::detected_name(&s.opened.save, s.opened.platform)), choice)
 }
 
 /// The room the language picker takes, with the line before it.

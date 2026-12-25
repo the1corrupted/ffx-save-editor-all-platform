@@ -198,7 +198,7 @@ fn run() -> Result<(), String> {
         "info" => {
             println!("using:     {}", op.platform.name());
             println!("status:    {}", op.platform.verification_note());
-            println!("language:  {}", language::stored_name(&op.save));
+            println!("language:  {}", language::detected_name(&op.save, op.platform));
             if let Ok(e) = ffx_core::sphere::edition(&op.save) {
                 println!("edition:   {} ({} International-only ability nodes)", e.summary, e.international_nodes);
                 if let Some(w) = e.warning {
@@ -229,7 +229,7 @@ fn run() -> Result<(), String> {
         }
         "export" | "convert" => {
             let to = o.to.ok_or("export needs --to <platform>")?;
-            let lang = o.language.or(language::default_choice(&op.save));
+            let lang = o.language.or(language::detected(&op.save, op.platform));
             let relabelled = language::apply(&mut op.save, op.platform, to, lang).is_some();
             let mut ex = op.container.export(&op.save, to, o.switch_header)?;
             ex.notes.extend(lang.filter(|_| relabelled).map(language::note));
