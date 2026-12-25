@@ -1,7 +1,5 @@
 # Files and saving
 
-Your file is only changed when you save. Until then you can try anything and take it back.
-
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
@@ -23,7 +21,6 @@ Your file is only changed when you save. Until then you can try anything and tak
 - One action is one step, even if it changes a lot, such as **Max Stats**. At least the last 200 steps are kept, until you open another save.
 - **Revert** drops everything you haven't saved. You can undo that too.
 - **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
-- Undoing something you have already saved doesn't change the file. Save again to make it final.
 
 ## What you have changed
 
@@ -39,7 +36,7 @@ An ability learned from the sphere grid is counted under the sphere grid.
 
 **Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Changes you haven't saved aren't counted.
 
-- **Clone** copies one difference from the other save into the open one. Point at a line to see the button. It counts as an unsaved change, so you can undo it.
+- **Clone** copies one difference from the other save into the open one. Point at a line to see the button.
 - **✔** marks what the open save already has.
 - Cloned equipment goes into a free slot.
 - The story, blitzball and unmapped values can't be cloned. For the story, use **Chapter Skip**.
@@ -199,7 +196,7 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 - **In the list**, the tick box unlocks a node. Clicking its name only shows you where it is.
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
-- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
+- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
 
@@ -208,17 +205,16 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 Right-click a node to move the selected character there.
 
 - **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
-- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **A closed lock** stops the trail, and the lock glows. Open it and the trail goes on. **Walk here and open locks** does both at once.
 - **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
 - **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
-## Before you save
+## Marked nodes
 
-Clicked nodes are only marked at first, and become final when you save. You can close the window without losing them.
+Nodes you have changed get a ring:
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **A node's new contents** wait for a save too.
 - **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. Except for **Reset All Nodes** and clearing trails, it changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
@@ -285,4 +281,4 @@ When you skip ahead, the editor compares your sphere levels and supplies with wh
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
   - Gil, healing items and the number of battles are raised to match that point. Nothing is taken away, and you see the list before you choose. Rare items such as Elixirs aren't added.
   - More battles also make your aeons stronger.
-  - The new nodes wait in the Sphere Grid window until you save. **Discard** there takes them back.
+  - **Discard** in the Sphere Grid window takes the new nodes back.

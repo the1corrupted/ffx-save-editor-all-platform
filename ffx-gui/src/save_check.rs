@@ -56,7 +56,7 @@ pub fn question(ctx: &egui::Context, risks: &[Warning], export: bool) -> Option<
                 ui.label(RichText::new(format!("⚠ {}", w.text)).color(WARN)).on_hover_text(&w.tip);
             }
         });
-        ui.label(RichText::new(tr("To change them first, cancel and open the ⚠ list at the top right of the main window.")).color(MUTED));
+        ui.label(RichText::new(tr("To fix this first, cancel and open the ⚠ list at the top right of the main window.")).color(MUTED));
         ui.horizontal(|ui| {
             if ui.button(tr("Cancel")).clicked() {
                 answer = Some(false);

@@ -530,7 +530,7 @@ impl Fix {
             Fix::AttackAndCritical => tr("Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
-            Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
+            Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
             Fix::JechtShot => tr("Turns on Jecht Shot Challenge Success. To leave the story as it is, remove the technique instead.").into(),
@@ -550,8 +550,7 @@ impl Fix {
                         tr!("Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}.", who, stat = name, base = thousands(base), new = thousands(new), active = thousands(nodes), limit = thousands(limit))
                     }
                     Ok(StatFix::EveryNode { base: new, nodes }) => {
-                        let activates = tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all = thousands(nodes), base = thousands(base), new = thousands(new), limit = thousands(limit));
-                        format!("{activates}\n{}", tr("The nodes show as pending until you save."))
+                        tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all = thousands(nodes), base = thousands(base), new = thousands(new), limit = thousands(limit))
                     }
                     Err(why) => why,
                 }

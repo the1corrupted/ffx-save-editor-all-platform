@@ -104,8 +104,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).
    Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
    number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
-   they undo your typing first. Undo never changes a file, so save again if you undo something that is already
-   saved. The last 1,000 steps are kept until you open another save,
+   they undo your typing first.
+   The last 1,000 steps are kept until you open another save,
    or fewer (never under 200) if a lot of sphere grid changes are pending.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
@@ -351,8 +351,7 @@ If you skip ahead and are behind in any of this, the editor asks how to catch up
    fit, it tells you which.
 3. **Auto-build** spends the levels for you, including any the characters had saved up. Each one carries on from
    where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
-   you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
-   you save. Current HP and MP are filled up to match.
+   you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them. Current HP and MP are filled up to match.
 
    It also tops up your gil, battles and healing items to what the developers' own save held at that point, and
    lists what it will add before you choose. If you have more of something, it stays as it is. The aeons grow with the number of
