@@ -936,6 +936,13 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     assert_eq!(max(&app), 200, "saving again without the override");
     app.fix(crate::warnings::Fix::Gauges);
     assert_eq!(max(&app), 100);
+
+    set(&mut app, 50);
+    edit::write_gauge(&mut app.session.as_mut().unwrap().opened.save, 0, 50).unwrap();
+    let found = crate::warnings::list(&app.session.as_ref().unwrap().opened.save);
+    let short = found.iter().find(|w| w.fix == Some(crate::warnings::Fix::Gauges)).unwrap();
+    assert!(!short.soft && short.text == "Tidus's overdrives will fail, the gauge maximum is too low", "{found:#?}");
+    show(&mut app);
 }
 
 /// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.

@@ -2212,7 +2212,7 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it."
+msgid "Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override lets you change it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -4368,6 +4368,13 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{who}'s overdrives will fail, the gauge maximum is too low"
+msgid_plural "The overdrives of {who} will fail, their gauge maximum is too low"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{who} has an overdrive gauge the game never uses"
 msgid_plural "{who} have an overdrive gauge the game never uses"
 msgstr[0] ""
@@ -4386,6 +4393,10 @@ msgid "{who} is missing an overdrive that is always on in the game"
 msgid_plural "{who} are missing an overdrive that is always on in the game"
 msgstr[0] ""
 msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "An overdrive costs 100, or 20 for an aeon. With a lower maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped."
+msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
@@ -4684,7 +4695,7 @@ msgid "Turns them back on."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Turns them off. To use one, teach Lulu its spell instead."
+msgid "Turns them off. To keep one, teach Lulu its spell instead."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

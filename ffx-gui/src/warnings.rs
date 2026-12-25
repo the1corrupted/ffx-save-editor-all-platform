@@ -121,11 +121,15 @@ fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     })
 }
 
-/// "Tidus and Lulu have an overdrive gauge the game never uses", or those who only have another maximum.
+/// "Tidus and Lulu have an overdrive gauge the game never uses", those who can't pay for an overdrive, or those who only have a higher maximum.
 fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| tr(CHARACTERS[w.ch])).collect();
     let who = name_list(&names);
-    match wrong.first()?.is_over() {
+    let first = wrong.first()?;
+    if first.is_short() && !first.is_over() {
+        return Some(trn!(names.len(), "{who}'s overdrives will fail, the gauge maximum is too low", "The overdrives of {who} will fail, their gauge maximum is too low", who));
+    }
+    match first.is_over() {
         true => Some(trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who)),
         false => Some(trn!(names.len(), "{who} has an edited overdrive gauge maximum", "{who} have an edited overdrive gauge maximum", who)),
     }
@@ -139,6 +143,9 @@ fn overdrive_text(missing: &[Missing]) -> Option<String> {
         trn!(names.len(), "{who} is missing an overdrive that is always on in the game", "{who} are missing an overdrive that is always on in the game", who)
     })
 }
+
+/// What a maximum below the cost of an overdrive does.
+pub const GAUGE_SHORT: &str = msg!("An overdrive costs 100, or 20 for an aeon. With a lower maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped.");
 
 /// "255 / 100, Fix sets 100 / 100"
 pub fn gauge_fix(w: &WrongGauge) -> String {
@@ -214,13 +221,18 @@ fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
     }
 }
 
-/// Over its own maximum is yellow. Another maximum alone is grey, because the game accepts it.
+/// Over its own maximum is yellow, and so is a maximum below the cost of an overdrive. A higher maximum alone is grey, because the game accepts it.
 fn gauges(save: &Save, out: &mut Vec<Warning>) {
     let (over, edited): (Vec<_>, Vec<_>) = edit::wrong_gauges(save).into_iter().partition(WrongGauge::is_over);
-    for wrong in [over, edited] {
+    let (short, higher): (Vec<_>, Vec<_>) = edited.into_iter().partition(WrongGauge::is_short);
+    for wrong in [over, short, higher] {
         let Some(text) = gauge_text(&wrong) else { continue };
-        let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
-        out.push(Warning { text, tip: tip.join("\n"), soft: !wrong[0].is_over(), place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
+        let mut tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
+        let (over, short) = (wrong[0].is_over(), wrong[0].is_short());
+        if short && !over {
+            tip.push(tr(GAUGE_SHORT).into());
+        }
+        out.push(Warning { text, tip: tip.join("\n"), soft: !over && !short, place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
     }
 }
 
@@ -525,7 +537,7 @@ impl Fix {
             Fix::HpMp => tr("Sets their current HP and MP to the maximum, armor included.").into(),
             Fix::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it.").into(),
             Fix::Overdrives => tr("Turns them back on.").into(),
-            Fix::Furies => tr("Turns them off. To use one, teach Lulu its spell instead.").into(),
+            Fix::Furies => tr("Turns them off. To keep one, teach Lulu its spell instead.").into(),
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),

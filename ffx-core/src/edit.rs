@@ -72,6 +72,7 @@ pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
 pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
 
 /// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
+/// Every overdrive costs that much too, by the game's own command table.
 pub fn overdrive_gauge_max(ch: usize) -> u32 {
     if ch < FIRST_AEON { 100 } else { 20 }
 }
@@ -207,9 +208,14 @@ pub struct WrongGauge {
 }
 
 impl WrongGauge {
-    /// Over its own maximum, or without one. Otherwise only the maximum was edited, which the game accepts.
+    /// Over its own maximum, or without one. Otherwise only the maximum was edited.
     pub fn is_over(&self) -> bool {
         self.stored.0 > self.stored.1 || self.stored.1 == 0
+    }
+
+    /// The maximum is less than an overdrive costs, so the gauge can never pay for one: the game skips the turn.
+    pub fn is_short(&self) -> bool {
+        self.stored.1 < self.fixed.1
     }
 }
 
@@ -806,8 +812,21 @@ mod tests {
             let found = wrong_gauges(&s);
             assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
             assert_eq!(found.iter().map(WrongGauge::is_over).collect::<Vec<_>>(), [true, false, false]);
+            assert!(!found.iter().any(WrongGauge::is_short));
             assert_eq!(fix_gauges(&mut s).unwrap(), found);
             assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
+        }
+    }
+
+    /// Tidus at 50 / 50 couldn't pay for Slice & Dice in the game. An aeon's overdrive costs 20.
+    #[test]
+    fn a_maximum_below_the_cost_is_short() {
+        let mut s = early();
+        for (ch, max, short) in [(0, 50, true), (0, 99, true), (0, 200, false), (FIRST_AEON, 19, true), (FIRST_AEON, 50, false)] {
+            s.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &[10, max]).unwrap();
+            let found = wrong_gauges(&s);
+            assert_eq!(found.iter().map(|w| (w.ch, w.is_short(), w.is_over())).collect::<Vec<_>>(), [(ch, short, false)], "{max}");
+            fix_gauges(&mut s).unwrap();
         }
     }
 
