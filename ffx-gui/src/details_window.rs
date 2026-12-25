@@ -205,7 +205,7 @@ fn clone_button(ui: &mut Ui, what: Source, from: &Save, open: &Open, wanted: &mu
             r.scroll_to_me(None);
         }
         let r = r.on_disabled_hover_text(copied.err().unwrap_or_default()).on_hover_ui(|ui| {
-            ui.label(tr("Take the other save's value, as an unsaved change:"));
+            ui.label(tr("Take the other save's value:"));
             for (title, lines) in changes::between(&open.save, &new, &[]).unwrap_or_default().groups() {
                 ui.label(RichText::new(title).strong());
                 lines.iter().for_each(|l| line(ui, l));

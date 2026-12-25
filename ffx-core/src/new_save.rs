@@ -397,7 +397,7 @@ mod tests {
             assert_eq!(chapter::closest(&chapter::all(), &s), Some(0));
             assert_eq!(chapter::current_place(&s), "Baaj Temple");
             assert!(abilities::sync(&mut s).unwrap().is_empty() && abilities::unexpected(&s).is_empty());
-            assert!(stat_caps::mismatched(&s).is_empty() && edit::wrong_gauges(&s, false).is_empty());
+            assert!(stat_caps::mismatched(&s).is_empty() && edit::wrong_gauges(&s).is_empty());
             assert!(edit::duplicate_slots(&s).unwrap().is_empty());
             assert_eq!(misc::character_name(&s, 0).unwrap(), "Tidus");
             assert_eq!(misc::character_name(&s, 11).unwrap(), "????");

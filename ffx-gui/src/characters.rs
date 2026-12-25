@@ -16,7 +16,7 @@ use ffx_core::translate::{msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
-so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n\
+so a base stat below the maximum is normal.\n\
 Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
 Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
 Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).");
@@ -37,7 +37,7 @@ const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party sw
 const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
-const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
+const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
@@ -60,7 +60,7 @@ pub struct State {
     name_for: Option<usize>,
     combo_filter: String,
     pub party_override: bool,
-    /// Whether the overdrive gauge's maximum can be changed. Saving keeps it while this is on.
+    /// Whether the overdrive gauge's maximum can be changed.
     pub gauge_override: bool,
     /// The counters of overdrive modes marked as learned here.
     pub mode_counts: Counts,
@@ -469,7 +469,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             }
         }
         if *s == edit::OVERDRIVE_GAUGE {
-            gauge_max(ui, save, ch, any_gauge);
+            gauge_max(ui, save, ch);
         }
         // By the nodes with the pending ones, as after a save. The value is kept as it is.
         if let Some(why) = stat_caps::too_high(shown, ch, s) {
@@ -514,8 +514,7 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
 }
 
 /// Why the overdrive gauge's maximum can't be changed without the override.
-const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon, and saving puts it back. Advanced Override lets you change it, and saving keeps it while the override is on. Opening a save turns the override off.");
-const UNTESTED_GAUGE: &str = msg!("Every save has 100 here, or 20 for an aeon. Other maximums haven't been tested in the game.");
+const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. Other maximums haven't been tested in the game. Advanced Override lets you change it.");
 
 /// What is folded away under the stats: the overdrive gauge's maximum, which only the override unlocks.
 fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) -> bool {
@@ -541,14 +540,12 @@ fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) -> bool {
 }
 
 /// The "/ 100" after the overdrive gauge. It is edited under Advanced.
-fn gauge_max(ui: &mut Ui, save: &Save, ch: usize, keep_max: bool) {
+fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
     let stat = &edit::OVERDRIVE_GAUGE_MAX;
     let Ok(max) = edit::read_stat(save, stat, ch) else { return };
     ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
-    if let Some(w) = edit::wrong_gauges(save, keep_max).iter().find(|w| w.ch == ch) {
-        widgets::review(ui, &tr!("{problem}. Saving does this.", problem = crate::warnings::gauge_fix(w)));
-    } else if max != edit::overdrive_gauge_max(ch) {
-        widgets::review(ui, tr(UNTESTED_GAUGE));
+    if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
+        widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem = crate::warnings::gauge_fix(w)));
     }
 }
 

@@ -206,11 +206,10 @@ pub struct WrongGauge {
 }
 
 /// Everyone whose overdrive gauge or its maximum is wrong. A gauge that isn't full is fine.
-/// With `keep_max` any maximum but 0 is right, and only a gauge over it is wrong.
-pub fn wrong_gauges(save: &Save, keep_max: bool) -> Vec<WrongGauge> {
+pub fn wrong_gauges(save: &Save) -> Vec<WrongGauge> {
     let wrong = |ch: usize| {
         let stored = (read_stat(save, &OVERDRIVE_GAUGE, ch).ok()?, read_stat(save, &OVERDRIVE_GAUGE_MAX, ch).ok()?);
-        let max = if keep_max && stored.1 > 0 { stored.1 } else { overdrive_gauge_max(ch) };
+        let max = overdrive_gauge_max(ch);
         let fixed = (stored.0.min(max), max);
         (stored != fixed).then_some(WrongGauge { ch, stored, fixed })
     };
@@ -218,8 +217,8 @@ pub fn wrong_gauges(save: &Save, keep_max: bool) -> Vec<WrongGauge> {
 }
 
 /// Set all `wrong_gauges` right, and return them.
-pub fn fix_gauges(save: &mut Save, keep_max: bool) -> Result<Vec<WrongGauge>, String> {
-    let list = wrong_gauges(save, keep_max);
+pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
+    let list = wrong_gauges(save);
     for w in &list {
         write_gauge_max(save, w.ch, w.fixed.1)?;
         write_gauge(save, w.ch, w.fixed.0)?;
@@ -771,37 +770,35 @@ mod tests {
         }
     }
 
-    /// Another maximum stays with `keep_max`, and only a gauge over it is lowered. A maximum of 0 never stays.
+    /// The gauge goes up to the maximum beside it, which is never 0. A lower maximum leaves the gauge as it is.
     #[test]
-    fn an_edited_gauge_maximum_can_be_kept() {
+    fn the_gauge_maximum_can_be_edited() {
         let mut s = early();
         assert_eq!(write_gauge_max(&mut s, 0, 0), Ok(1));
-        for (ch, max, gauge) in [(0, 50, 50), (1, 200, 200), (FIRST_AEON, 100, 60)] {
+        for (ch, max) in [(0, 50), (1, 200), (FIRST_AEON, 100)] {
             assert_eq!(write_gauge_max(&mut s, ch, max), Ok(max));
-            assert_eq!(write_gauge(&mut s, ch, if ch == FIRST_AEON { 60 } else { 255 }), Ok(gauge));
+            assert_eq!(write_gauge(&mut s, ch, 255), Ok(max));
         }
-        assert_eq!((wrong_gauges(&s, true), wrong_gauges(&s, false).len()), (vec![], 3));
-        write_gauge_max(&mut s, 1, 150).unwrap();
-        s.set(char_offset(OVERDRIVE_GAUGE_MAX.offset, 2), &[0]).unwrap();
-        let fixed: Vec<_> = fix_gauges(&mut s, true).unwrap().iter().map(|w| (w.ch, w.fixed.0, w.fixed.1)).collect();
-        assert_eq!(fixed, [(1, 150, 150), (2, read_stat(&s, &OVERDRIVE_GAUGE, 2).unwrap(), 100)]);
-        assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE_MAX, 0), Ok(50));
+        write_gauge_max(&mut s, 1, 1).unwrap();
+        assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE, 1), Ok(200));
+        let fixed: Vec<_> = fix_gauges(&mut s).unwrap().iter().map(|w| (w.ch, w.fixed)).collect();
+        assert_eq!(fixed, [(0, (50, 100)), (1, (100, 100)), (FIRST_AEON, (20, 20))]);
     }
 
     #[test]
     fn wrong_gauges_are_found_and_fixed() {
         for clean in [early(), later()] {
-            assert_eq!(wrong_gauges(&clean, false), []);
+            assert_eq!(wrong_gauges(&clean), []);
             let (mut s, mut want) = (clean.clone(), clean.clone());
             // Over the maximum, a wrong maximum alone, and both on an aeon.
             for (ch, stored, fixed) in [(0, [255, 100], [100, 100]), (4, [30, 255], [30, 100]), (8, [90, 100], [20, 20])] {
                 s.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &stored).unwrap();
                 want.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &fixed).unwrap();
             }
-            let found = wrong_gauges(&s, false);
+            let found = wrong_gauges(&s);
             assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
-            assert_eq!(fix_gauges(&mut s, false).unwrap(), found);
-            assert!(s.buf == want.buf && wrong_gauges(&s, false).is_empty());
+            assert_eq!(fix_gauges(&mut s).unwrap(), found);
+            assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
         }
     }
 

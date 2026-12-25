@@ -636,7 +636,7 @@ fn generating_a_save_adds_one_file() {
     let path = folder.dir.join("ffx_002");
     assert_eq!(s.path, path);
     assert_eq!(ffx_core::sphere::Grid::read(&s.opened.save).unwrap(), ffx_core::sphere::Grid::Expert);
-    assert!(crate::warnings::list(&s.opened.save).is_empty() && app.low_hp.is_none());
+    assert!(crate::warnings::list(&s.opened.save).is_empty());
     assert!(!app.unsaved() && app.status.starts_with("Created"), "{}", app.status);
     assert!(!folder.untouched());
     std::fs::remove_file(path).unwrap();
@@ -865,8 +865,8 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     assert!(!app.unsaved());
 }
 
-/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it
-/// until the save is opened again.
+/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// also after the save is opened again. Fix puts it back.
 #[test]
 fn saving_keeps_a_gauge_maximum_with_the_override() {
     use ffx_core::edit;
@@ -902,13 +902,11 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     app.save();
     assert!(!app.unsaved(), "{}", app.status);
     assert_eq!(max(&app), 200);
-    app.revert();
-    assert!(app.chars.gauge_override, "Undo after Revert can bring back another maximum");
-
     app.open(&path);
-    assert!(!app.chars.gauge_override && app.low_hp.is_some());
-    assert_eq!(max(&app), 200, "the file has it");
+    assert!(!app.chars.gauge_override && !app.unsaved());
     app.save();
+    assert_eq!(max(&app), 200, "saving again without the override");
+    app.fix(crate::warnings::Fix::Gauges);
     assert_eq!(max(&app), 100);
 }
 
@@ -1441,7 +1439,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
@@ -1455,7 +1453,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let at = button(&frame(&ctx, &mut app, vec![])).expect("the ⚠ button");
     click(&ctx, &mut app, at);
     let mut shown = frame(&ctx, &mut app, vec![]);
-    assert!(app.low_hp.is_none(), "the bubble goes away with the click");
     // Resting on the first Fix shows what it will do.
     let fix = shown.iter().filter(|t| t.label == "Fix").min_by(|a, b| a.rect.top().total_cmp(&b.rect.top())).expect("a button").rect.center();
     frame(&ctx, &mut app, vec![egui::Event::PointerMoved(fix + vec2(1.0, 0.0))]);
@@ -1465,19 +1462,24 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
         let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
         hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
     }
-    assert!(hover.contains("Activates every Strength node"), "no hover text over the menu");
+    assert!(hover.contains("Sets the maximum to what the game uses"), "no hover text over the menu");
     // Moving off it takes the hover text away again, so it doesn't cover the buttons below.
     for _ in 0..3 {
         frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(10.0, 700.0))]);
     }
     // The menu stays open from one fix to the next.
-    let fixable = first.iter().filter(|w| w.fix.is_some()).count();
+    // HP over the maximum and under it are two lines with the same fix, and Yuna's base HP decides which one an aeon is on.
+    let kinds = |list: &[warnings::Warning]| {
+        let fixes: Vec<_> = list.iter().filter_map(|w| w.fix).collect();
+        (0..fixes.len()).filter(|&i| !fixes[..i].contains(&fixes[i])).count()
+    };
+    let fixable = kinds(&first);
     for left in (0..fixable).rev() {
         let fix = shown.iter().find(|t| t.label == "Fix" || t.label == "Combine").expect("a button").rect.center();
         click(&ctx, &mut app, fix);
         shown = frame(&ctx, &mut app, vec![]);
         let now = warned(&app);
-        assert_eq!(now.iter().filter(|w| w.fix.is_some()).count(), left, "{}: {now:#?}", app.status);
+        assert_eq!(kinds(&now), left, "{}: {now:#?}", app.status);
         assert!(app.unsaved() && folder.untouched());
     }
     let look = shown.iter().find(|t| t.label.contains("freeze")).expect("the look has no fix").rect.center();
@@ -1495,6 +1497,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
 fn no_warnings_for_the_games_own_saves() {
     for file in [fixtures::EARLY, fixtures::LATER, fixtures::KEYSPHERE_BEFORE, fixtures::KEYSPHERE_AFTER] {
         let found = crate::warnings::list(&fixtures::save(file));
-        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::Saving(crate::warnings::OnSave::HpMp))), "{found:#?}");
+        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::HpMp)), "{found:#?}");
     }
 }
