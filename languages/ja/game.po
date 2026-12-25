@@ -1,0 +1,9157 @@
+# Words from the game, as in its official translation. What it has no word for is empty.
+msgid ""
+msgstr ""
+"Project-Id-Version: FFX Save Editor\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. Character
+#. Blitzball player
+msgid "Tidus"
+msgstr "ティーダ"
+
+#. Character
+msgid "Yuna"
+msgstr "ユウナ"
+
+#. Character
+msgid "Auron"
+msgstr "アーロン"
+
+#. Character
+msgid "Kimahri"
+msgstr "キマリ"
+
+#. Character
+#. Blitzball player
+msgid "Wakka"
+msgstr "ワッカ"
+
+#. Character
+msgid "Lulu"
+msgstr "ルールー"
+
+#. Character
+msgid "Rikku"
+msgstr "リュック"
+
+#. Character
+#. Fiend
+msgid "Seymour"
+msgstr "シーモア"
+
+#. Character
+#. Fiend
+msgid "Valefor"
+msgstr "ヴァルファーレ"
+
+#. Character
+#. Fiend
+msgid "Ifrit"
+msgstr "イフリート"
+
+#. Character
+#. Fiend
+msgid "Ixion"
+msgstr "イクシオン"
+
+#. Character
+#. Fiend
+msgid "Shiva"
+msgstr "シヴァ"
+
+#. Character
+#. Fiend
+msgid "Bahamut"
+msgstr "バハムート"
+
+#. Character
+#. Fiend
+msgid "Anima"
+msgstr "アニマ"
+
+#. Character
+#. Fiend
+msgid "Yojimbo"
+msgstr "ヨウジンボウ"
+
+#. Character
+#. Fiend
+msgid "Cindy"
+msgstr "マグ"
+
+#. Character
+#. Fiend
+msgid "Sandy"
+msgstr "ドグ"
+
+#. Character
+#. Fiend
+msgid "Mindy"
+msgstr "ラグ"
+
+#. Character
+msgid "Nobody"
+msgstr ""
+
+#. Stat
+msgid "HP"
+msgstr "HP"
+
+#. Stat
+msgid "MP"
+msgstr "MP"
+
+#. Stat
+msgid "Strength"
+msgstr "攻撃力"
+
+#. Stat
+msgid "Defense"
+msgstr "物理防御"
+
+#. Stat
+msgid "Magic"
+msgstr "魔力"
+
+#. Stat
+msgid "Magic Defense"
+msgstr "魔法防御"
+
+#. Stat
+msgid "Agility"
+msgstr "すばやさ"
+
+#. Stat
+#. Ability
+#. Sphere grid node
+msgid "Luck"
+msgstr "運"
+
+#. Stat
+msgid "Evasion"
+msgstr "回避"
+
+#. Stat
+msgid "Accuracy"
+msgstr "命中"
+
+#. Item
+#. Blitzball prize
+msgid "Potion"
+msgstr "ポーション"
+
+#. Item
+#. Blitzball prize
+msgid "Hi-Potion"
+msgstr "ハイポーション"
+
+#. Item
+#. Blitzball prize
+msgid "X-Potion"
+msgstr "エクスポーション"
+
+#. Item
+#. Blitzball prize
+msgid "Mega-Potion"
+msgstr "メガポーション"
+
+#. Item
+#. Blitzball prize
+msgid "Ether"
+msgstr "エーテル"
+
+#. Item
+msgid "Turbo Ether"
+msgstr "エーテルターボ"
+
+#. Item
+#. Blitzball prize
+msgid "Phoenix Down"
+msgstr "フェニックスの尾"
+
+#. Item
+#. Blitzball prize
+msgid "Mega Phoenix"
+msgstr "メガフェニックス"
+
+#. Item
+#. Blitzball prize
+msgid "Elixir"
+msgstr "エリクサー"
+
+#. Item
+#. Blitzball prize
+msgid "Megalixir"
+msgstr "ラストエリクサー"
+
+#. Item
+#. Blitzball prize
+msgid "Antidote"
+msgstr "毒消し"
+
+#. Item
+#. Blitzball prize
+msgid "Soft"
+msgstr "金の針"
+
+#. Item
+#. Blitzball prize
+msgid "Eye Drops"
+msgstr "目薬"
+
+#. Item
+#. Blitzball prize
+msgid "Echo Screen"
+msgstr "やまびこそう"
+
+#. Item
+msgid "Holy Water"
+msgstr "聖水"
+
+#. Item
+#. Blitzball prize
+msgid "Remedy"
+msgstr "万能薬"
+
+#. Item
+msgid "Power Distiller"
+msgstr "力の記憶"
+
+#. Item
+msgid "Mana Distiller"
+msgstr "魔法の記憶"
+
+#. Item
+msgid "Speed Distiller"
+msgstr "すばやさの記憶"
+
+#. Item
+msgid "Ability Distiller"
+msgstr "アビリティの記憶"
+
+#. Item
+msgid "Al Bhed Potion"
+msgstr "アルベド回復薬"
+
+#. Item
+msgid "Healing Water"
+msgstr "いやしの水"
+
+#. Item
+msgid "Tetra Elemental"
+msgstr "テトラエレメンタル"
+
+#. Item
+msgid "Antarctic Wind"
+msgstr "南極の風"
+
+#. Item
+msgid "Arctic Wind"
+msgstr "北極の風"
+
+#. Item
+msgid "Ice Gem"
+msgstr "氷の魔石"
+
+#. Item
+msgid "Bomb Fragment"
+msgstr "ボムのかけら"
+
+#. Item
+msgid "Bomb Core"
+msgstr "ボムの魂"
+
+#. Item
+msgid "Fire Gem"
+msgstr "炎の魔石"
+
+#. Item
+msgid "Electro Marble"
+msgstr "電気玉"
+
+#. Item
+msgid "Lightning Marble"
+msgstr "落雷玉"
+
+#. Item
+msgid "Lightning Gem"
+msgstr "雷の魔石"
+
+#. Item
+msgid "Fish Scale"
+msgstr "魚のウロコ"
+
+#. Item
+msgid "Dragon Scale"
+msgstr "龍のウロコ"
+
+#. Item
+msgid "Water Gem"
+msgstr "水の魔石"
+
+#. Item
+#. Fiend
+msgid "Grenade"
+msgstr "手榴弾"
+
+#. Item
+msgid "Frag Grenade"
+msgstr "徹甲手榴弾"
+
+#. Item
+msgid "Sleeping Powder"
+msgstr "スリープパウダー"
+
+#. Item
+msgid "Dream Powder"
+msgstr "ドリームパウダー"
+
+#. Item
+msgid "Silence Grenade"
+msgstr "サイレントマイン"
+
+#. Item
+msgid "Smoke Bomb"
+msgstr "スモークボム"
+
+#. Item
+msgid "Shadow Gem"
+msgstr "黒の魔石"
+
+#. Item
+msgid "Shining Gem"
+msgstr "光の魔石"
+
+#. Item
+msgid "Blessed Gem"
+msgstr "聖なる魔石"
+
+#. Item
+msgid "Supreme Gem"
+msgstr "至高の魔石"
+
+#. Item
+msgid "Poison Fang"
+msgstr "毒の牙"
+
+#. Item
+msgid "Silver Hourglass"
+msgstr "銀の砂時計"
+
+#. Item
+msgid "Gold Hourglass"
+msgstr "金の砂時計"
+
+#. Item
+msgid "Candle of Life"
+msgstr "命のロウソク"
+
+#. Item
+msgid "Petrify Grenade"
+msgstr "石化手榴弾"
+
+#. Item
+msgid "Farplane Shadow"
+msgstr "異界の影"
+
+#. Item
+msgid "Farplane Wind"
+msgstr "異界の風"
+
+#. Item
+msgid "Designer Wallet"
+msgstr "リッチなサイフ"
+
+#. Item
+#. Blitzball prize
+msgid "Dark Matter"
+msgstr "ダークマター"
+
+#. Item
+msgid "Chocobo Feather"
+msgstr "チョコボの尾"
+
+#. Item
+msgid "Chocobo Wing"
+msgstr "チョコボの羽"
+
+#. Item
+msgid "Lunar Curtain"
+msgstr "月のカーテン"
+
+#. Item
+msgid "Light Curtain"
+msgstr "光のカーテン"
+
+#. Item
+msgid "Star Curtain"
+msgstr "星のカーテン"
+
+#. Item
+msgid "Healing Spring"
+msgstr "回復の泉"
+
+#. Item
+msgid "Mana Spring"
+msgstr "魔力の泉"
+
+#. Item
+msgid "Stamina Spring"
+msgstr "体力の泉"
+
+#. Item
+msgid "Soul Spring"
+msgstr "生命の泉"
+
+#. Item
+msgid "Purifying Salt"
+msgstr "清めの塩"
+
+#. Item
+msgid "Stamina Tablet"
+msgstr "体力の薬"
+
+#. Item
+msgid "Mana Tablet"
+msgstr "魔力の薬"
+
+#. Item
+msgid "Twin Stars"
+msgstr "ツインスターズ"
+
+#. Item
+msgid "Stamina Tonic"
+msgstr "体力の秘薬"
+
+#. Item
+msgid "Mana Tonic"
+msgstr "魔力の秘薬"
+
+#. Item
+#. Blitzball prize
+msgid "Three Stars"
+msgstr "スリースターズ"
+
+#. Item
+#. Blitzball prize
+msgid "Power Sphere"
+msgstr "パワースフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Mana Sphere"
+msgstr "マジックスフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Speed Sphere"
+msgstr "スピードスフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Ability Sphere"
+msgstr "アビリティスフィア"
+
+#. Item
+msgid "Fortune Sphere"
+msgstr "ラッキースフィア"
+
+#. Item
+msgid "Attribute Sphere"
+msgstr "パラメータスフィア"
+
+#. Item
+msgid "Special Sphere"
+msgstr "特殊スフィア"
+
+#. Item
+msgid "Skill Sphere"
+msgstr "技スフィア"
+
+#. Item
+msgid "Wht Magic Sphere"
+msgstr "白魔法スフィア"
+
+#. Item
+msgid "Blk Magic Sphere"
+msgstr "黒魔法スフィア"
+
+#. Item
+msgid "Master Sphere"
+msgstr "マスタースフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Lv. 1 Key Sphere"
+msgstr "Lv.1キースフィア"
+
+#. Item
+msgid "Lv. 2 Key Sphere"
+msgstr "Lv.2キースフィア"
+
+#. Item
+msgid "Lv. 3 Key Sphere"
+msgstr "Lv.3キースフィア"
+
+#. Item
+msgid "Lv. 4 Key Sphere"
+msgstr "Lv.4キースフィア"
+
+#. Item
+msgid "HP Sphere"
+msgstr "HPスフィア"
+
+#. Item
+msgid "MP Sphere"
+msgstr "MPスフィア"
+
+#. Item
+msgid "Strength Sphere"
+msgstr "攻撃力スフィア"
+
+#. Item
+msgid "Defense Sphere"
+msgstr "物理防御スフィア"
+
+#. Item
+msgid "Magic Sphere"
+msgstr "魔力スフィア"
+
+#. Item
+msgid "Magic Def Sphere"
+msgstr "魔法防御スフィア"
+
+#. Item
+msgid "Agility Sphere"
+msgstr "すばやさスフィア"
+
+#. Item
+msgid "Evasion Sphere"
+msgstr "回避スフィア"
+
+#. Item
+msgid "Accuracy Sphere"
+msgstr "命中スフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Luck Sphere"
+msgstr "運スフィア"
+
+#. Item
+msgid "Clear Sphere"
+msgstr "クリアスフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Return Sphere"
+msgstr "リターンスフィア"
+
+#. Item
+msgid "Friend Sphere"
+msgstr "フレンドスフィア"
+
+#. Item
+#. Blitzball prize
+msgid "Teleport Sphere"
+msgstr "テレポスフィア"
+
+#. Item
+msgid "Warp Sphere"
+msgstr "ワープスフィア"
+
+#. Item
+msgid "Map"
+msgstr "マップ"
+
+#. Item
+#. Blitzball prize
+msgid "Rename Card"
+msgstr "リネームカード"
+
+#. Item
+msgid "Musk"
+msgstr "気つけ薬"
+
+#. Item
+msgid "Hypello Potion"
+msgstr "ハイペロの薬"
+
+#. Item
+msgid "Shining Thorn"
+msgstr "破魔のトゲ"
+
+#. Item
+msgid "Pendulum"
+msgstr "ペンデュラム"
+
+#. Item
+msgid "Amulet"
+msgstr "アミュレット"
+
+#. Item
+msgid "Door to Tomorrow"
+msgstr "明日への扉"
+
+#. Item
+msgid "Wings to Discovery"
+msgstr "未知への翼"
+
+#. Item
+msgid "Gambler's Spirit"
+msgstr "勝負師の魂"
+
+#. Item
+#. Blitzball prize
+msgid "Underdog's Secret"
+msgstr "逆転のカギ"
+
+#. Item
+msgid "Winning Formula"
+msgstr "勝利の方程式"
+
+#. Item
+#. Ability
+msgid "Summon"
+msgstr "召喚"
+
+#. Item
+#. Overdrive
+msgid "Grand Summon"
+msgstr "マスター召喚"
+
+#. Item
+msgid "Chaos Grenade"
+msgstr "カオスグレネード"
+
+#. Item
+msgid "Black Hole"
+msgstr "ブラックホール"
+
+#. Item
+msgid "Sunburst"
+msgstr "スーパーノヴァ"
+
+#. Item
+msgid "Super Elixir"
+msgstr "スーパーエリクサー"
+
+#. Item
+msgid "Final Elixir"
+msgstr "ファイナルエリクサー"
+
+#. Item
+msgid "Ultra NulAll"
+msgstr "ウルトラバオール"
+
+#. Item
+msgid "Hyper Mighty G"
+msgstr "マイティGグレート"
+
+#. Item
+msgid "Hyper Vitality"
+msgstr "ハイメガバイタルW"
+
+#. Item
+msgid "Trio of 9999"
+msgstr "カルテット99"
+
+#. Item
+msgid "Miracle Drink"
+msgstr "聖戦の薬"
+
+#. Item
+msgid "Hot Spurs"
+msgstr "ホットスパー"
+
+#. Item
+msgid "Eccentrick"
+msgstr "エキセントリック"
+
+#. Item
+#. Overdrive
+msgid "Requiem"
+msgstr "レクイエム"
+
+#. Item
+#. Ability
+msgid "Sonic Wings"
+msgstr "ソニックウィング"
+
+#. Item
+#. Overdrive
+msgid "Energy Ray"
+msgstr "シューティング・レイ"
+
+#. Item
+#. Overdrive
+msgid "Energy Blast"
+msgstr "シューティング・パワー"
+
+#. Item
+#. Ability
+msgid "Meteor Strike"
+msgstr "メテオストライク"
+
+#. Item
+#. Overdrive
+msgid "Hellfire"
+msgstr "地獄の火炎"
+
+#. Item
+#. Ability
+msgid "Aerospark"
+msgstr "エアロスパーク"
+
+#. Item
+#. Overdrive
+msgid "Thor's Hammer"
+msgstr "トールハンマー"
+
+#. Item
+#. Ability
+msgid "Heavenly Strike"
+msgstr "天からの一撃"
+
+#. Item
+#. Overdrive
+msgid "Diamond Dust"
+msgstr "ダイアモンドダスト"
+
+#. Item
+#. Ability
+msgid "Impulse"
+msgstr "インパルス"
+
+#. Item
+#. Overdrive
+msgid "Mega Flare"
+msgstr "メガフレア"
+
+#. Item
+#. Ability
+msgid "Pain"
+msgstr "ペイン"
+
+#. Item
+#. Overdrive
+msgid "Oblivion"
+msgstr "カオティック・D"
+
+#. Item
+msgid "Wakizashi"
+msgstr "脇差"
+
+#. Item
+#. Ability
+msgid "Zanmato"
+msgstr "斬魔刀"
+
+#. Item
+msgid "Cindy Mighty Guard"
+msgstr ""
+
+#. Item
+#. Ability
+msgid "Camisade"
+msgstr "アングルティール"
+
+#. Item
+#. Ability
+msgid "Razzia"
+msgstr "シュメルツェンド"
+
+#. Item
+#. Ability
+msgid "Passado"
+msgstr "リトルナーレ"
+
+#. Item
+#. Overdrive
+msgid "Delta Attack"
+msgstr "デルタアタック"
+
+#. Item
+msgid "Seed Burst"
+msgstr "タネマシンガン"
+
+#. Item
+msgid "Bomb Self-Destruct"
+msgstr ""
+
+#. Item
+msgid "Ochu Earthquake"
+msgstr ""
+
+#. Item
+msgid "Berserk"
+msgstr "バーサク"
+
+#. Item
+msgid "Maelstrom"
+msgstr "エルニーニョ"
+
+#. Item
+#. Overdrive
+msgid "Thrust Kick"
+msgstr "回しげり"
+
+#. Item
+msgid "Sand Worm Swallow"
+msgstr ""
+
+#. Item
+msgid "Sand Worm Earthquake"
+msgstr ""
+
+#. Item
+msgid "Confuse"
+msgstr "コンフュ"
+
+#. Item
+msgid "Water Spurt"
+msgstr "みずでっぽう"
+
+#. Item
+msgid "Sonic Wave"
+msgstr "ソニックウェーブ"
+
+#. Item
+#. Look of a weapon or armor
+#. Fiend
+msgid "Rifle"
+msgstr "ライフル"
+
+#. Item
+#. Look of a weapon or armor
+msgid "Flamethrower"
+msgstr "火炎ほうしゃ"
+
+#. Item
+msgid "Wrong!"
+msgstr "は ず れ ！！"
+
+#. Item
+msgid "Electrocute"
+msgstr "電撃"
+
+#. Item
+msgid "Splasher Self-Destruct"
+msgstr ""
+
+#. Item
+msgid "Emblem of Fate"
+msgstr "エンブレム・オブ・フェイト"
+
+#. Item
+msgid "Doze Ball"
+msgstr "スリプルボール"
+
+#. Item
+msgid "Blind Ball"
+msgstr "ブラインボール"
+
+#. Item
+msgid "Mute Ball"
+msgstr "サイレスボール"
+
+#. Item
+msgid "Blitzball Rush"
+msgstr "ブリッツボールラッシュ"
+
+#. Item
+msgid "Gatling Gun"
+msgstr "ガトリング"
+
+#. Item
+msgid "Mana Beam"
+msgstr "魔法ビーム"
+
+#. Item
+msgid "Guided Missiles"
+msgstr "ミサイル"
+
+#. Item
+msgid "Mortibsorption"
+msgstr "幻光吸収"
+
+#. Item
+msgid "Dispel All"
+msgstr "デスペルオール"
+
+#. Item
+msgid "Cross Cleave"
+msgstr "死刃の交撃"
+
+#. Item
+msgid "Blind"
+msgstr "ブライン"
+
+#. Item
+msgid "Sleep"
+msgstr "スリプル"
+
+#. Item
+msgid "Hellbiter"
+msgstr "ヘルバイター"
+
+#. Item
+msgid "Mind Blast"
+msgstr "マインドブラスト"
+
+#. Item
+msgid "Mega Death"
+msgstr "オーバーデス"
+
+#. Item
+msgid "Negation"
+msgstr "リセットオーラ"
+
+#. Item
+msgid "Gravija"
+msgstr "グラビジャ"
+
+#. Item
+msgid "Giga-Graviton"
+msgstr "ギガグラビトン"
+
+#. Item
+#. Ability
+#. Sphere grid node
+msgid "Osmose"
+msgstr "アスピル"
+
+#. Item
+msgid "Curse"
+msgstr "カージュ"
+
+#. Item
+msgid "Jecht Beam"
+msgstr "ジェクトビーム"
+
+#. Item
+msgid "Jecht Bomber"
+msgstr "ジェクトボマー"
+
+#. Item
+msgid "Triumphant Grasp"
+msgstr "ジェクトフィンガー"
+
+#. Item
+msgid "Ultimate Jecht Shot"
+msgstr "真・ジェクトシュート"
+
+#. Item
+msgid "Lord Ochu falls asleep."
+msgstr "はぐれオチューは眠り出した"
+
+#. Item
+msgid "Geosgaeno Swallow"
+msgstr ""
+
+#. Item
+msgid "Paean of the Heavens"
+msgstr "大空の凱歌"
+
+#. Item
+msgid "Putrid Breath"
+msgstr "とてもくさい息"
+
+#. Item
+msgid "Mega Gastric Juice"
+msgstr "すごい消化液"
+
+#. Item
+msgid "Gastric Juice Blast"
+msgstr "みだれ消化液"
+
+#. Item
+msgid "Hyper Blaster"
+msgstr "ハイパーブラスター"
+
+#. Item
+msgid "Space-Time Vorpal"
+msgstr "時空震"
+
+#. Item
+msgid "99999 Needles"
+msgstr "はり99999ほん"
+
+#. Item
+msgid "Hades Claws"
+msgstr "死神のツメ"
+
+#. Item
+msgid "Pop Fly"
+msgstr "打ちあげ"
+
+#. Item
+msgid "Fangs of Hell"
+msgstr "地獄の牙"
+
+#. Item
+msgid "Drain Touch"
+msgstr "ドレインタッチ"
+
+#. Item
+msgid "Poison Touch"
+msgstr "ポイズンタッチ"
+
+#. Item
+msgid "Venemous Stab"
+msgstr "毒の一刺し"
+
+#. Item
+msgid "Black Stare"
+msgstr "黒の視線"
+
+#. Item
+msgid "Shockwave"
+msgstr "ショックウェーブ"
+
+#. Item
+msgid "Goodnight"
+msgstr "オヤスミナサイ"
+
+#. Item
+msgid "Salvo"
+msgstr "サルヴォ！"
+
+#. Item
+msgid "Shinryudan"
+msgstr "剛剣法・神龍断"
+
+#. Item
+msgid "Toxic Cloud"
+msgstr "邪毒雲"
+
+#. Item
+msgid "Condemn"
+msgstr "断罪"
+
+#. Item
+msgid "Rainbow"
+msgstr "いまわしき虹"
+
+#. Item
+msgid "Convergence"
+msgstr "収束魔法陣"
+
+#. Item
+msgid "Slime"
+msgstr "ねんえきネバネバ"
+
+#. Item
+msgid "Contamination"
+msgstr "不浄液"
+
+#. Item
+msgid "Shining"
+msgstr "シャイニング"
+
+#. Item
+msgid "Eraser"
+msgstr "イレイザー"
+
+#. Item
+msgid "Ethereal Cannon"
+msgstr "エターナルカノン"
+
+#. Item
+msgid "Ultra Spark"
+msgstr "ウルトラスパーク"
+
+#. Item
+msgid "Armageddon"
+msgstr "世界最後の日"
+
+#. Item
+msgid "Dark Shiva Heavenly Strike"
+msgstr ""
+
+#. Item
+msgid "Dark Ixion Attack 1"
+msgstr ""
+
+#. Item
+msgid "Dark Ixion Attack 2"
+msgstr ""
+
+#. Item
+msgid "Thundaja"
+msgstr "サンダジャ"
+
+#. Item
+msgid "Dark Ixion Aerospark"
+msgstr ""
+
+#. Item
+msgid "Dark Bahamut Impulse"
+msgstr ""
+
+#. Item
+msgid "Dark Anima Attack"
+msgstr ""
+
+#. Item
+msgid "Dark Anima Pain"
+msgstr ""
+
+#. Item
+msgid "Dark Yojimbo Wakizashi"
+msgstr ""
+
+#. Item
+msgid "Extra 44 (Dispel Attack)"
+msgstr ""
+
+#. Item
+msgid "Dark Cindy Camisade"
+msgstr ""
+
+#. Item
+msgid "Dark Sandy Attack"
+msgstr ""
+
+#. Item
+msgid "Dark Sandy Razzia"
+msgstr ""
+
+#. Item
+msgid "Calamity"
+msgstr "カタストロフ"
+
+#. Item
+msgid "Dark Mindy Passado"
+msgstr ""
+
+#. Item
+msgid "Dark Cindy Delta Attack"
+msgstr ""
+
+#. Item
+msgid "Tera-Graviton"
+msgstr "メガグラビトン"
+
+#. Item
+msgid "Penance Mighty Guard"
+msgstr ""
+
+#. Item
+msgid "Obliteration"
+msgstr "プロビデンス"
+
+#. Item
+msgid "Immolation"
+msgstr "滅ぼしの光"
+
+#. Item
+msgid "Judgment Day"
+msgstr "ジャッジメント・デイ"
+
+#. Item
+msgid "Biora"
+msgstr "バイオラ"
+
+#. Item
+msgid "Possess Valefor"
+msgstr ""
+
+#. Item
+msgid "Possess Ifrit"
+msgstr ""
+
+#. Item
+msgid "Possess Ixion"
+msgstr ""
+
+#. Item
+msgid "Possess Shiva"
+msgstr ""
+
+#. Item
+msgid "Possess Bahamut"
+msgstr ""
+
+#. Item
+msgid "Possess Anima"
+msgstr ""
+
+#. Item
+msgid "Possess Yojimbo"
+msgstr ""
+
+#. Item
+msgid "Possess Magus Sisters"
+msgstr ""
+
+#. Item
+#. Ability of a weapon or armor
+#. Look of a weapon or armor
+#. Blitzball technique
+msgid "Nothing"
+msgstr ""
+
+#. Key item
+msgid "Cloudy Mirror"
+msgstr "くもった鏡"
+
+#. Key item
+#. Look of a weapon or armor
+msgid "Celestial Mirror"
+msgstr "七曜の鏡"
+
+#. Key item
+msgid "Withered Bouquet"
+msgstr "枯れた花束"
+
+#. Key item
+msgid "Flint"
+msgstr "着火器具"
+
+#. Key item
+msgid "Summoner's Soul"
+msgstr "召喚士の心"
+
+#. Key item
+msgid "Aeon's Soul"
+msgstr "召喚獣の心"
+
+#. Key item
+msgid "Jecht's Sphere"
+msgstr "ジェクトのスフィア"
+
+#. Key item
+#. Look of a weapon or armor
+msgid "Rusty Sword"
+msgstr "古ぼけた剣"
+
+#. Key item
+#. Blitzball prize
+msgid "Sun Crest (Tidus)"
+msgstr "日輪の印 (ティーダ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Sun Sigil (Tidus)"
+msgstr "日輪の聖印 (ティーダ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Moon Crest (Yuna)"
+msgstr "月輪の印 (ユウナ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Moon Sigil (Yuna)"
+msgstr "月輪の聖印 (ユウナ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Mars Crest (Auron)"
+msgstr "土星の印 (アーロン)"
+
+#. Key item
+#. Blitzball prize
+msgid "Mars Sigil (Auron)"
+msgstr "土星の聖印 (アーロン)"
+
+#. Key item
+#. Blitzball prize
+msgid "Saturn Crest (Kimahri)"
+msgstr "木星の印 (キマリ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Saturn Sigil (Kimahri)"
+msgstr "木星の聖印 (キマリ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Jupiter Crest (Wakka)"
+msgstr "水星の印 (ワッカ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Jupiter Sigil (Wakka)"
+msgstr "水星の聖印 (ワッカ)"
+
+#. Key item
+#. Blitzball prize
+msgid "Venus Crest (Lulu)"
+msgstr "火星の印 (ルールー)"
+
+#. Key item
+#. Blitzball prize
+msgid "Venus Sigil (Lulu)"
+msgstr "火星の聖印 (ルールー)"
+
+#. Key item
+#. Blitzball prize
+msgid "Mercury Crest (Rikku)"
+msgstr "金星の印 (リュック)"
+
+#. Key item
+#. Blitzball prize
+msgid "Mercury Sigil (Rikku)"
+msgstr "金星の聖印 (リュック)"
+
+#. Key item
+msgid "Al Bhed Primer I"
+msgstr "アルベド語辞書第1巻"
+
+#. Key item
+msgid "Al Bhed Primer II"
+msgstr "アルベド語辞書第2巻"
+
+#. Key item
+msgid "Al Bhed Primer III"
+msgstr "アルベド語辞書第3巻"
+
+#. Key item
+msgid "Al Bhed Primer IV"
+msgstr "アルベド語辞書第4巻"
+
+#. Key item
+msgid "Al Bhed Primer V"
+msgstr "アルベド語辞書第5巻"
+
+#. Key item
+msgid "Al Bhed Primer VI"
+msgstr "アルベド語辞書第6巻"
+
+#. Key item
+msgid "Al Bhed Primer VII"
+msgstr "アルベド語辞書第7巻"
+
+#. Key item
+msgid "Al Bhed Primer VIII"
+msgstr "アルベド語辞書第8巻"
+
+#. Key item
+msgid "Al Bhed Primer IX"
+msgstr "アルベド語辞書第9巻"
+
+#. Key item
+msgid "Al Bhed Primer X"
+msgstr "アルベド語辞書第10巻"
+
+#. Key item
+msgid "Al Bhed Primer XI"
+msgstr "アルベド語辞書第11巻"
+
+#. Key item
+msgid "Al Bhed Primer XII"
+msgstr "アルベド語辞書第12巻"
+
+#. Key item
+msgid "Al Bhed Primer XIII"
+msgstr "アルベド語辞書第13巻"
+
+#. Key item
+msgid "Al Bhed Primer XIV"
+msgstr "アルベド語辞書第14巻"
+
+#. Key item
+msgid "Al Bhed Primer XV"
+msgstr "アルベド語辞書第15巻"
+
+#. Key item
+msgid "Al Bhed Primer XVI"
+msgstr "アルベド語辞書第16巻"
+
+#. Key item
+msgid "Al Bhed Primer XVII"
+msgstr "アルベド語辞書第17巻"
+
+#. Key item
+msgid "Al Bhed Primer XVIII"
+msgstr "アルベド語辞書第18巻"
+
+#. Key item
+msgid "Al Bhed Primer XIX"
+msgstr "アルベド語辞書第19巻"
+
+#. Key item
+msgid "Al Bhed Primer XX"
+msgstr "アルベド語辞書第20巻"
+
+#. Key item
+msgid "Al Bhed Primer XXI"
+msgstr "アルベド語辞書第21巻"
+
+#. Key item
+msgid "Al Bhed Primer XXII"
+msgstr "アルベド語辞書第22巻"
+
+#. Key item
+msgid "Al Bhed Primer XXIII"
+msgstr "アルベド語辞書第23巻"
+
+#. Key item
+msgid "Al Bhed Primer XXIV"
+msgstr "アルベド語辞書第24巻"
+
+#. Key item
+msgid "Al Bhed Primer XXV"
+msgstr "アルベド語辞書第25巻"
+
+#. Key item
+msgid "Al Bhed Primer XXVI"
+msgstr "アルベド語辞書第26巻"
+
+#. Key item
+msgid "Blossom Crown"
+msgstr "つぼみのかんむり"
+
+#. Key item
+msgid "Flower Scepter"
+msgstr "花のかんむり"
+
+#. Key item
+msgid "Mark of Conquest"
+msgstr "超人のあかし"
+
+#. Ability
+msgid "Attack"
+msgstr "戦う"
+
+#. Ability
+msgid "Switch"
+msgstr "交代"
+
+#. Ability
+msgid "Item"
+msgstr "アイテム"
+
+#. Ability
+msgid "Weapon"
+msgstr "武器交換"
+
+#. Ability
+msgid "Armor"
+msgstr "防具交換"
+
+#. Ability
+msgid "Escape"
+msgstr "逃げる"
+
+#. Ability
+#. Weapon or armor
+msgid "Shield"
+msgstr "まもる"
+
+#. Ability
+msgid "Boost"
+msgstr "ためる"
+
+#. Ability
+msgid "Dismiss"
+msgstr "戻す"
+
+#. Ability
+#. Sphere grid node
+msgid "Sleep Attack"
+msgstr "スリプルアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Silence Attack"
+msgstr "サイレスアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Dark Attack"
+msgstr "ブラインアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Sleep Buster"
+msgstr "スリプルバスター"
+
+#. Ability
+#. Sphere grid node
+msgid "Silence Buster"
+msgstr "サイレスバスター"
+
+#. Ability
+#. Sphere grid node
+msgid "Dark Buster"
+msgstr "ブラインバスター"
+
+#. Ability
+#. Sphere grid node
+msgid "Zombie Attack"
+msgstr "ゾンビアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Triple Foul"
+msgstr "ペナルティ3"
+
+#. Ability
+#. Sphere grid node
+msgid "Delay Attack"
+msgstr "ディレイアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Delay Buster"
+msgstr "ディレイバスター"
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Power"
+msgstr "パワーアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Mana"
+msgstr "マジックアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Speed"
+msgstr "スピードアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Extract Ability"
+msgstr "アビリティアタック"
+
+#. Ability
+#. Sphere grid node
+msgid "Power Break"
+msgstr "パワーブレイク"
+
+#. Ability
+#. Sphere grid node
+msgid "Magic Break"
+msgstr "マジックブレイク"
+
+#. Ability
+#. Sphere grid node
+msgid "Armor Break"
+msgstr "アーマーブレイク"
+
+#. Ability
+#. Sphere grid node
+msgid "Mental Break"
+msgstr "メンタルブレイク"
+
+#. Ability
+#. Sphere grid node
+msgid "Full Break"
+msgstr "フルブレイク"
+
+#. Ability
+#. Sphere grid node
+msgid "Mug"
+msgstr "ぶんどる"
+
+#. Ability
+#. Sphere grid node
+msgid "Nab Gil"
+msgstr "まきあげる"
+
+#. Ability
+#. Sphere grid node
+msgid "Quick Hit"
+msgstr "クイックトリック"
+
+#. Ability
+#. Sphere grid node
+msgid "Steal"
+msgstr "盗む"
+
+#. Ability
+#. Sphere grid node
+msgid "Use"
+msgstr "使う"
+
+#. Ability
+#. Sphere grid node
+msgid "Flee"
+msgstr "とんずら"
+
+#. Ability
+#. Sphere grid node
+msgid "Pray"
+msgstr "祈る"
+
+#. Ability
+#. Sphere grid node
+msgid "Cheer"
+msgstr "はげます"
+
+#. Ability
+#. Sphere grid node
+msgid "Aim"
+msgstr "ねらう"
+
+#. Ability
+#. Sphere grid node
+msgid "Focus"
+msgstr "集中"
+
+#. Ability
+#. Sphere grid node
+msgid "Reflex"
+msgstr "見切り"
+
+#. Ability
+#. Sphere grid node
+msgid "Jinx"
+msgstr "不幸"
+
+#. Ability
+#. Sphere grid node
+msgid "Lancet"
+msgstr "竜剣"
+
+#. Ability
+msgid "Defend"
+msgstr "防御"
+
+#. Ability
+#. Sphere grid node
+msgid "Guard"
+msgstr "かばう"
+
+#. Ability
+#. Sphere grid node
+msgid "Sentinel"
+msgstr "鉄壁"
+
+#. Ability
+#. Sphere grid node
+msgid "Spare Change"
+msgstr "銭投げ"
+
+#. Ability
+#. Sphere grid node
+msgid "Threaten"
+msgstr "おどす"
+
+#. Ability
+#. Sphere grid node
+msgid "Provoke"
+msgstr "挑発"
+
+#. Ability
+#. Sphere grid node
+msgid "Entrust"
+msgstr "たくす"
+
+#. Ability
+#. Sphere grid node
+msgid "Copycat"
+msgstr "ものまね"
+
+#. Ability
+#. Sphere grid node
+msgid "Pilfer Gil"
+msgstr "くすねる"
+
+#. Ability
+#. Sphere grid node
+msgid "Quick Pockets"
+msgstr "じんそく"
+
+#. Ability
+#. Sphere grid node
+msgid "Doublecast"
+msgstr "連続魔法"
+
+#. Ability
+#. Sphere grid node
+msgid "Bribe"
+msgstr "わいろ"
+
+#. Ability
+#. Sphere grid node
+msgid "Cure"
+msgstr "ケアル"
+
+#. Ability
+#. Sphere grid node
+msgid "Cura"
+msgstr "ケアルラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Curaga"
+msgstr "ケアルガ"
+
+#. Ability
+#. Sphere grid node
+msgid "NulBlaze"
+msgstr "バファイ"
+
+#. Ability
+#. Sphere grid node
+msgid "NulShock"
+msgstr "バサンダ"
+
+#. Ability
+#. Sphere grid node
+msgid "NulTide"
+msgstr "バウォタ"
+
+#. Ability
+#. Sphere grid node
+msgid "NulFrost"
+msgstr "バコルド"
+
+#. Ability
+#. Sphere grid node
+msgid "Scan"
+msgstr "ライブラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Esuna"
+msgstr "エスナ"
+
+#. Ability
+#. Sphere grid node
+msgid "Life"
+msgstr "レイズ"
+
+#. Ability
+#. Sphere grid node
+msgid "Full-Life"
+msgstr "アレイズ"
+
+#. Ability
+#. Sphere grid node
+msgid "Haste"
+msgstr "ヘイスト"
+
+#. Ability
+#. Sphere grid node
+msgid "Hastega"
+msgstr "ヘイスガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Slow"
+msgstr "スロウ"
+
+#. Ability
+#. Sphere grid node
+msgid "Slowga"
+msgstr "スロウガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Shell"
+msgstr "シェル"
+
+#. Ability
+#. Sphere grid node
+msgid "Protect"
+msgstr "プロテス"
+
+#. Ability
+#. Sphere grid node
+msgid "Reflect"
+msgstr "リフレク"
+
+#. Ability
+#. Sphere grid node
+msgid "Dispel"
+msgstr "デスペル"
+
+#. Ability
+#. Sphere grid node
+#. Blitzball technique
+#. Blitzball prize
+msgid "Regen"
+msgstr "リジェネ"
+
+#. Ability
+#. Sphere grid node
+msgid "Holy"
+msgstr "ホーリー"
+
+#. Ability
+#. Sphere grid node
+msgid "Auto-Life"
+msgstr "リレイズ"
+
+#. Ability
+#. Sphere grid node
+msgid "Fire"
+msgstr "ファイア"
+
+#. Ability
+#. Sphere grid node
+msgid "Thunder"
+msgstr "サンダー"
+
+#. Ability
+#. Sphere grid node
+msgid "Water"
+msgstr "ウォータ"
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzard"
+msgstr "ブリザド"
+
+#. Ability
+#. Sphere grid node
+msgid "Fira"
+msgstr "ファイラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Thundara"
+msgstr "サンダラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Watera"
+msgstr "ウォタラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzara"
+msgstr "ブリザラ"
+
+#. Ability
+#. Sphere grid node
+msgid "Firaga"
+msgstr "ファイガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Thundaga"
+msgstr "サンダガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Waterga"
+msgstr "ウォタガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Blizzaga"
+msgstr "ブリザガ"
+
+#. Ability
+#. Sphere grid node
+msgid "Bio"
+msgstr "バイオ"
+
+#. Ability
+#. Sphere grid node
+msgid "Demi"
+msgstr "グラビデ"
+
+#. Ability
+#. Sphere grid node
+msgid "Death"
+msgstr "デス"
+
+#. Ability
+#. Sphere grid node
+msgid "Drain"
+msgstr "ドレイン"
+
+#. Ability
+#. Sphere grid node
+msgid "Flare"
+msgstr "フレア"
+
+#. Ability
+#. Sphere grid node
+msgid "Ultima"
+msgstr "アルテマ"
+
+#. Ability
+msgid "Attack (Valefor)"
+msgstr "戦う (ヴァルファーレ)"
+
+#. Ability
+msgid "Attack (Ifrit)"
+msgstr "戦う (イフリート)"
+
+#. Ability
+msgid "Attack (Ixion)"
+msgstr "戦う (イクシオン)"
+
+#. Ability
+msgid "Attack (Shiva)"
+msgstr "戦う (シヴァ)"
+
+#. Ability
+msgid "Attack (Bahamut)"
+msgstr "戦う (バハムート)"
+
+#. Ability
+msgid "Attack (Anima)"
+msgstr "戦う (アニマ)"
+
+#. Ability
+msgid "Pay"
+msgstr "心づけ"
+
+#. Ability
+msgid "Dismiss (Yojimbo)"
+msgstr "戻す (ヨウジンボウ)"
+
+#. Ability
+msgid "Daigoro"
+msgstr "ダイゴロウ"
+
+#. Ability
+#. Look of a weapon or armor
+#. Fiend
+msgid "Kozuka"
+msgstr "小柄"
+
+#. Ability
+msgid "Stand by"
+msgstr "身構える"
+
+#. Ability
+msgid "Struggle"
+msgstr "あばれる"
+
+#. Ability
+msgid "Talk"
+msgstr "話す"
+
+#. Overdrive
+msgid "Swordplay"
+msgstr "剣技"
+
+#. Overdrive
+msgid "Spiral Cut"
+msgstr "スパイラルカット"
+
+#. Overdrive
+msgid "Slice & Dice"
+msgstr "チャージ＆アサルト"
+
+#. Overdrive
+msgid "Energy Rain"
+msgstr "エナジーレイン"
+
+#. Overdrive
+msgid "Blitz Ace"
+msgstr "エース・オブ・ザ・ブリッツ"
+
+#. Overdrive
+msgid "Bushido"
+msgstr "秘伝"
+
+#. Overdrive
+msgid "Dragon Fang"
+msgstr "牙龍"
+
+#. Overdrive
+msgid "Shooting Star"
+msgstr "流星"
+
+#. Overdrive
+msgid "Banishing Blade"
+msgstr "征伐"
+
+#. Overdrive
+msgid "Tornado"
+msgstr "陣風"
+
+#. Overdrive
+msgid "Ronso Rage"
+msgstr "敵の技"
+
+#. Overdrive
+msgid "Jump"
+msgstr "ジャンプ"
+
+#. Overdrive
+msgid "Fire Breath"
+msgstr "火炎"
+
+#. Overdrive
+msgid "Seed Cannon"
+msgstr "タネ大砲"
+
+#. Overdrive
+msgid "Self-Destruct"
+msgstr "自爆"
+
+#. Overdrive
+msgid "Stone Breath"
+msgstr "石化ブレス"
+
+#. Overdrive
+msgid "Aqua Breath"
+msgstr "アクアブレス"
+
+#. Overdrive
+msgid "Doom"
+msgstr "死の宣告"
+
+#. Overdrive
+msgid "White Wind"
+msgstr "ホワイトウィンド"
+
+#. Overdrive
+msgid "Bad Breath"
+msgstr "くさい息"
+
+#. Overdrive
+msgid "Mighty Guard"
+msgstr "マイティガード"
+
+#. Overdrive
+msgid "Nova"
+msgstr "サンシャイン"
+
+#. Overdrive
+msgid "Slots"
+msgstr "スロット"
+
+#. Overdrive
+msgid "Element Reels"
+msgstr "エレメントリール"
+
+#. Overdrive
+#. Blitzball prize
+msgid "Attack Reels"
+msgstr "アタックリール"
+
+#. Overdrive
+#. Blitzball prize
+msgid "Status Reels"
+msgstr "ステータスリール"
+
+#. Overdrive
+#. Blitzball prize
+msgid "Aurochs Reels"
+msgstr "オーラカリール"
+
+#. Overdrive
+msgid "Fury"
+msgstr "テンプテーション"
+
+#. Overdrive
+msgid "Fire Fury"
+msgstr "T・ファイア"
+
+#. Overdrive
+msgid "Thunder Fury"
+msgstr "T・サンダー"
+
+#. Overdrive
+msgid "Water Fury"
+msgstr "T・ウォータ"
+
+#. Overdrive
+msgid "Blizzard Fury"
+msgstr "T・ブリザド"
+
+#. Overdrive
+msgid "Fira Fury"
+msgstr "T・ファイラ"
+
+#. Overdrive
+msgid "Thundara Fury"
+msgstr "T・サンダラ"
+
+#. Overdrive
+msgid "Watera Fury"
+msgstr "T・ウォタラ"
+
+#. Overdrive
+msgid "Blizzara Fury"
+msgstr "T・ブリザラ"
+
+#. Overdrive
+msgid "Firaga Fury"
+msgstr "T・ファイガ"
+
+#. Overdrive
+msgid "Thundaga Fury"
+msgstr "T・サンダガ"
+
+#. Overdrive
+msgid "Waterga Fury"
+msgstr "T・ウォタガ"
+
+#. Overdrive
+msgid "Blizzaga Fury"
+msgstr "T・ブリザガ"
+
+#. Overdrive
+msgid "Bio Fury"
+msgstr "T・バイオ"
+
+#. Overdrive
+msgid "Demi Fury"
+msgstr "T・グラビデ"
+
+#. Overdrive
+msgid "Death Fury"
+msgstr "T・デス"
+
+#. Overdrive
+msgid "Drain Fury"
+msgstr "T・ドレイン"
+
+#. Overdrive
+msgid "Osmose Fury"
+msgstr "T・アスピル"
+
+#. Overdrive
+msgid "Flare Fury"
+msgstr "T・フレア"
+
+#. Overdrive
+msgid "Ultima Fury"
+msgstr "T・アルテマ"
+
+#. Overdrive
+msgid "Mix"
+msgstr "調合"
+
+#. Overdrive mode
+msgid "Stoic"
+msgstr "修行"
+
+#. Overdrive mode
+msgid "Warrior"
+msgstr "闘志"
+
+#. Overdrive mode
+msgid "Comrade"
+msgstr "憤怒"
+
+#. Overdrive mode
+#. Weapon or armor
+msgid "Healer"
+msgstr "慈愛"
+
+#. Overdrive mode
+msgid "Tactician"
+msgstr "策略"
+
+#. Overdrive mode
+msgid "Victim"
+msgstr "窮地"
+
+#. Overdrive mode
+msgid "Dancer"
+msgstr "華麗"
+
+#. Overdrive mode
+#. Weapon or armor
+msgid "Avenger"
+msgstr "悲哀"
+
+#. Overdrive mode
+msgid "Slayer"
+msgstr "凱歌"
+
+#. Overdrive mode
+msgid "Hero"
+msgstr "英雄"
+
+#. Overdrive mode
+msgid "Rook"
+msgstr "磐石"
+
+#. Overdrive mode
+msgid "Victor"
+msgstr "勝利"
+
+#. Overdrive mode
+msgid "Coward"
+msgstr "恥辱"
+
+#. Overdrive mode
+msgid "Ally"
+msgstr "対峙"
+
+#. Overdrive mode
+msgid "Sufferer"
+msgstr "苦闘"
+
+#. Overdrive mode
+msgid "Daredevil"
+msgstr "危機"
+
+#. Overdrive mode
+msgid "Loner"
+msgstr "孤高"
+
+#. Overdrive mode
+msgid "Aeons Only"
+msgstr "召喚用"
+
+#. Overdrive mode
+msgid "Boss"
+msgstr "BOSS"
+
+#. Ability of a weapon or armor
+#. Sphere grid node
+msgid "Empty"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Aeon Immunities"
+msgstr ""
+
+#. Ability of a weapon or armor
+msgid "Alchemy"
+msgstr "薬の知識"
+
+#. Ability of a weapon or armor
+msgid "Auto-Haste"
+msgstr "オートヘイスト"
+
+#. Ability of a weapon or armor
+msgid "Auto-Med"
+msgstr "オートST回復薬"
+
+#. Ability of a weapon or armor
+msgid "Auto-Phoenix"
+msgstr "オートフェニックス"
+
+#. Ability of a weapon or armor
+msgid "Auto-Potion"
+msgstr "オートポーション"
+
+#. Ability of a weapon or armor
+msgid "Auto-Protect"
+msgstr "オートプロテス"
+
+#. Ability of a weapon or armor
+msgid "Auto-Reflect"
+msgstr "オートリフレク"
+
+#. Ability of a weapon or armor
+msgid "Auto-Regen"
+msgstr "オートリジェネ"
+
+#. Ability of a weapon or armor
+msgid "Auto-Shell"
+msgstr "オートシェル"
+
+#. Ability of a weapon or armor
+msgid "Berserk Ward"
+msgstr "バーサク防御"
+
+#. Ability of a weapon or armor
+msgid "Berserkproof"
+msgstr "完全バーサク防御"
+
+#. Ability of a weapon or armor
+msgid "Break Damage Limit"
+msgstr "ダメージ限界突破"
+
+#. Ability of a weapon or armor
+msgid "Break HP Limit"
+msgstr "HP限界突破"
+
+#. Ability of a weapon or armor
+msgid "Break MP Limit"
+msgstr "MP限界突破"
+
+#. Ability of a weapon or armor
+msgid "Capture"
+msgstr "ほかく"
+
+#. Ability of a weapon or armor
+msgid "Confuse Ward"
+msgstr "混乱防御"
+
+#. Ability of a weapon or armor
+msgid "Confuseproof"
+msgstr "完全混乱防御"
+
+#. Ability of a weapon or armor
+msgid "Counterattack"
+msgstr "カウンター"
+
+#. Ability of a weapon or armor
+msgid "Curse Ward"
+msgstr "カーズ防御"
+
+#. Ability of a weapon or armor
+msgid "Curseproof"
+msgstr "完全カーズ防御"
+
+#. Ability of a weapon or armor
+msgid "Dark Ward"
+msgstr "暗闇防御"
+
+#. Ability of a weapon or armor
+msgid "Darkproof"
+msgstr "完全暗闇防御"
+
+#. Ability of a weapon or armor
+msgid "Darkstrike"
+msgstr "暗闇攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Darktouch"
+msgstr "暗闇攻撃"
+
+#. Ability of a weapon or armor
+msgid "Death Ward"
+msgstr "即死防御"
+
+#. Ability of a weapon or armor
+msgid "Deathproof"
+msgstr "完全即死防御"
+
+#. Ability of a weapon or armor
+msgid "Deathstrike"
+msgstr "即死攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Deathtouch"
+msgstr "即死攻撃"
+
+#. Ability of a weapon or armor
+msgid "Defense +3%"
+msgstr "物理防御+3%"
+
+#. Ability of a weapon or armor
+msgid "Defense +5%"
+msgstr "物理防御+5%"
+
+#. Ability of a weapon or armor
+msgid "Defense +10%"
+msgstr "物理防御+10%"
+
+#. Ability of a weapon or armor
+msgid "Defense +20%"
+msgstr "物理防御+20%"
+
+#. Ability of a weapon or armor
+msgid "Distill Ability"
+msgstr "アビリティチェンジ"
+
+#. Ability of a weapon or armor
+msgid "Distill Mana"
+msgstr "マジックチェンジ"
+
+#. Ability of a weapon or armor
+msgid "Distill Power"
+msgstr "パワーチェンジ"
+
+#. Ability of a weapon or armor
+msgid "Distill Speed"
+msgstr "スピードチェンジ"
+
+#. Ability of a weapon or armor
+msgid "Double AP"
+msgstr "AP2倍"
+
+#. Ability of a weapon or armor
+msgid "Double Overdrive"
+msgstr "ダブルドライブ"
+
+#. Ability of a weapon or armor
+msgid "Evade & Counter"
+msgstr "回避カウンター"
+
+#. Ability of a weapon or armor
+msgid "Fire Eater"
+msgstr "炎吸収"
+
+#. Ability of a weapon or armor
+msgid "Fire Ward"
+msgstr "炎半減"
+
+#. Ability of a weapon or armor
+msgid "Fireproof"
+msgstr "炎無効"
+
+#. Ability of a weapon or armor
+msgid "Firestrike"
+msgstr "炎攻撃"
+
+#. Ability of a weapon or armor
+msgid "First Strike"
+msgstr "さきがけ"
+
+#. Ability of a weapon or armor
+msgid "Gillionaire"
+msgstr "ギル2倍"
+
+#. Ability of a weapon or armor
+msgid "Half MP Cost"
+msgstr "MP消費1/2"
+
+#. Ability of a weapon or armor
+msgid "HP +5%"
+msgstr "HP+5%"
+
+#. Ability of a weapon or armor
+msgid "HP +10%"
+msgstr "HP+10%"
+
+#. Ability of a weapon or armor
+msgid "HP +20%"
+msgstr "HP+20%"
+
+#. Ability of a weapon or armor
+msgid "HP +30%"
+msgstr "HP+30%"
+
+#. Ability of a weapon or armor
+msgid "HP Stroll"
+msgstr "歩くとHP回復"
+
+#. Ability of a weapon or armor
+msgid "Ice Eater"
+msgstr "氷吸収"
+
+#. Ability of a weapon or armor
+msgid "Ice Ward"
+msgstr "氷半減"
+
+#. Ability of a weapon or armor
+msgid "Iceproof"
+msgstr "氷無効"
+
+#. Ability of a weapon or armor
+msgid "Icestrike"
+msgstr "氷攻撃"
+
+#. Ability of a weapon or armor
+msgid "Initiative"
+msgstr "先制"
+
+#. Ability of a weapon or armor
+msgid "Lightning Eater"
+msgstr "雷吸収"
+
+#. Ability of a weapon or armor
+msgid "Lightning Ward"
+msgstr "雷半減"
+
+#. Ability of a weapon or armor
+msgid "Lightningproof"
+msgstr "雷無効"
+
+#. Ability of a weapon or armor
+msgid "Lightningstrike"
+msgstr "雷攻撃"
+
+#. Ability of a weapon or armor
+msgid "Magic +3%"
+msgstr "魔法攻撃+3%"
+
+#. Ability of a weapon or armor
+msgid "Magic +5%"
+msgstr "魔法攻撃+5%"
+
+#. Ability of a weapon or armor
+msgid "Magic +10%"
+msgstr "魔法攻撃+10%"
+
+#. Ability of a weapon or armor
+msgid "Magic +20%"
+msgstr "魔法攻撃+20%"
+
+#. Ability of a weapon or armor
+msgid "Magic Booster"
+msgstr "魔法ブースター"
+
+#. Ability of a weapon or armor
+msgid "Magic Counter"
+msgstr "魔法カウンター"
+
+#. Ability of a weapon or armor
+msgid "Magic Def +3%"
+msgstr "魔法防御+3%"
+
+#. Ability of a weapon or armor
+msgid "Magic Def +5%"
+msgstr "魔法防御+5%"
+
+#. Ability of a weapon or armor
+msgid "Magic Def +10%"
+msgstr "魔法防御+10%"
+
+#. Ability of a weapon or armor
+msgid "Magic Def +20%"
+msgstr "魔法防御+20%"
+
+#. Ability of a weapon or armor
+msgid "Master Thief"
+msgstr "レアアイテムのみ"
+
+#. Ability of a weapon or armor
+msgid "MP +5%"
+msgstr "MP+5%"
+
+#. Ability of a weapon or armor
+msgid "MP +10%"
+msgstr "MP+10%"
+
+#. Ability of a weapon or armor
+msgid "MP +20%"
+msgstr "MP+20%"
+
+#. Ability of a weapon or armor
+msgid "MP +30%"
+msgstr "MP+30%"
+
+#. Ability of a weapon or armor
+msgid "MP Stroll"
+msgstr "歩くとMP回復"
+
+#. Ability of a weapon or armor
+msgid "No AP"
+msgstr "APなし"
+
+#. Ability of a weapon or armor
+msgid "No Encounters"
+msgstr "エンカウントなし"
+
+#. Ability of a weapon or armor
+msgid "One MP Cost"
+msgstr "MP消費1"
+
+#. Ability of a weapon or armor
+msgid "Overdrive -> AP"
+msgstr "ドライブをAPに"
+
+#. Ability of a weapon or armor
+msgid "Pickpocket"
+msgstr "レアアイテム入手"
+
+#. Ability of a weapon or armor
+msgid "Piercing"
+msgstr "貫通"
+
+#. Ability of a weapon or armor
+msgid "Poison Ward"
+msgstr "毒防御"
+
+#. Ability of a weapon or armor
+msgid "Poisonproof"
+msgstr "完全毒防御"
+
+#. Ability of a weapon or armor
+msgid "Poisonstrike"
+msgstr "毒攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Poisontouch"
+msgstr "毒攻撃"
+
+#. Ability of a weapon or armor
+msgid "Ribbon"
+msgstr "リボン"
+
+#. Ability of a weapon or armor
+msgid "Sensor"
+msgstr "見破る"
+
+#. Ability of a weapon or armor
+msgid "Silence Ward"
+msgstr "沈黙防御"
+
+#. Ability of a weapon or armor
+msgid "Silenceproof"
+msgstr "完全沈黙防御"
+
+#. Ability of a weapon or armor
+msgid "Silencestrike"
+msgstr "沈黙攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Silencetouch"
+msgstr "沈黙攻撃"
+
+#. Ability of a weapon or armor
+msgid "Sleep Ward"
+msgstr "睡眠防御"
+
+#. Ability of a weapon or armor
+msgid "Sleepproof"
+msgstr "完全睡眠防御"
+
+#. Ability of a weapon or armor
+msgid "Sleepstrike"
+msgstr "睡眠攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Sleeptouch"
+msgstr "睡眠攻撃"
+
+#. Ability of a weapon or armor
+msgid "Slow Ward"
+msgstr "スロウ防御"
+
+#. Ability of a weapon or armor
+msgid "Slowproof"
+msgstr "完全スロウ防御"
+
+#. Ability of a weapon or armor
+msgid "Slowstrike"
+msgstr "スロウ攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Slowtouch"
+msgstr "スロウ攻撃"
+
+#. Ability of a weapon or armor
+msgid "SOS Haste"
+msgstr "ピンチにヘイスト"
+
+#. Ability of a weapon or armor
+msgid "SOS NulBlaze"
+msgstr "ピンチにバファイ"
+
+#. Ability of a weapon or armor
+msgid "SOS NulFrost"
+msgstr "ピンチにバコルド"
+
+#. Ability of a weapon or armor
+msgid "SOS NulShock"
+msgstr "ピンチにバサンダ"
+
+#. Ability of a weapon or armor
+msgid "SOS NulTide"
+msgstr "ピンチにバウォタ"
+
+#. Ability of a weapon or armor
+msgid "SOS Overdrive"
+msgstr "ピンチにドライブ"
+
+#. Ability of a weapon or armor
+msgid "SOS Protect"
+msgstr "ピンチにプロテス"
+
+#. Ability of a weapon or armor
+msgid "SOS Reflect"
+msgstr "ピンチにリフレク"
+
+#. Ability of a weapon or armor
+msgid "SOS Regen"
+msgstr "ピンチにリジェネ"
+
+#. Ability of a weapon or armor
+msgid "SOS Shell"
+msgstr "ピンチにシェル"
+
+#. Ability of a weapon or armor
+msgid "Stone Ward"
+msgstr "石化防御"
+
+#. Ability of a weapon or armor
+msgid "Stoneproof"
+msgstr "完全石化防御"
+
+#. Ability of a weapon or armor
+msgid "Stonestrike"
+msgstr "石化攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Stonetouch"
+msgstr "石化攻撃"
+
+#. Ability of a weapon or armor
+msgid "Strength +3%"
+msgstr "物理攻撃+3%"
+
+#. Ability of a weapon or armor
+msgid "Strength +5%"
+msgstr "物理攻撃+5%"
+
+#. Ability of a weapon or armor
+msgid "Strength +10%"
+msgstr "物理攻撃+10%"
+
+#. Ability of a weapon or armor
+msgid "Strength +20%"
+msgstr "物理攻撃+20%"
+
+#. Ability of a weapon or armor
+msgid "Triple AP"
+msgstr "AP3倍"
+
+#. Ability of a weapon or armor
+msgid "Triple Overdrive"
+msgstr "トリプルドライブ"
+
+#. Ability of a weapon or armor
+msgid "Water Eater"
+msgstr "水吸収"
+
+#. Ability of a weapon or armor
+msgid "Water Ward"
+msgstr "水半減"
+
+#. Ability of a weapon or armor
+msgid "Waterproof"
+msgstr "水無効"
+
+#. Ability of a weapon or armor
+msgid "Waterstrike"
+msgstr "水攻撃"
+
+#. Ability of a weapon or armor
+msgid "Zombie Ward"
+msgstr "ゾンビ防御"
+
+#. Ability of a weapon or armor
+msgid "Zombieproof"
+msgstr "完全ゾンビ防御"
+
+#. Ability of a weapon or armor
+msgid "Zombiestrike"
+msgstr "ゾンビ攻撃改"
+
+#. Ability of a weapon or armor
+msgid "Zombietouch"
+msgstr "ゾンビ攻撃"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Caladbolg"
+msgstr "アルテマウェポン"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Brotherhood"
+msgstr "フラタニティ"
+
+#. Weapon or armor
+msgid "Taming Sword"
+msgstr "ブリーダーソード"
+
+#. Weapon or armor
+msgid "Crystal Sword"
+msgstr "クリスタルソード"
+
+#. Weapon or armor
+msgid "Excalibur"
+msgstr "エクスカリバー"
+
+#. Weapon or armor
+msgid "Ragnarok"
+msgstr "ラグナロク"
+
+#. Weapon or armor
+msgid "Balmung"
+msgstr "バルムング"
+
+#. Weapon or armor
+msgid "Save the Queen"
+msgstr "レーヴァティン"
+
+#. Weapon or armor
+msgid "Heartbreaker"
+msgstr "エンド・オブ・ハート"
+
+#. Weapon or armor
+msgid "Lionheart"
+msgstr "ライオンハート"
+
+#. Weapon or armor
+msgid "Durandal"
+msgstr "デュランダル"
+
+#. Weapon or armor
+msgid "Ascalon"
+msgstr "アスカロン"
+
+#. Weapon or armor
+msgid "Ambitious"
+msgstr "アンビシャス"
+
+#. Weapon or armor
+msgid "Hrunting"
+msgstr "フルンティング"
+
+#. Weapon or armor
+msgid "Longsword"
+msgstr "ロングソード"
+
+#. Weapon or armor
+msgid "Astral Sword"
+msgstr "アストラルソード"
+
+#. Weapon or armor
+msgid "Apocalypse"
+msgstr "アポカリプス"
+
+#. Weapon or armor
+msgid "Master Sword"
+msgstr "ブレイドマスター"
+
+#. Weapon or armor
+msgid "Runemaster"
+msgstr "ルーンマスター"
+
+#. Weapon or armor
+msgid "Warlock"
+msgstr "アナテマソード"
+
+#. Weapon or armor
+msgid "Arc Sword"
+msgstr "アークエッジ"
+
+#. Weapon or armor
+msgid "Gilventure"
+msgstr "ギルベンチャー"
+
+#. Weapon or armor
+msgid "Tri-Steel"
+msgstr "トライエッジ"
+
+#. Weapon or armor
+msgid "Helter-Skelter"
+msgstr "ヘルタースケルター"
+
+#. Weapon or armor
+msgid "Vendetta"
+msgstr "ヴェンデッタ"
+
+#. Weapon or armor
+msgid "P-Steel"
+msgstr "Pオーダー"
+
+#. Weapon or armor
+msgid "M-Steel"
+msgstr "Mオーダー"
+
+#. Weapon or armor
+msgid "S-Steel"
+msgstr "Sオーダー"
+
+#. Weapon or armor
+msgid "A-Steel"
+msgstr "Aオーダー"
+
+#. Weapon or armor
+msgid "Prism Steel"
+msgstr "プリズムエッジ"
+
+#. Weapon or armor
+msgid "Mirage Sword"
+msgstr "ミラージュソード"
+
+#. Weapon or armor
+msgid "Lifesaver"
+msgstr "ライフセイバー"
+
+#. Weapon or armor
+msgid "Sonic Steel"
+msgstr "ソニックブレイド"
+
+#. Weapon or armor
+msgid "Vigilante"
+msgstr "ヴィジランティ"
+
+#. Weapon or armor
+msgid "Dance Macabre"
+msgstr "ダンスマカブル"
+
+#. Weapon or armor
+msgid "Largamente"
+msgstr "ラルガメンテ"
+
+#. Weapon or armor
+msgid "Gravestone"
+msgstr "グレイブストーン"
+
+#. Weapon or armor
+msgid "Sidewinder"
+msgstr "サイドワインダー"
+
+#. Weapon or armor
+msgid "Nightmare"
+msgstr "ナイトメア"
+
+#. Weapon or armor
+msgid "Mage Masher"
+msgstr "メイジマッシャー"
+
+#. Weapon or armor
+msgid "Nightbringer"
+msgstr "サンダウナー"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Knight Sword"
+msgstr "ナイトブレイド"
+
+#. Weapon or armor
+msgid "Wizard Sword"
+msgstr "ウィザードブレイド"
+
+#. Weapon or armor
+msgid "Double-Edge"
+msgstr "ダブルエッジ"
+
+#. Weapon or armor
+msgid "Razzmatazz"
+msgstr "ラズマタズ"
+
+#. Weapon or armor
+msgid "Deathbringer"
+msgstr "デスブリンガー"
+
+#. Weapon or armor
+msgid "Stunning Steel"
+msgstr "リタルダンド"
+
+#. Weapon or armor
+msgid "Basilisk Steel"
+msgstr "ブレイクブレイド"
+
+#. Weapon or armor
+msgid "Poison Steel"
+msgstr "ポイズンソード"
+
+#. Weapon or armor
+msgid "Lullaby Steel"
+msgstr "ララバイソード"
+
+#. Weapon or armor
+msgid "Muted Steel"
+msgstr "ミュートセイバー"
+
+#. Weapon or armor
+msgid "Twilight Steel"
+msgstr "トワイライトサン"
+
+#. Weapon or armor
+msgid "Hunter's Sword"
+msgstr "シーカーソード"
+
+#. Weapon or armor
+msgid "Flametongue"
+msgstr "フレイムタン"
+
+#. Weapon or armor
+msgid "Ice Brand"
+msgstr "アイスブランド"
+
+#. Weapon or armor
+msgid "Lightning Steel"
+msgstr "ライトブレイド"
+
+#. Weapon or armor
+msgid "Liquid Steel"
+msgstr "アクアセイバー"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Variable Steel"
+msgstr "バリアブルソード"
+
+#. Weapon or armor
+msgid "Force Sabre"
+msgstr "フォースセイバー"
+
+#. Weapon or armor
+msgid "Baroque Sword"
+msgstr "バロックソード"
+
+#. Weapon or armor
+msgid "Sorcery Sword"
+msgstr "ソーサルセイバー"
+
+#. Weapon or armor
+msgid "Soldier's Sabre"
+msgstr "ソルジャーセイバー"
+
+#. Weapon or armor
+msgid "Rune Steel"
+msgstr "ルーンエッジ"
+
+#. Weapon or armor
+msgid "Enchanted Sword"
+msgstr "エンチャントソード"
+
+#. Weapon or armor
+msgid "Fencing Sabre"
+msgstr "フェンサーエッジ"
+
+#. Weapon or armor
+msgid "Warrior's Sword"
+msgstr "ファイターソード"
+
+#. Weapon or armor
+msgid "Slasher"
+msgstr "スラッシャー"
+
+#. Weapon or armor
+msgid "Endless Road"
+msgstr "エンドレスロード"
+
+#. Weapon or armor
+msgid "Genji Shield"
+msgstr "源氏の盾"
+
+#. Weapon or armor
+msgid "Emblem"
+msgstr "エンブレム"
+
+#. Weapon or armor
+msgid "Crystal Shield"
+msgstr "クリスタルの盾"
+
+#. Weapon or armor
+msgid "Aegis Shield"
+msgstr "イージスの盾"
+
+#. Weapon or armor
+msgid "Golem Shield"
+msgstr "ゴーレムシールド"
+
+#. Weapon or armor
+msgid "Revive Shield"
+msgstr "リバースガード"
+
+#. Weapon or armor
+msgid "Rescue Shield"
+msgstr "リバースシールド"
+
+#. Weapon or armor
+msgid "Paladin Shield"
+msgstr "パラディンシールド"
+
+#. Weapon or armor
+msgid "Diamond Shield"
+msgstr "ダイヤシールド"
+
+#. Weapon or armor
+msgid "Ruby Shield"
+msgstr "ルビーシールド"
+
+#. Weapon or armor
+msgid "Dynasty Shield"
+msgstr "ダイナストシールド"
+
+#. Weapon or armor
+msgid "Magister Shield"
+msgstr "マギステルシールド"
+
+#. Weapon or armor
+msgid "Collector's Shield"
+msgstr "コレクターシールド"
+
+#. Weapon or armor
+msgid "Treasure Shield"
+msgstr "トレジャーシールド"
+
+#. Weapon or armor
+msgid "Shield of Hope"
+msgstr "ホープシールド"
+
+#. Weapon or armor
+msgid "Assault Shield"
+msgstr "アサルトシールド"
+
+#. Weapon or armor
+msgid "Phantom Shield"
+msgstr "ファントムシールド"
+
+#. Weapon or armor
+msgid "Recovery Shield"
+msgstr "リカバーシールド"
+
+#. Weapon or armor
+msgid "Spiritual Shield"
+msgstr "メンタルシールド"
+
+#. Weapon or armor
+msgid "Phoenix Shield"
+msgstr "リボーンシールド"
+
+#. Weapon or armor
+msgid "Curative Shield"
+msgstr "キュアシールド"
+
+#. Weapon or armor
+msgid "Rainbow Shield"
+msgstr "レインボーシールド"
+
+#. Weapon or armor
+msgid "Shining Shield"
+msgstr "シャインシールド"
+
+#. Weapon or armor
+msgid "Faerie Shield"
+msgstr "フェアリーシールド"
+
+#. Weapon or armor
+msgid "Peaceful Shield"
+msgstr "チキンシールド"
+
+#. Weapon or armor
+msgid "Shaman Shield"
+msgstr "メディックシールド"
+
+#. Weapon or armor
+msgid "Barrier Shield"
+msgstr "バリアシールド"
+
+#. Weapon or armor
+msgid "Star Shield"
+msgstr "スターシールド"
+
+#. Weapon or armor
+msgid "Marching Shield"
+msgstr "マーチシールド"
+
+#. Weapon or armor
+msgid "Moon Shield"
+msgstr "ムーンシールド"
+
+#. Weapon or armor
+msgid "Regen Shield"
+msgstr "リジェネシールド"
+
+#. Weapon or armor
+msgid "Haste Shield"
+msgstr "ヘイストシールド"
+
+#. Weapon or armor
+msgid "Reflect Shield"
+msgstr "リフレクシールド"
+
+#. Weapon or armor
+msgid "Shell Shield"
+msgstr "シェルシールド"
+
+#. Weapon or armor
+msgid "Protect Shield"
+msgstr "プロテスシールド"
+
+#. Weapon or armor
+msgid "Buckler"
+msgstr "バックラー"
+
+#. Weapon or armor
+msgid "Platinum Shield"
+msgstr "プラチナシールド"
+
+#. Weapon or armor
+msgid "Sapphire Shield"
+msgstr "サファイアシールド"
+
+#. Weapon or armor
+msgid "Knight's Shield"
+msgstr "ナイトシールド"
+
+#. Weapon or armor
+msgid "Wizard Shield"
+msgstr "ウィザードシールド"
+
+#. Weapon or armor
+msgid "Elemental Shield"
+msgstr "エレメントシールド"
+
+#. Weapon or armor
+msgid "Defending Shield"
+msgstr "セーフシールド"
+
+#. Weapon or armor
+msgid "Crimson Shield"
+msgstr "フレイムシールド"
+
+#. Weapon or armor
+msgid "Snow Shield"
+msgstr "アイスシールド"
+
+#. Weapon or armor
+msgid "Ochre Shield"
+msgstr "ライトシールド"
+
+#. Weapon or armor
+msgid "Cerulean Shield"
+msgstr "アクアシールド"
+
+#. Weapon or armor
+msgid "Medical Shield"
+msgstr "カーズシールド"
+
+#. Weapon or armor
+msgid "Lucid Shield"
+msgstr "コンフュシールド"
+
+#. Weapon or armor
+msgid "Serene Shield"
+msgstr "バーサクシールド"
+
+#. Weapon or armor
+msgid "Light Shield"
+msgstr "スロウシールド"
+
+#. Weapon or armor
+msgid "Soul Shield"
+msgstr "デスシールド"
+
+#. Weapon or armor
+msgid "Blessed Shield"
+msgstr "ゾンビシールド"
+
+#. Weapon or armor
+msgid "Soft Shield"
+msgstr "ブレイクシールド"
+
+#. Weapon or armor
+msgid "Serum Shield"
+msgstr "ポイズンシールド"
+
+#. Weapon or armor
+msgid "Alert Shield"
+msgstr "スリプルシールド"
+
+#. Weapon or armor
+msgid "Echo Shield"
+msgstr "サイレスシールド"
+
+#. Weapon or armor
+msgid "Bright Shield"
+msgstr "ブラインシールド"
+
+#. Weapon or armor
+msgid "Red Shield"
+msgstr "ファイアシールド"
+
+#. Weapon or armor
+msgid "White Shield"
+msgstr "ブリザドシールド"
+
+#. Weapon or armor
+msgid "Yellow Shield"
+msgstr "サンダーシールド"
+
+#. Weapon or armor
+msgid "Blue Shield"
+msgstr "ウォータシールド"
+
+#. Weapon or armor
+msgid "NulTide Shield"
+msgstr "バウォタシールド"
+
+#. Weapon or armor
+msgid "NulBlaze Shield"
+msgstr "バファイシールド"
+
+#. Weapon or armor
+msgid "NulShock Shield"
+msgstr "バサンダシールド"
+
+#. Weapon or armor
+msgid "NulFrost Shield"
+msgstr "バコルドシールド"
+
+#. Weapon or armor
+msgid "Adept's Shield"
+msgstr "アデプトシールド"
+
+#. Weapon or armor
+msgid "Tetra Shield"
+msgstr "テトラシールド"
+
+#. Weapon or armor
+msgid "Mythril Shield"
+msgstr "ミスリルシールド"
+
+#. Weapon or armor
+msgid "Gold Shield"
+msgstr "ゴールドシールド"
+
+#. Weapon or armor
+msgid "Emerald Shield"
+msgstr "エメラルドシールド"
+
+#. Weapon or armor
+msgid "Soldier's Shield"
+msgstr "ソルジャーシールド"
+
+#. Weapon or armor
+msgid "Mage's Shield"
+msgstr "メイジシールド"
+
+#. Weapon or armor
+msgid "Silver Shield"
+msgstr "シルバーシールド"
+
+#. Weapon or armor
+msgid "Onyx Shield"
+msgstr "オニキスシールド"
+
+#. Weapon or armor
+msgid "Sorcery Shield"
+msgstr "ソーサルシールド"
+
+#. Weapon or armor
+msgid "Warrior's Shield"
+msgstr "ファイターシールド"
+
+#. Weapon or armor
+msgid "Glorious Shield"
+msgstr "グローシールド"
+
+#. Weapon or armor
+msgid "Metal Shield"
+msgstr "メタルシールド"
+
+#. Weapon or armor
+msgid "Pearl Shield"
+msgstr "パールシールド"
+
+#. Weapon or armor
+msgid "Magic Shield"
+msgstr "マジカルシールド"
+
+#. Weapon or armor
+msgid "Seeker's Shield"
+msgstr "トラベラーシールド"
+
+#. Weapon or armor
+msgid "Sanctuary"
+msgstr "ホーリーシールド"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Nirvana"
+msgstr "ニルヴァーナ"
+
+#. Weapon or armor
+msgid "Staff"
+msgstr "ロッド"
+
+#. Weapon or armor
+msgid "Herding Staff"
+msgstr "導きの杖"
+
+#. Weapon or armor
+msgid "Arc Arcana"
+msgstr "アークアルカナ"
+
+#. Weapon or armor
+msgid "Abraxas"
+msgstr "アブラクサス"
+
+#. Weapon or armor
+msgid "Heavenly Axis"
+msgstr "ヘヴンズアクシズ"
+
+#. Weapon or armor
+msgid "Judgment"
+msgstr "ジャッジメント"
+
+#. Weapon or armor
+msgid "Seraphim Rod"
+msgstr "セラフィムロッド"
+
+#. Weapon or armor
+msgid "Rod of Roses"
+msgstr "ローゼンクロイツ"
+
+#. Weapon or armor
+msgid "Nimbus Rod"
+msgstr "ニムバスロッド"
+
+#. Weapon or armor
+msgid "Wonder Wing"
+msgstr "ワンダーウィング"
+
+#. Weapon or armor
+msgid "Wing Wand"
+msgstr "ウィングワンド"
+
+#. Weapon or armor
+msgid "Wonder Wand"
+msgstr "ワンダーワンド"
+
+#. Weapon or armor
+msgid "Laevatein"
+msgstr "セイブ・ザ・クイーン"
+
+#. Weapon or armor
+msgid "Astral Rod"
+msgstr "アストラルロッド"
+
+#. Weapon or armor
+msgid "Chaos Rod"
+msgstr "ケイオスロッド"
+
+#. Weapon or armor
+msgid "Power Staff"
+msgstr "力の杖"
+
+#. Weapon or armor
+msgid "Shining Staff"
+msgstr "光の杖"
+
+#. Weapon or armor
+msgid "Faerie Staff"
+msgstr "フェアリーテイル"
+
+#. Weapon or armor
+msgid "Magistral Rod"
+msgstr "マギステルロッド"
+
+#. Weapon or armor
+msgid "El Dorado"
+msgstr "まほろばの杖"
+
+#. Weapon or armor
+msgid "Tri-Rod"
+msgstr "トライロッド"
+
+#. Weapon or armor
+msgid "Wicked Wand"
+msgstr "バッドメサイア"
+
+#. Weapon or armor
+msgid "Nemesis Rod"
+msgstr "ネメシスロッド"
+
+#. Weapon or armor
+#. Fiend
+msgid "Defender"
+msgstr "ディフェンダー"
+
+#. Weapon or armor
+msgid "P-Staff"
+msgstr "パワーロッド"
+
+#. Weapon or armor
+msgid "M-Staff"
+msgstr "マジックロッド"
+
+#. Weapon or armor
+msgid "S-Staff"
+msgstr "スピードロッド"
+
+#. Weapon or armor
+msgid "A-Staff"
+msgstr "アビリティロッド"
+
+#. Weapon or armor
+msgid "Prism Rod"
+msgstr "プリズムロッド"
+
+#. Weapon or armor
+msgid "Mirage Rod"
+msgstr "ミラージュロッド"
+
+#. Weapon or armor
+msgid "Healing Rod"
+msgstr "いやしの杖"
+
+#. Weapon or armor
+msgid "Wind Rod"
+msgstr "ウィンドロッド"
+
+#. Weapon or armor
+msgid "Conductor"
+msgstr "コンダクター"
+
+#. Weapon or armor
+msgid "Punisher"
+msgstr "さばきの杖"
+
+#. Weapon or armor
+msgid "Impasse"
+msgstr "まろびの杖"
+
+#. Weapon or armor
+msgid "Calcite Staff"
+msgstr "いましめの杖"
+
+#. Weapon or armor
+msgid "Bizarre Staff"
+msgstr "あやかしの杖"
+
+#. Weapon or armor
+msgid "Staff of Thorns"
+msgstr "いばらの杖"
+
+#. Weapon or armor
+msgid "Reticent Staff"
+msgstr "しじまの杖"
+
+#. Weapon or armor
+msgid "Darkness Staff"
+msgstr "ぬばたまの杖"
+
+#. Weapon or armor
+msgid "Monk Staff"
+msgstr "武僧の杖"
+
+#. Weapon or armor
+msgid "Mage's Staff"
+msgstr "魔導士の杖"
+
+#. Weapon or armor
+msgid "Dual Rod"
+msgstr "ツインロッド"
+
+#. Weapon or armor
+msgid "Ominous Rod"
+msgstr "いまわしき杖"
+
+#. Weapon or armor
+msgid "Death Wand"
+msgstr "ネクロスタッフ"
+
+#. Weapon or armor
+msgid "Entangling Rod"
+msgstr "ラグスタッフ"
+
+#. Weapon or armor
+msgid "Break Rod"
+msgstr "ブレイクロッド"
+
+#. Weapon or armor
+msgid "Beladonna Wand"
+msgstr "ベラドンナワンド"
+
+#. Weapon or armor
+msgid "Lullaby Rod"
+msgstr "ララバイロッド"
+
+#. Weapon or armor
+msgid "Rod of Silence"
+msgstr "サイレントロッド"
+
+#. Weapon or armor
+msgid "Rod of Darkness"
+msgstr "ダークネスロッド"
+
+#. Weapon or armor
+msgid "Rod of Wisdom"
+msgstr "ワイズロッド"
+
+#. Weapon or armor
+msgid "Rod of Fire"
+msgstr "炎のロッド"
+
+#. Weapon or armor
+msgid "Rod of Ice"
+msgstr "氷のロッド"
+
+#. Weapon or armor
+msgid "Rod of Lightning"
+msgstr "雷のロッド"
+
+#. Weapon or armor
+msgid "Rod of Water"
+msgstr "水のロッド"
+
+#. Weapon or armor
+msgid "Malleable Staff"
+msgstr "アデプトスタッフ"
+
+#. Weapon or armor
+msgid "Force Rod"
+msgstr "フォースロッド"
+
+#. Weapon or armor
+msgid "Ductile Rod"
+msgstr "グローワンド"
+
+#. Weapon or armor
+msgid "Sorcery Rod"
+msgstr "ソーサルロッド"
+
+#. Weapon or armor
+msgid "Full Metal Rod"
+msgstr "フルメタルロッド"
+
+#. Weapon or armor
+msgid "Rune Rod"
+msgstr "ルーンロッド"
+
+#. Weapon or armor
+msgid "Enchanted Rod"
+msgstr "エンチャントロッド"
+
+#. Weapon or armor
+msgid "Rod of Striking"
+msgstr "ストライクロッド"
+
+#. Weapon or armor
+msgid "Rod of Beating"
+msgstr "ビートロッド"
+
+#. Weapon or armor
+msgid "Spiked Rod"
+msgstr "スパイクロッド"
+
+#. Weapon or armor
+msgid "Solomon Ring"
+msgstr "ソロモンの指輪"
+
+#. Weapon or armor
+msgid "Arcane Ring"
+msgstr "神秘の指輪"
+
+#. Weapon or armor
+msgid "Mythical Ring"
+msgstr "神話の指輪"
+
+#. Weapon or armor
+msgid "Sophia Ring"
+msgstr "ソフィアの指輪"
+
+#. Weapon or armor
+msgid "Aegis Ring"
+msgstr "イージスの指輪"
+
+#. Weapon or armor
+msgid "Sheltering Ring"
+msgstr "めぐみの指輪"
+
+#. Weapon or armor
+msgid "Savior Ring"
+msgstr "救いの指輪"
+
+#. Weapon or armor
+msgid "Healing Ring"
+msgstr "助けの指輪"
+
+#. Weapon or armor
+msgid "Forbidding Ring"
+msgstr "禁呪の指輪"
+
+#. Weapon or armor
+msgid "Diamond Ring"
+msgstr "金剛の指輪"
+
+#. Weapon or armor
+msgid "Ruby Ring"
+msgstr "紅玉の指輪"
+
+#. Weapon or armor
+msgid "Fortitude Ring"
+msgstr "女王の指輪"
+
+#. Weapon or armor
+msgid "Magical Ring"
+msgstr "導師の指輪"
+
+#. Weapon or armor
+msgid "Collector Ring"
+msgstr "探求の指輪"
+
+#. Weapon or armor
+msgid "Treasure Ring"
+msgstr "宝の指輪"
+
+#. Weapon or armor
+msgid "Ring of Hope"
+msgstr "希望の指輪"
+
+#. Weapon or armor
+msgid "Assault Ring"
+msgstr "突撃の指輪"
+
+#. Weapon or armor
+msgid "Phantom Ring"
+msgstr "妖魔の指輪"
+
+#. Weapon or armor
+msgid "Recovery Ring"
+msgstr "回復の指輪"
+
+#. Weapon or armor
+msgid "Spiritual Ring"
+msgstr "精神の指輪"
+
+#. Weapon or armor
+msgid "Phoenix Ring"
+msgstr "再生の指輪"
+
+#. Weapon or armor
+msgid "Curative Ring"
+msgstr "秘薬の指輪"
+
+#. Weapon or armor
+msgid "Rainbow Ring"
+msgstr "虹の指輪"
+
+#. Weapon or armor
+msgid "Shining Ring"
+msgstr "光の指輪"
+
+#. Weapon or armor
+msgid "Faerie Ring"
+msgstr "妖精の指輪"
+
+#. Weapon or armor
+msgid "Peaceful Ring"
+msgstr "気楽な指輪"
+
+#. Weapon or armor
+msgid "Shaman Ring"
+msgstr "投薬の指輪"
+
+#. Weapon or armor
+msgid "Barrier Ring"
+msgstr "三護の指輪"
+
+#. Weapon or armor
+msgid "Star Ring"
+msgstr "星の指輪"
+
+#. Weapon or armor
+msgid "Marching Ring"
+msgstr "進軍の指輪"
+
+#. Weapon or armor
+msgid "Moon Ring"
+msgstr "月の指輪"
+
+#. Weapon or armor
+msgid "Regen Ring"
+msgstr "活力の指輪"
+
+#. Weapon or armor
+msgid "Haste Ring"
+msgstr "加速の指輪"
+
+#. Weapon or armor
+msgid "Reflect Ring"
+msgstr "魔鏡の指輪"
+
+#. Weapon or armor
+msgid "Shell Ring"
+msgstr "破邪の指輪"
+
+#. Weapon or armor
+msgid "Protect Ring"
+msgstr "防護の指輪"
+
+#. Weapon or armor
+msgid "Ring"
+msgstr "指輪"
+
+#. Weapon or armor
+msgid "Platinum Ring"
+msgstr "白金の指輪"
+
+#. Weapon or armor
+msgid "Sapphire Ring"
+msgstr "青玉の指輪"
+
+#. Weapon or armor
+msgid "Power Ring"
+msgstr "守りの指輪"
+
+#. Weapon or armor
+msgid "Wizard Ring"
+msgstr "魔導士の指輪"
+
+#. Weapon or armor
+msgid "Elemental Ring"
+msgstr "属性の指輪"
+
+#. Weapon or armor
+msgid "Defending Ring"
+msgstr "守護の指輪"
+
+#. Weapon or armor
+msgid "Crimson Ring"
+msgstr "烈火の指輪"
+
+#. Weapon or armor
+msgid "Snow Ring"
+msgstr "極光の指輪"
+
+#. Weapon or armor
+msgid "Ochre Ring"
+msgstr "天雷の指輪"
+
+#. Weapon or armor
+msgid "Cerulean Ring"
+msgstr "清流の指輪"
+
+#. Weapon or armor
+msgid "Medical Ring"
+msgstr "聖なる指輪"
+
+#. Weapon or armor
+msgid "Lucid Ring"
+msgstr "まどわざる指輪"
+
+#. Weapon or armor
+msgid "Serene Ring"
+msgstr "静かなる指輪"
+
+#. Weapon or armor
+msgid "Light Ring"
+msgstr "はやての指輪"
+
+#. Weapon or armor
+msgid "Soul Ring"
+msgstr "異界の指輪"
+
+#. Weapon or armor
+msgid "Blessed Ring"
+msgstr "かばねの指輪"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Soft Ring"
+msgstr "安らぎの指輪"
+
+#. Weapon or armor
+msgid "Serum Ring"
+msgstr "清き指輪"
+
+#. Weapon or armor
+msgid "Alert Ring"
+msgstr "めざめの指輪"
+
+#. Weapon or armor
+msgid "Echo Ring"
+msgstr "こだまの指輪"
+
+#. Weapon or armor
+msgid "Bright Ring"
+msgstr "あかつきの指輪"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Red Ring"
+msgstr "炎神の指輪"
+
+#. Weapon or armor
+msgid "White Ring"
+msgstr "氷神の指輪"
+
+#. Weapon or armor
+msgid "Yellow Ring"
+msgstr "雷神の指輪"
+
+#. Weapon or armor
+msgid "Blue Ring"
+msgstr "水神の指輪"
+
+#. Weapon or armor
+msgid "NulTide Ring"
+msgstr "水の指輪"
+
+#. Weapon or armor
+msgid "NulBlaze Ring"
+msgstr "炎の指輪"
+
+#. Weapon or armor
+msgid "NulShock Ring"
+msgstr "雷の指輪"
+
+#. Weapon or armor
+msgid "NulFrost Ring"
+msgstr "氷の指輪"
+
+#. Weapon or armor
+msgid "Adept's Ring"
+msgstr "達人の指輪"
+
+#. Weapon or armor
+msgid "Tetra Ring"
+msgstr "四大の指輪"
+
+#. Weapon or armor
+msgid "Mythril Ring"
+msgstr "精銀の指輪"
+
+#. Weapon or armor
+msgid "Gold Ring"
+msgstr "金の指輪"
+
+#. Weapon or armor
+msgid "Emerald Ring"
+msgstr "緑柱の指輪"
+
+#. Weapon or armor
+msgid "Soldier's Ring"
+msgstr "体力の指輪"
+
+#. Weapon or armor
+msgid "Mage's Ring"
+msgstr "魔術の指輪"
+
+#. Weapon or armor
+msgid "Silver Ring"
+msgstr "銀の指輪"
+
+#. Weapon or armor
+msgid "Onyx Ring"
+msgstr "めのうの指輪"
+
+#. Weapon or armor
+msgid "Sorcery Ring"
+msgstr "妖術の指輪"
+
+#. Weapon or armor
+msgid "Tough Ring"
+msgstr "力の指輪"
+
+#. Weapon or armor
+msgid "Glorious Ring"
+msgstr "栄光の指輪"
+
+#. Weapon or armor
+msgid "Metal Ring"
+msgstr "くろがねの指輪"
+
+#. Weapon or armor
+msgid "Pearl Ring"
+msgstr "真珠の指輪"
+
+#. Weapon or armor
+msgid "Magic Ring"
+msgstr "幻術の指輪"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Seeker's Ring"
+msgstr "旅人の指輪"
+
+#. Weapon or armor
+msgid "Wide Ring"
+msgstr "秘石の指輪"
+
+#. Weapon or armor
+msgid "Holy Ring"
+msgstr "ブレス・ザ・ブレス"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Masamune"
+msgstr "正宗"
+
+#. Weapon or armor
+msgid "Dull Blade"
+msgstr "なまくら刀"
+
+#. Weapon or armor
+msgid "Beastmaster"
+msgstr "封鬼の太刀"
+
+#. Weapon or armor
+msgid "Conqueror"
+msgstr "風林火山"
+
+#. Weapon or armor
+msgid "Heaven's Cloud"
+msgstr "天の叢雲"
+
+#. Weapon or armor
+msgid "Muramasa"
+msgstr "村正"
+
+#. Weapon or armor
+msgid "Alkaid"
+msgstr "破軍星"
+
+#. Weapon or armor
+msgid "Peacemaker"
+msgstr "乱世の太刀"
+
+#. Weapon or armor
+msgid "Genji Blade"
+msgstr "源氏の刀"
+
+#. Weapon or armor
+msgid "Dragonkiller"
+msgstr "龍殺し"
+
+#. Weapon or armor
+msgid "Painkiller"
+msgstr "花鳥風月"
+
+#. Weapon or armor
+msgid "Divider"
+msgstr "雪月花"
+
+#. Weapon or armor
+msgid "The Nameless"
+msgstr "無名剣"
+
+#. Weapon or armor
+msgid "Ogrekiller"
+msgstr "鬼殺し"
+
+#. Weapon or armor
+msgid "Murasame"
+msgstr "村雨"
+
+#. Weapon or armor
+msgid "Riot Blade"
+msgstr "妖刀不二"
+
+#. Weapon or armor
+msgid "Master Ogre"
+msgstr "真・鬼人剣"
+
+#. Weapon or armor
+msgid "Master Djinn"
+msgstr "真・魔人剣"
+
+#. Weapon or armor
+msgid "Matoya's Blade"
+msgstr "無念無想"
+
+#. Weapon or armor
+msgid "Inducer"
+msgstr "五輪剣"
+
+#. Weapon or armor
+msgid "Gilmonger"
+msgstr "長者の太刀"
+
+#. Weapon or armor
+msgid "Ichimonji"
+msgstr "菊一文字"
+
+#. Weapon or armor
+msgid "Corruptor"
+msgstr "風魔"
+
+#. Weapon or armor
+msgid "Ashura"
+msgstr "阿修羅"
+
+#. Weapon or armor
+msgid "Kotetsu"
+msgstr "虎徹"
+
+#. Weapon or armor
+msgid "P-Blade"
+msgstr "修力剣"
+
+#. Weapon or armor
+msgid "M-Blade"
+msgstr "修魔剣"
+
+#. Weapon or armor
+msgid "S-Blade"
+msgstr "修速剣"
+
+#. Weapon or armor
+msgid "A-Blade"
+msgstr "修能剣"
+
+#. Weapon or armor
+msgid "Prism Blade"
+msgstr "魔鏡剣"
+
+#. Weapon or armor
+msgid "Mirage Blade"
+msgstr "魔王剣"
+
+#. Weapon or armor
+msgid "Lifegiver"
+msgstr "活人剣"
+
+#. Weapon or armor
+msgid "Sonic Blade"
+msgstr "先陣の太刀"
+
+#. Weapon or armor
+msgid "Sentry"
+msgstr "進撃の太刀"
+
+#. Weapon or armor
+msgid "Assassin Blade"
+msgstr "一撃の太刀"
+
+#. Weapon or armor
+msgid "Blockade"
+msgstr "後先の太刀"
+
+#. Weapon or armor
+msgid "Stillblade"
+msgstr "不動の太刀"
+
+#. Weapon or armor
+msgid "Venomous Blade"
+msgstr "毒牙の太刀"
+
+#. Weapon or armor
+msgid "Dozing Blade"
+msgstr "春眠の太刀"
+
+#. Weapon or armor
+msgid "Tacit Blade"
+msgstr "音切の太刀"
+
+#. Weapon or armor
+msgid "Dark Blade"
+msgstr "無明の太刀"
+
+#. Weapon or armor
+msgid "Ogre Blade"
+msgstr "鬼人剣"
+
+#. Weapon or armor
+msgid "Djinn Blade"
+msgstr "魔人剣"
+
+#. Weapon or armor
+msgid "Dual Blade"
+msgstr "雪桜"
+
+#. Weapon or armor
+msgid "Chaos Blade"
+msgstr "シヲマネキ"
+
+#. Weapon or armor
+msgid "Critical Blade"
+msgstr "十六桜"
+
+#. Weapon or armor
+msgid "Stunner"
+msgstr "影縛り"
+
+#. Weapon or armor
+msgid "Gorgon Gaze"
+msgstr "さざれ石"
+
+#. Weapon or armor
+msgid "Spider's Kiss"
+msgstr "百足丸"
+
+#. Weapon or armor
+msgid "Peaceful Slumber"
+msgstr "夜来丸"
+
+#. Weapon or armor
+msgid "Soundless Scream"
+msgstr "ホトトギス"
+
+#. Weapon or armor
+msgid "Blurry Moon"
+msgstr "おぼろ月"
+
+#. Weapon or armor
+msgid "Hunter's Blade"
+msgstr "明鏡の太刀"
+
+#. Weapon or armor
+msgid "Fire Blade"
+msgstr "炎天丸"
+
+#. Weapon or armor
+msgid "Frost Blade"
+msgstr "氷雪丸"
+
+#. Weapon or armor
+msgid "Thunder Blade"
+msgstr "雷光丸"
+
+#. Weapon or armor
+msgid "Water Blade"
+msgstr "水月丸"
+
+#. Weapon or armor
+msgid "Shiranui"
+msgstr "不知火"
+
+#. Weapon or armor
+msgid "Basara Blade"
+msgstr "バサラの太刀"
+
+#. Weapon or armor
+msgid "Shimmering Blade"
+msgstr "陽炎"
+
+#. Weapon or armor
+msgid "Spiritual Blade"
+msgstr "道者の太刀"
+
+#. Weapon or armor
+msgid "Knight Blade"
+msgstr "武人の太刀"
+
+#. Weapon or armor
+msgid "Rune Blade"
+msgstr "幻術刀"
+
+#. Weapon or armor
+msgid "Magic Blade"
+msgstr "呪法刀"
+
+#. Weapon or armor
+msgid "Warblade"
+msgstr "戦太刀"
+
+#. Weapon or armor
+msgid "Nodachi"
+msgstr "野太刀"
+
+#. Weapon or armor
+#. Fiend
+msgid "Katana"
+msgstr "太刀"
+
+#. Weapon or armor
+msgid "Overlord"
+msgstr "盾無"
+
+#. Weapon or armor
+msgid "Genji Bracer"
+msgstr "源氏の腕輪"
+
+#. Weapon or armor
+msgid "Dragon Lord"
+msgstr "龍神"
+
+#. Weapon or armor
+msgid "Glutton"
+msgstr "むさぼりしもの"
+
+#. Weapon or armor
+msgid "Resistant"
+msgstr "たゆまざるもの"
+
+#. Weapon or armor
+msgid "Warder"
+msgstr "八龍"
+
+#. Weapon or armor
+msgid "Immortal"
+msgstr "不滅"
+
+#. Weapon or armor
+msgid "Undefeated"
+msgstr "不退転"
+
+#. Weapon or armor
+msgid "Diamond Bracer"
+msgstr "金剛の腕輪"
+
+#. Weapon or armor
+msgid "Ruby Bracer"
+msgstr "紅玉の腕輪"
+
+#. Weapon or armor
+msgid "Battle Bracer"
+msgstr "武王の腕輪"
+
+#. Weapon or armor
+msgid "Magical Bracer"
+msgstr "導師の腕輪"
+
+#. Weapon or armor
+msgid "Collector Bracer"
+msgstr "探求の腕輪"
+
+#. Weapon or armor
+msgid "Treasure Bracer"
+msgstr "宝の腕輪"
+
+#. Weapon or armor
+msgid "Bracer of Hope"
+msgstr "希望の腕輪"
+
+#. Weapon or armor
+msgid "Assault Bracer"
+msgstr "突撃の腕輪"
+
+#. Weapon or armor
+msgid "Phantom Bracer"
+msgstr "妖魔の腕輪"
+
+#. Weapon or armor
+msgid "Recovery Bracer"
+msgstr "回復の腕輪"
+
+#. Weapon or armor
+msgid "Spiritual Bracer"
+msgstr "精神の腕輪"
+
+#. Weapon or armor
+msgid "Phoenix Bracer"
+msgstr "再生の腕輪"
+
+#. Weapon or armor
+msgid "Curative Bracer"
+msgstr "秘薬の腕輪"
+
+#. Weapon or armor
+msgid "Rainbow Bracer"
+msgstr "虹の腕輪"
+
+#. Weapon or armor
+msgid "Shining Bracer"
+msgstr "光の腕輪"
+
+#. Weapon or armor
+msgid "Faerie Bracer"
+msgstr "妖精の腕輪"
+
+#. Weapon or armor
+msgid "Peaceful Bracer"
+msgstr "気楽な腕輪"
+
+#. Weapon or armor
+msgid "Shaman Bracer"
+msgstr "投薬の腕輪"
+
+#. Weapon or armor
+msgid "Barrier Bracer"
+msgstr "三護の腕輪"
+
+#. Weapon or armor
+msgid "Star Bracer"
+msgstr "星の腕輪"
+
+#. Weapon or armor
+msgid "Marching Bracer"
+msgstr "進軍の腕輪"
+
+#. Weapon or armor
+msgid "Moon Bracer"
+msgstr "月の腕輪"
+
+#. Weapon or armor
+msgid "Regen Bracer"
+msgstr "活力の腕輪"
+
+#. Weapon or armor
+msgid "Haste Bracer"
+msgstr "加速の腕輪"
+
+#. Weapon or armor
+msgid "Reflect Bracer"
+msgstr "魔鏡の腕輪"
+
+#. Weapon or armor
+msgid "Shell Bracer"
+msgstr "破邪の腕輪"
+
+#. Weapon or armor
+msgid "Protect Bracer"
+msgstr "防護の腕輪"
+
+#. Weapon or armor
+msgid "Bracer"
+msgstr "腕輪"
+
+#. Weapon or armor
+msgid "Platinum Bracer"
+msgstr "白金の腕輪"
+
+#. Weapon or armor
+msgid "Sapphire Bracer"
+msgstr "青玉の腕輪"
+
+#. Weapon or armor
+msgid "Knight's Bracer"
+msgstr "武士の腕輪"
+
+#. Weapon or armor
+msgid "Wizard Bracer"
+msgstr "魔導士の腕輪"
+
+#. Weapon or armor
+msgid "Elemental Bracer"
+msgstr "属性の腕輪"
+
+#. Weapon or armor
+msgid "Defending Bracer"
+msgstr "守護の腕輪"
+
+#. Weapon or armor
+msgid "Crimson Bracer"
+msgstr "炎天の腕輪"
+
+#. Weapon or armor
+msgid "Snow Bracer"
+msgstr "氷雪の腕輪"
+
+#. Weapon or armor
+msgid "Ochre Bracer"
+msgstr "雷光の腕輪"
+
+#. Weapon or armor
+msgid "Cerulean Bracer"
+msgstr "水月の腕輪"
+
+#. Weapon or armor
+msgid "Medical Bracer"
+msgstr "聖なる腕輪"
+
+#. Weapon or armor
+msgid "Lucid Bracer"
+msgstr "まどわざる腕輪"
+
+#. Weapon or armor
+msgid "Serene Bracer"
+msgstr "静かなる腕輪"
+
+#. Weapon or armor
+msgid "Light Bracer"
+msgstr "高龍の腕輪"
+
+#. Weapon or armor
+msgid "Soul Bracer"
+msgstr "冥龍の腕輪"
+
+#. Weapon or armor
+msgid "Blessed Bracer"
+msgstr "死龍の腕輪"
+
+#. Weapon or armor
+msgid "Soft Bracer"
+msgstr "石龍の腕輪"
+
+#. Weapon or armor
+msgid "Serum Bracer"
+msgstr "毒龍の腕輪"
+
+#. Weapon or armor
+msgid "Alert Bracer"
+msgstr "睡龍の腕輪"
+
+#. Weapon or armor
+msgid "Echo Bracer"
+msgstr "黙龍の腕輪"
+
+#. Weapon or armor
+msgid "Bright Bracer"
+msgstr "暗龍の腕輪"
+
+#. Weapon or armor
+msgid "Red Bracer"
+msgstr "炎熱の腕輪"
+
+#. Weapon or armor
+msgid "White Bracer"
+msgstr "寒風の腕輪"
+
+#. Weapon or armor
+msgid "Yellow Bracer"
+msgstr "電撃の腕輪"
+
+#. Weapon or armor
+msgid "Blue Bracer"
+msgstr "流水の腕輪"
+
+#. Weapon or armor
+msgid "NulTide Bracer"
+msgstr "水散の腕輪"
+
+#. Weapon or armor
+msgid "NulBlaze Bracer"
+msgstr "炎散の腕輪"
+
+#. Weapon or armor
+msgid "NulShock Bracer"
+msgstr "雷散の腕輪"
+
+#. Weapon or armor
+msgid "NulFrost Bracer"
+msgstr "氷散の腕輪"
+
+#. Weapon or armor
+msgid "Adept's Bracer"
+msgstr "達人の腕輪"
+
+#. Weapon or armor
+msgid "Tetra Bracer"
+msgstr "四大の腕輪"
+
+#. Weapon or armor
+msgid "Mythril Bracer"
+msgstr "精銀の腕輪"
+
+#. Weapon or armor
+msgid "Gold Bracer"
+msgstr "金の腕輪"
+
+#. Weapon or armor
+msgid "Emerald Bracer"
+msgstr "緑柱の腕輪"
+
+#. Weapon or armor
+msgid "Soldier's Bracer"
+msgstr "武人の腕輪"
+
+#. Weapon or armor
+msgid "Mage's Bracer"
+msgstr "魔術の腕輪"
+
+#. Weapon or armor
+msgid "Silver Bracer"
+msgstr "銀の腕輪"
+
+#. Weapon or armor
+msgid "Onyx Bracer"
+msgstr "めのうの腕輪"
+
+#. Weapon or armor
+msgid "Sorcery Bracer"
+msgstr "妖術の腕輪"
+
+#. Weapon or armor
+msgid "Warrior's Bracer"
+msgstr "戦士の腕輪"
+
+#. Weapon or armor
+msgid "Glorious Bracer"
+msgstr "栄光の腕輪"
+
+#. Weapon or armor
+msgid "Metal Bracer"
+msgstr "くろがねの腕輪"
+
+#. Weapon or armor
+msgid "Pearl Bracer"
+msgstr "真珠の腕輪"
+
+#. Weapon or armor
+msgid "Magic Bracer"
+msgstr "幻術の腕輪"
+
+#. Weapon or armor
+msgid "Seeker's Bracer"
+msgstr "旅人の腕輪"
+
+#. Weapon or armor
+msgid "Guardian Bracer"
+msgstr "秘石の腕輪"
+
+#. Weapon or armor
+msgid "Solidity"
+msgstr "ゆるぎなきもの"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Spirit Lance"
+msgstr "ロンギヌス"
+
+#. Weapon or armor
+msgid "Spear"
+msgstr "スピア"
+
+#. Weapon or armor
+msgid "Taming Spear"
+msgstr "ニムロッドピアス"
+
+#. Weapon or armor
+msgid "Quadforce"
+msgstr "クァトロフォース"
+
+#. Weapon or armor
+msgid "Gungnir"
+msgstr "グングニル"
+
+#. Weapon or armor
+msgid "Luin"
+msgstr "ブリューナグ"
+
+#. Weapon or armor
+msgid "Gae Bolg"
+msgstr "ゲイボルグ"
+
+#. Weapon or armor
+msgid "Venus Gospel"
+msgstr "ビーナスゴスペル"
+
+#. Weapon or armor
+msgid "Highwind"
+msgstr "ハイウィンド"
+
+#. Weapon or armor
+msgid "Berserker"
+msgstr "バーサーカー"
+
+#. Weapon or armor
+msgid "Horn of the Ronso"
+msgstr "ホーン・オブ・ロンゾ"
+
+#. Weapon or armor
+msgid "Chariot"
+msgstr "チャリオット"
+
+#. Weapon or armor
+msgid "Transmuter"
+msgstr "ランツェレイター"
+
+#. Weapon or armor
+msgid "Kain's Lance"
+msgstr "ランス・オブ・カイン"
+
+#. Weapon or armor
+msgid "Astral Spear"
+msgstr "アストラルスピア"
+
+#. Weapon or armor
+msgid "Chaos Lance"
+msgstr "ケイオスランス"
+
+#. Weapon or armor
+msgid "Giant Spear"
+msgstr "ジャイアントスピア"
+
+#. Weapon or armor
+msgid "Titan Lance"
+msgstr "タイタニアン"
+
+#. Weapon or armor
+msgid "Eldritch Lance"
+msgstr "アナテマランス"
+
+#. Weapon or armor
+msgid "Shamanic Spear"
+msgstr "シャーマニクス"
+
+#. Weapon or armor
+msgid "Prospector"
+msgstr "エクスプローラー"
+
+#. Weapon or armor
+msgid "Trident"
+msgstr "トライデント"
+
+#. Weapon or armor
+msgid "Vicious Lance"
+msgstr "バッドエピタフ"
+
+#. Weapon or armor
+msgid "Dragoon Lance"
+msgstr "ドラグーンスピア"
+
+#. Weapon or armor
+msgid "Rebel Lance"
+msgstr "ツェペシュランス"
+
+#. Weapon or armor
+msgid "P-Lance"
+msgstr "パワーハンター"
+
+#. Weapon or armor
+msgid "M-Lance"
+msgstr "マジックハンター"
+
+#. Weapon or armor
+msgid "S-Lance"
+msgstr "スピードハンター"
+
+#. Weapon or armor
+msgid "A-Lance"
+msgstr "アビリティハンター"
+
+#. Weapon or armor
+msgid "Prism Spear"
+msgstr "プリズムスピア"
+
+#. Weapon or armor
+msgid "Mirage Lance"
+msgstr "ミラージュランス"
+
+#. Weapon or armor
+msgid "Healer Spear"
+msgstr "ヒーラースピア"
+
+#. Weapon or armor
+msgid "Sonic Lance"
+msgstr "ソニックランス"
+
+#. Weapon or armor
+msgid "Detector"
+msgstr "パイオニア"
+
+#. Weapon or armor
+msgid "Thanatos Lance"
+msgstr "タナトスランサー"
+
+#. Weapon or armor
+msgid "Net Spear"
+msgstr "タランチュラ"
+
+#. Weapon or armor
+msgid "Rock Buster"
+msgstr "ロックバスター"
+
+#. Weapon or armor
+msgid "Venom Spike"
+msgstr "ベノムスパイク"
+
+#. Weapon or armor
+msgid "Hypnos Spear"
+msgstr "ドリームスピア"
+
+#. Weapon or armor
+msgid "Mage Hunter"
+msgstr "メイジハンター"
+
+#. Weapon or armor
+msgid "Darkbringer"
+msgstr "ダークブリンガー"
+
+#. Weapon or armor
+msgid "Knight Lance"
+msgstr "ナイトランサー"
+
+#. Weapon or armor
+msgid "Wizard Lance"
+msgstr "ウィザードランス"
+
+#. Weapon or armor
+msgid "Twin Lance"
+msgstr "ツインランサー"
+
+#. Weapon or armor
+msgid "Calamity Spear"
+msgstr "カラミティスピア"
+
+#. Weapon or armor
+msgid "Matador Spear"
+msgstr "マタドールスピア"
+
+#. Weapon or armor
+msgid "Web Lance"
+msgstr "スパイダースピア"
+
+#. Weapon or armor
+msgid "Break Lance"
+msgstr "ブレイクランス"
+
+#. Weapon or armor
+msgid "Snakehead"
+msgstr "スネークヘッド"
+
+#. Weapon or armor
+msgid "Dream Lance"
+msgstr "スリープスピア"
+
+#. Weapon or armor
+msgid "Silent Spear"
+msgstr "サイレントスピア"
+
+#. Weapon or armor
+msgid "Dusk Lance"
+msgstr "ダスクランサー"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Hunter's Spear"
+msgstr "スティンガー"
+
+#. Weapon or armor
+msgid "Heat Lance"
+msgstr "ヒートランス"
+
+#. Weapon or armor
+msgid "Ice Lance"
+msgstr "アイスランス"
+
+#. Weapon or armor
+msgid "Thunder Spear"
+msgstr "サンダースピア"
+
+#. Weapon or armor
+msgid "Tidal Spear"
+msgstr "フラッドランス"
+
+#. Weapon or armor
+msgid "Shapeshifter"
+msgstr "グローランス"
+
+#. Weapon or armor
+msgid "Force Lance"
+msgstr "フォースランス"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Halberd"
+msgstr "ハルバート"
+
+#. Weapon or armor
+msgid "Magic Lance"
+msgstr "ソーサルランス"
+
+#. Weapon or armor
+msgid "Full Metal Spear"
+msgstr "フルメタルスピア"
+
+#. Weapon or armor
+msgid "Rune Lance"
+msgstr "ルーンランス"
+
+#. Weapon or armor
+msgid "Enchanted Lance"
+msgstr "エンチャントランス"
+
+#. Weapon or armor
+msgid "Striking Spear"
+msgstr "ストライクスピア"
+
+#. Weapon or armor
+msgid "Heavy Spear"
+msgstr "ヘヴィスピア"
+
+#. Weapon or armor
+msgid "Harpoon"
+msgstr "ハープーン"
+
+#. Weapon or armor
+msgid "Pride of the Ronso"
+msgstr "ガントレット"
+
+#. Weapon or armor
+msgid "Genji Armlet"
+msgstr "源氏の小手"
+
+#. Weapon or armor
+msgid "Sage's Armlet"
+msgstr "シャーマンブレス"
+
+#. Weapon or armor
+msgid "Crystal Armlet"
+msgstr "クリスタルの小手"
+
+#. Weapon or armor
+msgid "Aegis Armlet"
+msgstr "イージスの小手"
+
+#. Weapon or armor
+msgid "Adamantite"
+msgstr "アダマンタイト"
+
+#. Weapon or armor
+msgid "Orichalcum"
+msgstr "オリハルコン"
+
+#. Weapon or armor
+msgid "Safe Passage"
+msgstr "エスコートガード"
+
+#. Weapon or armor
+msgid "Ronso Armlet"
+msgstr "ロンゾの小手"
+
+#. Weapon or armor
+msgid "Diamond Armlet"
+msgstr "金剛の小手"
+
+#. Weapon or armor
+msgid "Ruby Armlet"
+msgstr "紅玉の小手"
+
+#. Weapon or armor
+msgid "Enhanced Armlet"
+msgstr "武王の小手"
+
+#. Weapon or armor
+msgid "Magical Armlet"
+msgstr "導師の小手"
+
+#. Weapon or armor
+msgid "Collector Armlet"
+msgstr "探求の小手"
+
+#. Weapon or armor
+msgid "Treasure Armlet"
+msgstr "宝の小手"
+
+#. Weapon or armor
+msgid "Armlet of Hope"
+msgstr "希望の小手"
+
+#. Weapon or armor
+msgid "Assault Armlet"
+msgstr "突撃の小手"
+
+#. Weapon or armor
+msgid "Phantom Armlet"
+msgstr "妖魔の小手"
+
+#. Weapon or armor
+msgid "Recovery Armlet"
+msgstr "回復の小手"
+
+#. Weapon or armor
+msgid "Spiritual Armlet"
+msgstr "精神の小手"
+
+#. Weapon or armor
+msgid "Phoenix Armlet"
+msgstr "再生の小手"
+
+#. Weapon or armor
+msgid "Curative Armlet"
+msgstr "秘薬の小手"
+
+#. Weapon or armor
+msgid "Rainbow Armlet"
+msgstr "虹の小手"
+
+#. Weapon or armor
+msgid "Shining Armlet"
+msgstr "光の小手"
+
+#. Weapon or armor
+msgid "Faerie Armlet"
+msgstr "妖精の小手"
+
+#. Weapon or armor
+msgid "Peaceful Armlet"
+msgstr "気楽な小手"
+
+#. Weapon or armor
+msgid "Shaman Armlet"
+msgstr "投薬の小手"
+
+#. Weapon or armor
+msgid "Barrier Armlet"
+msgstr "三護の小手"
+
+#. Weapon or armor
+msgid "Star Armlet"
+msgstr "星の小手"
+
+#. Weapon or armor
+msgid "Marching Armlet"
+msgstr "進軍の小手"
+
+#. Weapon or armor
+msgid "Moon Armlet"
+msgstr "月の小手"
+
+#. Weapon or armor
+msgid "Regen Armlet"
+msgstr "活力の小手"
+
+#. Weapon or armor
+msgid "Haste Armlet"
+msgstr "加速の小手"
+
+#. Weapon or armor
+msgid "Reflect Armlet"
+msgstr "魔鏡の小手"
+
+#. Weapon or armor
+msgid "Shell Armlet"
+msgstr "破邪の小手"
+
+#. Weapon or armor
+msgid "Protect Armlet"
+msgstr "防護の小手"
+
+#. Weapon or armor
+msgid "Armlet"
+msgstr "小手"
+
+#. Weapon or armor
+msgid "Platinum Armlet"
+msgstr "白金の小手"
+
+#. Weapon or armor
+msgid "Sapphire Armlet"
+msgstr "青玉の小手"
+
+#. Weapon or armor
+msgid "Knight's Armlet"
+msgstr "武士の小手"
+
+#. Weapon or armor
+msgid "Wizard Armlet"
+msgstr "魔導士の小手"
+
+#. Weapon or armor
+msgid "Elemental Armlet"
+msgstr "属性の小手"
+
+#. Weapon or armor
+msgid "Defending Armlet"
+msgstr "守護の小手"
+
+#. Weapon or armor
+msgid "Crimson Armlet"
+msgstr "烈火の小手"
+
+#. Weapon or armor
+msgid "Snow Armlet"
+msgstr "極光の小手"
+
+#. Weapon or armor
+msgid "Ochre Armlet"
+msgstr "天雷の小手"
+
+#. Weapon or armor
+msgid "Cerulean Armlet"
+msgstr "清流の小手"
+
+#. Weapon or armor
+msgid "Medical Armlet"
+msgstr "聖なる小手"
+
+#. Weapon or armor
+msgid "Lucid Armlet"
+msgstr "まどわざる小手"
+
+#. Weapon or armor
+msgid "Serene Armlet"
+msgstr "静かなる小手"
+
+#. Weapon or armor
+msgid "Light Armlet"
+msgstr "高天の小手"
+
+#. Weapon or armor
+msgid "Soul Armlet"
+msgstr "冥天の小手"
+
+#. Weapon or armor
+msgid "Blessed Armlet"
+msgstr "死天の小手"
+
+#. Weapon or armor
+msgid "Soft Armlet"
+msgstr "石天の小手"
+
+#. Weapon or armor
+msgid "Serum Armlet"
+msgstr "毒天の小手"
+
+#. Weapon or armor
+msgid "Alert Armlet"
+msgstr "睡天の小手"
+
+#. Weapon or armor
+msgid "Echo Armlet"
+msgstr "黙天の小手"
+
+#. Weapon or armor
+msgid "Bright Armlet"
+msgstr "暗天の小手"
+
+#. Weapon or armor
+msgid "Red Armlet"
+msgstr "炎神の小手"
+
+#. Weapon or armor
+msgid "White Armlet"
+msgstr "氷神の小手"
+
+#. Weapon or armor
+msgid "Yellow Armlet"
+msgstr "雷神の小手"
+
+#. Weapon or armor
+msgid "Blue Armlet"
+msgstr "水神の小手"
+
+#. Weapon or armor
+msgid "NulTide Armlet"
+msgstr "水の小手"
+
+#. Weapon or armor
+msgid "NulBlaze Armlet"
+msgstr "炎の小手"
+
+#. Weapon or armor
+msgid "NulShock Armlet"
+msgstr "雷の小手"
+
+#. Weapon or armor
+msgid "NulFrost Armlet"
+msgstr "氷の小手"
+
+#. Weapon or armor
+msgid "Adept's Armlet"
+msgstr "達人の小手"
+
+#. Weapon or armor
+msgid "Tetra Armlet"
+msgstr "四大の小手"
+
+#. Weapon or armor
+msgid "Mythril Armlet"
+msgstr "精銀の小手"
+
+#. Weapon or armor
+msgid "Gold Armlet"
+msgstr "金の小手"
+
+#. Weapon or armor
+msgid "Emerald Armlet"
+msgstr "緑柱の小手"
+
+#. Weapon or armor
+msgid "Soldier's Armlet"
+msgstr "武人の小手"
+
+#. Weapon or armor
+msgid "Mage's Armlet"
+msgstr "魔術の小手"
+
+#. Weapon or armor
+msgid "Silver Armlet"
+msgstr "銀の小手"
+
+#. Weapon or armor
+msgid "Onyx Armlet"
+msgstr "めのうの小手"
+
+#. Weapon or armor
+msgid "Sorcery Armlet"
+msgstr "妖術の小手"
+
+#. Weapon or armor
+msgid "Warrior's Armlet"
+msgstr "戦士の小手"
+
+#. Weapon or armor
+msgid "Glorious Armlet"
+msgstr "栄光の小手"
+
+#. Weapon or armor
+msgid "Metal Armlet"
+msgstr "くろがねの小手"
+
+#. Weapon or armor
+msgid "Pearl Armlet"
+msgstr "真珠の小手"
+
+#. Weapon or armor
+msgid "Magic Armlet"
+msgstr "幻術の小手"
+
+#. Weapon or armor
+msgid "Seeker's Armlet"
+msgstr "旅人の小手"
+
+#. Weapon or armor
+msgid "Guardian Armlet"
+msgstr "秘石の小手"
+
+#. Weapon or armor
+msgid "Acropolis"
+msgstr "将軍の小手"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "World Champion"
+msgstr "ワールドチャンピオン"
+
+#. Weapon or armor
+msgid "Official Ball"
+msgstr "オフィシャルボール"
+
+#. Weapon or armor
+msgid "Catcher"
+msgstr "ノーゲーム"
+
+#. Weapon or armor
+msgid "Four-on-One"
+msgstr "マスター4TH"
+
+#. Weapon or armor
+msgid "Grand Slam"
+msgstr "グランドスラム"
+
+#. Weapon or armor
+msgid "Blowout"
+msgstr "ワンサイドゲーム"
+
+#. Weapon or armor
+msgid "Rout"
+msgstr "クラッチショット"
+
+#. Weapon or armor
+msgid "Tie Breaker"
+msgstr "リミットブレイカー"
+
+#. Weapon or armor
+msgid "Winning Streak"
+msgstr "チャンスメイカー"
+
+#. Weapon or armor
+msgid "Scoring Spree"
+msgstr "チャンスゲッター"
+
+#. Weapon or armor
+msgid "Triple Score"
+msgstr "トリプルスコア"
+
+#. Weapon or armor
+msgid "Double Score"
+msgstr "ダブルスコア"
+
+#. Weapon or armor
+msgid "Rookie Star"
+msgstr "ルーキースター"
+
+#. Weapon or armor
+msgid "Buzzerbeater"
+msgstr "ブザービーター"
+
+#. Weapon or armor
+msgid "Overtime"
+msgstr "ハイパーエナジー"
+
+#. Weapon or armor
+msgid "Penalty Master"
+msgstr "ペナルティマスター"
+
+#. Weapon or armor
+msgid "Ace Striker"
+msgstr "ハードアタッカー"
+
+#. Weapon or armor
+msgid "Ace Wizard"
+msgstr "ハードマジシャン"
+
+#. Weapon or armor
+msgid "Over the Top"
+msgstr "オーバー・ザ・トッブ"
+
+#. Weapon or armor
+msgid "Halftime"
+msgstr "スーパーエナジー"
+
+#. Weapon or armor
+msgid "Free Agent"
+msgstr "トップギャランティ"
+
+#. Weapon or armor
+msgid "Tricolor"
+msgstr "トライ・カラーズ"
+
+#. Weapon or armor
+msgid "Triple Penalty"
+msgstr "トリプルペナルティ"
+
+#. Weapon or armor
+msgid "Turnover"
+msgstr "クロスカウンター"
+
+#. Weapon or armor
+msgid "Rematch"
+msgstr "リターンマッチ"
+
+#. Weapon or armor
+msgid "P-Ball"
+msgstr "チェンジングP"
+
+#. Weapon or armor
+msgid "M-Ball"
+msgstr "チェンジングM"
+
+#. Weapon or armor
+msgid "S-Ball"
+msgstr "チェンジングS"
+
+#. Weapon or armor
+msgid "A-Ball"
+msgstr "チェンジングA"
+
+#. Weapon or armor
+msgid "Prism Ball"
+msgstr "オールリターナー"
+
+#. Weapon or armor
+msgid "Mirage Ball"
+msgstr "マジカルパッション"
+
+#. Weapon or armor
+msgid "Comeback"
+msgstr "ドラッグキング"
+
+#. Weapon or armor
+msgid "Breakaway"
+msgstr "ポールポジション"
+
+#. Weapon or armor
+msgid "First Goal"
+msgstr "ファーストブレイク"
+
+#. Weapon or armor
+msgid "Sudden Death"
+msgstr "レッドカード"
+
+#. Weapon or armor
+msgid "Timeout"
+msgstr "タイムアウト"
+
+#. Weapon or armor
+msgid "Stone Cold"
+msgstr "デッドロック"
+
+#. Weapon or armor
+msgid "Violation"
+msgstr "バイオレーション"
+
+#. Weapon or armor
+msgid "Sleeper"
+msgstr "ドリームメーカー"
+
+#. Weapon or armor
+msgid "Muffler"
+msgstr "サイレントショック"
+
+#. Weapon or armor
+msgid "Blackout"
+msgstr "ダークキング"
+
+#. Weapon or armor
+msgid "Power Play"
+msgstr "パワープレイヤー"
+
+#. Weapon or armor
+msgid "Virtuoso"
+msgstr "テクニシャン"
+
+#. Weapon or armor
+msgid "Double Header"
+msgstr "ダブルヘッダー"
+
+#. Weapon or armor
+msgid "Double Penalty"
+msgstr "ダブルペナルティ"
+
+#. Weapon or armor
+msgid "Rough Play"
+msgstr "イエローカード"
+
+#. Weapon or armor
+msgid "Delay of Game"
+msgstr "ロスタイム"
+
+#. Weapon or armor
+msgid "T.K.O."
+msgstr "ハードロック"
+
+#. Weapon or armor
+msgid "Rulebreaker"
+msgstr "ベノムアタッカー"
+
+#. Weapon or armor
+msgid "Dream Team"
+msgstr "ドリームプレイ"
+
+#. Weapon or armor
+msgid "Noisebreaker"
+msgstr "サウンドキラー"
+
+#. Weapon or armor
+msgid "Blind Pass"
+msgstr "ダークパワー"
+
+#. Weapon or armor
+msgid "Scout"
+msgstr "リサーチャー"
+
+#. Weapon or armor
+msgid "Fire Ball"
+msgstr "ファイアーボンバー"
+
+#. Weapon or armor
+msgid "Ice Ball"
+msgstr "コールドボンバー"
+
+#. Weapon or armor
+msgid "Thunder Ball"
+msgstr "サンダーボンバー"
+
+#. Weapon or armor
+msgid "Water Ball"
+msgstr "ウォーターボンバー"
+
+#. Weapon or armor
+msgid "All-Rounder"
+msgstr "マルチタレント"
+
+#. Weapon or armor
+msgid "Ovation"
+msgstr "スタンドプレイ"
+
+#. Weapon or armor
+msgid "Switch Hitter"
+msgstr "スイッチヒッター"
+
+#. Weapon or armor
+msgid "Trickster"
+msgstr "トリックスター"
+
+#. Weapon or armor
+msgid "Striker"
+msgstr "ザ・ストライカー"
+
+#. Weapon or armor
+msgid "Rune Ball"
+msgstr "ルーンボール"
+
+#. Weapon or armor
+msgid "Magic Ball"
+msgstr "マジカルボール"
+
+#. Weapon or armor
+msgid "Hyper Ball"
+msgstr "ハイパーボール"
+
+#. Weapon or armor
+msgid "Power Ball"
+msgstr "パワーボール"
+
+#. Weapon or armor
+msgid "Center Forward"
+msgstr "スラッガー"
+
+#. Weapon or armor
+msgid "Indomitable"
+msgstr "ネバーギブアップ"
+
+#. Weapon or armor
+#. Blitzball technique
+#. Blitzball prize
+msgid "Super Goalie"
+msgstr "スーパーキーパー"
+
+#. Weapon or armor
+msgid "High Spirits"
+msgstr "ハイテンション"
+
+#. Weapon or armor
+msgid "Final Four"
+msgstr "オールインワン"
+
+#. Weapon or armor
+msgid "Great Four"
+msgstr "グレート・フォー"
+
+#. Weapon or armor
+msgid "The Guardian"
+msgstr "ガーディアン"
+
+#. Weapon or armor
+msgid "Automatic"
+msgstr "オートマチック"
+
+#. Weapon or armor
+msgid "First Aid"
+msgstr "ライフガード"
+
+#. Weapon or armor
+msgid "Keeper"
+msgstr "マルチウォール"
+
+#. Weapon or armor
+msgid "Diamond Armguard"
+msgstr "パワーウォール"
+
+#. Weapon or armor
+msgid "Ruby Armguard"
+msgstr "マジックウォール"
+
+#. Weapon or armor
+msgid "Power Ace"
+msgstr "パワフルエース"
+
+#. Weapon or armor
+msgid "Magic Ace"
+msgstr "マジカルエース"
+
+#. Weapon or armor
+msgid "Best Play"
+msgstr "ベストチョイス"
+
+#. Weapon or armor
+msgid "Great Play"
+msgstr "グッドチョイス"
+
+#. Weapon or armor
+msgid "Benchwarmer"
+msgstr "ワンダーフォーゲル"
+
+#. Weapon or armor
+msgid "Triple Save"
+msgstr "トリプルサポート"
+
+#. Weapon or armor
+msgid "Element Save"
+msgstr "エレメントキーパー"
+
+#. Weapon or armor
+msgid "Armsling"
+msgstr "ウォーキングH"
+
+#. Weapon or armor
+msgid "Spiritual Armguard"
+msgstr "ウォーキングM"
+
+#. Weapon or armor
+msgid "Miracle Comeback"
+msgstr "メンバーサポート"
+
+#. Weapon or armor
+msgid "Top Shape"
+msgstr "ライフサポート"
+
+#. Weapon or armor
+msgid "Miracle Save"
+msgstr "ピンチマスター"
+
+#. Weapon or armor
+msgid "Last-Ditch"
+msgstr "クライマックス"
+
+#. Weapon or armor
+msgid "Triple Guard"
+msgstr "トリプルウォール"
+
+#. Weapon or armor
+msgid "Off-Season"
+msgstr "オフシーズン"
+
+#. Weapon or armor
+msgid "Shaman Armguard"
+msgstr "メディカルサポート"
+
+#. Weapon or armor
+msgid "Hat Trick"
+msgstr "ハットトリック"
+
+#. Weapon or armor
+msgid "Pep Talk"
+msgstr "ピンチサポート"
+
+#. Weapon or armor
+msgid "Auto Armguard"
+msgstr "ダブルサポート"
+
+#. Weapon or armor
+msgid "Danger Armguard"
+msgstr "ピンチガード"
+
+#. Weapon or armor
+msgid "Second Wind"
+msgstr "ハーフタイム"
+
+#. Weapon or armor
+msgid "Fast Break"
+msgstr "スピードキング"
+
+#. Weapon or armor
+msgid "Reflect Armguard"
+msgstr "リフレクサポート"
+
+#. Weapon or armor
+msgid "Shell Armguard"
+msgstr "シェルサポート"
+
+#. Weapon or armor
+msgid "Protect Armguard"
+msgstr "プロテスサポート"
+
+#. Weapon or armor
+msgid "Armguard"
+msgstr "リスト"
+
+#. Weapon or armor
+msgid "Platinum Armguard"
+msgstr "ディフェンスサポート"
+
+#. Weapon or armor
+msgid "Sapphire Armguard"
+msgstr "マジックサポート"
+
+#. Weapon or armor
+msgid "Power Armguard"
+msgstr "パワーサポート"
+
+#. Weapon or armor
+msgid "Energy Armguard"
+msgstr "エナジーサポート"
+
+#. Weapon or armor
+msgid "Elemental Armguard"
+msgstr "エレメントガード"
+
+#. Weapon or armor
+msgid "Low Risk"
+msgstr "ローリスク"
+
+#. Weapon or armor
+msgid "Crimson Armguard"
+msgstr "フレイムウォール"
+
+#. Weapon or armor
+msgid "Snow Armguard"
+msgstr "アイスウォール"
+
+#. Weapon or armor
+msgid "Ochre Armguard"
+msgstr "ライトウォール"
+
+#. Weapon or armor
+msgid "Cerulean Armguard"
+msgstr "アクアウォール"
+
+#. Weapon or armor
+msgid "Medical Armguard"
+msgstr "カーズウォール"
+
+#. Weapon or armor
+msgid "Lucid Armguard"
+msgstr "コンフュウォール"
+
+#. Weapon or armor
+msgid "Serene Armguard"
+msgstr "バーサクウォール"
+
+#. Weapon or armor
+msgid "Light Armguard"
+msgstr "スロウウォール"
+
+#. Weapon or armor
+msgid "Soul Armguard"
+msgstr "デスウォール"
+
+#. Weapon or armor
+msgid "Blessed Armguard"
+msgstr "ゾンビウォール"
+
+#. Weapon or armor
+msgid "Soft Armguard"
+msgstr "ストーンウォール"
+
+#. Weapon or armor
+msgid "Serum Armguard"
+msgstr "ポイズンウォール"
+
+#. Weapon or armor
+msgid "Alert Armguard"
+msgstr "スリープウォール"
+
+#. Weapon or armor
+msgid "Echo Armguard"
+msgstr "サイレスウォール"
+
+#. Weapon or armor
+msgid "Bright Armguard"
+msgstr "ブラインウォール"
+
+#. Weapon or armor
+msgid "Red Armguard"
+msgstr "レッドサポート"
+
+#. Weapon or armor
+msgid "White Armguard"
+msgstr "ホワイトサポート"
+
+#. Weapon or armor
+msgid "Yellow Armguard"
+msgstr "イエローサポート"
+
+#. Weapon or armor
+msgid "Blue Armguard"
+msgstr "ブルーサポート"
+
+#. Weapon or armor
+msgid "NulTide Armguard"
+msgstr "エスケープ・ブルー"
+
+#. Weapon or armor
+msgid "NulBlaze Armguard"
+msgstr "エスケープ・レッド"
+
+#. Weapon or armor
+msgid "NulShock Armguard"
+msgstr "エスケープ・イエロー"
+
+#. Weapon or armor
+msgid "NulFrost Armguard"
+msgstr "エスケープ・ホワイト"
+
+#. Weapon or armor
+msgid "Adept's Armguard"
+msgstr "ショックガード"
+
+#. Weapon or armor
+msgid "Tetra Armguard"
+msgstr "マルチガード"
+
+#. Weapon or armor
+msgid "Mythril Armguard"
+msgstr "ミスリルガード"
+
+#. Weapon or armor
+msgid "Gold Armguard"
+msgstr "ゴールドガード"
+
+#. Weapon or armor
+msgid "Emerald Armguard"
+msgstr "エメラルドガード"
+
+#. Weapon or armor
+msgid "Soldier's Armguard"
+msgstr "ソルジャーガード"
+
+#. Weapon or armor
+msgid "Mage's Armguard"
+msgstr "メイジガード"
+
+#. Weapon or armor
+msgid "Silver Armguard"
+msgstr "シルバーガード"
+
+#. Weapon or armor
+msgid "Onyx Armguard"
+msgstr "オニキスガード"
+
+#. Weapon or armor
+msgid "Sorcery Armguard"
+msgstr "ソーサルガード"
+
+#. Weapon or armor
+msgid "Warrior's Armguard"
+msgstr "ファイターガード"
+
+#. Weapon or armor
+msgid "Glorious Armguard"
+msgstr "グローガード"
+
+#. Weapon or armor
+msgid "Metal Armguard"
+msgstr "メタルガード"
+
+#. Weapon or armor
+msgid "Pearl Armguard"
+msgstr "パールガード"
+
+#. Weapon or armor
+msgid "Magic Armguard"
+msgstr "マジカルガード"
+
+#. Weapon or armor
+msgid "Seeker's Armguard"
+msgstr "トラベラーガード"
+
+#. Weapon or armor
+msgid "Guardian Armguard"
+msgstr "プロテクター"
+
+#. Weapon or armor
+msgid "Shutout"
+msgstr "パーフェクション"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Onion Knight"
+msgstr "ナイト・オブ・タマネギ"
+
+#. Weapon or armor
+msgid "Moogle"
+msgstr "モーグリ"
+
+#. Weapon or armor
+msgid "Trapper Mog"
+msgstr "キャッチ・モグ"
+
+#. Weapon or armor
+msgid "Moomba Quartet"
+msgstr "ムンバ・カルテット"
+
+#. Weapon or armor
+msgid "Soul of Mog"
+msgstr "モーグリ魂"
+
+#. Weapon or armor
+msgid "Space Soul"
+msgstr "スペース・ソウル"
+
+#. Weapon or armor
+msgid "Space Master"
+msgstr "スペース・マスター"
+
+#. Weapon or armor
+msgid "Space King"
+msgstr "スペース・キング"
+
+#. Weapon or armor
+msgid "Space Force"
+msgstr "スペース・フォース"
+
+#. Weapon or armor
+msgid "Space Energy"
+msgstr "スペース・エナジー"
+
+#. Weapon or armor
+msgid "Comet Cactuar"
+msgstr "サボテン・コメット"
+
+#. Weapon or armor
+msgid "Star Cactuar"
+msgstr "サボテン・スター"
+
+#. Weapon or armor
+msgid "Lord Cactuar"
+msgstr "サボテン・グレート"
+
+#. Weapon or armor
+msgid "Space Power"
+msgstr "スペース・パワー"
+
+#. Weapon or armor
+msgid "Magical Cactuar"
+msgstr "マジカル・サボテン"
+
+#. Weapon or armor
+msgid "Chaotic Cait Sith"
+msgstr "ケットシー＆マスター"
+
+#. Weapon or armor
+msgid "Space Warrior"
+msgstr "スペース・ファイター"
+
+#. Weapon or armor
+msgid "Space Mage"
+msgstr "スペース・マジシャン"
+
+#. Weapon or armor
+msgid "Mana Mog"
+msgstr "エナジー・モグ"
+
+#. Weapon or armor
+msgid "Cactuar Wizard"
+msgstr "サボテン・メイジ"
+
+#. Weapon or armor
+msgid "Space Bandit"
+msgstr "スペース・マネー"
+
+#. Weapon or armor
+msgid "Moomba Trio"
+msgstr "ムンバ・トリオ"
+
+#. Weapon or armor
+msgid "Abaddon Cait Sith"
+msgstr "ケットシー＆アバドン"
+
+#. Weapon or armor
+msgid "Vengeful Cactuar"
+msgstr "サボテン・リベンジ"
+
+#. Weapon or armor
+msgid "Raging Cactuar"
+msgstr "サボテン・ストライク"
+
+#. Weapon or armor
+msgid "P-Mog"
+msgstr "パワー・モグ"
+
+#. Weapon or armor
+msgid "M-Mog"
+msgstr "マジック・モグ"
+
+#. Weapon or armor
+msgid "S-Mog"
+msgstr "スピード・モグ"
+
+#. Weapon or armor
+msgid "A-Mog"
+msgstr "アビリティ・モグ"
+
+#. Weapon or armor
+msgid "Prism Cactuar"
+msgstr "サボテン・プリズム"
+
+#. Weapon or armor
+msgid "Booster Cactuar"
+msgstr "ブースト・サボテン"
+
+#. Weapon or armor
+msgid "Medical Mog"
+msgstr "レスキュー・モグ"
+
+#. Weapon or armor
+msgid "Swift Cactuar"
+msgstr "スピード・サボテン"
+
+#. Weapon or armor
+msgid "Cactuar Spy"
+msgstr "アラーム・サボテン"
+
+#. Weapon or armor
+msgid "Wicked Cait Sith"
+msgstr "ケットシー＆ネクロ"
+
+#. Weapon or armor
+msgid "Chronos Cait Sith"
+msgstr "ケットシー＆クロック"
+
+#. Weapon or armor
+msgid "Stone Cait Sith"
+msgstr "ケットシー＆ストーン"
+
+#. Weapon or armor
+msgid "Toxic Cait Sith"
+msgstr "ケットシー＆ベノム"
+
+#. Weapon or armor
+msgid "Dreamy Cait Sith"
+msgstr "ケットシー＆ドリーム"
+
+#. Weapon or armor
+msgid "Mute Cait Sith"
+msgstr "ケットシー＆ミュート"
+
+#. Weapon or armor
+msgid "Dark Cait Sith"
+msgstr "ケットシー＆ダーク"
+
+#. Weapon or armor
+msgid "Power Mog"
+msgstr "パワード・モグ"
+
+#. Weapon or armor
+msgid "Magician Mog"
+msgstr "マジシャン・モグ"
+
+#. Weapon or armor
+msgid "Moomba Duo"
+msgstr "ムンバ・デュオ"
+
+#. Weapon or armor
+msgid "Ominous Cait Sith"
+msgstr "ケットシー＆ヘル"
+
+#. Weapon or armor
+msgid "Fatal Cait Sith"
+msgstr "ケットシー＆デス"
+
+#. Weapon or armor
+msgid "Late Cait Sith"
+msgstr "ケットシー＆スロウ"
+
+#. Weapon or armor
+msgid "Fossil Cait Sith"
+msgstr "ケットシー＆ブレイク"
+
+#. Weapon or armor
+msgid "Noxious Cait Sith"
+msgstr "ケットシー＆ポイズン"
+
+#. Weapon or armor
+msgid "Sleepy Cait Sith"
+msgstr "ケットシー＆スリプル"
+
+#. Weapon or armor
+msgid "Quiet Cait Sith"
+msgstr "ケットシー＆サイレス"
+
+#. Weapon or armor
+msgid "Blinding Cait Sith"
+msgstr "ケットシー＆ブライン"
+
+#. Weapon or armor
+msgid "Cactuar Scope"
+msgstr "サーチ・サボテン"
+
+#. Weapon or armor
+msgid "Fire Moomba"
+msgstr "ムンバ・ザ・ファイア"
+
+#. Weapon or armor
+msgid "Ice Moomba"
+msgstr "ムンバ・ザ・ブリザド"
+
+#. Weapon or armor
+msgid "Thunder Moomba"
+msgstr "ムンバ・ザ・サンダー"
+
+#. Weapon or armor
+msgid "Water Moomba"
+msgstr "ムンバ・ザ・ウォータ"
+
+#. Weapon or armor
+msgid "Morphing Mog"
+msgstr "フリーハンド・モグ"
+
+#. Weapon or armor
+msgid "Moomba Force"
+msgstr "ムンバ・ザ・フォース"
+
+#. Weapon or armor
+msgid "Variable Mog"
+msgstr "バリアブル・モグ"
+
+#. Weapon or armor
+msgid "Moomba Mage"
+msgstr "ムンバ・ザ・ソーサル"
+
+#. Weapon or armor
+msgid "Moomba Warrior"
+msgstr "ムンバ・ザ・ストライク"
+
+#. Weapon or armor
+msgid "Rune Mog"
+msgstr "ルーン・モグ"
+
+#. Weapon or armor
+msgid "Magical Mog"
+msgstr "マジカル・モグ"
+
+#. Weapon or armor
+msgid "Buster Mog"
+msgstr "バスター・モグ"
+
+#. Weapon or armor
+msgid "Attack Mog"
+msgstr "アタック・モグ"
+
+#. Weapon or armor
+msgid "Stinger Mog"
+msgstr "スティング・モグ"
+
+#. Weapon or armor
+msgid "Samantha Soul"
+msgstr "ソウル・オブ・サマサ"
+
+#. Weapon or armor
+msgid "Minerva Bangle"
+msgstr "ミネルバリング"
+
+#. Weapon or armor
+msgid "Mythical Bangle"
+msgstr "フォースシールド"
+
+#. Weapon or armor
+msgid "Draupnir"
+msgstr "ドラウプニル"
+
+#. Weapon or armor
+msgid "Aegis Bangle"
+msgstr "エレメンタルリング"
+
+#. Weapon or armor
+msgid "Precious Bangle"
+msgstr "ゴージャスリング"
+
+#. Weapon or armor
+msgid "Imperial Bangle"
+msgstr "インペリアルリング"
+
+#. Weapon or armor
+msgid "Auto Bangle"
+msgstr "オートリング"
+
+#. Weapon or armor
+msgid "Black Ribbon"
+msgstr "ブラックリボン"
+
+#. Weapon or armor
+msgid "Diamond Bangle"
+msgstr "ダイヤリング"
+
+#. Weapon or armor
+msgid "Ruby Bangle"
+msgstr "ルビーリング"
+
+#. Weapon or armor
+msgid "Queen's Bangle"
+msgstr "クイーンリング"
+
+#. Weapon or armor
+msgid "Magister Bangle"
+msgstr "マギステルリング"
+
+#. Weapon or armor
+msgid "Collector Bangle"
+msgstr "コレクターリング"
+
+#. Weapon or armor
+msgid "Treasure Bangle"
+msgstr "トレジャーリング"
+
+#. Weapon or armor
+msgid "Bangle of Hope"
+msgstr "ホープリング"
+
+#. Weapon or armor
+msgid "Assault Bangle"
+msgstr "アサルトリング"
+
+#. Weapon or armor
+msgid "Phantom Bangle"
+msgstr "ファントムリング"
+
+#. Weapon or armor
+msgid "Recovery Bangle"
+msgstr "リカバーリング"
+
+#. Weapon or armor
+msgid "Spiritual Bangle"
+msgstr "メンタルリング"
+
+#. Weapon or armor
+msgid "Phoenix Bangle"
+msgstr "リボーンリング"
+
+#. Weapon or armor
+msgid "Curative Bangle"
+msgstr "キュアリング"
+
+#. Weapon or armor
+msgid "Rainbow Bangle"
+msgstr "レインボーリング"
+
+#. Weapon or armor
+msgid "Shining Bangle"
+msgstr "シャインリング"
+
+#. Weapon or armor
+msgid "Faerie Bangle"
+msgstr "フェアリーリング"
+
+#. Weapon or armor
+msgid "Peaceful Bangle"
+msgstr "チキンリング"
+
+#. Weapon or armor
+msgid "Shaman Bangle"
+msgstr "メディックリング"
+
+#. Weapon or armor
+msgid "Barrier Bangle"
+msgstr "バリアリング"
+
+#. Weapon or armor
+msgid "Star Bangle"
+msgstr "スターリング"
+
+#. Weapon or armor
+msgid "Marching Bangle"
+msgstr "マーチリング"
+
+#. Weapon or armor
+msgid "Moon Bangle"
+msgstr "ムーンリング"
+
+#. Weapon or armor
+msgid "Regen Bangle"
+msgstr "リジェネリング"
+
+#. Weapon or armor
+msgid "Haste Bangle"
+msgstr "ヘイストリング"
+
+#. Weapon or armor
+msgid "Reflect Bangle"
+msgstr "リフレクリング"
+
+#. Weapon or armor
+msgid "Shell Bangle"
+msgstr "シェルリング"
+
+#. Weapon or armor
+msgid "Protect Bangle"
+msgstr "プロテスリング"
+
+#. Weapon or armor
+msgid "Bangle"
+msgstr "リング"
+
+#. Weapon or armor
+msgid "Platinum Bangle"
+msgstr "プラチナリング"
+
+#. Weapon or armor
+msgid "Sapphire Bangle"
+msgstr "サファイアリング"
+
+#. Weapon or armor
+msgid "Power Bangle"
+msgstr "エナジーリング"
+
+#. Weapon or armor
+msgid "Wizard Bangle"
+msgstr "ウィザードリング"
+
+#. Weapon or armor
+msgid "Elemental Bangle"
+msgstr "エレメントリング"
+
+#. Weapon or armor
+msgid "Savior Bangle"
+msgstr "セーフリング"
+
+#. Weapon or armor
+msgid "Crimson Bangle"
+msgstr "フレイムリング"
+
+#. Weapon or armor
+msgid "Snow Bangle"
+msgstr "アイスリング"
+
+#. Weapon or armor
+msgid "Ochre Bangle"
+msgstr "ライトリング"
+
+#. Weapon or armor
+msgid "Cerulean Bangle"
+msgstr "アクアリング"
+
+#. Weapon or armor
+msgid "Medical Bangle"
+msgstr "ドクターリング"
+
+#. Weapon or armor
+msgid "Lucid Bangle"
+msgstr "コンフュリング"
+
+#. Weapon or armor
+msgid "Serene Bangle"
+msgstr "バーサクリング"
+
+#. Weapon or armor
+msgid "Light Bangle"
+msgstr "スロウリング"
+
+#. Weapon or armor
+msgid "Soul Bangle"
+msgstr "デスリング"
+
+#. Weapon or armor
+msgid "Blessed Bangle"
+msgstr "ゾンビリング"
+
+#. Weapon or armor
+msgid "Soft Bangle"
+msgstr "ブレイクリング"
+
+#. Weapon or armor
+msgid "Serum Bangle"
+msgstr "ポイズンリング"
+
+#. Weapon or armor
+msgid "Alert Bangle"
+msgstr "スリプルリング"
+
+#. Weapon or armor
+msgid "Echo Bangle"
+msgstr "サイレスリング"
+
+#. Weapon or armor
+msgid "Bright Bangle"
+msgstr "ブラインリング"
+
+#. Weapon or armor
+msgid "Red Bangle"
+msgstr "ファイアリング"
+
+#. Weapon or armor
+msgid "White Bangle"
+msgstr "ブリザドリング"
+
+#. Weapon or armor
+msgid "Yellow Bangle"
+msgstr "サンダーリング"
+
+#. Weapon or armor
+msgid "Blue Bangle"
+msgstr "ウォータリング"
+
+#. Weapon or armor
+msgid "NulTide Bangle"
+msgstr "バウォタリング"
+
+#. Weapon or armor
+msgid "NulBlaze Bangle"
+msgstr "バファイリング"
+
+#. Weapon or armor
+msgid "NulShock Bangle"
+msgstr "バサンダリング"
+
+#. Weapon or armor
+msgid "NulFrost Bangle"
+msgstr "バコルドリング"
+
+#. Weapon or armor
+msgid "Adept's Bangle"
+msgstr "アデプトリング"
+
+#. Weapon or armor
+msgid "Tetra Bangle"
+msgstr "テトラリング"
+
+#. Weapon or armor
+msgid "Mythril Bangle"
+msgstr "ミスリルリング"
+
+#. Weapon or armor
+msgid "Gold Bangle"
+msgstr "ゴールドリング"
+
+#. Weapon or armor
+msgid "Emerald Bangle"
+msgstr "エメラルドリング"
+
+#. Weapon or armor
+msgid "Vita Bangle"
+msgstr "バイタルリング"
+
+#. Weapon or armor
+msgid "Mage's Bangle"
+msgstr "メイジリング"
+
+#. Weapon or armor
+msgid "Silver Bangle"
+msgstr "シルバーリング"
+
+#. Weapon or armor
+msgid "Onyx Bangle"
+msgstr "オニキスリング"
+
+#. Weapon or armor
+msgid "Sorcery Bangle"
+msgstr "ソーサルリング"
+
+#. Weapon or armor
+#. Blitzball prize
+msgid "Tough Bangle"
+msgstr "ライフリング"
+
+#. Weapon or armor
+msgid "Glorious Bangle"
+msgstr "グローリング"
+
+#. Weapon or armor
+msgid "Metal Bangle"
+msgstr "メタルリング"
+
+#. Weapon or armor
+msgid "Pearl Bangle"
+msgstr "パールリング"
+
+#. Weapon or armor
+msgid "Magic Bangle"
+msgstr "マジカルリング"
+
+#. Weapon or armor
+msgid "Seeker's Bangle"
+msgstr "トラベラーリング"
+
+#. Weapon or armor
+msgid "Guardian Bangle"
+msgstr "ガードリング"
+
+#. Weapon or armor
+msgid "Eternity"
+msgstr "エタニティリング"
+
+#. Weapon or armor
+#. Look of a weapon or armor
+msgid "Godhand"
+msgstr "ゴッドハンド"
+
+#. Weapon or armor
+msgid "Claw"
+msgstr "クロー"
+
+#. Weapon or armor
+msgid "Iron Grip"
+msgstr "キャプチャーハンド"
+
+#. Weapon or armor
+msgid "Deus Ex Machina"
+msgstr "デウスエクスマキナ"
+
+#. Weapon or armor
+msgid "Kaiser Knuckles"
+msgstr "カイザーナックル"
+
+#. Weapon or armor
+msgid "Victorix"
+msgstr "ヴィクトリックス"
+
+#. Weapon or armor
+msgid "Unlimited"
+msgstr "アンリミテッド"
+
+#. Weapon or armor
+msgid "Warmonger"
+msgstr "ウォーモンガー"
+
+#. Weapon or armor
+msgid "Overload"
+msgstr "オーバーロード"
+
+#. Weapon or armor
+msgid "Override"
+msgstr "オーバーライド"
+
+#. Weapon or armor
+#. Blitzball technique
+#. Blitzball prize
+msgid "Golden Arm"
+msgstr "ゴールドアーム"
+
+#. Weapon or armor
+msgid "Golden Hand"
+msgstr "ゴールドフィンガー"
+
+#. Weapon or armor
+msgid "Ironside"
+msgstr "アイアンサイド"
+
+#. Weapon or armor
+msgid "Battle Freak"
+msgstr "バトルフリーク"
+
+#. Weapon or armor
+msgid "Infinity"
+msgstr "インフィニティ"
+
+#. Weapon or armor
+msgid "Tempest Claw"
+msgstr "テンペスト"
+
+#. Weapon or armor
+msgid "Spartan"
+msgstr "スパルタン"
+
+#. Weapon or armor
+msgid "Brunhilde"
+msgstr "ブリュンヒルデ"
+
+#. Weapon or armor
+msgid "Valkyrie"
+msgstr "ヴァルキリー"
+
+#. Weapon or armor
+msgid "Magical Rave"
+msgstr "トリガーハッピー"
+
+#. Weapon or armor
+msgid "Stickyfingers"
+msgstr "ギルガメアーム"
+
+#. Weapon or armor
+msgid "Rising Sun"
+msgstr "ライジングサン"
+
+#. Weapon or armor
+msgid "Typhoon Claw"
+msgstr "タイフーン"
+
+#. Weapon or armor
+msgid "Untouchable"
+msgstr "アンタッチャブル"
+
+#. Weapon or armor
+msgid "Tit-for-Tat"
+msgstr "スカーフェイス"
+
+#. Weapon or armor
+msgid "P-Claw"
+msgstr "スフィアクローP"
+
+#. Weapon or armor
+msgid "M-Claw"
+msgstr "スフィアクローM"
+
+#. Weapon or armor
+msgid "S-Claw"
+msgstr "スフィアクローS"
+
+#. Weapon or armor
+msgid "A-Claw"
+msgstr "スフィアクローA"
+
+#. Weapon or armor
+msgid "Prism Claw"
+msgstr "チーフテン"
+
+#. Weapon or armor
+msgid "Mirage Claw"
+msgstr "コンキュラー"
+
+#. Weapon or armor
+msgid "Survivor"
+msgstr "サバイバー"
+
+#. Weapon or armor
+msgid "Vanguard"
+msgstr "ヴァンガード"
+
+#. Weapon or armor
+msgid "Sonar"
+msgstr "パスファインダー"
+
+#. Weapon or armor
+msgid "Executioner"
+msgstr "エクスキュター"
+
+#. Weapon or armor
+msgid "Clockwork"
+msgstr "クロックワーク"
+
+#. Weapon or armor
+msgid "Colossus"
+msgstr "コロッサス"
+
+#. Weapon or armor
+msgid "Manticore Claw"
+msgstr "シムーン"
+
+#. Weapon or armor
+msgid "Lights Out"
+msgstr "ローズニードル"
+
+#. Weapon or armor
+msgid "Mage Husher"
+msgstr "アンチウィザード"
+
+#. Weapon or armor
+msgid "Jammer"
+msgstr "ブラックプリンス"
+
+#. Weapon or armor
+msgid "Iron Claw"
+msgstr "アイアンクロー"
+
+#. Weapon or armor
+msgid "The Ogre"
+msgstr "オーガニクス"
+
+#. Weapon or armor
+msgid "Dual Claw"
+msgstr "デュエルクロー"
+
+#. Weapon or armor
+msgid "Hurricane Claw"
+msgstr "ハリケーン"
+
+#. Weapon or armor
+msgid "Ninja Claw"
+msgstr "サドンデス"
+
+#. Weapon or armor
+msgid "Clock Hand"
+msgstr "ラグナックル"
+
+#. Weapon or armor
+msgid "Break Knuckles"
+msgstr "ブレイクナックル"
+
+#. Weapon or armor
+msgid "Poison Claw"
+msgstr "ポイズンクロー"
+
+#. Weapon or armor
+msgid "Daydreamer"
+msgstr "デイドリーム"
+
+#. Weapon or armor
+msgid "Tongue Holder"
+msgstr "タンホルダー"
+
+#. Weapon or armor
+msgid "Eye Poker"
+msgstr "ダークフィンガー"
+
+#. Weapon or armor
+msgid "Hawkeye"
+msgstr "ホークアイ"
+
+#. Weapon or armor
+msgid "Hot Knuckles"
+msgstr "ヒートナックル"
+
+#. Weapon or armor
+msgid "Ice Claw"
+msgstr "フリーズクロウ"
+
+#. Weapon or armor
+msgid "Shocking Fist"
+msgstr "エレキアーム"
+
+#. Weapon or armor
+msgid "Tidal Knuckles"
+msgstr "タイダルナックル"
+
+#. Weapon or armor
+msgid "Flexible Arm"
+msgstr "フレキシブルアーム"
+
+#. Weapon or armor
+msgid "Force Knuckles"
+msgstr "フォースナックル"
+
+#. Weapon or armor
+msgid "Devastator"
+msgstr "デヴァステーター"
+
+#. Weapon or armor
+msgid "Magic Knuckles"
+msgstr "マジカルナックル"
+
+#. Weapon or armor
+msgid "Buster Knuckles"
+msgstr "バスターナックル"
+
+#. Weapon or armor
+msgid "Magic Claw"
+msgstr "マジカルクロー"
+
+#. Weapon or armor
+msgid "Magic Glove"
+msgstr "マジカルグラブ"
+
+#. Weapon or armor
+msgid "Buster Claw"
+msgstr "バスタークロー"
+
+#. Weapon or armor
+msgid "Buster Glove"
+msgstr "バスターグラブ"
+
+#. Weapon or armor
+msgid "Barbed Knuckles"
+msgstr "スパイクナックル"
+
+#. Weapon or armor
+msgid "Dreadnought"
+msgstr "ドレッドノート"
+
+#. Weapon or armor
+msgid "Atlas"
+msgstr "ザイドリッツ"
+
+#. Weapon or armor
+msgid "Celestial"
+msgstr "アークロイヤル"
+
+#. Weapon or armor
+msgid "Invincible"
+msgstr "インビンシブル"
+
+#. Weapon or armor
+msgid "Armada"
+msgstr "クロムウェル"
+
+#. Weapon or armor
+msgid "Triumph"
+msgstr "トライアンフ"
+
+#. Weapon or armor
+msgid "Intrepid"
+msgstr "エジンコート"
+
+#. Weapon or armor
+msgid "Goliath"
+msgstr "ゴライアス"
+
+#. Weapon or armor
+msgid "Argonaut"
+msgstr "アガメムノン"
+
+#. Weapon or armor
+msgid "Diamond Targe"
+msgstr "ダイヤアーマー"
+
+#. Weapon or armor
+msgid "Ruby Targe"
+msgstr "バルバロッサ"
+
+#. Weapon or armor
+msgid "Warlord"
+msgstr "ウォースパイト"
+
+#. Weapon or armor
+msgid "Dominator"
+msgstr "ドミネーター"
+
+#. Weapon or armor
+msgid "Buccaneer"
+msgstr "バッカニア"
+
+#. Weapon or armor
+msgid "Corsair"
+msgstr "コルセア"
+
+#. Weapon or armor
+msgid "Targe of Hope"
+msgstr "ホープアーマー"
+
+#. Weapon or armor
+msgid "Assault Targe"
+msgstr "マーシャルネイ"
+
+#. Weapon or armor
+msgid "Phantom Targe"
+msgstr "ファントムアーマー"
+
+#. Weapon or armor
+msgid "Recovery Targe"
+msgstr "リカバーアーマー"
+
+#. Weapon or armor
+msgid "Spiritual Targe"
+msgstr "メンタルアーマー"
+
+#. Weapon or armor
+msgid "Phoenix Targe"
+msgstr "リボーンアーマー"
+
+#. Weapon or armor
+msgid "Curative Targe"
+msgstr "キュアアーマー"
+
+#. Weapon or armor
+msgid "Phalanx"
+msgstr "ファランクス"
+
+#. Weapon or armor
+msgid "Tercio"
+msgstr "テルシオ"
+
+#. Weapon or armor
+msgid "Talisman"
+msgstr "タリスマン"
+
+#. Weapon or armor
+msgid "Peaceful Targe"
+msgstr "チキンアーマー"
+
+#. Weapon or armor
+msgid "Shaman Targe"
+msgstr "メディックアーマー"
+
+#. Weapon or armor
+msgid "Victorious"
+msgstr "ビクトリアス"
+
+#. Weapon or armor
+msgid "Star Targe"
+msgstr "スターアーマー"
+
+#. Weapon or armor
+msgid "Marching Targe"
+msgstr "マーチアーマー"
+
+#. Weapon or armor
+msgid "Moon Targe"
+msgstr "ムーンアーマー"
+
+#. Weapon or armor
+msgid "Regen Targe"
+msgstr "リジェネアーマー"
+
+#. Weapon or armor
+msgid "Haste Targe"
+msgstr "ヘイストアーマー"
+
+#. Weapon or armor
+msgid "Reflect Targe"
+msgstr "リフレクアーマー"
+
+#. Weapon or armor
+msgid "Shell Targe"
+msgstr "シェルアーマー"
+
+#. Weapon or armor
+msgid "Protect Targe"
+msgstr "プロテスアーマー"
+
+#. Weapon or armor
+msgid "Targe"
+msgstr "アーマー"
+
+#. Weapon or armor
+msgid "Centurion"
+msgstr "センチュリオン"
+
+#. Weapon or armor
+msgid "Echelon"
+msgstr "フューリアス"
+
+#. Weapon or armor
+msgid "Knight's Targe"
+msgstr "ナイトアーマー"
+
+#. Weapon or armor
+msgid "Wizard Targe"
+msgstr "ウィザードアーマー"
+
+#. Weapon or armor
+msgid "Elemental Targe"
+msgstr "エレメントアーマー"
+
+#. Weapon or armor
+msgid "Reliant"
+msgstr "リライアント"
+
+#. Weapon or armor
+msgid "Crimson Targe"
+msgstr "フレイムアーマー"
+
+#. Weapon or armor
+msgid "Snow Targe"
+msgstr "アイスアーマー"
+
+#. Weapon or armor
+msgid "Ochre Targe"
+msgstr "ライトアーマー"
+
+#. Weapon or armor
+msgid "Cerulean Targe"
+msgstr "アクアアーマー"
+
+#. Weapon or armor
+msgid "Medical Targe"
+msgstr "ドクターアーマー"
+
+#. Weapon or armor
+msgid "Lucid Targe"
+msgstr "コンフュアーマー"
+
+#. Weapon or armor
+msgid "Dauntless"
+msgstr "ドントレス"
+
+#. Weapon or armor
+msgid "Light Targe"
+msgstr "スロウアーマー"
+
+#. Weapon or armor
+msgid "Soul Targe"
+msgstr "デスアーマー"
+
+#. Weapon or armor
+msgid "Blessed Targe"
+msgstr "ゾンビアーマー"
+
+#. Weapon or armor
+msgid "Soft Targe"
+msgstr "ブレイクアーマー"
+
+#. Weapon or armor
+msgid "Serum Targe"
+msgstr "ポイズンアーマー"
+
+#. Weapon or armor
+msgid "Alert Targe"
+msgstr "スリプルアーマー"
+
+#. Weapon or armor
+msgid "Echo Targe"
+msgstr "サイレスアーマー"
+
+#. Weapon or armor
+msgid "Bright Targe"
+msgstr "ブラインアーマー"
+
+#. Weapon or armor
+msgid "Red Targe"
+msgstr "ファイアガード"
+
+#. Weapon or armor
+msgid "White Targe"
+msgstr "ブリザドガード"
+
+#. Weapon or armor
+msgid "Yellow Targe"
+msgstr "サンダーガード"
+
+#. Weapon or armor
+msgid "Blue Targe"
+msgstr "ウォータガード"
+
+#. Weapon or armor
+msgid "NulTide Targe"
+msgstr "バウォタアーマー"
+
+#. Weapon or armor
+msgid "NulBlaze Targe"
+msgstr "バファイアーマー"
+
+#. Weapon or armor
+msgid "NulShock Targe"
+msgstr "バサンダアーマー"
+
+#. Weapon or armor
+msgid "NulFrost Targe"
+msgstr "バコルドアーマー"
+
+#. Weapon or armor
+msgid "Adept's Targe"
+msgstr "アデプトアーマー"
+
+#. Weapon or armor
+msgid "Tetra Targe"
+msgstr "テトラアーマー"
+
+#. Weapon or armor
+msgid "Mythril Targe"
+msgstr "ミスリルアーマー"
+
+#. Weapon or armor
+msgid "Gold Targe"
+msgstr "ゴールドアーマー"
+
+#. Weapon or armor
+msgid "Emerald Targe"
+msgstr "エメラルドアーマー"
+
+#. Weapon or armor
+msgid "Soldier's Targe"
+msgstr "ソルジャーアーマー"
+
+#. Weapon or armor
+msgid "Mage's Targe"
+msgstr "メイジアーマー"
+
+#. Weapon or armor
+msgid "Silver Targe"
+msgstr "シルバーアーマー"
+
+#. Weapon or armor
+msgid "Onyx Targe"
+msgstr "オニキスアーマー"
+
+#. Weapon or armor
+msgid "Sorcery Targe"
+msgstr "ソーサルアーマー"
+
+#. Weapon or armor
+msgid "Warrior's Targe"
+msgstr "ファイターアーマー"
+
+#. Weapon or armor
+msgid "Glorious Targe"
+msgstr "グローリアス"
+
+#. Weapon or armor
+msgid "Metal Targe"
+msgstr "メタルアーマー"
+
+#. Weapon or armor
+msgid "Pearl Targe"
+msgstr "パールアーマー"
+
+#. Weapon or armor
+msgid "Magic Targe"
+msgstr "マジカルアーマー"
+
+#. Weapon or armor
+msgid "Seeker's Targe"
+msgstr "トラベラーアーマー"
+
+#. Weapon or armor
+msgid "Guardian Targe"
+msgstr "ガードアーマー"
+
+#. Weapon or armor
+msgid "Impervious"
+msgstr "マーシャルダブー"
+
+#. Look of a weapon or armor
+msgid "Longsword Red"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Runed"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Black"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Blue"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Longsword Yellow"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Ball"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Orange"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Pink"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Staff Green"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Curved"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Hooked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Katana Symmetric"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Dual Crescent"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Halberd"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Green"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Spear Red"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Wrapped"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Twin Spike"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Banded"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ball Spiked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Moogle"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Cait Sith"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Moomba"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll Cactuar"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Doll PuPu"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Standard"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Spiked"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Blocky"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Claw Blue"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Shield 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Ring 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bracer 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armlet 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Armguard 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Bangle 5"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 1"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 2"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 3"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Targe 4"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Seymour Staff"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Seymour Armor"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Yojimbo Dog"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Dark Yojimbo Dog"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Buster Sword"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Samurai Sword"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Saw"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Video Camera"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Megaphone"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Beer Bottle"
+msgstr ""
+
+#. Look of a weapon or armor
+msgid "Jecht Sword"
+msgstr ""
+
+#. Sphere grid node
+msgid "HP +200"
+msgstr "HP+200"
+
+#. Sphere grid node
+msgid "HP +300"
+msgstr "HP+300"
+
+#. Sphere grid node
+msgid "MP +10"
+msgstr "MP+10"
+
+#. Sphere grid node
+msgid "MP +20"
+msgstr "MP+20"
+
+#. Sphere grid node
+msgid "MP +40"
+msgstr "MP+40"
+
+#. Sphere grid node
+msgid "Strength +1"
+msgstr "攻撃力+1"
+
+#. Sphere grid node
+msgid "Strength +2"
+msgstr "攻撃力+2"
+
+#. Sphere grid node
+msgid "Strength +3"
+msgstr "攻撃力+3"
+
+#. Sphere grid node
+msgid "Strength +4"
+msgstr "攻撃力+4"
+
+#. Sphere grid node
+msgid "Defense +1"
+msgstr "物理防御+1"
+
+#. Sphere grid node
+msgid "Defense +2"
+msgstr "物理防御+2"
+
+#. Sphere grid node
+msgid "Defense +3"
+msgstr "物理防御+3"
+
+#. Sphere grid node
+msgid "Defense +4"
+msgstr "物理防御+4"
+
+#. Sphere grid node
+msgid "Magic +1"
+msgstr "魔力+1"
+
+#. Sphere grid node
+msgid "Magic +2"
+msgstr "魔力+2"
+
+#. Sphere grid node
+msgid "Magic +3"
+msgstr "魔力+3"
+
+#. Sphere grid node
+msgid "Magic +4"
+msgstr "魔力+4"
+
+#. Sphere grid node
+msgid "Magic Defense +1"
+msgstr "魔法防御+1"
+
+#. Sphere grid node
+msgid "Magic Defense +2"
+msgstr "魔法防御+2"
+
+#. Sphere grid node
+msgid "Magic Defense +3"
+msgstr "魔法防御+3"
+
+#. Sphere grid node
+msgid "Magic Defense +4"
+msgstr "魔法防御+4"
+
+#. Sphere grid node
+msgid "Agility +1"
+msgstr "すばやさ+1"
+
+#. Sphere grid node
+msgid "Agility +2"
+msgstr "すばやさ+2"
+
+#. Sphere grid node
+msgid "Agility +3"
+msgstr "すばやさ+3"
+
+#. Sphere grid node
+msgid "Agility +4"
+msgstr "すばやさ+4"
+
+#. Sphere grid node
+msgid "Luck +1"
+msgstr "運+1"
+
+#. Sphere grid node
+msgid "Luck +2"
+msgstr "運+2"
+
+#. Sphere grid node
+msgid "Luck +3"
+msgstr "運+3"
+
+#. Sphere grid node
+msgid "Luck +4"
+msgstr "運+4"
+
+#. Sphere grid node
+msgid "Evasion +1"
+msgstr "回避+1"
+
+#. Sphere grid node
+msgid "Evasion +2"
+msgstr "回避+2"
+
+#. Sphere grid node
+msgid "Evasion +3"
+msgstr "回避+3"
+
+#. Sphere grid node
+msgid "Evasion +4"
+msgstr "回避+4"
+
+#. Sphere grid node
+msgid "Accuracy +1"
+msgstr "命中+1"
+
+#. Sphere grid node
+msgid "Accuracy +2"
+msgstr "命中+2"
+
+#. Sphere grid node
+msgid "Accuracy +3"
+msgstr "命中+3"
+
+#. Sphere grid node
+msgid "Accuracy +4"
+msgstr "命中+4"
+
+#. Sphere grid node
+msgid "Lv. 1 Lock"
+msgstr "Lv.1スフィアロック"
+
+#. Sphere grid node
+msgid "Lv. 2 Lock"
+msgstr "Lv.2スフィアロック"
+
+#. Sphere grid node
+msgid "Lv. 3 Lock"
+msgstr "Lv.3スフィアロック"
+
+#. Sphere grid node
+msgid "Lv. 4 Lock"
+msgstr "Lv.4スフィアロック"
+
+#. Sphere grid node
+msgid "Null"
+msgstr ""
+
+#. Place
+msgid "another place"
+msgstr ""
+
+#. Place
+msgid "Kilika Woods"
+msgstr "キーリカの森"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Besaid"
+msgstr "ビサイド"
+
+#. Place
+msgid "Kilika Port"
+msgstr "ポルト=キーリカ"
+
+#. Place
+msgid "Baaj Temple"
+msgstr "バージ寺院"
+
+#. Place
+msgid "Lake Macalania"
+msgstr "マカラーニャ湖"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Cavern of the Stolen Fayth"
+msgstr "盗まれた祈り子の洞窟"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mi'ihen Highroad"
+msgstr "ミヘン街道"
+
+#. Place
+msgid "Salvage Ship"
+msgstr "サルベージ船"
+
+#. Place
+msgid "Kilika Temple"
+msgstr "キーリカ寺院"
+
+#. Place
+msgid "Luca"
+msgstr "ルカ"
+
+#. Place
+msgid "Macalania Temple"
+msgstr "マカラーニャ寺院"
+
+#. Place
+msgid "Djose"
+msgstr "ジョゼ"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mushroom Rock Road"
+msgstr "キノコ岩の街道"
+
+#. Place
+msgid "Macalania Woods"
+msgstr "マカラーニャの森"
+
+#. Place
+msgid "Sanubia Desert"
+msgstr "サヌビア砂漠"
+
+#. Place
+msgid "Zanarkand Ruins"
+msgstr "ザナルカンド遺跡"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Thunder Plains"
+msgstr "雷平原"
+
+#. Place
+msgid "S.S. Liki"
+msgstr "連絡船リキ号"
+
+#. Place
+msgid "Bevelle"
+msgstr "ベベル"
+
+#. Place
+msgid "Airship"
+msgstr "飛空艇"
+
+#. Place
+msgid "Via Purifico"
+msgstr "浄罪の水路"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Inside Sin"
+msgstr ""
+
+#. Place
+msgid "Highbridge"
+msgstr "グレート=ブリッジ"
+
+#. Place
+msgid "Zanarkand Dome"
+msgstr "エボン=ドーム"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Calm Lands"
+msgstr "ナギ平原"
+
+#. Place
+msgid "Moonflow"
+msgstr "幻光河"
+
+#. Place
+msgid "S.S. Winno"
+msgstr "連絡船ウイノ号"
+
+#. Place
+msgid "Guadosalam"
+msgstr "グアドサラム"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Mt. Gagazet"
+msgstr "ガガゼト山"
+
+#. Place
+#. Place in the Monster Arena
+msgid "Omega Ruins"
+msgstr "オメガ遺跡"
+
+#. Place
+msgid "Home"
+msgstr "アルベドのホーム"
+
+#. Place
+msgid "Remiem Temple"
+msgstr "レミアム寺院"
+
+#. Place
+msgid "Monster Arena"
+msgstr "訓練場"
+
+#. Place in the Monster Arena
+msgid "Kilika"
+msgstr "キーリカ"
+
+#. Place in the Monster Arena
+msgid "Djose Road"
+msgstr "ジョゼ街道"
+
+#. Place in the Monster Arena
+msgid "Macalania"
+msgstr "マカラーニャ"
+
+#. Place in the Monster Arena
+msgid "Bikanel"
+msgstr "ビーカネル"
+
+#. Fiend
+msgid "Dingo"
+msgstr "ディンゴ"
+
+#. Fiend
+msgid "Condor"
+msgstr "コンドル"
+
+#. Fiend
+msgid "Water Flan"
+msgstr "ウォータプリン"
+
+#. Fiend
+msgid "Dinonix"
+msgstr "ディノニクス"
+
+#. Fiend
+msgid "Killer Bee"
+msgstr "キラービー"
+
+#. Fiend
+msgid "Yellow Element"
+msgstr "イエローエレメント"
+
+#. Fiend
+msgid "Ragora"
+msgstr "バルサム"
+
+#. Fiend
+msgid "Mi'ihen Fang"
+msgstr "ミヘンファング"
+
+#. Fiend
+msgid "Ipiria"
+msgstr "イピリア"
+
+#. Fiend
+msgid "Floating Eye"
+msgstr "フロートアイ"
+
+#. Fiend
+msgid "White Element"
+msgstr "ホワイトエレメント"
+
+#. Fiend
+msgid "Raldo"
+msgstr "ラルド"
+
+#. Fiend
+msgid "Vouivre"
+msgstr "ヴィーヴル"
+
+#. Fiend
+msgid "Bomb"
+msgstr "ボム"
+
+#. Fiend
+msgid "Dual Horn"
+msgstr "デュアルホーン"
+
+#. Fiend
+msgid "Raptor"
+msgstr "ラプトゥル"
+
+#. Fiend
+msgid "Gandarewa"
+msgstr "ガンダルヴァ"
+
+#. Fiend
+msgid "Thunder Flan"
+msgstr "サンダープリン"
+
+#. Fiend
+msgid "Red Element"
+msgstr "レッドエレメント"
+
+#. Fiend
+msgid "Lamashtu"
+msgstr "ラマシュトゥ"
+
+#. Fiend
+msgid "Funguar"
+msgstr "フンゴオンゴ"
+
+#. Fiend
+msgid "Garuda"
+msgstr "ガルダ"
+
+#. Fiend
+msgid "Garm"
+msgstr "ガルム"
+
+#. Fiend
+msgid "Simurgh"
+msgstr "シームルグ"
+
+#. Fiend
+msgid "Bite Bug"
+msgstr "バイトバグ"
+
+#. Fiend
+msgid "Snow Flan"
+msgstr "スノープリン"
+
+#. Fiend
+msgid "Bunyip"
+msgstr "バニップ"
+
+#. Fiend
+msgid "Basilisk"
+msgstr "バジリスク"
+
+#. Fiend
+msgid "Ochu"
+msgstr "オチュー"
+
+#. Fiend
+msgid "Melusine"
+msgstr "メリュジヌ"
+
+#. Fiend
+msgid "Aerouge"
+msgstr "エイロージュ"
+
+#. Fiend
+msgid "Buer"
+msgstr "ブエル"
+
+#. Fiend
+msgid "Gold Element"
+msgstr "ゴールドエレメント"
+
+#. Fiend
+msgid "Kusariqqu"
+msgstr "クサーリク"
+
+#. Fiend
+msgid "Larva"
+msgstr "ラルヴァ"
+
+#. Fiend
+msgid "Iron Giant"
+msgstr "鉄巨人"
+
+#. Fiend
+msgid "Qactuar"
+msgstr "サボテンダー？"
+
+#. Fiend
+msgid "Snow Wolf"
+msgstr "スノーウルフ"
+
+#. Fiend
+msgid "Iguion"
+msgstr "シュメルケ"
+
+#. Fiend
+msgid "Wasp"
+msgstr "ワスプ"
+
+#. Fiend
+msgid "Evil Eye"
+msgstr "イービルアイ"
+
+#. Fiend
+msgid "Ice Flan"
+msgstr "アイスプリン"
+
+#. Fiend
+msgid "Blue Element"
+msgstr "ブルーエレメント"
+
+#. Fiend
+msgid "Murussu"
+msgstr "ムルフシュ"
+
+#. Fiend
+msgid "Mafdet"
+msgstr "マフート"
+
+#. Fiend
+msgid "Xiphos"
+msgstr "クーシポス"
+
+#. Fiend
+msgid "Chimera"
+msgstr "キマイラ"
+
+#. Fiend
+msgid "Sand Wolf"
+msgstr "サンドウルフ"
+
+#. Fiend
+msgid "Alcyone"
+msgstr "アルキュオネ"
+
+#. Fiend
+msgid "Mushussu"
+msgstr "ムシュフシュ"
+
+#. Fiend
+msgid "Zu"
+msgstr "ズー"
+
+#. Fiend
+msgid "Sand Worm"
+msgstr "サンドウォーム"
+
+#. Fiend
+msgid "Cactuar"
+msgstr "サボテンダー"
+
+#. Fiend
+msgid "Skoll"
+msgstr "スコル"
+
+#. Fiend
+msgid "Nebiros"
+msgstr "ネビロス"
+
+#. Fiend
+msgid "Flame Flan"
+msgstr "フレイムプリン"
+
+#. Fiend
+msgid "Shred"
+msgstr "シュレッド"
+
+#. Fiend
+msgid "Anacondaur"
+msgstr "ヘッジバイパー"
+
+#. Fiend
+msgid "Ogre"
+msgstr "オーガ"
+
+#. Fiend
+msgid "Coeurl"
+msgstr "クァール"
+
+#. Fiend
+msgid "Chimera Brain"
+msgstr "キマイラブレイン"
+
+#. Fiend
+msgid "Malboro"
+msgstr "モルボル"
+
+#. Fiend
+msgid "Yowie"
+msgstr "ヨーウィー"
+
+#. Fiend
+msgid "Imp"
+msgstr "ガルキマセラ"
+
+#. Fiend
+msgid "Dark Element"
+msgstr "ダークエレメント"
+
+#. Fiend
+msgid "Nidhogg"
+msgstr "ニーズヘッグ"
+
+#. Fiend
+msgid "Thorn"
+msgstr "ソーン"
+
+#. Fiend
+msgid "Valaha"
+msgstr "ヴァラーハ"
+
+#. Fiend
+msgid "Epaaj"
+msgstr "エページュ"
+
+#. Fiend
+msgid "Ghost"
+msgstr "ゴースト"
+
+#. Fiend
+msgid "Tonberry"
+msgstr "トンベリ"
+
+#. Fiend
+msgid "Bandersnatch"
+msgstr "バンダースナッチ"
+
+#. Fiend
+msgid "Ahriman"
+msgstr "アーリマン"
+
+#. Fiend
+msgid "Dark Flan"
+msgstr "ダークプリン"
+
+#. Fiend
+msgid "Grat"
+msgstr "グラット"
+
+#. Fiend
+msgid "Grendel"
+msgstr "グレンデル"
+
+#. Fiend
+msgid "Bashura"
+msgstr "アシュラ"
+
+#. Fiend
+msgid "Mandragora"
+msgstr "マンドラコラ"
+
+#. Fiend
+msgid "Behemoth"
+msgstr "ベヒーモス"
+
+#. Fiend
+msgid "Splasher"
+msgstr "スプラッシャー"
+
+#. Fiend
+msgid "Achelous"
+msgstr "アケオロス"
+
+#. Fiend
+msgid "Maelspike"
+msgstr "レイジングスパイク"
+
+#. Fiend
+msgid "Exoray"
+msgstr "アンテサンサン"
+
+#. Fiend
+msgid "Wraith"
+msgstr "レイス"
+
+#. Fiend
+msgid "Gemini 1"
+msgstr "ウルフラマイター 1"
+
+#. Fiend
+msgid "Gemini 2"
+msgstr "ウルフラマイター 2"
+
+#. Fiend
+msgid "Demonolith"
+msgstr "デビルモノリス"
+
+#. Fiend
+msgid "Great Malboro"
+msgstr "モルボルグレート"
+
+#. Fiend
+msgid "Barbatos"
+msgstr "バルバトゥース"
+
+#. Fiend
+msgid "Adamantoise"
+msgstr "アダマンタイマイ"
+
+#. Fiend
+msgid "Behemoth King"
+msgstr "キングベヒーモス"
+
+#. Fiend
+msgid "Zaurus"
+msgstr "ザウラス"
+
+#. Fiend
+msgid "Floating Death"
+msgstr "デスフロート"
+
+#. Fiend
+msgid "Black Element"
+msgstr "ブラックエレメント"
+
+#. Fiend
+msgid "Halma"
+msgstr "ハァルマ"
+
+#. Fiend
+msgid "Puroboros"
+msgstr "ピュロボルス"
+
+#. Fiend
+msgid "Spirit"
+msgstr "スピリット"
+
+#. Fiend
+msgid "Machea"
+msgstr "メチーエ"
+
+#. Fiend
+msgid "Master Coeurl"
+msgstr "マスタークァール"
+
+#. Fiend
+msgid "Master Tonberry"
+msgstr "マスタートンベリ"
+
+#. Fiend
+msgid "Varuna"
+msgstr "ヴァルナ"
+
+#. Fiend
+msgid "Sahagin"
+msgstr "サハギン"
+
+#. Fiend
+msgid "Land Worm"
+msgstr "ランドウォーム"
+
+#. Fiend
+msgid "Defender Z"
+msgstr "ゼロ式護法機士"
+
+#. Fiend
+msgid "Phlegyas"
+msgstr "フレジアス"
+
+#. Fiend
+msgid "Remora"
+msgstr "レモラ"
+
+#. Fiend
+msgid "Octopus"
+msgstr "オクトパス"
+
+#. Fiend
+msgid "Piranha"
+msgstr "ピラニア"
+
+#. Fiend
+msgid "Vepar"
+msgstr "ヴェパル"
+
+#. Fiend
+msgid "Mech Guard"
+msgstr "オートガーダー"
+
+#. Fiend
+msgid "Mech Scouter"
+msgstr "オートスカウター"
+
+#. Fiend
+msgid "Mech Leader"
+msgstr "オートコマンダー"
+
+#. Fiend
+msgid "Mech Gunner"
+msgstr "オートガンナー"
+
+#. Fiend
+msgid "Mech Hunter"
+msgstr "オートハンター"
+
+#. Fiend
+msgid "Mech Defender"
+msgstr "オートアーマー"
+
+#. Fiend
+msgid "Ultima Weapon"
+msgstr "アルテマウェポン"
+
+#. Fiend
+msgid "Omega Weapon"
+msgstr "オメガウェポン"
+
+#. Fiend
+msgid "Tros"
+msgstr "トロス"
+
+#. Fiend
+msgid "Sinspawn Geneaux"
+msgstr "『シンのコケラ：グノウ』"
+
+#. Fiend
+msgid "Geneaux's Tentacle"
+msgstr "グノウの触手"
+
+#. Fiend
+msgid "Chocobo Eater"
+msgstr "チョコボイーター"
+
+#. Fiend
+msgid "Neslug"
+msgstr "ネスラグ"
+
+#. Fiend
+msgid "Mortiphasm"
+msgstr "幻光天極"
+
+#. Fiend
+msgid "Sinscale"
+msgstr "コケラくず"
+
+#. Fiend
+msgid "Geosgaeno"
+msgstr "ジオスゲイノ"
+
+#. Fiend
+msgid "Oblitzerator"
+msgstr "アルベドシューター"
+
+#. Fiend
+msgid "Extractor"
+msgstr "アルベドキャプチャー"
+
+#. Fiend
+msgid "Sin"
+msgstr "『シン』"
+
+#. Fiend
+msgid "Sinspawn Echuilles"
+msgstr "『シンのコケラ：エキュウ』"
+
+#. Fiend
+msgid "Sinspawn Gui"
+msgstr "『シンのコケラ：ギイ』"
+
+#. Fiend
+msgid "Evrae"
+msgstr "エフレイエ"
+
+#. Fiend
+msgid "Evrae Altana"
+msgstr "エフレイエ=オルタナ"
+
+#. Fiend
+msgid "Spherimorph"
+msgstr "スフィアマナージュ"
+
+#. Fiend
+msgid "Crawler"
+msgstr "アルベドガンナー"
+
+#. Fiend
+msgid "Negator"
+msgstr "アルベドシーラー"
+
+#. Fiend
+msgid "Seymour Natus"
+msgstr "シーモア：異体"
+
+#. Fiend
+msgid "Mortibody"
+msgstr "幻光異体"
+
+#. Fiend
+msgid "Sanctuary Keeper"
+msgstr "聖地のガーディアン"
+
+#. Fiend
+msgid "Spectral Keeper"
+msgstr "魔天のガーディアン"
+
+#. Fiend
+msgid "Yunalesca"
+msgstr "ユウナレスカ"
+
+#. Fiend
+msgid "Seymour Omnis"
+msgstr "シーモア：最終異体"
+
+#. Fiend
+msgid "Braska's Final Aeon"
+msgstr "ブラスカの究極召喚"
+
+#. Fiend
+msgid "Crane"
+msgstr "クレーン"
+
+#. Fiend
+msgid "Biran Ronso"
+msgstr "ビラン=ロンゾ"
+
+#. Fiend
+msgid "Yenke Ronso"
+msgstr "エンケ=ロンゾ"
+
+#. Fiend
+msgid "Left Fin"
+msgstr "『シンのひだりうで』"
+
+#. Fiend
+msgid "Right Fin"
+msgstr "『シンのみぎうで』"
+
+#. Fiend
+msgid "Sinspawn Genais"
+msgstr "『シンのコケラ：グナイ』"
+
+#. Fiend
+msgid "Guado Guardian"
+msgstr "グアド・ガード"
+
+#. Fiend
+msgid "Seymour Flux"
+msgstr "シーモア：終異体"
+
+#. Fiend
+msgid "Mortiorchis"
+msgstr "幻光祈機"
+
+#. Fiend
+msgid "Kimahri Weapon"
+msgstr "きまりぶき"
+
+#. Fiend
+msgid "Circle"
+msgstr "サークル"
+
+#. Fiend
+msgid "Cid"
+msgstr "しど"
+
+#. Fiend
+msgid "Worker"
+msgstr "アルベドポーター"
+
+#. Fiend
+msgid "Lord Ochu"
+msgstr "はぐれオチュー"
+
+#. Fiend
+msgid "Sahagin Chief"
+msgstr "サハギンチーフ"
+
+#. Fiend
+msgid "Klikk"
+msgstr "クリック"
+
+#. Fiend
+msgid "Sinspawn Ammes"
+msgstr "『シンのコケラ：エムズ』"
+
+#. Fiend
+msgid "Head"
+msgstr "あたま"
+
+#. Fiend
+msgid "Arm"
+msgstr "うで"
+
+#. Fiend
+msgid "Gate Lock"
+msgstr "ゲートのカギ"
+
+#. Fiend
+msgid "Tanker"
+msgstr "タンクローリー"
+
+#. Fiend
+msgid "Monster 172"
+msgstr "モンスター172"
+
+#. Fiend
+msgid "Yu Pagoda"
+msgstr "ジュ=パゴダ"
+
+#. Fiend
+msgid "Tentacle"
+msgstr "触手"
+
+#. Fiend
+msgid "Yu Yevon"
+msgstr "エボン=ジュ"
+
+#. Fiend
+msgid "Gemini"
+msgstr "ウルフラマイター"
+
+#. Fiend
+msgid "YAT-99"
+msgstr "岩竜99型"
+
+#. Fiend
+msgid "YAT-97"
+msgstr "岩竜97型"
+
+#. Fiend
+msgid "YKT-63"
+msgstr "鉄騎63型"
+
+#. Fiend
+msgid "YKT-11"
+msgstr "鉄騎11型"
+
+#. Fiend
+msgid "Warrior Monk"
+msgstr "僧兵"
+
+#. Fiend
+msgid "Fallen Monk"
+msgstr "霊堂僧兵"
+
+#. Fiend
+msgid "PuPu"
+msgstr "コヨコヨ"
+
+#. Fiend
+msgid "Magic Urn"
+msgstr "マジックポット"
+
+#. Fiend
+msgid "Wendigo"
+msgstr "ウェンディゴ"
+
+#. Fiend
+msgid "Sandragora"
+msgstr "サンドバルサム"
+
+#. Fiend
+msgid "Defender X"
+msgstr "護法戦機"
+
+#. Fiend
+msgid "Aqua Flan"
+msgstr "アクアプリン"
+
+#. Fiend
+msgid "Maze Larva"
+msgstr "メイズラルヴァ"
+
+#. Fiend
+msgid "Cave Iguion"
+msgstr "ケイブシュメルケ"
+
+#. Fiend
+msgid "Swamp Mafdet"
+msgstr "スワンプマフート"
+
+#. Fiend
+msgid "Bat Eye"
+msgstr "バットアイ"
+
+#. Fiend
+msgid "Isaaru"
+msgstr "イサール"
+
+#. Fiend
+msgid "Mira"
+msgstr "マイラ"
+
+#. Fiend
+msgid "Belgemine"
+msgstr "ベルゲミーネ"
+
+#. Fiend
+msgid "Mimic"
+msgstr "ミミック"
+
+#. Fiend
+msgid "Dummy"
+msgstr ""
+
+#. Fiend
+msgid "Mimic Parts"
+msgstr "ミミックパーツ"
+
+#. Fiend
+msgid "Fire Rifle"
+msgstr "ファイアライフル"
+
+#. Fiend
+msgid "Koma Inu"
+msgstr "こまいぬ"
+
+#. Fiend
+msgid "Shuriken"
+msgstr "しゅりけん"
+
+#. Fiend
+msgid "Nishida"
+msgstr "にしださんよやくずみ"
+
+#. Fiend
+msgid "Sword"
+msgstr "ツルギ"
+
+#. Fiend
+msgid "Nemesis"
+msgstr "すべてを超えし者"
+
+#. Fiend
+msgid "Catastrophe"
+msgstr "カタストロフィ"
+
+#. Fiend
+msgid "None"
+msgstr ""
+
+#. Fiend
+msgid "Earth Eater"
+msgstr "アースイーター"
+
+#. Fiend
+msgid "Ultima Buster"
+msgstr "アルテマバスター"
+
+#. Fiend
+msgid "Greater Sphere"
+msgstr "ヒュージスフィア"
+
+#. Fiend
+msgid "Th'uban"
+msgstr "ブラキオレイドス"
+
+#. Fiend
+msgid "Shinryu"
+msgstr "神龍"
+
+#. Fiend
+msgid "Tanket"
+msgstr "タンケット"
+
+#. Fiend
+msgid "Vidatu"
+msgstr "ウィーザルシャ"
+
+#. Fiend
+msgid "Fenrir"
+msgstr "フェンリル"
+
+#. Fiend
+msgid "Jumbo Flan"
+msgstr "ジャンボプリン"
+
+#. Fiend
+msgid "Ornitholestes"
+msgstr "オルニトレステス"
+
+#. Fiend
+msgid "Pteryx"
+msgstr "プテリクス"
+
+#. Fiend
+msgid "Hornet"
+msgstr "ホーネット"
+
+#. Fiend
+msgid "One-Eye"
+msgstr "一つ目"
+
+#. Fiend
+msgid "Stratoavis"
+msgstr "ストラトエイビス"
+
+#. Fiend
+msgid "Abyss Worm"
+msgstr "アビスウォーム"
+
+#. Fiend
+msgid "Juggernaut"
+msgstr "ジャガーノート"
+
+#. Fiend
+msgid "Fafnir"
+msgstr "ファヴニル"
+
+#. Fiend
+msgid "Malboro Menace"
+msgstr "モルボルワースト"
+
+#. Fiend
+msgid "Kottos"
+msgstr "闘鬼"
+
+#. Fiend
+msgid "Nega Elemental"
+msgstr "エレメンタル・ネガ"
+
+#. Fiend
+msgid "Catoblepas"
+msgstr "カトブレパス"
+
+#. Fiend
+msgid "Chimerageist"
+msgstr "キマイラガイスト"
+
+#. Fiend
+msgid "Coeurlregina"
+msgstr "クァールレギナ"
+
+#. Fiend
+msgid "Ironclad"
+msgstr "アイアンクラッド"
+
+#. Fiend
+msgid "Jormungand"
+msgstr "ヨルムンガンド"
+
+#. Fiend
+msgid "Abaddon"
+msgstr "アバドン"
+
+#. Fiend
+msgid "Bomb King"
+msgstr "ボムキング"
+
+#. Fiend
+msgid "Cactuar King"
+msgstr "サポテンダー"
+
+#. Fiend
+msgid "Vorban"
+msgstr "ヴォーバン"
+
+#. Fiend
+msgid "Sleep Sprout"
+msgstr "ネムリダケ"
+
+#. Fiend
+msgid "Don Tonberry"
+msgstr "ドン・トンベリ"
+
+#. Fiend
+msgid "Espada"
+msgstr "エスパーダ"
+
+#. Fiend
+msgid "Vulture"
+msgstr "ヴァルチャー"
+
+#. Fiend
+msgid "Monster 84"
+msgstr "モンスター84"
+
+#. Fiend
+msgid "Penance"
+msgstr "デア・リヒター"
+
+#. Fiend
+msgid "Right Arm"
+msgstr "右手"
+
+#. Fiend
+msgid "Left Arm"
+msgstr "左手"
+
+#. Fiend
+msgid "Unknown"
+msgstr "ふめい"
+
+#. Blitzball team
+msgid "Undecided"
+msgstr ""
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Besaid Aurochs"
+msgstr "ビサイド・オーラカ"
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Luca Goers"
+msgstr "ルカ・ゴワーズ"
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Kilika Beasts"
+msgstr "キーリカ・ビースト"
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Al Bhed Psyches"
+msgstr "アルベド・サイクス"
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Ronso Fangs"
+msgstr "ロンゾ・ファング"
+
+#. Blitzball team
+#. Blitzball prize
+msgid "Guado Glories"
+msgstr "グアド・グローリー"
+
+#. Blitzball player
+msgid "Datto"
+msgstr "ダット"
+
+#. Blitzball player
+msgid "Letty"
+msgstr "レッティ"
+
+#. Blitzball player
+msgid "Jassu"
+msgstr "ジャッシュ"
+
+#. Blitzball player
+msgid "Botta"
+msgstr "ボッツ"
+
+#. Blitzball player
+msgid "Keepa"
+msgstr "キッパ"
+
+#. Blitzball player
+msgid "Bickson"
+msgstr "ビクスン"
+
+#. Blitzball player
+msgid "Abus"
+msgstr "アンバス"
+
+#. Blitzball player
+msgid "Graav"
+msgstr "グラーブ"
+
+#. Blitzball player
+msgid "Doram"
+msgstr "ドーラム"
+
+#. Blitzball player
+msgid "Balgerda"
+msgstr "バルゲルダ"
+
+#. Blitzball player
+msgid "Raudy"
+msgstr "ラウディア"
+
+#. Blitzball player
+msgid "Larbeight"
+msgstr "ラーベイト"
+
+#. Blitzball player
+msgid "Isken"
+msgstr "イスケン"
+
+#. Blitzball player
+msgid "Vuroja"
+msgstr "ヴーロヤ"
+
+#. Blitzball player
+msgid "Kulukan"
+msgstr "クワルカン"
+
+#. Blitzball player
+msgid "Deim"
+msgstr "ディム"
+
+#. Blitzball player
+msgid "Nizarut"
+msgstr "ニザルート"
+
+#. Blitzball player
+msgid "Eigaar"
+msgstr "エイガー"
+
+#. Blitzball player
+msgid "Blappa"
+msgstr "ブラッパ"
+
+#. Blitzball player
+msgid "Berrik"
+msgstr "ベリック"
+
+#. Blitzball player
+msgid "Judda"
+msgstr "ユーダ"
+
+#. Blitzball player
+msgid "Lakkam"
+msgstr "ラッカム"
+
+#. Blitzball player
+msgid "Nimrook"
+msgstr "ルムニク"
+
+#. Blitzball player
+msgid "Basik Ronso"
+msgstr "バシク=ロンゾ"
+
+#. Blitzball player
+msgid "Argai Ronso"
+msgstr "アルゲ=ロンゾ"
+
+#. Blitzball player
+msgid "Gazna Ronso"
+msgstr "ガズナ=ロンゾ"
+
+#. Blitzball player
+msgid "Nuvy Ronso"
+msgstr "ヌベイ=ロンゾ"
+
+#. Blitzball player
+msgid "Irga Ronso"
+msgstr "イルガ=ロンゾ"
+
+#. Blitzball player
+msgid "Zamzi Ronso"
+msgstr "ザムジ=ロンゾ"
+
+#. Blitzball player
+msgid "Giera Guado"
+msgstr "ギエラ=グアド"
+
+#. Blitzball player
+msgid "Zazi Guado"
+msgstr "ザジ=グアド"
+
+#. Blitzball player
+msgid "Nav Guado"
+msgstr "ナバラ=グアド"
+
+#. Blitzball player
+msgid "Auda Guado"
+msgstr "オーデ=グアド"
+
+#. Blitzball player
+msgid "Pah Guado"
+msgstr "パ=グアド"
+
+#. Blitzball player
+msgid "Noy Guado"
+msgstr "ノイ=グアド"
+
+#. Blitzball player
+msgid "Rin"
+msgstr "リン"
+
+#. Blitzball player
+msgid "Tatts"
+msgstr "タツ"
+
+#. Blitzball player
+msgid "Kyou"
+msgstr "キョウ"
+
+#. Blitzball player
+msgid "Shuu"
+msgstr "シュウ"
+
+#. Blitzball player
+msgid "Nedus"
+msgstr "ニーダ"
+
+#. Blitzball player
+msgid "Biggs"
+msgstr "ビッグス"
+
+#. Blitzball player
+msgid "Wedge"
+msgstr "ウェッジ"
+
+#. Blitzball player
+msgid "Ropp"
+msgstr "ロップ"
+
+#. Blitzball player
+msgid "Linna"
+msgstr "リーナ"
+
+#. Blitzball player
+msgid "Mep"
+msgstr "メップ"
+
+#. Blitzball player
+msgid "Zalitz"
+msgstr "ザリッツ"
+
+#. Blitzball player
+msgid "Naida"
+msgstr "ネーダー"
+
+#. Blitzball player
+msgid "Durren"
+msgstr "デューレン"
+
+#. Blitzball player
+msgid "Jumal"
+msgstr "ジュマル"
+
+#. Blitzball player
+msgid "Svanda"
+msgstr "スパンダ"
+
+#. Blitzball player
+msgid "Vilucha"
+msgstr "ビルーチャ"
+
+#. Blitzball player
+msgid "Shaami"
+msgstr "シャーミ"
+
+#. Blitzball player
+msgid "Zev Ronso"
+msgstr "ゼブ=ロンゾ"
+
+#. Blitzball player
+msgid "Yuma Guado"
+msgstr "ユマ=グアド"
+
+#. Blitzball player
+msgid "Kiyuri"
+msgstr "キユリ"
+
+#. Blitzball player
+msgid "Brother"
+msgstr "アニキ"
+
+#. Blitzball player
+msgid "Mifurey"
+msgstr "ミフューレ"
+
+#. Blitzball player
+msgid "Miyu"
+msgstr "ミユウ"
+
+#. Blitzball player
+msgid "Noname1"
+msgstr "ななしさん1"
+
+#. Blitzball player
+msgid "Noname2"
+msgstr "ななしさん2"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Jecht Shot"
+msgstr "ジェクトシュート"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Jecht Shot 2"
+msgstr "ジェクトシュート2"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Sphere Shot"
+msgstr "スフィアシュート"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Invisible Shot"
+msgstr "インビジブル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot"
+msgstr "ベノムショット"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot 2"
+msgstr "ベノムショットS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Shot 3"
+msgstr "ベノムショットX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot"
+msgstr "ナップショット"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot 2"
+msgstr "ナップショットS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Shot 3"
+msgstr "ナップショットX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot"
+msgstr "ウィザーショット"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot 2"
+msgstr "ウィザーショットS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Shot 3"
+msgstr "ウィザーショットX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass"
+msgstr "ベノムパス"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass 2"
+msgstr "ベノムパスS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Pass 3"
+msgstr "ベノムパスX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass"
+msgstr "ナップパス"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass 2"
+msgstr "ナップパスS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Pass 3"
+msgstr "ナップパスX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass"
+msgstr "ウィザーパス"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass 2"
+msgstr "ウィザーパスS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Pass 3"
+msgstr "ウィザーパスX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot"
+msgstr "ボレーシュート"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot 2"
+msgstr "ボレーシュートS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Volley Shot 3"
+msgstr "ボレーシュートX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle"
+msgstr "ベノムタックル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle 2"
+msgstr "ベノムタックルS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Venom Tackle 3"
+msgstr "ベノムタックルX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle"
+msgstr "ナップタックル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle 2"
+msgstr "ナップタックルS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Nap Tackle 3"
+msgstr "ナップタックルX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle"
+msgstr "ウィザータックル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle 2"
+msgstr "ウィザータックルS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Wither Tackle 3"
+msgstr "ウィザータックルX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle"
+msgstr "ドレインタックル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle 2"
+msgstr "ドレインタックルS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Drain Tackle 3"
+msgstr "ドレインタックルX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Tackle Slip"
+msgstr "タックルかいひ"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Tackle Slip 2"
+msgstr "タックルかいひS"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Venom"
+msgstr "アンチベノム"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Venom 2"
+msgstr "アンチベノムX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Nap"
+msgstr "アンチナップ"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Nap 2"
+msgstr "アンチナップX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Wither"
+msgstr "アンチウィザー"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Wither 2"
+msgstr "アンチウィザーX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Drain"
+msgstr "アンチドレイン"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Anti-Drain 2"
+msgstr "アンチドレインX"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Spin Ball"
+msgstr "スピンボール"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Grip Gloves"
+msgstr "スティックグラブ"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Elite Defense"
+msgstr "スカウトモード"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Brawler"
+msgstr "モアバトルモード"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Pile Venom"
+msgstr "パイルベノム"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Pile Wither"
+msgstr "パイルウィザー"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Good Morning!"
+msgstr "めざめすっきり！"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Hi-Risk"
+msgstr "ハイリスク"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Gamble"
+msgstr "ギャンブル"
+
+#. Blitzball technique
+#. Blitzball prize
+msgid "Aurochs Spirit"
+msgstr "オーラカスピリッツ"
+
+#. Blitzball prize
+msgid "Random"
+msgstr ""
+
+#. Blitzball prize
+msgid "Tech Find"
+msgstr "アビリティはっくつ"
+
+#. Blitzball prize
+msgid "Normal"
+msgstr "ノーマル"
+
+#. Blitzball prize
+msgid "Counter"
+msgstr "カウンター"
+
+#. Blitzball prize
+msgid "Center Attack"
+msgstr "センターアタック"
+
+#. Blitzball prize
+msgid "Right Side"
+msgstr "ライトサイド"
+
+#. Blitzball prize
+msgid "Left Side"
+msgstr "レフトサイド"
+
+#. Blitzball prize
+msgid "Flat Line"
+msgstr "フラットライン"
+
+#. Blitzball prize
+msgid "Double Sides"
+msgstr "ダブルサイド"
+
+#. Blitzball prize
+msgid "All-Out Defense"
+msgstr "オールディフ"
+
+#. Blitzball prize
+msgid "Mark Mode"
+msgstr "マークモード"
+
+#. Blitzball prize
+msgid "Free"
+msgstr "フリー"
+
+#. Blitzball prize
+msgid "(blank)"
+msgstr ""
