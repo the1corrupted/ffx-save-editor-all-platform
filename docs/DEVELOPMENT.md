@@ -694,7 +694,8 @@ game, which adds each one.
 * **Summoned before** (`aeon::summoned_flag`) is the aeon's Summon Aeon bit in the commands used (24692 on, see
   [What we found out about addresses](#what-we-found-out-about-addresses)). Tested with Ifrit and Ixion; the other aeons follow from the layout. The Magus Sisters
   share Cindy's bit (25384.0): in a developer save with all aeons summoned, Mindy had used a command of her own, but only Cindy had this
-  one. Unticking it for the sisters hasn't been tried in the game.
+  one. In the game, the sisters got the short animation after a Chapter Skip to the final fight with Sin. A skip leaves these bits as they were, and
+  that save wasn't kept, so whether Cindy's bit was on isn't known. In every save of a normal playthrough we have, it is off.
 
 ### Overdrives and their gauge
 
