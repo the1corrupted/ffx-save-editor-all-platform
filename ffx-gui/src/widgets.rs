@@ -46,6 +46,8 @@ pub fn offset_tip(off: usize, len: usize) -> String {
 pub struct SaveAll {
     /// Set by the main window each frame: there are edits (in the save or staged) not yet on disk.
     pub unsaved: bool,
+    /// Set by the main window while it asks whether to save.
+    pub locked: bool,
     /// Set when the button (or Ctrl+S) wants the main window to save the file.
     pub requested: bool,
     /// The main window's report of the last save asked for here.
@@ -58,7 +60,8 @@ impl SaveAll {
     pub fn button(&mut self, ui: &mut Ui) {
         let ctrl_s = ui.ctx().input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S));
         let tip = tr("Ctrl+S. The same as Save in the main window. A .bak of the original is kept the first time.");
-        if ui.add_enabled(self.unsaved, egui::Button::new(RichText::new(tr("Save all")).strong())).on_hover_text(tip).clicked() || ctrl_s && self.unsaved {
+        let on = self.unsaved && !self.locked;
+        if ui.add_enabled(on, egui::Button::new(RichText::new(tr("Save all")).strong())).on_hover_text(tip).clicked() || ctrl_s && on {
             self.requested = true;
         }
     }

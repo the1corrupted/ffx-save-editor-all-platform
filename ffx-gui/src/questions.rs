@@ -214,12 +214,13 @@ impl App {
     /// Quitting with unsaved edits, where the system has no dialog for it.
     fn ask_unsaved(&mut self, ctx: &egui::Context) {
         if self.confirm_close {
+            let can_save = !self.save_locked();
             let mut choice = None;
             egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.set_min_width(380.0);
                 ui.label(tr(CLOSE_QUESTION));
                 ui.horizontal(|ui| {
-                    if ui.button(tr(SAVE_AND_QUIT)).clicked() {
+                    if ui.add_enabled(can_save, egui::Button::new(tr(SAVE_AND_QUIT))).clicked() {
                         choice = Some(CloseChoice::Save);
                     }
                     if ui.button(tr(QUIT_WITHOUT_SAVING)).clicked() {
@@ -271,12 +272,14 @@ impl App {
             ToOpen::File(p) => (tr!("You have edits that aren't saved. Save them before opening {path}?", path = p.display()), tr("Save and open"), tr("Discard and open")),
             ToOpen::New(_) => (tr("You have edits that aren't saved. Save them before making a new save?").to_string(), tr("Save and continue"), tr("Discard and continue")),
         };
+        let can_save = !self.save_locked();
         let mut choice = None;
         widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
             ui.label(question);
             ui.horizontal(|ui| {
                 for (label, c) in [(save, CloseChoice::Save), (discard, CloseChoice::Discard), (tr("Cancel"), CloseChoice::Cancel)] {
-                    if ui.button(label).clicked() {
+                    let on = can_save || !matches!(c, CloseChoice::Save);
+                    if ui.add_enabled(on, egui::Button::new(label)).clicked() {
                         choice = Some(c);
                     }
                 }

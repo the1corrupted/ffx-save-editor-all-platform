@@ -125,7 +125,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
   an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
-If there is anything yellow, **Save**, **Save As** and **Export** ask before they write. **Cancel** goes back to
+If there is anything yellow, **Save**, **Save As** and **Export** ask before they write, in a small window that stays on top. You can fix things meanwhile, but every save button is off until you answer. **Cancel** goes back to
 editing. Once you choose to go on, the same warnings don't ask again until you open a save. Gray never asks.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
