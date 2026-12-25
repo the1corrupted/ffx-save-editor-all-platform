@@ -538,7 +538,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     let mut stats = vec![];
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
         let change = d.number_change(|| tr(s.label).into(), edit::char_offset(s.offset, ch), s.size);
-        // Every save sets these three itself.
+        // Every save sets HP and MP itself, and the gauge's maximum too without its override.
         let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, edit::CURRENT_HP.offset, edit::CURRENT_MP.offset].contains(&s.offset);
         stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
     }

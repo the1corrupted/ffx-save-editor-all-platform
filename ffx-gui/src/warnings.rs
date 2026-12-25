@@ -86,16 +86,16 @@ impl OnSave {
     fn tip(self) -> &'static str {
         match self {
             OnSave::HpMp => tr("Sets their current HP and MP to the maximum, armor included. Saving does this too."),
-            OnSave::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."),
+            OnSave::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too, but keeps the maximum while its Advanced Override is on."),
             OnSave::Overdrives => tr("Turns them back on. Saving does this too."),
         }
     }
 
-    /// Correct it. Returns whether there was something to correct.
-    pub fn run(self, grid: &mut Pending, save: &mut Save) -> Result<bool, String> {
+    /// Correct it. `keep_gauge_max` leaves the overdrive gauges' maximums alone. Returns whether there was something to correct.
+    pub fn run(self, grid: &mut Pending, save: &mut Save, keep_gauge_max: bool) -> Result<bool, String> {
         Ok(match self {
             OnSave::HpMp => !grid.fix_hp_mp(save)?.is_empty(),
-            OnSave::Gauges => !edit::fix_gauges(save)?.is_empty(),
+            OnSave::Gauges => !edit::fix_gauges(save, keep_gauge_max)?.is_empty(),
             OnSave::Overdrives => !overdrives::fix(save)?.is_empty(),
         })
     }
@@ -254,7 +254,7 @@ fn hp_mp(save: &Save) -> Option<Warning> {
 }
 
 fn gauges(save: &Save) -> Option<Warning> {
-    let wrong = edit::wrong_gauges(save);
+    let wrong = edit::wrong_gauges(save, false);
     let text = gauge_text(&wrong)?;
     let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
     Some(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(wrong[0].ch), fix: Some(Fix::Saving(OnSave::Gauges)) })
@@ -645,7 +645,7 @@ impl App {
         let Some(s) = self.session.as_mut() else { return };
         let save = &mut s.opened.save;
         let (done, result) = match fix {
-            Fix::Saving(fix) => (fix.done().to_string(), fix.run(&mut self.sphere.pending, save).map(drop)),
+            Fix::Saving(fix) => (fix.done().to_string(), fix.run(&mut self.sphere.pending, save, false).map(drop)),
             Fix::Furies => (tr("Lulu's Furies now match her spells").to_string(), overdrives::remove_unearned(save)),
             Fix::Stat { ch, stat } => {
                 let (who, stat_name) = (tr(CHARACTERS[ch]), stat.short());

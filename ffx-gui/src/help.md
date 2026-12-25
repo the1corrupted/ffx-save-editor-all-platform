@@ -125,7 +125,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. Whether the game accepts another one is untested. Saving keeps your maximum only while the override is on, and opening a save turns it off.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Party

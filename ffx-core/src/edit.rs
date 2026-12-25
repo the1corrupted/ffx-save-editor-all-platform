@@ -66,7 +66,8 @@ pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
-/// The full gauge, which the game stores beside it and never changes. Java let it be edited.
+/// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, and what the game does
+/// with another one isn't known. Java let it be edited, as `write_gauge_max` does.
 pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
 
 /// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
@@ -181,6 +182,19 @@ pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, S
     Ok(v)
 }
 
+/// Write the overdrive gauge, up to the maximum stored beside it instead of the game's. Returns the stored value.
+pub fn write_gauge(save: &mut Save, ch: usize, v: u32) -> Result<u32, String> {
+    let v = v.min(read_stat(save, &OVERDRIVE_GAUGE_MAX, ch)?);
+    save.set_uint(char_offset(OVERDRIVE_GAUGE.offset, ch), OVERDRIVE_GAUGE.size, v)?;
+    Ok(v)
+}
+
+/// Write the overdrive gauge's maximum. It is at least 1, in case the game divides by it. The gauge itself stays, even
+/// over the maximum, until `fix_gauges`: a number being typed starts with its first digit. Returns the stored value.
+pub fn write_gauge_max(save: &mut Save, ch: usize, v: u32) -> Result<u32, String> {
+    write_stat(save, &OVERDRIVE_GAUGE_MAX, ch, v.max(1))
+}
+
 /// An overdrive gauge the game would never store: over its maximum, or with an edited maximum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WrongGauge {
@@ -192,10 +206,11 @@ pub struct WrongGauge {
 }
 
 /// Everyone whose overdrive gauge or its maximum is wrong. A gauge that isn't full is fine.
-pub fn wrong_gauges(save: &Save) -> Vec<WrongGauge> {
+/// With `keep_max` any maximum but 0 is right, and only a gauge over it is wrong.
+pub fn wrong_gauges(save: &Save, keep_max: bool) -> Vec<WrongGauge> {
     let wrong = |ch: usize| {
         let stored = (read_stat(save, &OVERDRIVE_GAUGE, ch).ok()?, read_stat(save, &OVERDRIVE_GAUGE_MAX, ch).ok()?);
-        let max = overdrive_gauge_max(ch);
+        let max = if keep_max && stored.1 > 0 { stored.1 } else { overdrive_gauge_max(ch) };
         let fixed = (stored.0.min(max), max);
         (stored != fixed).then_some(WrongGauge { ch, stored, fixed })
     };
@@ -203,11 +218,11 @@ pub fn wrong_gauges(save: &Save) -> Vec<WrongGauge> {
 }
 
 /// Set all `wrong_gauges` right, and return them.
-pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
-    let list = wrong_gauges(save);
+pub fn fix_gauges(save: &mut Save, keep_max: bool) -> Result<Vec<WrongGauge>, String> {
+    let list = wrong_gauges(save, keep_max);
     for w in &list {
-        write_stat(save, &OVERDRIVE_GAUGE, w.ch, w.fixed.0)?;
-        write_stat(save, &OVERDRIVE_GAUGE_MAX, w.ch, w.fixed.1)?;
+        write_gauge_max(save, w.ch, w.fixed.1)?;
+        write_gauge(save, w.ch, w.fixed.0)?;
     }
     Ok(list)
 }
@@ -756,20 +771,37 @@ mod tests {
         }
     }
 
+    /// Another maximum stays with `keep_max`, and only a gauge over it is lowered. A maximum of 0 never stays.
+    #[test]
+    fn an_edited_gauge_maximum_can_be_kept() {
+        let mut s = early();
+        assert_eq!(write_gauge_max(&mut s, 0, 0), Ok(1));
+        for (ch, max, gauge) in [(0, 50, 50), (1, 200, 200), (FIRST_AEON, 100, 60)] {
+            assert_eq!(write_gauge_max(&mut s, ch, max), Ok(max));
+            assert_eq!(write_gauge(&mut s, ch, if ch == FIRST_AEON { 60 } else { 255 }), Ok(gauge));
+        }
+        assert_eq!((wrong_gauges(&s, true), wrong_gauges(&s, false).len()), (vec![], 3));
+        write_gauge_max(&mut s, 1, 150).unwrap();
+        s.set(char_offset(OVERDRIVE_GAUGE_MAX.offset, 2), &[0]).unwrap();
+        let fixed: Vec<_> = fix_gauges(&mut s, true).unwrap().iter().map(|w| (w.ch, w.fixed.0, w.fixed.1)).collect();
+        assert_eq!(fixed, [(1, 150, 150), (2, read_stat(&s, &OVERDRIVE_GAUGE, 2).unwrap(), 100)]);
+        assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE_MAX, 0), Ok(50));
+    }
+
     #[test]
     fn wrong_gauges_are_found_and_fixed() {
         for clean in [early(), later()] {
-            assert_eq!(wrong_gauges(&clean), []);
+            assert_eq!(wrong_gauges(&clean, false), []);
             let (mut s, mut want) = (clean.clone(), clean.clone());
             // Over the maximum, a wrong maximum alone, and both on an aeon.
             for (ch, stored, fixed) in [(0, [255, 100], [100, 100]), (4, [30, 255], [30, 100]), (8, [90, 100], [20, 20])] {
                 s.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &stored).unwrap();
                 want.set(char_offset(OVERDRIVE_GAUGE.offset, ch), &fixed).unwrap();
             }
-            let found = wrong_gauges(&s);
+            let found = wrong_gauges(&s, false);
             assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
-            assert_eq!(fix_gauges(&mut s).unwrap(), found);
-            assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
+            assert_eq!(fix_gauges(&mut s, false).unwrap(), found);
+            assert!(s.buf == want.buf && wrong_gauges(&s, false).is_empty());
         }
     }
 

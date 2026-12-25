@@ -285,7 +285,7 @@ Per character, + 148 each:
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22075-22082 | Strength to Accuracy again, as totals the game last worked out |
 | 22083 | poison damage % |
-| 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
+| 22084-22086 | overdrive mode, gauge, gauge maximum (100, aeons 20 in every save; editable with Advanced Override, not tested in the game yet) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22048 | AP earned in total (4 bytes) |
@@ -1019,7 +1019,7 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
   out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
-  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. While the Characters tab's Advanced Override (`State::gauge_override`, off again for each opened save) is on, the stored maximums stay. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

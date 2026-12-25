@@ -72,8 +72,11 @@ impl App {
             // Still the kind of file the history is about, and no reason to ask again.
             Ok(s) if s.opened.platform == platform && s.opened.container.format == layout && (odd || s.opened.detection.suspect.is_none()) => {
                 let history = std::mem::take(&mut self.history);
+                let gauge_override = self.chars.gauge_override;
                 self.show_session(s);
                 self.history = history;
+                // Undo can bring back a maximum that saving would correct without it.
+                self.chars.gauge_override = gauge_override;
                 self.edit_name = Some(tr("Revert").into());
                 self.record(history::Input::default());
             }
@@ -94,7 +97,7 @@ impl App {
             Err(e) => return Err(tr!("could not apply the pending sphere grid changes: {why}", why = e)),
         }
         for fix in OnSave::ALL {
-            s.dirty |= fix.run(&mut self.sphere.pending, &mut s.opened.save)?;
+            s.dirty |= fix.run(&mut self.sphere.pending, &mut s.opened.save, self.chars.gauge_override)?;
         }
         Ok(())
     }

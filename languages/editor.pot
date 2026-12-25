@@ -2169,6 +2169,26 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Every save has 100 here, or 20 for an aeon, and saving puts it back. Advanced Override lets you change it, and saving keeps it while the override is on. Opening a save turns the override off."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Every save has 100 here, or 20 for an aeon. Other maximums haven't been tested in the game."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 #, python-brace-format
 msgid "{problem}. Saving does this."
 msgstr ""
@@ -2687,11 +2707,6 @@ msgid "Critical Hit +%"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced Override"
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
 msgid "This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities."
 msgstr ""
 
@@ -3174,11 +3189,6 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Records & Settings"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -4226,7 +4236,7 @@ msgid "Sets their current HP and MP to the maximum, armor included. Saving does 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too, but keeps the maximum while its Advanced Override is on."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4816,6 +4826,10 @@ msgstr ""
 
 #: ffx-core/src/edit.rs
 msgid "Poison Damage %"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Overdrive Gauge Max"
 msgstr ""
 
 #: ffx-core/src/tables.rs
