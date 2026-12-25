@@ -140,7 +140,8 @@ static LIGHTNING_PRIZES: &[MultiFlag] = &[
     MultiFlag::new("Prize taken: struck 80 times", &[Bit::new(1090, 7, true)], None),
 ];
 
-/// Three for each character. Kimahri's last one isn't known, so he comes last.
+/// Three for each party member, as `celestial::steps` expects. The game's scripts have the bits: the weapons' chests, and the
+/// spring in Macalania Woods for the other two.
 static WEAPON_STEPS: &[MultiFlag] = &[
     MultiFlag::new("Tidus: weapon found", &[Bit::new(3193, 0, true)], None),
     MultiFlag::new("Tidus: crest used", &[Bit::new(3244, 0, true)], None),
@@ -148,8 +149,21 @@ static WEAPON_STEPS: &[MultiFlag] = &[
     MultiFlag::new("Yuna: weapon found", &[Bit::new(3193, 1, true)], None),
     MultiFlag::new("Yuna: crest used", &[Bit::new(3244, 1, true)], None),
     MultiFlag::new("Yuna: crest and sigil used", &[Bit::new(3245, 1, true)], None),
+    MultiFlag::new("Auron: weapon found", &[Bit::new(3193, 3, true)], None),
+    MultiFlag::new("Auron: crest used", &[Bit::new(3244, 2, true)], None),
+    MultiFlag::new("Auron: crest and sigil used", &[Bit::new(3245, 2, true)], None),
     MultiFlag::new("Kimahri: weapon found", &[Bit::new(3193, 4, true)], None),
     MultiFlag::new("Kimahri: crest used", &[Bit::new(3244, 3, true)], None),
+    MultiFlag::new("Kimahri: crest and sigil used", &[Bit::new(3245, 3, true)], None),
+    MultiFlag::new("Wakka: weapon found", &[Bit::new(3193, 2, true)], None),
+    MultiFlag::new("Wakka: crest used", &[Bit::new(3244, 4, true)], None),
+    MultiFlag::new("Wakka: crest and sigil used", &[Bit::new(3245, 4, true)], None),
+    MultiFlag::new("Lulu: weapon found", &[Bit::new(3193, 5, true)], None),
+    MultiFlag::new("Lulu: crest used", &[Bit::new(3244, 5, true)], None),
+    MultiFlag::new("Lulu: crest and sigil used", &[Bit::new(3245, 5, true)], None),
+    MultiFlag::new("Rikku: weapon found", &[Bit::new(3193, 6, true)], None),
+    MultiFlag::new("Rikku: crest used", &[Bit::new(3244, 6, true)], None),
+    MultiFlag::new("Rikku: crest and sigil used", &[Bit::new(3245, 6, true)], None),
 ];
 
 static AEONS_OBTAINED: &[MultiFlag] = &[

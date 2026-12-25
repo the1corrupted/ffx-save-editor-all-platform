@@ -80,6 +80,7 @@ pub fn faulty() -> Vec<u8> {
     let first = s.get(edit::ITEM_CODES_OFFSET, 2).unwrap().to_vec();
     s.set(edit::ITEM_CODES_OFFSET + 2, &first).unwrap();
     s.set(blitz::TOURNAMENT_STATUS, &[23]).unwrap();
+    shortcuts::celestials().unwrap()[1].add(&mut s).unwrap();
     // For the actions that reset something.
     for off in [765, 766, 1022, 1023, 1075, 1090] {
         s.set(off, &[0xFF]).unwrap();
@@ -102,6 +103,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
         edit("Fix the Jecht Shot's flag", &["blitzball::win_jecht_shot_challenge"], |a| a.fix(Fix::JechtShot)),
+        edit("Fix the celestial weapons' flags", &["celestial::mark"], |a| a.fix(Fix::Celestials)),
         edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
         edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
         edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
