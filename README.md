@@ -218,7 +218,8 @@ Checkboxes marked `+` change related flags too; hover the `+` for details.
 * **Characters › Party Order › All Characters:** Max All Stats, Get All Abilities, Get All Overdrive
   Modes, Set Activation (Enabled, Disabled or Inactivated), and Only Tidus In Party (the other mainline
   characters become inactivated).
-* **Items:** Get All Key Items, and Get All Al Bhed Primers, which leaves the other key items alone.
+* **Items › Key Items › Actions:** Get All Key Items, Get All Al Bhed Primers, and Get All Crests
+  and Sigils. The last two leave the other key items alone.
 * **Items › Actions:** Get 99 of Every Item (replaces the whole inventory, and asks first), the gentler "Set
   owned items to 99", Clear Inventory, Sort by type (moves the items to other slots in the save), and
   menus that add Healing, Remedies, Attack items, Spheres and Misc items to what you have, one kind or all of them. Add suggested missing items adds the healing

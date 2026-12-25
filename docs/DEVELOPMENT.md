@@ -919,7 +919,7 @@ Rules the GUI follows so it only ever writes what you changed:
 * Items: Get All Key Items (all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only
   if 694.3 is clear), Get 99 of Every Item (items 1-112 in order, 99 each; replaces the inventory,
   asks first), and the gentler "Set owned items to 99". Added in the port: Get All Al Bhed Primers
-  (`actions::get_all_primers`, only the 26 primers); Clear Inventory, which also
+  and Get All Crests and Sigils (`actions::get_key_items`, which leaves the other key items alone); Clear Inventory, which also
   asks; Sort by type (`edit::sort_by_type`), which moves the items to other slots, as the list always shows the slots in
   the game's order; and six bundles (`bundles`), two of them under Misc. Bundles go through `edit::add_items`, which calls the "Add item" row's `edit::add_item` for each item and changes nothing if one
   has no slot. `bundles::blocked` says when to gray out a bundle or one of its items.

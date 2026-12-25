@@ -226,6 +226,26 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     dirty
 }
 
+/// The Actions menu of the key items. Returns true if the save was changed.
+fn key_items_menu(ui: &mut Ui, save: &mut Save) -> bool {
+    let mut dirty = false;
+    let about = tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror.");
+    if widgets::menu_action(ui, tr("Get All Key Items"), about, vec![], tr("The Rusty Sword depends on the save's story flags."), None) {
+        dirty |= actions::get_all_key_items(save).is_ok();
+    }
+    let groups = [
+        (tr("Get All Al Bhed Primers"), tr("All 26, so the game translates all Al Bhed."), actions::PRIMERS),
+        (tr("Get All Crests and Sigils"), tr("All 14, to power up the celestial weapons in the game. You need the Celestial Mirror to use them."), actions::CRESTS_AND_SIGILS),
+    ];
+    for (label, about, items) in groups {
+        let blocked = actions::has_key_items(save, items).unwrap_or(true).then(|| tr("You have all of them already.").to_string());
+        if widgets::menu_action(ui, label, about, vec![], tr("Other key items stay as they are."), blocked) {
+            dirty |= actions::get_key_items(save, items).is_ok();
+        }
+    }
+    dirty
+}
+
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
     let mut dirty = false;
 
@@ -234,16 +254,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Key Items")).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text(tr("Filter…")).desired_width(f32::INFINITY));
-        ui.horizontal(|ui| {
-            if ui.button(tr("Get All Key Items")).on_hover_text(tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags.")).clicked() {
-                dirty |= actions::get_all_key_items(save).is_ok();
-            }
-        });
-        let missing = !actions::has_all_primers(save).unwrap_or(true);
-        let primers = ui.add_enabled(missing, egui::Button::new(tr("Get All Al Bhed Primers")));
-        if primers.on_hover_text(tr("All 26, so the game translates all Al Bhed. Other key items stay as they are.")).on_disabled_hover_text(tr("You have all 26 already.")).clicked() {
-            dirty |= actions::get_all_primers(save).is_ok();
-        }
+        widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= key_items_menu(ui, save));
         ui.separator();
         let q = st.key_filter.to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
