@@ -51,6 +51,8 @@ pub enum Fix {
     RiskyAttack,
     /// A celestial weapon's damage formula on something else, on every item.
     DamageFormula,
+    /// Zeros instead of "Empty" in an ability slot, on every item.
+    ZeroAbilities,
     /// The same character twice in the party order.
     RepeatedMembers,
     /// Abilities on the wrong nodes of the sphere grid.
@@ -405,11 +407,11 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
             add(tr!("{item}: {abilities} more than once", item, abilities = name_list(&names)), slots.join("\n"), true, Some(Fix::RepeatedAbilities(e.record)));
         }
     }
-    combat_values(save, out);
+    odd_values(save, out);
 }
 
-/// Combat values that no item in the game has: one line for each kind, however many items have it.
-fn combat_values(save: &Save, out: &mut Vec<Warning>) {
+/// Values that no item in the game has: one line for each kind, however many items have it.
+fn odd_values(save: &Save, out: &mut Vec<Warning>) {
     const SHOWN: usize = 12;
     let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, soft: bool, fix: Fix| {
         let names: Vec<_> = items.iter().map(|e| Record::read(save, e.record).map_or(String::new(), |r| on_the_list(e, &r))).collect();
@@ -448,6 +450,13 @@ fn combat_values(save: &Save, out: &mut Vec<Warning>) {
         tr(equipment::UNEXPECTED_FORMULA),
         true,
         Fix::DamageFormula,
+    );
+    add(
+        eq::odd_items(save, Record::odd_zero_ability),
+        |item| tr!("{item}: zeros in an ability slot", item),
+        |n| tr!("{n} items have zeros in an ability slot", n),
+        tr(equipment::ZERO_ABILITY),
+        Fix::ZeroAbilities,
     );
 }
 
@@ -501,6 +510,7 @@ impl Fix {
             Fix::AttackAndCritical => tr("Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed.").into(),
             Fix::RiskyAttack => tr("Sets Attack Power to 16 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
+            Fix::ZeroAbilities => tr("Sets these slots to Empty on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
@@ -637,6 +647,7 @@ impl App {
             Fix::AttackAndCritical => (tr("Attack power and critical hit are back to normal").to_string(), eq::reset_attack_and_critical(save)),
             Fix::RiskyAttack => (tr("Attack power is back to normal").to_string(), eq::reset_risky_attack(save)),
             Fix::DamageFormula => (tr("The damage formulas are back to normal").to_string(), eq::reset_damage_formulas(save)),
+            Fix::ZeroAbilities => (tr("The ability slots with zeros are empty now").to_string(), eq::empty_zero_abilities(save)),
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),
             Fix::Combine => (tr("Combined the duplicate inventory lines").to_string(), edit::combine_duplicates(save)),

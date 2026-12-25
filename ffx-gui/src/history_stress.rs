@@ -188,6 +188,14 @@ pub fn one_of_each() -> Vec<Edit> {
             eq::reset_damage_formulas(s)?;
             eq::set_damage_formula(s, spare(s, false), 2)
         }),
+        in_save(&["equipment::empty_zero_abilities"], |s| {
+            let i = spare(s, false);
+            let zeros = tables::find_name(tables::AUTO_ABILITIES, "Nothing").unwrap();
+            let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            eq::set_auto_ability(s, i, 0, ability)?;
+            eq::set_auto_ability(s, i, 1, zeros)?;
+            eq::empty_zero_abilities(s)
+        }),
         in_save(&["equipment::empty_repeated_abilities"], |s| {
             let i = spare(s, false);
             let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));

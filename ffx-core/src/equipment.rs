@@ -127,8 +127,8 @@ impl Record {
     }
 
     /// A weapon or armor of a party member with four ability slots that nobody wears. `name` is its place in the
-    /// character's name table. It gets the look the name calls for, or else a plain one of that character.
-    pub(crate) fn party(owner: usize, armor: bool, name: u8, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
+    /// character's name table. It gets the look the name calls for, or else number `look` of `standard_looks`.
+    pub(crate) fn party(owner: usize, armor: bool, name: u8, look: usize, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
         let mut raw = [0; RECORD_LEN];
         raw[NAME..NAME + 2].copy_from_slice(&[name, 0x50]);
         raw[OCCUPIED] = 1;
@@ -139,7 +139,8 @@ impl Record {
         raw[ATTACK_POWER] = NORMAL_ATTACK_POWER;
         raw[CRITICAL] = NORMAL_CRITICAL;
         raw[CAPACITY] = AUTO_ABILITY_SLOTS as u8;
-        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| plain_look(owner as u8, armor)).ok_or("no look for this character")?;
+        let standard = standard_looks(owner as u8, armor);
+        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| standard.get(look % standard.len().max(1)).copied()).ok_or("no look for this character")?;
         raw[APPEARANCE..APPEARANCE + 2].copy_from_slice(&look.memory_bytes());
         for i in 0..AUTO_ABILITY_SLOTS {
             let code = match abilities.get(i) {
@@ -201,6 +202,15 @@ impl Record {
     /// The damage formula of a celestial weapon on something else.
     pub fn odd_formula(&self) -> bool {
         CELESTIAL_FORMULAS.contains(&self.raw[DAMAGE_FORMULA]) && !self.is_celestial()
+    }
+
+    /// An ability slot with zeros in it, the "Nothing" entry. No item in the game has one: a slot without an ability
+    /// holds "Empty", and only slots without an item are zero.
+    pub fn zero_ability(&self, i: usize) -> bool {
+        self.auto_ability_code(i) == [0, 0]
+    }
+    pub fn odd_zero_ability(&self) -> bool {
+        (0..AUTO_ABILITY_SLOTS).any(|i| self.zero_ability(i))
     }
 
     /// Name code as stored (low, high).
@@ -412,6 +422,16 @@ pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
 pub fn reset_damage_formulas(save: &mut Save) -> Result<(), String> {
     odd_items(save, Record::odd_formula).iter().try_for_each(|e| set_damage_formula(save, e.record, NORMAL_FORMULA))
 }
+/// Make every ability slot that holds zeros an empty one, on every item.
+pub fn empty_zero_abilities(save: &mut Save) -> Result<(), String> {
+    for e in odd_items(save, Record::odd_zero_ability) {
+        let r = Record::read(save, e.record)?;
+        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.zero_ability(i)) {
+            save.set(record_offset(e.record) + AUTO_ABILITY + 2 * i, &NO_ABILITY)?;
+        }
+    }
+    Ok(())
+}
 /// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
     let v = Record::read(save, record)?.capacity_for(v);
@@ -539,9 +559,12 @@ fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
-/// The first look that isn't a special weapon's: Tidus's first one is the Brotherhood.
-fn plain_look(owner: u8, armor: bool) -> Option<&'static Entry> {
-    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)) && e.name != "Brotherhood")
+/// A party member's looks for weapons or armor, without those of the Brotherhood, the celestial weapon and the Buster
+/// Sword. There are five, or four for Auron and Rikku. The first is the one of their simplest gear.
+pub(crate) fn standard_looks(owner: u8, armor: bool) -> Vec<&'static Entry> {
+    let celestial = look_for_name(owner, 0, [0, 0]).map(|e| e.name);
+    let special = |e: &Entry| e.name == "Brotherhood" || e.memory_bytes() == BUSTER_SWORD || Some(e.name) == celestial;
+    tables::EQUIPMENT_APPEARANCE.iter().filter(|e| look_entry_owner(e) == Some((owner, armor)) && !special(e)).collect()
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
@@ -782,7 +805,7 @@ mod tests {
         for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
             let s = save(f);
             let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
-            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
+            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula() && !r.odd_zero_ability()));
         }
     }
 
@@ -836,6 +859,20 @@ mod tests {
         set_damage_formula(&mut s, 0, 2).unwrap();
         let r = Record::read(&s, 0).unwrap();
         assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
+    }
+
+    #[test]
+    fn zeros_in_ability_slots_are_found_and_emptied() {
+        let mut s = later();
+        with_abilities(&mut s, 5, ["Sensor", "Empty", "Empty", "Empty"]);
+        set_capacity(&mut s, 5, 4).unwrap();
+        let before = s.buf.clone();
+        with_abilities(&mut s, 5, ["Sensor", "Nothing", "Empty", "Nothing"]);
+        let found = odd_items(&s, Record::odd_zero_ability);
+        assert_eq!(found.iter().map(|e| e.record).collect::<Vec<_>>(), [5]);
+        empty_zero_abilities(&mut s).unwrap();
+        assert!(odd_items(&s, Record::odd_zero_ability).is_empty());
+        assert!(s.buf == before);
     }
 
     #[test]
