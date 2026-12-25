@@ -786,7 +786,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   equipped. The value itself was never changed. The triangle is gray where only the armor is missing.
   A small gray one marks a base stat above `stat_caps::over_base_max`: the limit less every node of the stat on
   the save's grid, activated or not (83 for Strength in the later test save). There is none if the nodes reach the
-  limit on their own. Base HP and MP of Tidus to Rikku go by `stat_caps::over_now` instead:
+  limit on their own. No stat is marked while the base is at most its starting value (`stat_caps::start_base`): a real PS2 save
+  with every node active has sums from 257 to 292, stored as 255. Base HP and MP of Tidus to Rikku go by `stat_caps::over_now` instead:
   base plus activated nodes, times the armor's HP +% / MP +%, against the limit for the armor they wear. It is the
   calculation of `stat_caps::maximum` without the cut-off. `highest` is the largest base that stays within the limit. Fix
   resets the base to `START_HP_MP` without touching the nodes. The nodes can pass the limit on their own, so a base at or below its
@@ -799,13 +800,15 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   game, which adds each one and works the totals out again when it loads the save.
   `aeon::OwnStats` works out the part before the bonus as the game does, from Yuna's stats and the number of battles. The tables are
   from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
-  game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's. Three things are not confirmed: the
-  17 battle rows other than 0, 420 and 600, that Yuna's HP over 9999 and MP over 999 add nothing (both from the FAQ alone), and whether HP +% / MP +%
-  on Yuna's armor counts (the editor counts it).
+  game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's. Two things are not confirmed: the
+  17 battle rows other than 0, 420 and 600, that Yuna's HP over 9999 and MP over 999 add nothing (both from the FAQ alone).
+  HP +% on Yuna's armor doesn't count: a PS2 save after 1,245 battles, where she wears HP +45%, stores all 90 stats (without Luck) for
+  her 8,875 HP without it. The other saves come out the same either way. MP +% is left out too, but no save shows it.
   The tab shows base + bonus = total and follows unsaved edits and pending nodes of Yuna's. An edit writes the bonus and the
   stored total, as the game does. The field, Max Stats and Fix (`aeon::fix`) stop at the limit less the base, so no
   points are wasted. The game stops at the limit by itself: Bahamut's Strength of 129 + 200 showed as 255.
-  So a bonus that is too high is only a gray warning. An aeon's most HP and MP are base + bonus too, without
+  So a bonus that is too high is only a gray warning, and there is none while the excess is less than one use (100 HP, 10 MP or 1 point):
+  the last use that counts can go past the limit. An aeon's most HP and MP are base + bonus too, without
   nodes or armor and up to 99999 and 9999 (over 9999 HP was seen in the game, over 999 MP was not).
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
