@@ -120,6 +120,7 @@ pub fn one_of_each() -> Vec<Edit> {
             edit::write_gauge(s, AURON, if full { 1 } else { max })
         }),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
+        in_save(&["aeon::set_summoned_before"], |s| aeon::set_summoned_before(s, VALEFOR + 1, true)),
         in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
         in_save(&["actions::set_party"], |s| {

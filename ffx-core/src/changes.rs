@@ -546,6 +546,13 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
         stats.extend(d.number_change(|| tr("Affection").into(), edit::AFFECTION_OFFSET + 4 * ch, 4).map(|c| c.from(Source::Affection(ch))));
     }
 
+    // Sandy and Mindy show Cindy's.
+    if let Some((offset, bit)) = aeon::summoned_flag(ch).filter(|_| ch <= edit::CINDY) {
+        if d.bit(offset, bit) {
+            stats.push(Change::has(tr("Summoned before"), d.after.bit(offset, bit) == Ok(true)).from(Source::SummonedBefore(ch)));
+        }
+    }
+
     let has = |s: &Save, f: &Flag| edit::character_flag(s, f, ch) == Ok(true);
     let mut known = vec![];
     for f in CHARACTER_ABILITIES {

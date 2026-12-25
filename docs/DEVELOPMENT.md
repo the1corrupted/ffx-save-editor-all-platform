@@ -810,6 +810,11 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   So a bonus that is too high is only a gray warning, and there is none while the excess is less than one use (100 HP, 10 MP or 1 point):
   the last use that counts can go past the limit. An aeon's most HP and MP are base + bonus too, without
   nodes or armor and up to 99999 and 9999 (over 9999 HP was seen in the game, over 999 MP was not).
+* **Summoned before** (`aeon::summoned_flag`): the game notes which commands each character has used, 44 bytes each from 24692,
+  one bit per command. An aeon uses Summon Aeon (256) when it arrives, and without that bit the game plays the long animation. Tested
+  in the game with Ifrit (25120.0 off: long, and on again afterwards) and Ixion (25164.0 on: short). The others follow from
+  the layout. The Magus Sisters share Cindy's bit (25384.0): in a developer save with all aeons summoned, Mindy had used a command of
+  her own, but only Cindy had this one. Unticking it for the sisters hasn't been tried in the game.
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
