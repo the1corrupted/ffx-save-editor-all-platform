@@ -13,6 +13,8 @@ writes exactly the bits the Java editor wrote.
 import re
 import sys
 
+from celestial import NAMES as CELESTIAL_NAMES
+
 ACC = re.compile(r'new BitFieldAccessor\(this, (\d+), (\d+), (true|false)\)')
 ITEM = re.compile(
     r'new CheckboxPanel\(this, "([^"]*)", (\d+), (\d+), (true|false)\)'
@@ -61,6 +63,7 @@ def main(path):
         out.append(f"/// {doc} ({len(rows)} entries, Java line {rows[0][3]})")
         out.append(f"pub static {name}: &[MultiFlag] = &[")
         for label, accs, handler, _ in rows:
+            label = CELESTIAL_NAMES.get(label, label)
             h = f"Some({handler})" if handler else "None"
             out.append(f'    MultiFlag::new("{label}", &[{", ".join(accs)}], {h}),')
         out.append("];")
