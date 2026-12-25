@@ -3,6 +3,7 @@
 
 use crate::first_screen::GENERATE_TIP;
 use crate::history::{self, Move};
+use crate::save_check::Write;
 use crate::widgets::{self, ACCENT, MUTED, OK, WARN};
 use crate::{characters, help, misc_tab, warnings, App, Tab};
 use eframe::egui::{self, Color32, RichText};
@@ -77,21 +78,22 @@ impl App {
             });
             r.response.on_hover_text(tr(GENERATE_TIP));
         }
+        let can_save = has && !self.save_locked();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
-            self.save();
+        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
+            self.request_write(ui.ctx(), Write::Save);
         }
-        if ui.add_enabled(has, egui::Button::new(tr("Save As…"))).clicked() {
-            self.save_as();
+        if ui.add_enabled(can_save, egui::Button::new(tr("Save As…"))).clicked() {
+            self.request_write(ui.ctx(), Write::SaveAs);
         }
-        ui.add_enabled_ui(has, |ui| {
+        ui.add_enabled_ui(can_save, |ui| {
             widgets::drop_menu(ui, tr("Export"), |ui| {
                 let from = self.session.as_ref().map(|s| s.opened.platform);
                 for p in EXPORT_TARGETS {
                     let label = if p.verified() { p.name().to_string() } else { tr!("{platform}  (unverified)", platform = p.name()) };
                     if ui.add_enabled(Some(p) != from, egui::Button::new(label)).clicked() {
                         ui.close_menu();
-                        self.export(p);
+                        self.request_write(ui.ctx(), Write::Export(p));
                     }
                 }
             });
@@ -268,7 +270,7 @@ fn play_time(save: &Save) -> String {
 fn language_texts(s: &Session) -> (String, String) {
     let current = s.language.map_or(tr("Leave as it is"), Language::name);
     let choice = if s.opened.platform == Platform::Ps2 { tr!("Export as: {language}", language = current) } else { tr!("Save as: {language}", language = current) };
-    (tr!("Detected language: {language}", language = language::stored_name(&s.opened.save)), choice)
+    (tr!("Detected language: {language}", language = language::detected_name(&s.opened.save, s.opened.platform)), choice)
 }
 
 /// The room the language picker takes, with the line before it.

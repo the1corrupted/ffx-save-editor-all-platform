@@ -66,7 +66,8 @@ pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
 pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
-/// The full gauge, which the game stores beside it and never changes. Java let it be edited.
+/// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, but the game keeps an
+/// edited one through a battle and saving. Java let it be edited, as `write_gauge_max` does.
 pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
 
 /// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
@@ -181,6 +182,19 @@ pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, S
     Ok(v)
 }
 
+/// Write the overdrive gauge, up to the maximum stored beside it instead of the game's. Returns the stored value.
+pub fn write_gauge(save: &mut Save, ch: usize, v: u32) -> Result<u32, String> {
+    let v = v.min(read_stat(save, &OVERDRIVE_GAUGE_MAX, ch)?);
+    save.set_uint(char_offset(OVERDRIVE_GAUGE.offset, ch), OVERDRIVE_GAUGE.size, v)?;
+    Ok(v)
+}
+
+/// Write the overdrive gauge's maximum. It is at least 1, in case the game divides by it. The gauge itself stays, even
+/// over the maximum, until `fix_gauges`: a number being typed starts with its first digit. Returns the stored value.
+pub fn write_gauge_max(save: &mut Save, ch: usize, v: u32) -> Result<u32, String> {
+    write_stat(save, &OVERDRIVE_GAUGE_MAX, ch, v.max(1))
+}
+
 /// An overdrive gauge the game would never store: over its maximum, or with an edited maximum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WrongGauge {
@@ -189,6 +203,13 @@ pub struct WrongGauge {
     pub stored: (u32, u32),
     /// The same after `fix_gauges`.
     pub fixed: (u32, u32),
+}
+
+impl WrongGauge {
+    /// Over its own maximum, or without one. Otherwise only the maximum was edited, which the game accepts.
+    pub fn is_over(&self) -> bool {
+        self.stored.0 > self.stored.1 || self.stored.1 == 0
+    }
 }
 
 /// Everyone whose overdrive gauge or its maximum is wrong. A gauge that isn't full is fine.
@@ -206,8 +227,8 @@ pub fn wrong_gauges(save: &Save) -> Vec<WrongGauge> {
 pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
     let list = wrong_gauges(save);
     for w in &list {
-        write_stat(save, &OVERDRIVE_GAUGE, w.ch, w.fixed.0)?;
-        write_stat(save, &OVERDRIVE_GAUGE_MAX, w.ch, w.fixed.1)?;
+        write_gauge_max(save, w.ch, w.fixed.1)?;
+        write_gauge(save, w.ch, w.fixed.0)?;
     }
     Ok(list)
 }
@@ -756,6 +777,21 @@ mod tests {
         }
     }
 
+    /// The gauge goes up to the maximum beside it, which is never 0. A lower maximum leaves the gauge as it is.
+    #[test]
+    fn the_gauge_maximum_can_be_edited() {
+        let mut s = early();
+        assert_eq!(write_gauge_max(&mut s, 0, 0), Ok(1));
+        for (ch, max) in [(0, 50), (1, 200), (FIRST_AEON, 100)] {
+            assert_eq!(write_gauge_max(&mut s, ch, max), Ok(max));
+            assert_eq!(write_gauge(&mut s, ch, 255), Ok(max));
+        }
+        write_gauge_max(&mut s, 1, 1).unwrap();
+        assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE, 1), Ok(200));
+        let fixed: Vec<_> = fix_gauges(&mut s).unwrap().iter().map(|w| (w.ch, w.fixed)).collect();
+        assert_eq!(fixed, [(0, (50, 100)), (1, (100, 100)), (FIRST_AEON, (20, 20))]);
+    }
+
     #[test]
     fn wrong_gauges_are_found_and_fixed() {
         for clean in [early(), later()] {
@@ -768,6 +804,7 @@ mod tests {
             }
             let found = wrong_gauges(&s);
             assert_eq!(found.iter().map(|w| w.ch).collect::<Vec<_>>(), [0, 4, 8]);
+            assert_eq!(found.iter().map(WrongGauge::is_over).collect::<Vec<_>>(), [true, false, false]);
             assert_eq!(fix_gauges(&mut s).unwrap(), found);
             assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
         }

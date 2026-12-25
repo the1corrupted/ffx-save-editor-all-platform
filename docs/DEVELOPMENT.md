@@ -48,8 +48,8 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `ffx-gui/src/` | What it holds |
 |---|---|
 | `main`, `startup` | the app's state and each frame; opening the window |
-| `files`, `questions` | open, save, export and Revert; what the app asks before it goes on |
-| `top_bar`, `status_bar`, `first_screen`, `warnings`, `low_hp_note` | the parts of the main window around the tabs |
+| `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings |
+| `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
 | `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `history` | undo and redo |
@@ -130,12 +130,14 @@ abilities and sphere grid nodes are matched, so nothing shows that the game didn
 A line whose value can be cloned has a `copying::Source`, and `copying::copy` does it with the functions of the value's
 own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
 same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
-have none, as every save sets them to the maximum.
+have none, because they depend on the character's maximum.
 
 ## Equipment shortcuts
 
 The Equipment tab's Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To change what it offers, edit `SHORTCUTS`.
-A test checks that every ability, name and look is one the owner's gear can have. The looks, formulas and other
+A test checks that every ability, name and look is one the owner's gear can have. Each piece has its own look among the character's
+standard ones, but Auron and Rikku have only four, so their AP farming weapon shares the blank one's. Every piece fills
+all four slots, except the blank ones. The looks, formulas and other
 bytes of all seven celestial weapons, and the abilities of Tidus's and Yuna's at full power, are from real saves. The full-power
 abilities of the other five are from guides. As found, only Tidus's has been seen, with nothing but No AP; the others are assumed to be the same.
 
@@ -175,9 +177,10 @@ Anything new that is kept for the open save belongs in `App::show_session`, whic
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
   character, appearances, damage formulas, party members, blitzball data and more.
+  The names the Java editor had wrong are corrected in `FIXED_NAMES`, from the game's English text.
 * `ffx-core/src/flags.rs` (`ffx-core/tools/gen_flags.py`): ability and overdrive bits.
 * `ffx-core/src/ability_types/data.rs` (`ffx-core/tools/gen_ability_types.py`): weapon or armor
-  for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data.
+  for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data. `BOTH` in the generator adds what a shop sells.
 * `ffx-core/src/misc_flags.rs` (`ffx-core/tools/gen_misc.py`): key items, bosses, sidequest and
   story flags.
 * `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
@@ -285,7 +288,7 @@ Per character, + 148 each:
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22075-22082 | Strength to Accuracy again, as totals the game last worked out |
 | 22083 | poison damage % |
-| 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
+| 22084-22086 | overdrive mode, gauge, gauge maximum (100, aeons 20 in every save; editable with Advanced Override. Tested in the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. In battle, Tidus's overdrive was ready at 50 / 50 and Valefor's bar was low at 20 / 100. Yuna's was ready at 100 / 200, so anything over 100 seems to count as 100) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22048 | AP earned in total (4 bytes) |
@@ -307,7 +310,7 @@ Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 
 | +5 | 0 weapon, 1 armor |
 | +6 | who wears it, 0xFF = nobody |
 | +7 | unknown, never written; 0 on every item in every save checked |
-| +8 to +10 | damage formula, attack power, critical hit %: 1, 16 and 3 on all party gear, armor too, except the formula of celestial weapons |
+| +8 to +10 | damage formula, attack power, critical hit %: 1, 16 and 3 on nearly all party gear, armor too. Celestial weapons have another formula. Bombs, Grenade and Puroboros drop gear with attack 18, the Monster Arena's creations and the Dark Aeons with critical 6, Penance with 10 (monster data in FFX-RNG-tracker). All shop and starting gear is 16 and 3; there is no table for chests, but none in the saves checked differ |
 | +11 | auto-ability capacity |
 | +12, +13 | appearance |
 | +14 to +21 | four auto-abilities, 2 bytes each |
@@ -510,7 +513,8 @@ names in place of the old ones where they are known, so the save is right even b
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
 names with the known defaults instead. Every save and export keeps the detected language unless
 another one is picked. The 110 developer saves in the HD Remaster hold 0 (Japanese) in byte 12 next to
-English names, so pick English to use one in an English game. Writing a PS2 save never changes
+English names, and so does a North American PS2 save. So for a PS2 save with 0 there, `language::detected` says English if someone
+has the English default name and nobody the Japanese one, and an export is in English unless another language is picked. Writing a PS2 save never changes
 these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
 
 ### Chapter skip
@@ -806,10 +810,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
-  the game in yellow and the rest in gray. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
+  the game in yellow and the rest in gray. Yellow also asks before the save is written (`save_check.rs`), so whatever writes the open save has to go through `App::request_write`, and its button is off while `App::save_locked`. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
   stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix.
   `stat_caps::too_high` decides what a base stat gets, for the list and the Characters tab alike. Seymour never gets anything: he
-  only visits the party. What saving corrects by itself is in `OnSave`, which the note on opening, the list and the save all go through.
+  only visits the party. Saving corrects none of it: HP, MP, overdrive gauges and overdrives are only changed by their Fix.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
@@ -831,7 +835,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   port split them by item type (`ffx_core::ability_types`, generated from monster drop pools and
   equipment naming rules; see THIRD_PARTY_NOTICES). The ability lists showed only the item's type
   unless "Show all abilities" was ticked. A stored ability that didn't fit got a gray warning
-  triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
+  triangle and was never changed. No Encounters fits both types, and so does
+  Magic Counter, because one shop sells a shield with it; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
   The lists leave out what the item's other slots hold. A save with the same ability twice on one item gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
@@ -1018,8 +1023,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
-  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
+  out of a write. It corrects nothing else. In the warnings menu, Fix for HP and MP runs `Pending::fix_hp_mp`: Tidus to Rikku and the aeons, if
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.

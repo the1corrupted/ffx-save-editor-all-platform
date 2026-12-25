@@ -104,8 +104,8 @@ root, `SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster`),
 5. **Undo** and **Redo** are the two arrows at the top right (Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z; Cmd on a Mac).
    Hover over an arrow to see what it will change. A button that changes a lot, such as **Max Stats**, a drag, and a
    number typed in are one step each, and so is **Revert**. The shortcuts work in every window, and inside a text field
-   they undo your typing first. Undo never changes a file, so save again if you undo something that is already
-   saved. The last 1,000 steps are kept until you open another save,
+   they undo your typing first.
+   The last 1,000 steps are kept until you open another save,
    or fewer (never under 200) if a lot of sphere grid changes are pending.
 
 While there are edits to save, the bar at the bottom sums them up, such as `Unsaved: Tidus: 3 stats · 12 sphere grid,
@@ -119,15 +119,17 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
+If there is anything yellow, **Save**, **Save As** and **Export** ask before they write, in a small window that stays on top. You can fix things meanwhile, but every save button is off until you answer. **Cancel** goes back to
+editing. Once you choose to go on, the same warnings don't ask again until you open a save. Gray never asks.
+
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
-lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
-correct wrong overdrive gauges by themselves, turn on an overdrive that is never off in the game, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
+lowers the base so that both add up to the limit. Nothing in the list is changed unless you ask, also not by saving or exporting.
 
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
@@ -143,7 +145,7 @@ before opening it.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
+  overdrive gauge (up to 100, or 20 for the aeons; **Advanced Override** under **Advanced** unlocks that maximum), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the mainline
   characters who are enabled and not in another slot. The empty slot after the last member takes any of the others or Seymour, and enables them. **↔** swaps two neighbors, unless one is Nobody. In a party of three or more, each slot also lists the rest of the party below a line, and picking one swaps the two. The first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including
@@ -348,8 +350,7 @@ If you skip ahead and are behind in any of this, the editor asks how to catch up
    fit, it tells you which.
 3. **Auto-build** spends the levels for you, including any the characters had saved up. Each one carries on from
    where they stand, along the path they usually take, on whichever grid the save uses. It takes no spheres from
-   you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them before
-   you save. Current HP and MP are filled up to match.
+   you. The new nodes show as pending in the Sphere Grid window, where you can change or discard them. Current HP and MP are filled up to match.
 
    It also tops up your gil, battles and healing items to what the developers' own save held at that point, and
    lists what it will add before you choose. If you have more of something, it stays as it is. The aeons grow with the number of

@@ -88,7 +88,7 @@ impl State {
 }
 
 const DONE: &str = msg!("Moved. Use Save As with an unused slot, so your original save stays as it is.");
-const DONE_BUILT: &str = msg!("Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is.");
+const DONE_BUILT: &str = msg!("Moved. Gil, items and battles were added where listed. Use Save As with an unused slot, so your original save stays as it is.");
 
 const COLUMNS: [(&str, f32); 7] = [("", 30.0), (msg!("Place"), 260.0), (msg!("Story"), 50.0), (msg!("Time"), 50.0), (msg!("Gil"), 60.0), (msg!("Battles"), 50.0), (msg!("Joined"), 0.0)];
 

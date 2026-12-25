@@ -1,8 +1,6 @@
 //! Opening, saving and exporting.
 
 use crate::history::{self, History};
-use crate::low_hp_note::Bubble;
-use crate::warnings::OnSave;
 use crate::{characters, items, widgets, App, FullFolder, ToOpen};
 use ffx_core::new_save;
 use ffx_core::platform::Platform;
@@ -48,7 +46,6 @@ impl App {
     pub fn show_session(&mut self, s: Session) {
         self.status = s.opened_note().unwrap_or_default();
         self.warn_duplicates = !items::duplicate_list(&s.opened.save).is_empty();
-        self.low_hp = Bubble::new(&s.opened.save);
         self.chars = characters::State::default();
         self.session = Some(s);
         self.equip = Default::default();
@@ -56,6 +53,7 @@ impl App {
         let open = self.sphere.open;
         self.sphere = Default::default();
         self.sphere.open = open;
+        self.save_check = Default::default();
         self.chapter.new_save();
         self.blitz.new_save();
         self.moves.clear();
@@ -81,8 +79,7 @@ impl App {
         }
     }
 
-    /// Put every staged edit into the save, so Save, Save As and Export write all of it, and correct what
-    /// saving corrects (`OnSave`).
+    /// Put every staged edit into the save, so Save, Save As and Export write all of it.
     /// On failure nothing is written and the reason is returned.
     fn commit_staged(&mut self) -> Result<(), String> {
         self.apply_name();
@@ -93,12 +90,10 @@ impl App {
             Ok(changed) => s.dirty |= changed,
             Err(e) => return Err(tr!("could not apply the pending sphere grid changes: {why}", why = e)),
         }
-        for fix in OnSave::ALL {
-            s.dirty |= fix.run(&mut self.sphere.pending, &mut s.opened.save)?;
-        }
         Ok(())
     }
 
+    /// Save without asking. What the user clicks goes through `request_write`, and so do Save As and Export.
     pub fn save(&mut self) {
         self.write(Session::save);
     }
@@ -145,7 +140,7 @@ impl App {
 
     fn after_save(&mut self) {
         self.chars.reload_name();
-        // After a failed save, what it corrected in the open save is an edit like any other.
+        // After a failed save, everything is still an edit.
         if self.session.as_ref().is_some_and(|s| s.dirty) {
             return;
         }
@@ -208,90 +203,44 @@ mod tests {
     use super::*;
     use crate::fixtures;
     use crate::write_tests::Folder;
-    use ffx_core::stat_caps;
 
-    /// Every save path fills HP and MP, for pending nodes and for damage. Looking at a hurt party
-    /// doesn't make the save unsaved.
+    /// Saving writes HP, MP, overdrive gauges and overdrives as they are, however odd. Only Fix corrects them.
     #[test]
-    fn saving_sets_hp_and_mp_to_the_maximum() {
-        use ffx_core::sphere;
-        let mut hurt = fixtures::save(fixtures::LATER);
-        hurt.set_uint(22056, 4, 1).unwrap();
-        hurt.finalize(true);
-        let folder = Folder::new("hp", &[("ffx_012", &hurt.buf)]);
-        let path = folder.dir.join("ffx_012");
-        let mut app = App::empty();
-        app.open(&path);
-        assert!(app.session.is_some() && !app.unsaved());
-        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some("Tidus is low on HP. Saving or exporting this will restore them to their maximum values."));
-        let save = &app.session.as_ref().unwrap().opened.save;
-        assert_eq!(app.sphere.pending.mismatched(save).len(), 1);
-        let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(save, n) == Ok(34) && sphere::activated(save, n, 3) == Ok(false)).unwrap();
-        app.sphere.pending.toggle(save, node, 3);
-        app.save();
-        assert!(!app.unsaved(), "{}", app.status);
-        app.open(&path);
-        assert!(app.low_hp.is_none(), "nobody is hurt any more");
-        let new = &app.session.as_ref().unwrap().opened.save;
-        assert_eq!(stat_caps::mismatched(new), []);
-        // Nobody else's HP or MP is touched, and nothing but HP, MP, the node and the stamp changes.
-        let allowed = |i: usize| (22056..22072).contains(&i) || (22056 + 3 * 148..22072 + 3 * 148).contains(&i) || i == sphere::node_offset(node) + 1;
-        let mut want = hurt.clone();
-        (0..want.buf.len()).filter(|&i| allowed(i)).for_each(|i| want.buf[i] = new.buf[i]);
-        want.finalize(true);
-        assert!(want.buf == new.buf);
-    }
-
-    /// An overdrive that is always on in the game is announced when it is off, and turned on by saving.
-    #[test]
-    fn saving_turns_missing_overdrives_on() {
-        let mut want = fixtures::save(fixtures::LATER);
-        (0..7).for_each(|ch| stat_caps::fill(&mut want, ch).unwrap());
-        let mut odd = want.clone();
+    fn saving_corrects_nothing_by_itself() {
+        use crate::warnings::{self, Fix};
+        use ffx_core::{edit, stat_caps};
+        let mut odd = fixtures::save(fixtures::LATER);
+        (0..7).for_each(|ch| stat_caps::fill(&mut odd, ch).unwrap());
+        let mut want = odd.clone();
+        // Tidus is hurt, Yuna has more than her maximum, Auron has a maximum of 255, and Wakka a gauge over his.
+        odd.set_uint(edit::char_offset(22056, 0), 4, 1).unwrap();
+        odd.set_uint(edit::char_offset(22056, 1), 4, 99_999).unwrap();
+        odd.set(edit::char_offset(22085, 2), &[255, 255]).unwrap();
+        want.set(edit::char_offset(22085, 2), &[100, 100]).unwrap();
+        odd.set(edit::char_offset(22085, 4), &[255, 100]).unwrap();
+        want.set(edit::char_offset(22085, 4), &[100, 100]).unwrap();
         // Swordplay, Hellfire and Delta Attack.
         for (off, bit) in [(15811, 1), (15802, 1), (15805, 2)] {
             odd.set_bit(off, bit, false).unwrap();
         }
         odd.finalize(true);
         want.finalize(true);
-        let folder = Folder::new("overdrives", &[("ffx_012", &odd.buf)]);
+        let folder = Folder::new("as-it-is", &[("ffx_012", &odd.buf)]);
         let path = folder.dir.join("ffx_012");
         let mut app = App::empty();
         app.open(&path);
-        assert!(app.session.is_some() && !app.unsaved(), "opening changes nothing");
-        let note = "Tidus, Ifrit and 3 others are missing an overdrive that is always on in the game. Saving or exporting this will turn it back on.";
-        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some(note));
         app.save();
         assert!(!app.unsaved(), "{}", app.status);
         app.open(&path);
-        assert!(app.low_hp.is_none());
-        assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
-    }
+        assert!(app.session.as_ref().unwrap().opened.save.buf == odd.buf);
 
-    /// A gauge of 255, as Max Stats used to write, and an edited maximum are announced and go away on save.
-    #[test]
-    fn saving_corrects_wrong_overdrive_gauges() {
-        let clean = fixtures::save(fixtures::LATER);
-        let mut odd = clean.clone();
-        (0..7).for_each(|ch| stat_caps::fill(&mut odd, ch).unwrap());
-        let mut want = odd.clone();
-        odd.set(22085, &[255, 100]).unwrap();
-        want.set(22085, &[100, 100]).unwrap();
-        odd.set(22085 + 8 * 148, &[5, 255]).unwrap();
-        want.set(22085 + 8 * 148, &[5, 20]).unwrap();
-        odd.finalize(true);
-        want.finalize(true);
-        let folder = Folder::new("gauge", &[("ffx_012", &odd.buf)]);
-        let path = folder.dir.join("ffx_012");
-        let mut app = App::empty();
-        app.open(&path);
-        assert!(app.session.is_some() && !app.unsaved(), "opening changes nothing");
-        let note = "Tidus and Valefor have an overdrive gauge the game never uses. Saving or exporting this will correct them to known safe values.";
-        assert_eq!(app.low_hp.as_ref().map(|b| b.text.as_str()), Some(note));
+        let list = |app: &App| warnings::list(&app.session.as_ref().unwrap().opened.save);
+        let found: Vec<_> = list(&app).into_iter().filter_map(|w| Some((w.fix?, w.soft))).collect();
+        assert_eq!(found, [(Fix::HpMp, false), (Fix::Gauges, false), (Fix::Overdrives, false), (Fix::HpMp, true), (Fix::Gauges, true)]);
+        [Fix::HpMp, Fix::Gauges, Fix::Overdrives].into_iter().for_each(|f| app.fix(f));
+        assert!(list(&app).is_empty() && app.unsaved());
         app.save();
-        assert!(!app.unsaved(), "{}", app.status);
         app.open(&path);
-        assert!(app.low_hp.is_none());
         assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
     }
 }

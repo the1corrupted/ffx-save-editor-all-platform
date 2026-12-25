@@ -221,17 +221,43 @@ fn odd_combat_values_take_one_line() {
     let mut s = fixtures::save(fixtures::LATER);
     let before = warnings::list(&s).len();
     let used: Vec<_> = eq::list().into_iter().filter(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).collect();
+    let zeros = ffx_core::tables::find_name(ffx_core::tables::AUTO_ABILITIES, "Nothing").unwrap();
     for e in &used {
         eq::set_attack_power(&mut s, e.record, 99).unwrap();
         eq::set_damage_formula(&mut s, e.record, 18).unwrap();
+        eq::set_auto_ability(&mut s, e.record, 3, zeros).unwrap();
     }
     let new = warnings::list(&s);
-    assert_eq!(new.len(), before + 2);
+    assert_eq!(new.len(), before + 3);
     let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
-    assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
+    assert_eq!(attack.text, format!("{} items have an attack power or critical hit not normally in the game", used.len()));
     assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
     let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
     assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
+    let zeros = new.iter().find(|w| w.fix == Some(Fix::ZeroAbilities)).unwrap();
+    assert_eq!(zeros.text, format!("{} items have zeros in an ability slot", used.len()));
+}
+
+/// From 200 on, attack power has a yellow line of its own.
+#[test]
+fn a_risky_attack_power_is_yellow() {
+    use crate::warnings::{self, Fix, Warning};
+    use ffx_core::equipment as eq;
+    let mut s = fixtures::save(fixtures::LATER);
+    let first = eq::list().into_iter().find(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).unwrap().record;
+    let about = |s: &ffx_core::save::Save| -> Vec<Warning> {
+        warnings::list(s).into_iter().filter(|w| matches!(w.fix, Some(Fix::AttackAndCritical | Fix::RiskyAttack))).collect()
+    };
+    let mut kinds = |attack: u8, critical: u8| -> Vec<_> {
+        eq::set_attack_power(&mut s, first, attack).unwrap();
+        eq::set_critical(&mut s, first, critical).unwrap();
+        about(&s).iter().map(|w| (w.soft, w.fix.unwrap())).collect()
+    };
+    assert_eq!(kinds(18, 6), []);
+    assert_eq!(kinds(199, 3), [(true, Fix::AttackAndCritical)]);
+    assert_eq!(kinds(200, 3), [(false, Fix::RiskyAttack)]);
+    assert_eq!(kinds(16, 255), [(true, Fix::AttackAndCritical)]);
+    assert_eq!(kinds(255, 255), [(false, Fix::RiskyAttack), (true, Fix::AttackAndCritical)]);
 }
 
 /// The Actions menu adds one item as one undo step, and the combat values stay locked without the override.
@@ -269,7 +295,7 @@ fn the_equipment_menu_adds_an_item() {
         let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
         hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
     }
-    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "4. One MP Cost"] {
+    for want in ["Nirvana, Yuna's weapon", "Damage Formula: Celestial High MP", "Attack Power: 16", "Critical Hit: +3%", "Appearance: Nirvana", "4. One MP Cost"] {
         assert!(hover.contains(want), "{want}");
     }
     press(&mut app, "Nirvana+");
@@ -636,7 +662,7 @@ fn generating_a_save_adds_one_file() {
     let path = folder.dir.join("ffx_002");
     assert_eq!(s.path, path);
     assert_eq!(ffx_core::sphere::Grid::read(&s.opened.save).unwrap(), ffx_core::sphere::Grid::Expert);
-    assert!(crate::warnings::list(&s.opened.save).is_empty() && app.low_hp.is_none());
+    assert!(crate::warnings::list(&s.opened.save).is_empty());
     assert!(!app.unsaved() && app.status.starts_with("Created"), "{}", app.status);
     assert!(!folder.untouched());
     std::fs::remove_file(path).unwrap();
@@ -865,6 +891,53 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     assert!(!app.unsaved());
 }
 
+/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// also after the save is opened again. Fix puts it back.
+#[test]
+fn saving_keeps_a_gauge_maximum_with_the_override() {
+    use ffx_core::edit;
+    let folder = Folder::new("gauge-max", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.tab = Tab::Characters;
+    let show = |app: &mut App| {
+        (0..3).for_each(|_| drop(frame(&ctx, app, vec![])));
+        frame(&ctx, app, vec![])
+    };
+    let press = |app: &mut App, label: &str| {
+        let shown = show(app);
+        let at = shown.iter().find(|t| t.label == label).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        click(&ctx, app, at);
+    };
+    let max = |app: &App| edit::read_stat(&app.session.as_ref().unwrap().opened.save, &edit::OVERDRIVE_GAUGE_MAX, 0).unwrap();
+    assert!(show(&mut app).iter().all(|t| t.label != "Advanced Override"), "folded away");
+    press(&mut app, "Advanced");
+    assert!(!app.chars.gauge_override);
+    press(&mut app, "Advanced Override");
+    assert!(app.chars.gauge_override && !app.unsaved());
+
+    let set = |app: &mut App, v| {
+        let s = app.session.as_mut().unwrap();
+        edit::write_gauge_max(&mut s.opened.save, 0, v).unwrap();
+        s.dirty = true;
+    };
+    set(&mut app, 200);
+    app.save();
+    assert!(!app.unsaved(), "{}", app.status);
+    assert_eq!(max(&app), 200);
+    app.open(&path);
+    assert!(!app.chars.gauge_override && !app.unsaved());
+    let found = crate::warnings::list(&app.session.as_ref().unwrap().opened.save);
+    assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
+    app.save();
+    assert_eq!(max(&app), 200, "saving again without the override");
+    app.fix(crate::warnings::Fix::Gauges);
+    assert_eq!(max(&app), 100);
+}
+
 /// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
 #[test]
 fn save_all_in_blitzball_saves_everything() {
@@ -1064,7 +1137,7 @@ fn an_item_is_not_offered_an_ability_it_has() {
         tap(&ctx, &mut app, picker);
         let open = frame(&ctx, &mut app, vec![]);
         let offered = |name: &str| open.iter().any(|t| t.label == name);
-        for (name, want) in [("Empty", true), ("Auto-Phoenix", true), ("Auto-Potion", true), ("Auto-Haste", false), ("Auto-Med", false), ("Alchemy", all)] {
+        for (name, want) in [("Empty", true), ("Auto-Phoenix", true), ("Auto-Potion", true), ("Auto-Haste", false), ("Auto-Med", false), ("Alchemy", all), ("Nothing", false)] {
             assert_eq!(offered(name), want, "{name}, all: {all}");
         }
         tap(&ctx, &mut app, at(&open, "Auto-Potion").center());
@@ -1394,7 +1467,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: attack power or critical hit not normally in the game", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);
@@ -1408,7 +1481,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let at = button(&frame(&ctx, &mut app, vec![])).expect("the ⚠ button");
     click(&ctx, &mut app, at);
     let mut shown = frame(&ctx, &mut app, vec![]);
-    assert!(app.low_hp.is_none(), "the bubble goes away with the click");
     // Resting on the first Fix shows what it will do.
     let fix = shown.iter().filter(|t| t.label == "Fix").min_by(|a, b| a.rect.top().total_cmp(&b.rect.top())).expect("a button").rect.center();
     frame(&ctx, &mut app, vec![egui::Event::PointerMoved(fix + vec2(1.0, 0.0))]);
@@ -1418,19 +1490,24 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
         let input = egui::RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() };
         hover = format!("{:?}", ctx.run(input, |ctx| app.frame(ctx)).platform_output.accesskit_update);
     }
-    assert!(hover.contains("Activates every Strength node"), "no hover text over the menu");
+    assert!(hover.contains("Sets the maximum to what the game uses"), "no hover text over the menu");
     // Moving off it takes the hover text away again, so it doesn't cover the buttons below.
     for _ in 0..3 {
         frame(&ctx, &mut app, vec![egui::Event::PointerMoved(pos2(10.0, 700.0))]);
     }
     // The menu stays open from one fix to the next.
-    let fixable = first.iter().filter(|w| w.fix.is_some()).count();
+    // HP over the maximum and under it are two lines with the same fix, and Yuna's base HP decides which one an aeon is on.
+    let kinds = |list: &[warnings::Warning]| {
+        let fixes: Vec<_> = list.iter().filter_map(|w| w.fix).collect();
+        (0..fixes.len()).filter(|&i| !fixes[..i].contains(&fixes[i])).count()
+    };
+    let fixable = kinds(&first);
     for left in (0..fixable).rev() {
         let fix = shown.iter().find(|t| t.label == "Fix" || t.label == "Combine").expect("a button").rect.center();
         click(&ctx, &mut app, fix);
         shown = frame(&ctx, &mut app, vec![]);
         let now = warned(&app);
-        assert_eq!(now.iter().filter(|w| w.fix.is_some()).count(), left, "{}: {now:#?}", app.status);
+        assert_eq!(kinds(&now), left, "{}: {now:#?}", app.status);
         assert!(app.unsaved() && folder.untouched());
     }
     let look = shown.iter().find(|t| t.label.contains("freeze")).expect("the look has no fix").rect.center();
@@ -1448,6 +1525,6 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
 fn no_warnings_for_the_games_own_saves() {
     for file in [fixtures::EARLY, fixtures::LATER, fixtures::KEYSPHERE_BEFORE, fixtures::KEYSPHERE_AFTER] {
         let found = crate::warnings::list(&fixtures::save(file));
-        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::Saving(crate::warnings::OnSave::HpMp))), "{found:#?}");
+        assert!(found.iter().all(|w| w.fix == Some(crate::warnings::Fix::HpMp)), "{found:#?}");
     }
 }

@@ -1076,11 +1076,27 @@ msgid "For the most damage with magic"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
+msgid "Overdrive weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Charges overdrives fast, for high damage and more AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
 msgid "AP farming weapon"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
 msgid "Turns overdrive charge into AP"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Monster catching weapon"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Catches fiends for the Monster Arena. Those not immune to death fall in one hit"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -1100,11 +1116,19 @@ msgid "Against ailments, with more HP and turns"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
-msgid "No Encounters armor"
+msgid "Survival armor"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
-msgid "To walk around without random battles"
+msgid "Heals over time and guards against death"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Stealing armor"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+msgid "Steals only rare items, with more turns to do it"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -1142,6 +1166,11 @@ msgstr ""
 #: ffx-core/src/shortcuts.rs
 #, python-brace-format
 msgid "Critical Hit: +{n}%"
+msgstr ""
+
+#: ffx-core/src/shortcuts.rs
+#, python-brace-format
+msgid "Appearance: {look}"
 msgstr ""
 
 #: ffx-core/src/shortcuts.rs
@@ -1676,7 +1705,7 @@ msgid "Moved. Use Save As with an unused slot, so your original save stays as it
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is."
+msgid "Moved. Gil, items and battles were added where listed. Use Save As with an unused slot, so your original save stays as it is."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -1891,6 +1920,7 @@ msgstr ""
 #: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
 #: ffx-gui/src/questions.rs
+#: ffx-gui/src/save_check.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
 msgstr ""
@@ -1918,7 +1948,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
+"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal.\n"
 "Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
 "Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
 "Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
@@ -1970,7 +2000,7 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid ""
-"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\n"
+"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\n"
 "The field is what Aeon's Soul has added to this aeon."
 msgstr ""
 
@@ -2169,8 +2199,29 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{problem}. Saving does this."
+msgid "The game never uses this gauge. {problem}, in the ⚠ list."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "The maximum was edited. {problem}, in the ⚠ list."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2287,7 +2338,7 @@ msgid "The open save has the other save's value."
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
-msgid "Take the other save's value, as an unsaved change:"
+msgid "Take the other save's value:"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
@@ -2659,11 +2710,18 @@ msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them."
+msgid "Nearly all gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. Advanced Override lets you change them."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game."
+msgid ""
+"Not normally in the game. Its gear has attack power 16 or 18, and critical hit +3%, +6% or +10%.\n"
+"\n"
+"Going by the game's damage formula, normal attacks scale with attack power: 255 would hit about 16 times as hard as 16, up to the damage limit. A very high critical hit would make nearly every hit critical. This hasn't been tested in the game."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Attack power this high could break the damage in battle. Going by the game's damage formula, a very strong character's hit could go past what a 32-bit number holds, which might heal the enemy instead of hurting it. This hasn't been tested in the game. Gear in the game has 16 or 18."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -2687,11 +2745,6 @@ msgid "Critical Hit +%"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced Override"
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
 msgid "This item has more abilities than slots. Editing Capacity or an ability brings Capacity up to the number of abilities."
 msgstr ""
 
@@ -2705,6 +2758,10 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "The code isn't in the ability list."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "This slot holds zeros (00 00). The game writes Empty in a slot without an ability. What it does with zeros is untested."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -3177,11 +3234,6 @@ msgid "Records & Settings"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
 msgid "Hours:minutes:seconds"
 msgstr ""
 
@@ -3431,6 +3483,30 @@ msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Discard and continue"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check before exporting"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check before saving"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Unverified or potentially dangerous values have been set."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check the ⚠ for details."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Export anyway"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Save anyway"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -4111,9 +4187,7 @@ msgstr ""
 msgid ""
 "These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n"
 "\n"
-"A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy.\n"
-"\n"
-"Nothing is written until you save. Until then, Revert undoes everything since the last save."
+"A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -4208,45 +4282,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{problem}. Saving or exporting this will restore them to their maximum values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will correct them to known safe values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will turn it back on."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Turns them back on. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Current HP and MP now match the maximum"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The overdrive gauges now have values the game uses"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The missing overdrives are on again"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{a} and {b}"
 msgstr ""
 
@@ -4299,6 +4334,13 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{who} has an edited overdrive gauge maximum"
+msgid_plural "{who} have an edited overdrive gauge maximum"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{who} is missing an overdrive that is always on in the game"
 msgid_plural "{who} are missing an overdrive that is always on in the game"
 msgstr[0] ""
@@ -4306,7 +4348,7 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{gauge} / {max} will be corrected to {new_gauge} / {new_max}"
+msgid "{gauge} / {max}, Fix sets {new_gauge} / {new_max}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4351,11 +4393,6 @@ msgid "Blitzball: {n} thing doesn't look like a normal save"
 msgid_plural "Blitzball: {n} things don't look like a normal save"
 msgstr[0] ""
 msgstr[1] ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: {overdrives} will be turned on"
-msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu has a Fury for a spell she doesn't know"
@@ -4498,12 +4535,22 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{item}: untested attack power or critical hit"
+msgid "{item}: attack power of {n} or more could break the damage in battle"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{n} items have an untested attack power or critical hit"
+msgid "{n} items have an attack power of {limit} or more, which could break the damage in battle"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: attack power or critical hit not normally in the game"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an attack power or critical hit not normally in the game"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4514,6 +4561,16 @@ msgstr ""
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{n} items have an unexpected damage formula"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: zeros in an ability slot"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have zeros in an ability slot"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4561,6 +4618,18 @@ msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Turns them off. To use one, teach Lulu its spell instead."
 msgstr ""
 
@@ -4577,7 +4646,11 @@ msgid "Keeps the first one and empties the other slots. The slots stay free for 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed."
+msgid "Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets Attack Power to 16 on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4585,11 +4658,15 @@ msgid "Sets the damage formula to Normal on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Sets these slots to Empty on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Keeps each character's first slot and empties the later ones."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save."
+msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4620,10 +4697,6 @@ msgid "Activates every {stat} node on the sphere grid for {who} (+{all}) and low
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "The nodes show as pending until you save."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{n} can cause trouble in the game"
 msgid_plural "{n} can cause trouble in the game"
@@ -4636,6 +4709,18 @@ msgid "{n} to review, nothing is broken"
 msgid_plural "{n} to review, nothing is broken"
 msgstr[0] ""
 msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
+msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu's Furies now match her spells"
@@ -4676,7 +4761,15 @@ msgid "Attack power and critical hit are back to normal"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Attack power is back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "The damage formulas are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The ability slots with zeros are empty now"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4717,10 +4810,6 @@ msgstr ""
 
 #: ffx-gui/src/widgets.rs
 msgid "All"
-msgstr ""
-
-#: ffx-gui/src/widgets.rs
-msgid "Not saved yet."
 msgstr ""
 
 #: ffx-gui/src/widgets.rs
@@ -4816,6 +4905,10 @@ msgstr ""
 
 #: ffx-core/src/edit.rs
 msgid "Poison Damage %"
+msgstr ""
+
+#: ffx-core/src/edit.rs
+msgid "Overdrive Gauge Max"
 msgstr ""
 
 #: ffx-core/src/tables.rs

@@ -1,7 +1,6 @@
 //! The ⚠ menu at the right end of the open save's row: everything the app finds odd in the save, in one list.
 //! Most of it is also marked beside its field. Nothing here changes the save until a button is clicked.
 
-use crate::sphere_window::Pending;
 use crate::widgets::{self, REVIEW, WARN};
 use crate::{characters, equipment, items, App, Tab};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
@@ -30,7 +29,11 @@ const LIST_H: f32 = 360.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fix {
-    Saving(OnSave),
+    /// Current HP and MP that aren't at the maximum.
+    HpMp,
+    Gauges,
+    /// Overdrives that are never off in the game.
+    Overdrives,
     /// Furies of spells Lulu doesn't know.
     Furies,
     Stat { ch: usize, stat: &'static Stat },
@@ -44,69 +47,16 @@ pub enum Fix {
     RepeatedAbilities(usize),
     /// Attack power or critical hit +% the game's gear never has, on every item.
     AttackAndCritical,
+    /// Attack power so high that the damage may overflow, on every item.
+    RiskyAttack,
     /// A celestial weapon's damage formula on something else, on every item.
     DamageFormula,
+    /// Zeros instead of "Empty" in an ability slot, on every item.
+    ZeroAbilities,
     /// The same character twice in the party order.
     RepeatedMembers,
     /// Abilities on the wrong nodes of the sphere grid.
     MisplacedAbilities,
-}
-
-/// What saving and exporting correct by themselves. The bubble says so when a save is opened.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnSave {
-    /// Current HP and MP that aren't at the maximum.
-    HpMp,
-    Gauges,
-    /// Overdrives that are never off in the game.
-    Overdrives,
-}
-
-impl OnSave {
-    pub const ALL: [OnSave; 3] = [OnSave::HpMp, OnSave::Gauges, OnSave::Overdrives];
-
-    fn warning(self, save: &Save) -> Option<Warning> {
-        match self {
-            OnSave::HpMp => hp_mp(save),
-            OnSave::Gauges => gauges(save),
-            OnSave::Overdrives => missing_overdrives(save),
-        }
-    }
-
-    /// What the bubble says when a save is opened, if there is something to correct.
-    pub fn note(self, save: &Save) -> Option<String> {
-        let problem = self.warning(save)?.text;
-        Some(match self {
-            OnSave::HpMp => tr!("{problem}. Saving or exporting this will restore them to their maximum values.", problem),
-            OnSave::Gauges => tr!("{problem}. Saving or exporting this will correct them to known safe values.", problem),
-            OnSave::Overdrives => tr!("{problem}. Saving or exporting this will turn it back on.", problem),
-        })
-    }
-
-    fn tip(self) -> &'static str {
-        match self {
-            OnSave::HpMp => tr("Sets their current HP and MP to the maximum, armor included. Saving does this too."),
-            OnSave::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."),
-            OnSave::Overdrives => tr("Turns them back on. Saving does this too."),
-        }
-    }
-
-    /// Correct it. Returns whether there was something to correct.
-    pub fn run(self, grid: &mut Pending, save: &mut Save) -> Result<bool, String> {
-        Ok(match self {
-            OnSave::HpMp => !grid.fix_hp_mp(save)?.is_empty(),
-            OnSave::Gauges => !edit::fix_gauges(save)?.is_empty(),
-            OnSave::Overdrives => !overdrives::fix(save)?.is_empty(),
-        })
-    }
-
-    fn done(self) -> &'static str {
-        match self {
-            OnSave::HpMp => tr("Current HP and MP now match the maximum"),
-            OnSave::Gauges => tr("The overdrive gauges now have values the game uses"),
-            OnSave::Overdrives => tr("The missing overdrives are on again"),
-        }
-    }
 }
 
 /// Where a line's text leads when clicked.
@@ -168,11 +118,14 @@ fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     })
 }
 
-/// "Tidus and Lulu have an overdrive gauge the game never uses".
+/// "Tidus and Lulu have an overdrive gauge the game never uses", or those who only have another maximum.
 fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| tr(CHARACTERS[w.ch])).collect();
     let who = name_list(&names);
-    (!names.is_empty()).then(|| trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who))
+    match wrong.first()?.is_over() {
+        true => Some(trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who)),
+        false => Some(trn!(names.len(), "{who} has an edited overdrive gauge maximum", "{who} have an edited overdrive gauge maximum", who)),
+    }
 }
 
 /// "Tidus and Ifrit are missing an overdrive that is always on in the game".
@@ -184,15 +137,17 @@ fn overdrive_text(missing: &[Missing]) -> Option<String> {
     })
 }
 
-/// "255 / 100 will be corrected to 100 / 100"
+/// "255 / 100, Fix sets 100 / 100"
 pub fn gauge_fix(w: &WrongGauge) -> String {
-    tr!("{gauge} / {max} will be corrected to {new_gauge} / {new_max}", gauge = w.stored.0, max = w.stored.1, new_gauge = w.fixed.0, new_max = w.fixed.1)
+    tr!("{gauge} / {max}, Fix sets {new_gauge} / {new_max}", gauge = w.stored.0, max = w.stored.1, new_gauge = w.fixed.0, new_max = w.fixed.1)
 }
 
 /// Everything to warn about. `save` has the pending sphere grid changes in it.
 pub fn list(save: &Save) -> Vec<Warning> {
     let mut out = vec![];
-    out.extend(OnSave::ALL.into_iter().filter_map(|fix| fix.warning(save)));
+    hp_mp(save, &mut out);
+    gauges(save, &mut out);
+    out.extend(missing_overdrives(save));
     furies(save, &mut out);
     stats(save, &mut out);
     aeons(save, &mut out);
@@ -246,18 +201,24 @@ pub fn list(save: &Save) -> Vec<Warning> {
     out
 }
 
-fn hp_mp(save: &Save) -> Option<Warning> {
-    let off = stat_caps::mismatched(save);
-    let text = hp_mp_text(&off)?;
-    let names: Vec<_> = off.iter().map(|m| tr(CHARACTERS[m.ch])).collect();
-    Some(Warning { text, tip: translate::list(&names), soft: true, place: Place::Character(off[0].ch), fix: Some(Fix::Saving(OnSave::HpMp)) })
+/// Over the maximum is yellow. Below it is normal after a battle, so that is grey.
+fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
+    let (over, low): (Vec<_>, Vec<_>) = stat_caps::mismatched(save).into_iter().partition(|m| m.over);
+    for off in [over, low] {
+        let Some(text) = hp_mp_text(&off) else { continue };
+        let names: Vec<_> = off.iter().map(|m| tr(CHARACTERS[m.ch])).collect();
+        out.push(Warning { text, tip: translate::list(&names), soft: !off[0].over, place: Place::Character(off[0].ch), fix: Some(Fix::HpMp) });
+    }
 }
 
-fn gauges(save: &Save) -> Option<Warning> {
-    let wrong = edit::wrong_gauges(save);
-    let text = gauge_text(&wrong)?;
-    let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
-    Some(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(wrong[0].ch), fix: Some(Fix::Saving(OnSave::Gauges)) })
+/// Over its own maximum is yellow. Another maximum alone is grey, because the game accepts it.
+fn gauges(save: &Save, out: &mut Vec<Warning>) {
+    let (over, edited): (Vec<_>, Vec<_>) = edit::wrong_gauges(save).into_iter().partition(WrongGauge::is_over);
+    for wrong in [over, edited] {
+        let Some(text) = gauge_text(&wrong) else { continue };
+        let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
+        out.push(Warning { text, tip: tip.join("\n"), soft: !wrong[0].is_over(), place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
+    }
 }
 
 fn missing_overdrives(save: &Save) -> Option<Warning> {
@@ -265,10 +226,10 @@ fn missing_overdrives(save: &Save) -> Option<Warning> {
     let text = overdrive_text(&missing)?;
     let line = |m: &Missing| {
         let names: Vec<_> = m.flags.iter().map(|f| tr(f.label)).collect();
-        tr!("{who}: {overdrives} will be turned on", who = tr(CHARACTERS[m.ch]), overdrives = translate::list(&names))
+        tr!("{who}: {text}", who = tr(CHARACTERS[m.ch]), text = translate::list(&names))
     };
     let tip: Vec<_> = missing.iter().map(line).collect();
-    Some(Warning { text, tip: tip.join("\n"), soft: true, place: Place::Character(missing[0].ch), fix: Some(Fix::Saving(OnSave::Overdrives)) })
+    Some(Warning { text, tip: tip.join("\n"), soft: false, place: Place::Character(missing[0].ch), fix: Some(Fix::Overdrives) })
 }
 
 fn furies(save: &Save, out: &mut Vec<Warning>) {
@@ -446,13 +407,13 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
             add(tr!("{item}: {abilities} more than once", item, abilities = name_list(&names)), slots.join("\n"), true, Some(Fix::RepeatedAbilities(e.record)));
         }
     }
-    combat_values(save, out);
+    odd_values(save, out);
 }
 
-/// Combat values that no item in the game has: one line for each kind, however many items have it.
-fn combat_values(save: &Save, out: &mut Vec<Warning>) {
+/// Values that no item in the game has: one line for each kind, however many items have it.
+fn odd_values(save: &Save, out: &mut Vec<Warning>) {
     const SHOWN: usize = 12;
-    let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, fix: Fix| {
+    let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, soft: bool, fix: Fix| {
         let names: Vec<_> = items.iter().map(|e| Record::read(save, e.record).map_or(String::new(), |r| on_the_list(e, &r))).collect();
         let Some(first) = items.first() else { return };
         let (text, tip) = if names.len() == 1 {
@@ -464,13 +425,22 @@ fn combat_values(save: &Save, out: &mut Vec<Warning>) {
             }
             (many(names.len()), format!("{}\n\n{why}", lines.join("\n")))
         };
-        out.push(Warning { text, tip, soft: true, place: Place::Equipment(first.record), fix: Some(fix) });
+        out.push(Warning { text, tip, soft, place: Place::Equipment(first.record), fix: Some(fix) });
     };
     add(
+        eq::odd_items(save, Record::risky_attack),
+        |item| tr!("{item}: attack power of {n} or more could break the damage in battle", item, n = eq::RISKY_ATTACK_POWER),
+        |n| tr!("{n} items have an attack power of {limit} or more, which could break the damage in battle", n, limit = eq::RISKY_ATTACK_POWER),
+        tr(equipment::RISKY_ATTACK),
+        false,
+        Fix::RiskyAttack,
+    );
+    add(
         eq::odd_items(save, Record::odd_attack_or_critical),
-        |item| tr!("{item}: untested attack power or critical hit", item),
-        |n| tr!("{n} items have an untested attack power or critical hit", n),
-        tr(equipment::UNTESTED_COMBAT),
+        |item| tr!("{item}: attack power or critical hit not normally in the game", item),
+        |n| tr!("{n} items have an attack power or critical hit not normally in the game", n),
+        tr(equipment::UNUSUAL_COMBAT),
+        true,
         Fix::AttackAndCritical,
     );
     add(
@@ -478,7 +448,15 @@ fn combat_values(save: &Save, out: &mut Vec<Warning>) {
         |item| tr!("{item}: unexpected damage formula", item),
         |n| tr!("{n} items have an unexpected damage formula", n),
         tr(equipment::UNEXPECTED_FORMULA),
+        true,
         Fix::DamageFormula,
+    );
+    add(
+        eq::odd_items(save, Record::odd_zero_ability),
+        |item| tr!("{item}: zeros in an ability slot", item),
+        |n| tr!("{n} items have zeros in an ability slot", n),
+        tr(equipment::ZERO_ABILITY),
+        Fix::ZeroAbilities,
     );
 }
 
@@ -522,15 +500,19 @@ impl Fix {
     /// What the button does, with the numbers. Shown on hover.
     pub fn tip(self, save: &Save) -> String {
         match self {
-            Fix::Saving(fix) => fix.tip().into(),
+            Fix::HpMp => tr("Sets their current HP and MP to the maximum, armor included.").into(),
+            Fix::Gauges => tr("Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it.").into(),
+            Fix::Overdrives => tr("Turns them back on.").into(),
             Fix::Furies => tr("Turns them off. To use one, teach Lulu its spell instead.").into(),
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
-            Fix::AttackAndCritical => tr("Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed.").into(),
+            Fix::AttackAndCritical => tr("Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed.").into(),
+            Fix::RiskyAttack => tr("Sets Attack Power to 16 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
+            Fix::ZeroAbilities => tr("Sets these slots to Empty on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
-            Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
+            Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there.").into(),
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
             Fix::JechtShot => tr("Turns on Jecht Shot Challenge Success. To leave the story as it is, remove the technique instead.").into(),
@@ -550,8 +532,7 @@ impl Fix {
                         tr!("Lowers {who}'s base {stat} from {base} to {new}. With +{active} from the activated nodes, the total is {limit}.", who, stat = name, base = thousands(base), new = thousands(new), active = thousands(nodes), limit = thousands(limit))
                     }
                     Ok(StatFix::EveryNode { base: new, nodes }) => {
-                        let activates = tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all = thousands(nodes), base = thousands(base), new = thousands(new), limit = thousands(limit));
-                        format!("{activates}\n{}", tr("The nodes show as pending until you save."))
+                        tr!("Activates every {stat} node on the sphere grid for {who} (+{all}) and lowers base {stat} from {base} to {new}, for a total of {limit}.", stat = name, who, all = thousands(nodes), base = thousands(base), new = thousands(new), limit = thousands(limit))
                     }
                     Err(why) => why,
                 }
@@ -574,9 +555,8 @@ fn button_tip(list: &[Warning]) -> String {
 }
 
 /// The button with its list, at the right end of `ui`. Draws nothing without warnings.
-/// `tip` allows its hover text.
 /// Its background is yellow if anything in the list can break something, and grey if it's all to review.
-pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(egui::Response, Option<Action>)> {
+pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
     if list.is_empty() {
         return None;
     }
@@ -616,8 +596,10 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning], tip: bool) -> Option<(eg
             ui.close_menu();
         }
     });
-    let response = if open || !tip { r.response } else { r.response.on_hover_text(button_tip(list)) };
-    Some((response, action))
+    if !open {
+        r.response.on_hover_text(button_tip(list));
+    }
+    action
 }
 
 impl App {
@@ -625,18 +607,10 @@ impl App {
         let Some(s) = self.session.as_ref() else { return };
         let shown = self.sphere.pending.shown(&s.opened.save);
         let list = list(&shown);
-        if !list.iter().any(|w| matches!(w.fix, Some(Fix::Saving(_)))) {
-            self.low_hp = None;
-        }
-        // The bubble and the hover text would cover each other.
-        let Some((button, action)) = menu(ui, &shown, &list, self.low_hp.is_none()) else { return };
-        if button.clicked() || self.low_hp.as_mut().is_some_and(|b| b.show(ui.ctx(), button.rect)) {
-            self.low_hp = None;
-        }
+        let Some(action) = menu(ui, &shown, &list) else { return };
         match action {
-            Some(Action::Fix(f)) => self.fix(f),
-            Some(Action::Go(p)) => self.go_to(p),
-            None => {}
+            Action::Fix(f) => self.fix(f),
+            Action::Go(p) => self.go_to(p),
         }
     }
 
@@ -645,7 +619,9 @@ impl App {
         let Some(s) = self.session.as_mut() else { return };
         let save = &mut s.opened.save;
         let (done, result) = match fix {
-            Fix::Saving(fix) => (fix.done().to_string(), fix.run(&mut self.sphere.pending, save).map(drop)),
+            Fix::HpMp => (tr("Current HP and MP now match the maximum").to_string(), self.sphere.pending.fix_hp_mp(save).map(drop)),
+            Fix::Gauges => (tr("The overdrive gauges now have values the game uses").to_string(), edit::fix_gauges(save).map(drop)),
+            Fix::Overdrives => (tr("The missing overdrives are on again").to_string(), overdrives::fix(save).map(drop)),
             Fix::Furies => (tr("Lulu's Furies now match her spells").to_string(), overdrives::remove_unearned(save)),
             Fix::Stat { ch, stat } => {
                 let (who, stat_name) = (tr(CHARACTERS[ch]), stat.short());
@@ -669,7 +645,9 @@ impl App {
                 (tr("Emptied the slots with a repeated ability").to_string(), eq::empty_repeated_abilities(save, record))
             }
             Fix::AttackAndCritical => (tr("Attack power and critical hit are back to normal").to_string(), eq::reset_attack_and_critical(save)),
+            Fix::RiskyAttack => (tr("Attack power is back to normal").to_string(), eq::reset_risky_attack(save)),
             Fix::DamageFormula => (tr("The damage formulas are back to normal").to_string(), eq::reset_damage_formulas(save)),
+            Fix::ZeroAbilities => (tr("The ability slots with zeros are empty now").to_string(), eq::empty_zero_abilities(save)),
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),
             Fix::Combine => (tr("Combined the duplicate inventory lines").to_string(), edit::combine_duplicates(save)),

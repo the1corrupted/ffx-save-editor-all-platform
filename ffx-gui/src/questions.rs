@@ -2,6 +2,7 @@
 //! may be damaged or has an item twice, when the saves folder is full, and after an export.
 
 use crate::first_screen::NEW_GAME_PLUS;
+use crate::save_check::Write;
 use crate::widgets::{self, MUTED, WARN};
 use crate::{items, App, NewSave, ToOpen};
 use eframe::egui::{self, RichText};
@@ -67,6 +68,7 @@ impl App {
         self.ask_unsaved(ctx);
         self.ask_plus(ctx);
         self.ask_open(ctx);
+        self.ask_risky(ctx);
     }
 
     /// Closing the main window with unsaved edits (staged ones included) asks first, in the
@@ -84,19 +86,16 @@ impl App {
 
     /// Act on the answer to "quit with unsaved edits?".
     pub fn close_choice(&mut self, ctx: &egui::Context, choice: CloseChoice) {
-        let close = match choice {
-            CloseChoice::Save => {
-                self.save();
-                // Quit only if the save went through; otherwise stay, with the error in the status bar.
-                !self.unsaved()
-            }
-            CloseChoice::Discard => true,
-            CloseChoice::Cancel => false,
-        };
-        if close {
-            self.allow_close = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        match choice {
+            CloseChoice::Save => self.request_write(ctx, Write::Quit),
+            CloseChoice::Discard => self.close(ctx),
+            CloseChoice::Cancel => {}
         }
+    }
+
+    pub fn close(&mut self, ctx: &egui::Context) {
+        self.allow_close = true;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
     /// Where an export went and what to do with it.
@@ -215,12 +214,13 @@ impl App {
     /// Quitting with unsaved edits, where the system has no dialog for it.
     fn ask_unsaved(&mut self, ctx: &egui::Context) {
         if self.confirm_close {
+            let can_save = !self.save_locked();
             let mut choice = None;
             egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 ui.set_min_width(380.0);
                 ui.label(tr(CLOSE_QUESTION));
                 ui.horizontal(|ui| {
-                    if ui.button(tr(SAVE_AND_QUIT)).clicked() {
+                    if ui.add_enabled(can_save, egui::Button::new(tr(SAVE_AND_QUIT))).clicked() {
                         choice = Some(CloseChoice::Save);
                     }
                     if ui.button(tr(QUIT_WITHOUT_SAVING)).clicked() {
@@ -272,34 +272,33 @@ impl App {
             ToOpen::File(p) => (tr!("You have edits that aren't saved. Save them before opening {path}?", path = p.display()), tr("Save and open"), tr("Discard and open")),
             ToOpen::New(_) => (tr("You have edits that aren't saved. Save them before making a new save?").to_string(), tr("Save and continue"), tr("Discard and continue")),
         };
+        let can_save = !self.save_locked();
         let mut choice = None;
         widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
             ui.label(question);
             ui.horizontal(|ui| {
                 for (label, c) in [(save, CloseChoice::Save), (discard, CloseChoice::Discard), (tr("Cancel"), CloseChoice::Cancel)] {
-                    if ui.button(label).clicked() {
+                    let on = can_save || !matches!(c, CloseChoice::Save);
+                    if ui.add_enabled(on, egui::Button::new(label)).clicked() {
                         choice = Some(c);
                     }
                 }
             });
         });
         let Some(choice) = choice else { return };
-        let next = self.pending_open.take();
+        let Some(next) = self.pending_open.take() else { return };
         match choice {
-            CloseChoice::Save => {
-                self.save();
-                // If that failed, stay, with the error in the status bar.
-                if self.unsaved() {
-                    return;
-                }
-            }
-            CloseChoice::Discard => {}
-            CloseChoice::Cancel => return,
+            CloseChoice::Save => self.request_write(ctx, Write::Open(next)),
+            CloseChoice::Discard => self.go_on(next),
+            CloseChoice::Cancel => {}
         }
+    }
+
+    /// Open or make the save that was waiting for the open one.
+    pub fn go_on(&mut self, next: ToOpen) {
         match next {
-            Some(ToOpen::File(p)) => self.open(&p),
-            Some(ToOpen::New(new)) => self.generate(&new),
-            None => {}
+            ToOpen::File(p) => self.open(&p),
+            ToOpen::New(new) => self.generate(&new),
         }
     }
 }
