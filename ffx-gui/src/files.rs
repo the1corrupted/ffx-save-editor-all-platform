@@ -56,6 +56,7 @@ impl App {
         let open = self.sphere.open;
         self.sphere = Default::default();
         self.sphere.open = open;
+        self.save_check = Default::default();
         self.chapter.new_save();
         self.blitz.new_save();
         self.moves.clear();
@@ -99,6 +100,7 @@ impl App {
         Ok(())
     }
 
+    /// Save without asking. What the user clicks goes through `request_write`, and so do Save As and Export.
     pub fn save(&mut self) {
         self.write(Session::save);
     }

@@ -11,6 +11,7 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
+- **A yellow warning asks first.** If something in the ⚠ list can cause trouble in the game, saving and exporting show it and ask whether to go on. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.

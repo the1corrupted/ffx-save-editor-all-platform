@@ -255,6 +255,12 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     c.frame(vec![]);
     c.frame(vec![]);
     c.app.plus_note = None;
+    for what in [crate::Write::Save, crate::Write::Export(ffx_core::platform::Platform::Switch)] {
+        c.app.save_check.asking = Some(what);
+        c.frame(vec![]);
+        c.frame(vec![]);
+    }
+    c.app.save_check.asking = None;
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());

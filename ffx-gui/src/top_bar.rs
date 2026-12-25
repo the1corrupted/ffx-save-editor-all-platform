@@ -3,6 +3,7 @@
 
 use crate::first_screen::GENERATE_TIP;
 use crate::history::{self, Move};
+use crate::save_check::Write;
 use crate::widgets::{self, ACCENT, MUTED, OK, WARN};
 use crate::{characters, help, misc_tab, warnings, App, Tab};
 use eframe::egui::{self, Color32, RichText};
@@ -79,10 +80,10 @@ impl App {
         }
         let dirty = self.unsaved();
         if ui.add_enabled(has && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
-            self.save();
+            self.request_write(ui.ctx(), Write::Save);
         }
         if ui.add_enabled(has, egui::Button::new(tr("Save As…"))).clicked() {
-            self.save_as();
+            self.request_write(ui.ctx(), Write::SaveAs);
         }
         ui.add_enabled_ui(has, |ui| {
             widgets::drop_menu(ui, tr("Export"), |ui| {
@@ -91,7 +92,7 @@ impl App {
                     let label = if p.verified() { p.name().to_string() } else { tr!("{platform}  (unverified)", platform = p.name()) };
                     if ui.add_enabled(Some(p) != from, egui::Button::new(label)).clicked() {
                         ui.close_menu();
-                        self.export(p);
+                        self.request_write(ui.ctx(), Write::Export(p));
                     }
                 }
             });

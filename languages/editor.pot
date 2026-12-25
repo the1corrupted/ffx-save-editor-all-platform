@@ -1891,6 +1891,7 @@ msgstr ""
 #: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
 #: ffx-gui/src/questions.rs
+#: ffx-gui/src/save_check.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
 msgstr ""
@@ -3431,6 +3432,40 @@ msgstr ""
 
 #: ffx-gui/src/questions.rs
 msgid "Discard and continue"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check before exporting"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check before saving"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+#, python-brace-format
+msgid "{n} thing can cause trouble in the game. Export anyway?"
+msgid_plural "{n} things can cause trouble in the game. Export anyway?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/save_check.rs
+#, python-brace-format
+msgid "{n} thing can cause trouble in the game. Save anyway?"
+msgid_plural "{n} things can cause trouble in the game. Save anyway?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/save_check.rs
+msgid "To change them first, cancel and open the ⚠ list at the top right of the main window."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Export anyway"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Save anyway"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
