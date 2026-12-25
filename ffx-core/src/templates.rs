@@ -255,6 +255,36 @@ fn the_templates_are_up_to_date() {
     }
 }
 
+/// The official names of each language can be read, and none is for a word that isn't in the editor any more.
+#[test]
+fn the_official_names_can_be_used() {
+    let words = game();
+    let folders = fs::read_dir(root().join("languages")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir());
+    let mut languages = vec![];
+    for folder in folders {
+        let file = fs::read_to_string(folder.join("game.po")).unwrap();
+        let (pack, problems) = translate::Pack::read(&[&file]).unwrap();
+        assert!(problems.is_empty(), "{folder:?}: {problems:#?}");
+        let old: Vec<_> = translate::messages(&file).unwrap().into_iter().skip(1).map(|m| m.text).filter(|t| !words.0.iter().any(|w| w.text == *t)).collect();
+        assert!(old.is_empty(), "{folder:?} has words the editor doesn't: {old:?}");
+        translate::set(Some(Box::leak(Box::new(pack))));
+        languages.push((folder.file_name().unwrap().to_str().unwrap().to_string(), translate::tr("Potion"), translate::tr("Thunder Plains")));
+        translate::set(None);
+    }
+    languages.sort();
+    let found: Vec<_> = languages.iter().map(|(l, a, b)| (l.as_str(), *a, *b)).collect();
+    let expected = [
+        ("de", "Potion", "Donnersteppe"),
+        ("es", "Poción", "Llanura de los Rayos"),
+        ("fr", "Potion", "Plaine foudroyée"),
+        ("it", "Pozione", "Piana dei lampi"),
+        ("ja", "ポーション", "雷平原"),
+        ("ko", "포션", "번개 평원"),
+        ("zh-Hant", "治療劑", "落雷平原"),
+    ];
+    assert_eq!(found, expected);
+}
+
 /// Both forms of a text with a number need the same values, or one of them couldn't be translated.
 #[test]
 fn both_forms_have_the_same_values() {
