@@ -634,7 +634,7 @@ pub fn bit_checkbox(ui: &mut Ui, label: &str, on: bool, off: usize, bit: usize) 
     checkbox_with_tip(ui, label, on, bit_tip(off + bit / 8, bit % 8))
 }
 
-fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Option<bool> {
+pub fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Option<bool> {
     let mut v = on;
     ui.checkbox(&mut v, label).on_hover_text(tip).changed().then_some(v)
 }

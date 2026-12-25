@@ -57,6 +57,7 @@ pub const SEYMOUR: usize = 7;
 pub const VALEFOR: usize = 8;
 pub const SHIVA: usize = 11;
 pub const YOJIMBO: usize = 14;
+pub const CINDY: usize = 15;
 
 /// What a character knows: one bit for each ability (`flags::CHARACTER_ABILITIES`), from Tidus's first byte.
 pub const ABILITIES_OFFSET: usize = 22090;
