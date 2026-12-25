@@ -21,7 +21,6 @@ mod help;
 mod history;
 mod items;
 mod languages;
-mod low_hp_note;
 mod misc_tab;
 mod questions;
 mod save_check;
@@ -59,7 +58,6 @@ use ffx_core::sphere::Grid;
 use ffx_core::translate::{msg, tr};
 use files::ExportResult;
 use history::{History, Move, Snapshot};
-use low_hp_note::Bubble;
 use save_check::Write;
 use std::path::{Path, PathBuf};
 
@@ -149,8 +147,6 @@ struct App {
     suspect: Option<(Session, String)>,
     /// The save just opened has items on more than one inventory line; warn about them.
     warn_duplicates: bool,
-    /// Someone's HP or MP wasn't at the maximum in the save just opened: a bubble says so once.
-    low_hp: Option<Bubble>,
     chars: characters::State,
     equip: equipment::State,
     items: items::State,
@@ -194,7 +190,6 @@ impl App {
             save_check: Default::default(),
             suspect: None,
             warn_duplicates: false,
-            low_hp: None,
             chars: Default::default(),
             equip: Default::default(),
             items: Default::default(),

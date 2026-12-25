@@ -510,7 +510,7 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
     let Ok(max) = edit::read_stat(save, stat, ch) else { return };
     ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
     if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
-        widgets::review(ui, &tr!("{problem}. Saving does this.", problem = crate::warnings::gauge_fix(w)));
+        widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem = crate::warnings::gauge_fix(w)));
     }
 }
 

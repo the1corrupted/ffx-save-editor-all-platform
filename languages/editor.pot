@@ -2171,7 +2171,7 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{problem}. Saving does this."
+msgid "The game never uses this gauge. {problem}, in the ⚠ list."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3443,21 +3443,11 @@ msgid "Check before saving"
 msgstr ""
 
 #: ffx-gui/src/save_check.rs
-#, python-brace-format
-msgid "{n} thing can cause trouble in the game. Export anyway?"
-msgid_plural "{n} things can cause trouble in the game. Export anyway?"
-msgstr[0] ""
-msgstr[1] ""
+msgid "Unverified or potentially dangerous values have been set."
+msgstr ""
 
 #: ffx-gui/src/save_check.rs
-#, python-brace-format
-msgid "{n} thing can cause trouble in the game. Save anyway?"
-msgid_plural "{n} things can cause trouble in the game. Save anyway?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ffx-gui/src/save_check.rs
-msgid "To fix this first, cancel and open the ⚠ list at the top right of the main window."
+msgid "Check the ⚠ for details."
 msgstr ""
 
 #: ffx-gui/src/save_check.rs
@@ -4241,45 +4231,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{problem}. Saving or exporting this will restore them to their maximum values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will correct them to known safe values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will turn it back on."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Turns them back on. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Current HP and MP now match the maximum"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The overdrive gauges now have values the game uses"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The missing overdrives are on again"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{a} and {b}"
 msgstr ""
 
@@ -4339,7 +4290,7 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{gauge} / {max} will be corrected to {new_gauge} / {new_max}"
+msgid "{gauge} / {max}, Fix sets {new_gauge} / {new_max}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4384,11 +4335,6 @@ msgid "Blitzball: {n} thing doesn't look like a normal save"
 msgid_plural "Blitzball: {n} things don't look like a normal save"
 msgstr[0] ""
 msgstr[1] ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: {overdrives} will be turned on"
-msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu has a Fury for a spell she doesn't know"
@@ -4594,6 +4540,18 @@ msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Turns them off. To use one, teach Lulu its spell instead."
 msgstr ""
 
@@ -4665,6 +4623,18 @@ msgid "{n} to review, nothing is broken"
 msgid_plural "{n} to review, nothing is broken"
 msgstr[0] ""
 msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
+msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu's Furies now match her spells"

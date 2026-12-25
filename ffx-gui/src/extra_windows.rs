@@ -80,7 +80,7 @@ impl App {
             st.save_all.unsaved = unsaved;
             let close = window(ctx, "sphere_grid", &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
                 s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
-                answer = risks.as_ref().and_then(|r| save_check::question(ui.ctx(), r, false));
+                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {
@@ -107,7 +107,7 @@ impl App {
             st.save_all.unsaved = unsaved;
             let close = window(ctx, "blitzball", tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
                 s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
-                answer = risks.as_ref().and_then(|r| save_check::question(ui.ctx(), r, false));
+                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {

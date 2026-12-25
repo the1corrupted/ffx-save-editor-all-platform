@@ -9,11 +9,11 @@
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
-- **A yellow warning asks first.** If something in the ⚠ list can cause trouble in the game, saving and exporting show it and ask whether to go on. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
+- **A yellow warning asks first.** If the ⚠ list has a yellow line, saving and exporting ask whether to go on. The list says what is wrong. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
-- **Saving also corrects a few things.** A note tells you when you open a save that needs it. Everyone who has joined, except Seymour, gets full HP and MP. An overdrive gauge with an impossible value is fixed. Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
+- **Saving corrects nothing by itself.** What looks wrong is in the ⚠ list, where **Fix** corrects it.
 
 ## Taking changes back
 
@@ -53,12 +53,12 @@ This is also a way to find out what an unknown value does. Save in the game, do 
 
 A **⚠** button appears near the top right when something in the save looks wrong. Click it for the list, then click a line to go to the problem.
 
-- **Yellow** can cause trouble in the game, such as a stat over its limit, a weapon look that can freeze a battle, or the same item listed twice.
+- **Yellow** can cause trouble in the game, such as a stat, HP or MP over its limit, an overdrive gauge the game never uses, a missing overdrive, a weapon look that can freeze a battle, or the same item listed twice.
 - **Gray** means nothing is broken, but you may want to look at it.
 
 **Fix** and **Combine** solve the problem for you. Point at the button first to see exactly what it will do. If a line has no button, change it yourself or leave it.
 
-An **amber number** is higher than the editor normally allows. It is left alone until you change it. Only HP, MP and overdrive gauges are corrected when you save.
+An **amber number** is higher than the editor normally allows. It is left alone until you change it.
 
 Warnings about stats, HP and MP are explained under **Characters**.
 
@@ -96,7 +96,7 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 - **Base HP or MP goes over the limit.** Equip Break Limit armor, or lower the base to the number shown. **Fix** goes further: it sets the base to what the character starts the game with, such as 520 HP for Tidus.
 - **HP or MP stops at the lower limit** without Break Limit armor. There is no **Fix**, because the nodes alone already reach it. This is normal after **Max Stats**.
 - **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
-- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum, and so does saving.
+- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
 
 ## Aeon's Soul bonus
 

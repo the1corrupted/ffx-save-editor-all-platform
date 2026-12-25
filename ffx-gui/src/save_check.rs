@@ -2,14 +2,11 @@
 //! save goes through `App::request_write`. Nothing changes, in the save or on disk, before the answer is yes.
 
 use crate::warnings::{self, Warning};
-use crate::widgets::{self, MUTED, WARN};
+use crate::widgets::{self, WARN};
 use crate::{App, ToOpen};
 use eframe::egui::{self, RichText};
 use ffx_core::platform::Platform;
-use ffx_core::translate::{tr, trn};
-
-/// The list scrolls when it is higher than this.
-const LIST_H: f32 = 200.0;
+use ffx_core::translate::tr;
 
 /// A window beside the main one that has a "Save all" button.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -40,23 +37,13 @@ pub struct State {
     accepted: Vec<String>,
 }
 
-/// Draw the question. Returns the answer once there is one.
-pub fn question(ctx: &egui::Context, risks: &[Warning], export: bool) -> Option<bool> {
+/// Draw the question. What is wrong is in the ⚠ list. Returns the answer once there is one.
+pub fn question(ctx: &egui::Context, export: bool) -> Option<bool> {
     let mut answer = None;
-    let n = risks.len();
     widgets::dialog(ctx, if export { tr("Check before exporting") } else { tr("Check before saving") }, |ui| {
         ui.set_max_width(460.0);
-        ui.label(if export {
-            trn!(n, "{n} thing can cause trouble in the game. Export anyway?", "{n} things can cause trouble in the game. Export anyway?", n)
-        } else {
-            trn!(n, "{n} thing can cause trouble in the game. Save anyway?", "{n} things can cause trouble in the game. Save anyway?", n)
-        });
-        egui::ScrollArea::vertical().max_height(LIST_H).show(ui, |ui| {
-            for w in risks {
-                ui.label(RichText::new(format!("⚠ {}", w.text)).color(WARN)).on_hover_text(&w.tip);
-            }
-        });
-        ui.label(RichText::new(tr("To fix this first, cancel and open the ⚠ list at the top right of the main window.")).color(MUTED));
+        ui.label(tr("Unverified or potentially dangerous values have been set."));
+        ui.label(RichText::new(tr("Check the ⚠ for details.")).color(WARN));
         ui.horizontal(|ui| {
             if ui.button(tr("Cancel")).clicked() {
                 answer = Some(false);
@@ -115,7 +102,7 @@ impl App {
         }
     }
 
-    /// What to ask in this window, if its "Save all" is waiting for an answer.
+    /// The warnings to ask about in this window, if its "Save all" is waiting for an answer.
     pub fn risks_for(&self, window: Beside) -> Option<Vec<Warning>> {
         matches!(self.save_check.asking, Some(Write::SaveAll(w)) if w == window).then(|| self.risks())
     }
@@ -129,7 +116,7 @@ impl App {
             Some(what) => matches!(what, Write::Export(_)),
         };
         let risks = self.risks();
-        let answer = question(ctx, &risks, export);
+        let answer = question(ctx, export);
         self.answer_risky(ctx, risks, answer);
     }
 

@@ -119,18 +119,17 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a party member's stat total over its limit, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP that isn't at the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
-If there is anything yellow, **Save**, **Save As** and **Export** show it and ask before they write. **Cancel** goes back to
+If there is anything yellow, **Save**, **Save As** and **Export** ask before they write. **Cancel** goes back to
 editing. Once you choose to go on, the same warnings don't ask again until you open a save. Gray never asks.
 
 **Fix** for base HP or MP resets it to the value the character starts the game with. For the other stats it works like **Max Stats** for that stat alone: it unlocks all its nodes on the whole sphere grid and
-lowers the base so that both add up to the limit. Saving and exporting set HP and MP to the maximum and
-correct wrong overdrive gauges by themselves, turn on an overdrive that is never off in the game, and a small note says who when you open a save. Nothing else in the list is changed unless you ask.
+lowers the base so that both add up to the limit. Nothing in the list is changed unless you ask, also not by saving or exporting.
 
 Apart from that, the app only writes what you change. Simply looking at a tab never changes the save, and a stored
 value it doesn't recognise is kept as it is.
