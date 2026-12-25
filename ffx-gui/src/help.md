@@ -85,7 +85,7 @@ You edit the number in the box. The numbers around it show how the total adds up
 
 - **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
 - **Seymour:** the same, but his sphere grid part is always 0.
-- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does.
+- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them.
 
 The game doesn't count anything above these totals:
 
@@ -102,7 +102,8 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 - **Gray ⚠:** the base is above it, so nodes unlocked later may be wasted.
 - **Yellow ⚠:** the total is already over 255.
-- **Fix** unlocks every node of that stat and lowers the base to match.
+- **No ⚠** shows while the base is what the character starts the game with. A full grid can go past 255 in normal play, and the game stops there.
+- **Fix** unlocks every node of that stat and lowers the base to match, but never below its starting value.
 
 ## HP and MP warnings
 
@@ -113,7 +114,7 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 ## Aeon's Soul bonus
 
-A gray ⚠ means part of the bonus does nothing, because the total is over the limit. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
+A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total is over the limit. The last use that counts can go slightly over, which is fine. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
 
 ## Max Stats
 

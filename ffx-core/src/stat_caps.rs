@@ -10,6 +10,7 @@
 use crate::aeon::OwnStats;
 use crate::edit::{self, Stat, BASE_HP, BASE_MP, CURRENT_HP, CURRENT_MP};
 use crate::equipment::{self as eq, Record};
+use crate::new_save;
 use crate::save::Save;
 use crate::sphere;
 
@@ -58,13 +59,14 @@ pub fn recommended_base(save: &Save, stat: &Stat, limit: u32) -> Option<u32> {
 /// (vorxu.com/final-fantasy-x/characters) and in the real saves.
 const START_HP_MP: [(u32, u32); sphere::PARTY] = [(520, 12), (475, 84), (1030, 33), (644, 78), (618, 10), (380, 92), (360, 85)];
 
-/// The starting value of base HP or MP for Tidus to Rikku. `None` for the other stats and characters.
+/// The value one of the `BASE_STATS` starts the game with, for Tidus to Rikku. `None` for other stats and characters.
+/// Nothing in the game raises it: a real save with every node activated for all seven still has these.
 pub fn start_base(ch: usize, stat: &Stat) -> Option<u32> {
     let &(hp, mp) = START_HP_MP.get(ch)?;
     match *stat {
         BASE_HP => Some(hp),
         BASE_MP => Some(mp),
-        _ => None,
+        _ => new_save::start_stat(ch, stat),
     }
 }
 
@@ -135,6 +137,9 @@ fn armor_effect(save: &Save, ch: usize, percents: [(u8, u32); 4], code: [u8; 2],
 /// word: the nodes can pass the limit in normal play. Nor is what Max Stats sets, or less, once they wear Break Limit
 /// armor: it can only be over because of HP +% or MP +% armor, which they may take off again.
 pub fn over_now(save: &Save, ch: usize, stat: &Stat) -> Option<OverNow> {
+    if ![BASE_HP, BASE_MP].contains(stat) {
+        return None;
+    }
     let start = start_base(ch, stat)?;
     let total = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
     let Total { base, nodes, percent, limit } = total;
@@ -233,6 +238,9 @@ pub enum TooHigh {
 
 /// Whether one of the `BASE_STATS` is too high for Tidus to Rikku. The Characters tab and the ⚠ list both go by this.
 ///
+/// Nothing is too high with the starting base stat or less: a grid with every node active goes past 255 in normal play,
+/// and the game stops at 255 (seen in a real save, with sums from 257 to 292).
+///
 /// Seymour is left out. He is only a guest, has no nodes, and his HP and MP don't matter for long; his other stats can't
 /// go over the limit. Aeons have no base stats, see `aeon::too_high`.
 pub fn too_high(save: &Save, ch: usize, stat: &Stat) -> Option<TooHigh> {
@@ -243,6 +251,9 @@ pub fn too_high(save: &Save, ch: usize, stat: &Stat) -> Option<TooHigh> {
         return over_now(save, ch, stat).map(TooHigh::Now);
     }
     let total = total(save, ch, stat, edit::read_stat(save, stat, ch).ok()?)?;
+    if start_base(ch, stat).is_some_and(|start| total.base <= start) {
+        return None;
+    }
     if total.uncut() <= total.limit {
         return over_base_max(save, ch, stat).map(TooHigh::Recommended);
     }
@@ -396,6 +407,26 @@ mod tests {
         assert_eq!(too_high(&s, 0, &edit::STRENGTH), Some(TooHigh::Recommended(255 - 172)));
         edit::write_stat(&mut s, &BASE_HP, 0, 9700).unwrap();
         assert!(matches!(too_high(&s, 0, &BASE_HP), Some(TooHigh::Now(o)) if o.total.limit == HP_CAP));
+    }
+
+    /// Reachable without an editor, so it gets no warning. More than the starting base still does.
+    #[test]
+    fn a_full_grid_on_the_starting_stats_is_fine() {
+        let mut s = later();
+        // More Strength nodes than the game's grid has, as after Clear and Black Magic Spheres.
+        (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
+        sphere::activate_all(&mut s, None).unwrap();
+        for ch in 0..sphere::PARTY {
+            for stat in edit::BASE_STATS {
+                edit::write_stat(&mut s, stat, ch, start_base(ch, stat).unwrap()).unwrap();
+                assert_eq!(too_high(&s, ch, stat), None, "{} of {ch}", stat.label);
+            }
+            let strength = total(&s, ch, &edit::STRENGTH, start_base(ch, &edit::STRENGTH).unwrap()).unwrap();
+            assert!(strength.uncut() > 255 && strength.value() == 255);
+            edit::write_stat(&mut s, &edit::STRENGTH, ch, strength.base + 1).unwrap();
+            assert!(matches!(too_high(&s, ch, &edit::STRENGTH), Some(TooHigh::NodesAlone(_))));
+        }
+        assert_eq!(start_base(edit::SEYMOUR, &edit::STRENGTH), None);
     }
 
     #[test]
