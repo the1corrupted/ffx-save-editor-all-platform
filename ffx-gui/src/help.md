@@ -1,7 +1,5 @@
 # Files and saving
 
-Your file is only changed when you save. Until then you can try anything and take it back.
-
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
@@ -11,10 +9,11 @@ Your file is only changed when you save. Until then you can try anything and tak
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
+- **A yellow warning asks first.** If the ⚠ list has a yellow line, saving and exporting ask whether to go on. The list says what is wrong, and you can use it while the question is open. The other save buttons are off until you answer. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Save As** keeps your original as it is. After that you are editing the new file.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
-- **Saving also corrects a few things.** A note tells you when you open a save that needs it. Everyone who has joined, except Seymour, gets full HP and MP. An overdrive gauge with an impossible value is fixed. Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
+- **Saving corrects nothing by itself.** What looks wrong is in the ⚠ list, where **Fix** corrects it.
 
 ## Taking changes back
 
@@ -22,7 +21,6 @@ Your file is only changed when you save. Until then you can try anything and tak
 - One action is one step, even if it changes a lot, such as **Max Stats**. At least the last 200 steps are kept, until you open another save.
 - **Revert** drops everything you haven't saved. You can undo that too.
 - **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
-- Undoing something you have already saved doesn't change the file. Save again to make it final.
 
 ## What you have changed
 
@@ -38,7 +36,7 @@ An ability learned from the sphere grid is counted under the sphere grid.
 
 **Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Changes you haven't saved aren't counted.
 
-- **Clone** copies one difference from the other save into the open one. Point at a line to see the button. It counts as an unsaved change, so you can undo it.
+- **Clone** copies one difference from the other save into the open one. Point at a line to see the button.
 - **✔** marks what the open save already has.
 - Cloned equipment goes into a free slot.
 - The story, blitzball and unmapped values can't be cloned. For the story, use **Chapter Skip**.
@@ -55,12 +53,12 @@ This is also a way to find out what an unknown value does. Save in the game, do 
 
 A **⚠** button appears near the top right when something in the save looks wrong. Click it for the list, then click a line to go to the problem.
 
-- **Yellow** can cause trouble in the game, such as a stat over its limit, a weapon look that can freeze a battle, or the same item listed twice.
+- **Yellow** can cause trouble in the game, such as a stat, HP or MP over its limit, an overdrive gauge the game never uses, a missing overdrive, a weapon look that can freeze a battle, or the same item listed twice.
 - **Gray** means nothing is broken, but you may want to look at it.
 
 **Fix** and **Combine** solve the problem for you. Point at the button first to see exactly what it will do. If a line has no button, change it yourself or leave it.
 
-An **amber number** is higher than the editor normally allows. It is left alone until you change it. Only HP, MP and overdrive gauges are corrected when you save.
+An **amber number** is higher than the editor normally allows. It is left alone until you change it.
 
 Warnings about stats, HP and MP are explained under **Characters**.
 
@@ -98,7 +96,7 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 - **Base HP or MP goes over the limit.** Equip Break Limit armor, or lower the base to the number shown. **Fix** goes further: it sets the base to what the character starts the game with, such as 520 HP for Tidus.
 - **HP or MP stops at the lower limit** without Break Limit armor. There is no **Fix**, because the nodes alone already reach it. This is normal after **Max Stats**.
 - **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
-- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum, and so does saving.
+- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
 
 ## Aeon's Soul bonus
 
@@ -198,7 +196,7 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 - **In the list**, the tick box unlocks a node. Clicking its name only shows you where it is.
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
-- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
+- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
 
@@ -207,17 +205,16 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 Right-click a node to move the selected character there.
 
 - **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
-- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **A closed lock** stops the trail, and the lock glows. Open it and the trail goes on. **Walk here and open locks** does both at once.
 - **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
 - **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
-## Before you save
+## Marked nodes
 
-Clicked nodes are only marked at first, and become final when you save. You can close the window without losing them.
+Nodes you have changed get a ring:
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **A node's new contents** wait for a save too.
 - **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. Except for **Reset All Nodes** and clearing trails, it changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
@@ -284,4 +281,4 @@ When you skip ahead, the editor compares your sphere levels and supplies with wh
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
   - Gil, healing items and the number of battles are raised to match that point. Nothing is taken away, and you see the list before you choose. Rare items such as Elixirs aren't added.
   - More battles also make your aeons stronger.
-  - The new nodes wait in the Sphere Grid window until you save. **Discard** there takes them back.
+  - **Discard** in the Sphere Grid window takes the new nodes back.

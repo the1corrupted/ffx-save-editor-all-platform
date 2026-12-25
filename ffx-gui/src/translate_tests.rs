@@ -255,6 +255,12 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     c.frame(vec![]);
     c.frame(vec![]);
     c.app.plus_note = None;
+    for what in [crate::Write::Save, crate::Write::Export(ffx_core::platform::Platform::Switch)] {
+        c.app.save_check.asking = Some(what);
+        c.frame(vec![]);
+        c.frame(vec![]);
+    }
+    c.app.save_check.asking = None;
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
@@ -288,7 +294,7 @@ impl App {
 /// What stays as it is in every language: names of files, numbers in hex, and names that come from the save.
 fn stays(word: &str) -> bool {
     let word = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-    word.starts_with("0x") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || word == "Pc" || edit::CHARACTERS.contains(&word)
+    word.starts_with("0x") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || ["Pc", "Ps2Raw"].contains(&word) || edit::CHARACTERS.contains(&word)
 }
 
 /// If this fails, the text it lists doesn't go through `tr`, or the templates don't have it. The names of characters

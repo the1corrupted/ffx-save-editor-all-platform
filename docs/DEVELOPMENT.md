@@ -48,8 +48,8 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `ffx-gui/src/` | What it holds |
 |---|---|
 | `main`, `startup` | the app's state and each frame; opening the window |
-| `files`, `questions` | open, save, export and Revert; what the app asks before it goes on |
-| `top_bar`, `status_bar`, `first_screen`, `warnings`, `low_hp_note` | the parts of the main window around the tabs |
+| `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings |
+| `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
 | `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `history` | undo and redo |
@@ -130,7 +130,7 @@ abilities and sphere grid nodes are matched, so nothing shows that the game didn
 A line whose value can be cloned has a `copying::Source`, and `copying::copy` does it with the functions of the value's
 own tab. It checks what the other save holds and says why it refuses. Give a new field a `Source` only if it means the
 same in every save. Equipment goes to a free slot, because the same slot of another save can hold another piece. Current HP and MP
-have none, as every save sets them to the maximum.
+have none, because they depend on the character's maximum.
 
 ## Equipment shortcuts
 
@@ -806,10 +806,10 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
-  the game in yellow and the rest in gray. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
+  the game in yellow and the rest in gray. Yellow also asks before the save is written (`save_check.rs`), so whatever writes the open save has to go through `App::request_write`, and its button is off while `App::save_locked`. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
   stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix.
   `stat_caps::too_high` decides what a base stat gets, for the list and the Characters tab alike. Seymour never gets anything: he
-  only visits the party. What saving corrects by itself is in `OnSave`, which the note on opening, the list and the save all go through.
+  only visits the party. Saving corrects none of it: HP, MP, overdrive gauges and overdrives are only changed by their Fix.
 * **Equipment**: the Java equipment list (200 fixed 22-byte records from 17628, in the Java order:
   slots 1-178, then Seymour, aeon and Magus Sisters gear). Owner, type, name, appearance, equipped
   on, damage formula, attack, critical, auto-ability capacity and four auto-abilities, plus Copy and
@@ -1018,8 +1018,8 @@ Standard, bit 7 Expert, neither Original). It opens the editor in its own window
   (or Ctrl+S) in the bar at the bottom is the window's only save button and runs the main window's
   Save. The Blitzball window has the same button (`widgets::SaveAll`). Every save path (Save, Save As, Save all, Ctrl+S, Export) first applies the staged grid
   changes and a character name still being typed (`App::commit_staged`), so nothing staged is left
-  out of a write. It then runs `Pending::fix_hp_mp`, as Fix in the warnings menu does: Tidus to Rikku and the aeons, if
-  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` then corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. A mismatch alone doesn't mark the save as unsaved. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
+  out of a write. It corrects nothing else. In the warnings menu, Fix for HP and MP runs `Pending::fix_hp_mp`: Tidus to Rikku and the aeons, if
+  their activation isn't 0, get current HP and MP at the maximum. For the aeons that is worked out from Yuna (`aeon::OwnStats`). `edit::fix_gauges` corrects wrong overdrive gauges for all 18: the maximum to 100 (aeons 20), the gauge to at most that. `overdrives::fix` turns on a missing command, and the first overdrives of whoever has none. "Discard" drops the staged changes; Undo, Revert or opening another save does too.
   The node editor's checkboxes and the "Standing on node"
   numbers are staged the same way. Toggling never checks where the character stands or whether
   the node is reachable. Every row of the node list also has a switch.
