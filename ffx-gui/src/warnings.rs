@@ -8,6 +8,7 @@ use ffx_core::abilities;
 use ffx_core::actions::{self, StatFix};
 use ffx_core::aeon;
 use ffx_core::blitzball;
+use ffx_core::celestial;
 use ffx_core::edit::{self, Stat, WrongGauge, CHARACTERS};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::overdrives::{self, Missing};
@@ -51,6 +52,8 @@ pub enum Fix {
     RiskyAttack,
     /// A celestial weapon's damage formula on something else, on every item.
     DamageFormula,
+    /// Celestial weapons without their story flags.
+    Celestials,
     /// Zeros instead of "Empty" in an ability slot, on every item.
     ZeroAbilities,
     /// The same character twice in the party order.
@@ -408,6 +411,20 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
         }
     }
     odd_values(save, out);
+    let unmarked = celestial::unmarked(save);
+    if let Some(first) = unmarked.first() {
+        let flags: Vec<_> = unmarked.iter().flat_map(|u| &u.flags).map(|f| tr(f.label)).collect();
+        out.push(Warning {
+            text: match unmarked.len() {
+                1 => tr("There's a celestial weapon without all the flags marked").into(),
+                n => tr!("There are {n} celestial weapons without all the flags marked", n),
+            },
+            tip: flags.join("\n"),
+            soft: true,
+            place: Place::Equipment(first.record),
+            fix: Some(Fix::Celestials),
+        });
+    }
 }
 
 /// Values that no item in the game has: one line for each kind, however many items have it.
@@ -495,7 +512,11 @@ fn party(save: &Save, out: &mut Vec<Warning>) {
 
 impl Fix {
     fn label(self) -> &'static str {
-        if self == Fix::Combine { tr("Combine") } else { tr("Fix") }
+        match self {
+            Fix::Combine => tr("Combine"),
+            Fix::Celestials => tr("Fix Celestials"),
+            _ => tr("Fix"),
+        }
     }
 
     /// What the button does, with the numbers. Shown on hover.
@@ -511,6 +532,7 @@ impl Fix {
             Fix::AttackAndCritical => tr("Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed.").into(),
             Fix::RiskyAttack => tr("Sets Attack Power to 16 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
+            Fix::Celestials => tr("Turns on the flags each weapon should have: found, crest used, or crest and sigil used. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon.").into(),
             Fix::ZeroAbilities => tr("Sets these slots to Empty on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there.").into(),
@@ -648,6 +670,7 @@ impl App {
             Fix::AttackAndCritical => (tr("Attack power and critical hit are back to normal").to_string(), eq::reset_attack_and_critical(save)),
             Fix::RiskyAttack => (tr("Attack power is back to normal").to_string(), eq::reset_risky_attack(save)),
             Fix::DamageFormula => (tr("The damage formulas are back to normal").to_string(), eq::reset_damage_formulas(save)),
+            Fix::Celestials => (tr("The celestial weapons' flags now match the weapons").to_string(), celestial::mark(save)),
             Fix::ZeroAbilities => (tr("The ability slots with zeros are empty now").to_string(), eq::empty_zero_abilities(save)),
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),

@@ -4575,6 +4575,15 @@ msgid "{item}: {abilities} more than once"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "There's a celestial weapon without all the flags marked"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "There are {n} celestial weapons without all the flags marked"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{item}: attack power of {n} or more could break the damage in battle"
 msgstr ""
@@ -4655,6 +4664,10 @@ msgid "Combine"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Fix Celestials"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Fix"
 msgstr ""
 
@@ -4696,6 +4709,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Sets the damage formula to Normal on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns on the flags each weapon should have: found, crest used, or crest and sigil used. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4807,6 +4824,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "The damage formulas are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The celestial weapons' flags now match the weapons"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -5505,11 +5526,63 @@ msgid "Yuna: crest and sigil used"
 msgstr ""
 
 #: ffx-core/src/misc.rs
+msgid "Auron: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Auron: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Auron: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
 msgid "Kimahri: weapon found"
 msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "Kimahri: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Kimahri: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wakka: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wakka: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Wakka: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Lulu: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Lulu: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Lulu: crest and sigil used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Rikku: weapon found"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Rikku: crest used"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Rikku: crest and sigil used"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -6081,7 +6154,7 @@ msgid "Celestial weapons found"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Probably bits 2, 3, 5 and 6 are Auron, Wakka, Lulu and Rikku, in an unknown order."
+msgid "The game's scripts never use bit 7."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6109,15 +6182,7 @@ msgid "Celestial weapons with the crest"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Probably bit 2 is Auron, 4 Wakka, 5 Lulu, 6 Rikku."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
 msgid "Celestial weapons with crest and sigil"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Probably bit 2 is Auron, 3 Kimahri, 4 Wakka, 5 Lulu, 6 Rikku."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
