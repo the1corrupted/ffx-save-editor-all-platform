@@ -504,8 +504,8 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
 }
 
 /// Why the combat values can't be changed without the override.
-const COMBAT_LOCKED: &str = msg!("All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them.");
-pub const UNTESTED_COMBAT: &str = msg!("All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game.");
+const COMBAT_LOCKED: &str = msg!("Nearly all gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. Advanced Override lets you change them.");
+pub const UNTESTED_COMBAT: &str = msg!("Gear in the game has attack power 16 or 18, and critical hit +3%, +6% or +10%. Other values haven't been tested in the game.");
 pub const UNEXPECTED_FORMULA: &str = msg!("Unexpected damage formula: in the game, only celestial weapons have this one.");
 
 fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
@@ -533,13 +533,12 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                     dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
                 }
             });
-            let odd = |field: usize, normal: u8| (r.raw[field] != normal).then_some(UNTESTED_COMBAT);
-            field(ui, tr("Attack Power"), odd(eq::ATTACK_POWER, eq::NORMAL_ATTACK_POWER), &mut |ui| {
+            field(ui, tr("Attack Power"), r.odd_attack().then_some(UNTESTED_COMBAT), &mut |ui| {
                 if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
                     dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
                 }
             });
-            field(ui, tr("Critical Hit +%"), odd(eq::CRITICAL, eq::NORMAL_CRITICAL), &mut |ui| {
+            field(ui, tr("Critical Hit +%"), r.odd_critical().then_some(UNTESTED_COMBAT), &mut |ui| {
                 if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
                     dirty |= eq::set_critical(save, rec, v as u8).is_ok();
                 }

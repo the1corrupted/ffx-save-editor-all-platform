@@ -527,7 +527,7 @@ impl Fix {
             Fix::AeonBonus => tr("Lowers each bonus to the highest that still counts.").into(),
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
-            Fix::AttackAndCritical => tr("Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed.").into(),
+            Fix::AttackAndCritical => tr("Sets an untested Attack Power to 16 and an untested Critical Hit +% to 3 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),

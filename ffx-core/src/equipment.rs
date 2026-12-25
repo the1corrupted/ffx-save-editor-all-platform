@@ -53,11 +53,15 @@ pub const APPEARANCE: usize = 12;
 pub const AUTO_ABILITY: usize = 14;
 pub const AUTO_ABILITY_SLOTS: usize = 4;
 
-/// Damage formula, attack power and critical hit +% of all gear in the game, armor and the aeons' too. Only celestial
-/// weapons have another formula, one of `CELESTIAL_FORMULAS`.
+/// Damage formula, attack power and critical hit +% of nearly all gear in the game, armor and the aeons' too. Only celestial
+/// weapons have another formula, one of `CELESTIAL_FORMULAS`, and only what some enemies drop has other numbers.
 pub const NORMAL_FORMULA: u8 = 1;
 pub const NORMAL_ATTACK_POWER: u8 = 16;
 pub const NORMAL_CRITICAL: u8 = 3;
+/// Every attack power and critical hit +% the game gives, from the monster data in Grayfox96/FFX-RNG-tracker (MIT): Bombs,
+/// Grenade and Puroboros drop gear with 18, the Monster Arena's creations and the Dark Aeons with +6%, Penance with +10%.
+const GAME_ATTACK_POWERS: [u8; 2] = [NORMAL_ATTACK_POWER, 18];
+const GAME_CRITICALS: [u8; 3] = [NORMAL_CRITICAL, 6, 10];
 /// Celestial High HP, High MP and Low HP.
 const CELESTIAL_FORMULAS: std::ops::RangeInclusive<u8> = 17..=19;
 
@@ -170,9 +174,18 @@ impl Record {
         self.is_party() && !self.is_armor() && self.name_code() == [0, 0x50]
     }
 
-    /// An attack power or critical hit +% that no item in the game has.
+    /// An attack power that no item in the game has.
+    pub fn odd_attack(&self) -> bool {
+        !GAME_ATTACK_POWERS.contains(&self.raw[ATTACK_POWER])
+    }
+
+    /// A critical hit +% that no item in the game has.
+    pub fn odd_critical(&self) -> bool {
+        !GAME_CRITICALS.contains(&self.raw[CRITICAL])
+    }
+
     pub fn odd_attack_or_critical(&self) -> bool {
-        (self.raw[ATTACK_POWER], self.raw[CRITICAL]) != (NORMAL_ATTACK_POWER, NORMAL_CRITICAL)
+        self.odd_attack() || self.odd_critical()
     }
 
     /// The damage formula of a celestial weapon on something else.
@@ -367,11 +380,16 @@ pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String>
 pub fn odd_items(save: &Save, odd: fn(&Record) -> bool) -> Vec<ListEntry> {
     list().into_iter().filter(|e| Record::read(save, e.record).is_ok_and(|r| r.occupied() && odd(&r))).collect()
 }
-/// Give every item the attack power and critical hit +% that all of the game's gear has.
+/// Give every item with an attack power or critical hit +% that the game's gear never has the usual one instead.
 pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
     for e in odd_items(save, Record::odd_attack_or_critical) {
-        set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
-        set_critical(save, e.record, NORMAL_CRITICAL)?;
+        let r = Record::read(save, e.record)?;
+        if r.odd_attack() {
+            set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
+        }
+        if r.odd_critical() {
+            set_critical(save, e.record, NORMAL_CRITICAL)?;
+        }
     }
     Ok(())
 }
@@ -751,6 +769,22 @@ mod tests {
             let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
             assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
         }
+    }
+
+    #[test]
+    fn what_enemies_drop_is_not_odd() {
+        let mut s = later();
+        for (attack, critical) in [(18, 3), (16, 6), (16, 10)] {
+            set_attack_power(&mut s, 0, attack).unwrap();
+            set_critical(&mut s, 0, critical).unwrap();
+            assert!(!Record::read(&s, 0).unwrap().odd_attack_or_critical(), "{attack} {critical}");
+        }
+        // The reset leaves a number the game gives alone.
+        set_attack_power(&mut s, 0, 18).unwrap();
+        set_critical(&mut s, 0, 7).unwrap();
+        reset_attack_and_critical(&mut s).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert_eq!((r.raw[ATTACK_POWER], r.raw[CRITICAL]), (18, 3));
     }
 
     #[test]

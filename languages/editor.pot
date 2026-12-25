@@ -2659,11 +2659,11 @@ msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them."
+msgid "Nearly all gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. Advanced Override lets you change them."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game."
+msgid "Gear in the game has attack power 16 or 18, and critical hit +3%, +6% or +10%. Other values haven't been tested in the game."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -4577,7 +4577,7 @@ msgid "Keeps the first one and empties the other slots. The slots stay free for 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed."
+msgid "Sets an untested Attack Power to 16 and an untested Critical Hit +% to 3 on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
