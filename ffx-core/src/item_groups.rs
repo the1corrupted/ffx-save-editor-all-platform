@@ -29,7 +29,7 @@ pub static ITEM_GROUPS: [ItemGroup; 6] = [
         items: &[
             "Bomb Fragment", "Bomb Core", "Fire Gem", "Antarctic Wind", "Arctic Wind", "Ice Gem",
             "Electro Marble", "Lightning Marble", "Lightning Gem", "Fish Scale", "Dragon Scale", "Water Gem",
-            "Grenade", "Frag Grenade", "Smoke Bomb", "Silence Grenade", "Sleeping Grenade", "Dream Powder", "Poison Gem", "Petrify Grenade",
+            "Grenade", "Frag Grenade", "Smoke Bomb", "Silence Grenade", "Sleeping Powder", "Dream Powder", "Poison Fang", "Petrify Grenade",
             "Silver Hourglass", "Gold Hourglass", "Purifying Salt", "Candle of Life", "Farplane Shadow", "Farplane Wind",
             "Shadow Gem", "Shining Gem", "Blessed Gem", "Supreme Gem", "Dark Matter",
         ],
@@ -57,7 +57,7 @@ pub static ITEM_GROUPS: [ItemGroup; 6] = [
     ItemGroup {
         title: msg!("Other items"),
         items: &[
-            "Map", "Rename Card", "Musk", "Hypello Potion", "Shining Thorn", "Pendulum", "Amulet", "Designer Wallet", "Door To Tomorrow",
+            "Map", "Rename Card", "Musk", "Hypello Potion", "Shining Thorn", "Pendulum", "Amulet", "Designer Wallet", "Door to Tomorrow",
             // SOS, Double and Triple Overdrive.
             "Gambler's Spirit", "Underdog's Secret", "Winning Formula", "Wings to Discovery",
         ],

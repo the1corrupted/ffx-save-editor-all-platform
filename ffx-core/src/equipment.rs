@@ -53,11 +53,19 @@ pub const APPEARANCE: usize = 12;
 pub const AUTO_ABILITY: usize = 14;
 pub const AUTO_ABILITY_SLOTS: usize = 4;
 
-/// Damage formula, attack power and critical hit +% of all gear in the game, armor and the aeons' too. Only celestial
-/// weapons have another formula, one of `CELESTIAL_FORMULAS`.
+/// Damage formula, attack power and critical hit +% of nearly all gear in the game, armor and the aeons' too. Only celestial
+/// weapons have another formula, one of `CELESTIAL_FORMULAS`, and only what some enemies drop has other numbers.
 pub const NORMAL_FORMULA: u8 = 1;
 pub const NORMAL_ATTACK_POWER: u8 = 16;
 pub const NORMAL_CRITICAL: u8 = 3;
+/// Every attack power and critical hit +% the game gives, from the monster data in Grayfox96/FFX-RNG-tracker (MIT): Bombs,
+/// Grenade and Puroboros drop gear with 18, the Monster Arena's creations and the Dark Aeons with +6%, Penance with +10%.
+const GAME_ATTACK_POWERS: [u8; 2] = [NORMAL_ATTACK_POWER, 18];
+const GAME_CRITICALS: [u8; 3] = [NORMAL_CRITICAL, 6, 10];
+/// From this attack power on, the game's damage math may overflow. By the formula in FFX-RNG-tracker, at Strength 255 against
+/// almost no Defense, `damage * (random + 0xf0)` before the last division passes a signed 32-bit number from 247 on,
+/// or 233 with five Cheers. Whether the game uses one there isn't known, and it wasn't tested. The limit leaves some room.
+pub const RISKY_ATTACK_POWER: u8 = 200;
 /// Celestial High HP, High MP and Low HP.
 const CELESTIAL_FORMULAS: std::ops::RangeInclusive<u8> = 17..=19;
 
@@ -119,8 +127,8 @@ impl Record {
     }
 
     /// A weapon or armor of a party member with four ability slots that nobody wears. `name` is its place in the
-    /// character's name table. It gets the look the name calls for, or else a plain one of that character.
-    pub(crate) fn party(owner: usize, armor: bool, name: u8, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
+    /// character's name table. It gets the look the name calls for, or else number `look` of `standard_looks`.
+    pub(crate) fn party(owner: usize, armor: bool, name: u8, look: usize, damage_formula: u8, abilities: &[&str]) -> Result<Record, String> {
         let mut raw = [0; RECORD_LEN];
         raw[NAME..NAME + 2].copy_from_slice(&[name, 0x50]);
         raw[OCCUPIED] = 1;
@@ -131,7 +139,8 @@ impl Record {
         raw[ATTACK_POWER] = NORMAL_ATTACK_POWER;
         raw[CRITICAL] = NORMAL_CRITICAL;
         raw[CAPACITY] = AUTO_ABILITY_SLOTS as u8;
-        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| plain_look(owner as u8, armor)).ok_or("no look for this character")?;
+        let standard = standard_looks(owner as u8, armor);
+        let look = look_for_name(owner as u8, name, [0, 0]).or_else(|| standard.get(look % standard.len().max(1)).copied()).ok_or("no look for this character")?;
         raw[APPEARANCE..APPEARANCE + 2].copy_from_slice(&look.memory_bytes());
         for i in 0..AUTO_ABILITY_SLOTS {
             let code = match abilities.get(i) {
@@ -170,14 +179,38 @@ impl Record {
         self.is_party() && !self.is_armor() && self.name_code() == [0, 0x50]
     }
 
-    /// An attack power or critical hit +% that no item in the game has.
+    /// An attack power that no item in the game has.
+    pub fn odd_attack(&self) -> bool {
+        !GAME_ATTACK_POWERS.contains(&self.raw[ATTACK_POWER])
+    }
+
+    /// A critical hit +% that no item in the game has.
+    pub fn odd_critical(&self) -> bool {
+        !GAME_CRITICALS.contains(&self.raw[CRITICAL])
+    }
+
+    /// An attack power so high that the damage may overflow. It is odd too.
+    pub fn risky_attack(&self) -> bool {
+        self.raw[ATTACK_POWER] >= RISKY_ATTACK_POWER
+    }
+
+    /// Something odd besides a `risky_attack`, which has a warning of its own.
     pub fn odd_attack_or_critical(&self) -> bool {
-        (self.raw[ATTACK_POWER], self.raw[CRITICAL]) != (NORMAL_ATTACK_POWER, NORMAL_CRITICAL)
+        (self.odd_attack() && !self.risky_attack()) || self.odd_critical()
     }
 
     /// The damage formula of a celestial weapon on something else.
     pub fn odd_formula(&self) -> bool {
         CELESTIAL_FORMULAS.contains(&self.raw[DAMAGE_FORMULA]) && !self.is_celestial()
+    }
+
+    /// An ability slot with zeros in it, the "Nothing" entry. No item in the game has one: a slot without an ability
+    /// holds "Empty", and only slots without an item are zero.
+    pub fn zero_ability(&self, i: usize) -> bool {
+        self.auto_ability_code(i) == [0, 0]
+    }
+    pub fn odd_zero_ability(&self) -> bool {
+        (0..AUTO_ABILITY_SLOTS).any(|i| self.zero_ability(i))
     }
 
     /// Name code as stored (low, high).
@@ -367,17 +400,37 @@ pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String>
 pub fn odd_items(save: &Save, odd: fn(&Record) -> bool) -> Vec<ListEntry> {
     list().into_iter().filter(|e| Record::read(save, e.record).is_ok_and(|r| r.occupied() && odd(&r))).collect()
 }
-/// Give every item the attack power and critical hit +% that all of the game's gear has.
+/// Give every item with a risky attack power the usual one.
+pub fn reset_risky_attack(save: &mut Save) -> Result<(), String> {
+    odd_items(save, Record::risky_attack).iter().try_for_each(|e| set_attack_power(save, e.record, NORMAL_ATTACK_POWER))
+}
+/// Give every item with an attack power or critical hit +% that the game's gear never has the usual one instead. Leaves
+/// a risky attack power to `reset_risky_attack`.
 pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
     for e in odd_items(save, Record::odd_attack_or_critical) {
-        set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
-        set_critical(save, e.record, NORMAL_CRITICAL)?;
+        let r = Record::read(save, e.record)?;
+        if r.odd_attack() && !r.risky_attack() {
+            set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
+        }
+        if r.odd_critical() {
+            set_critical(save, e.record, NORMAL_CRITICAL)?;
+        }
     }
     Ok(())
 }
 /// Give every item with an unexpected damage formula the normal one.
 pub fn reset_damage_formulas(save: &mut Save) -> Result<(), String> {
     odd_items(save, Record::odd_formula).iter().try_for_each(|e| set_damage_formula(save, e.record, NORMAL_FORMULA))
+}
+/// Make every ability slot that holds zeros an empty one, on every item.
+pub fn empty_zero_abilities(save: &mut Save) -> Result<(), String> {
+    for e in odd_items(save, Record::odd_zero_ability) {
+        let r = Record::read(save, e.record)?;
+        for i in (0..AUTO_ABILITY_SLOTS).filter(|&i| r.zero_ability(i)) {
+            save.set(record_offset(e.record) + AUTO_ABILITY + 2 * i, &NO_ABILITY)?;
+        }
+    }
+    Ok(())
 }
 /// Set the capacity (see `Record::capacity_for`).
 pub fn set_capacity(save: &mut Save, record: usize, v: u8) -> Result<(), String> {
@@ -428,14 +481,15 @@ pub fn empty_repeated_abilities(save: &mut Save, record: usize) -> Result<(), St
 //
 // Every party weapon and armor piece belongs to one character, and the save's records agree on
 // it: the look (appearance) codes are grouped by character and type, and the name index is the
-// same slot in every character's table, weapons first (0..=74), then armor (75..). Checked against
+// same slot in every character's table, weapons first (0..=73), then armor (74..). Checked against
 // the fixture saves (see `fixture_looks_match_their_owner`). The `*_linked` setters below change
 // one field and then move the others to the first value that fits, so a Tidus sword can't quietly
 // sit on Wakka. Only the seven party members are linked; Seymour, the aeons and the Magus Sisters
 // keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
 
-/// First name index of the armor half of each character's equipment table.
-const FIRST_ARMOR_NAME: u8 = 75;
+/// First name index of the armor half of each character's equipment table: Endless Road and its counterparts, for armor with
+/// Break HP Limit and Break MP Limit. The game's name table (w_name.bin) gives them an armor look.
+const FIRST_ARMOR_NAME: u8 = 74;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
 const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); PARTY] = [
@@ -506,9 +560,12 @@ fn first_look(owner: u8, armor: bool) -> Option<&'static Entry> {
     tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)))
 }
 
-/// The first look that isn't a special weapon's: Tidus's first one is the Brotherhood.
-fn plain_look(owner: u8, armor: bool) -> Option<&'static Entry> {
-    tables::EQUIPMENT_APPEARANCE.iter().find(|e| look_entry_owner(e) == Some((owner, armor)) && e.name != "Brotherhood")
+/// A party member's looks for weapons or armor, without those of the Brotherhood, the celestial weapon and the Buster
+/// Sword. There are five, or four for Auron and Rikku. The first is the one of their simplest gear.
+pub(crate) fn standard_looks(owner: u8, armor: bool) -> Vec<&'static Entry> {
+    let celestial = look_for_name(owner, 0, [0, 0]).map(|e| e.name);
+    let special = |e: &Entry| e.name == "Brotherhood" || e.memory_bytes() == BUSTER_SWORD || Some(e.name) == celestial;
+    tables::EQUIPMENT_APPEARANCE.iter().filter(|e| look_entry_owner(e) == Some((owner, armor)) && !special(e)).collect()
 }
 
 /// Whether the name is an armor name, or None for "-" and anything outside the party tables.
@@ -749,8 +806,42 @@ mod tests {
         for f in [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER] {
             let s = save(f);
             let mut all = (0..RECORDS).map(|i| Record::read(&s, i).unwrap()).filter(Record::occupied);
-            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula()));
+            assert!(all.all(|r| !r.odd_attack_or_critical() && !r.odd_formula() && !r.odd_zero_ability()));
         }
+    }
+
+    #[test]
+    fn what_enemies_drop_is_not_odd() {
+        let mut s = later();
+        for (attack, critical) in [(18, 3), (16, 6), (16, 10)] {
+            set_attack_power(&mut s, 0, attack).unwrap();
+            set_critical(&mut s, 0, critical).unwrap();
+            assert!(!Record::read(&s, 0).unwrap().odd_attack_or_critical(), "{attack} {critical}");
+        }
+        // The reset leaves a number the game gives alone.
+        set_attack_power(&mut s, 0, 18).unwrap();
+        set_critical(&mut s, 0, 7).unwrap();
+        reset_attack_and_critical(&mut s).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert_eq!((r.raw[ATTACK_POWER], r.raw[CRITICAL]), (18, 3));
+    }
+
+    #[test]
+    fn a_risky_attack_power_is_apart_from_the_odd_values() {
+        let mut s = later();
+        let seen = |s: &Save| (odd_items(s, Record::risky_attack).len(), odd_items(s, Record::odd_attack_or_critical).len());
+        for (attack, critical, want) in [(199, 3, (0, 1)), (200, 3, (1, 0)), (255, 3, (1, 0)), (255, 50, (1, 1)), (16, 255, (0, 1))] {
+            set_attack_power(&mut s, 0, attack).unwrap();
+            set_critical(&mut s, 0, critical).unwrap();
+            assert_eq!(seen(&s), want, "{attack} {critical}");
+        }
+        // Each reset does its own part.
+        set_attack_power(&mut s, 0, 255).unwrap();
+        reset_attack_and_critical(&mut s).unwrap();
+        assert_eq!(seen(&s), (1, 0));
+        reset_risky_attack(&mut s).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert_eq!((r.raw[ATTACK_POWER], r.raw[CRITICAL]), (NORMAL_ATTACK_POWER, NORMAL_CRITICAL));
     }
 
     #[test]
@@ -769,6 +860,20 @@ mod tests {
         set_damage_formula(&mut s, 0, 2).unwrap();
         let r = Record::read(&s, 0).unwrap();
         assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
+    }
+
+    #[test]
+    fn zeros_in_ability_slots_are_found_and_emptied() {
+        let mut s = later();
+        with_abilities(&mut s, 5, ["Sensor", "Empty", "Empty", "Empty"]);
+        set_capacity(&mut s, 5, 4).unwrap();
+        let before = s.buf.clone();
+        with_abilities(&mut s, 5, ["Sensor", "Nothing", "Empty", "Nothing"]);
+        let found = odd_items(&s, Record::odd_zero_ability);
+        assert_eq!(found.iter().map(|e| e.record).collect::<Vec<_>>(), [5]);
+        empty_zero_abilities(&mut s).unwrap();
+        assert!(odd_items(&s, Record::odd_zero_ability).is_empty());
+        assert!(s.buf == before);
     }
 
     #[test]
@@ -928,7 +1033,8 @@ mod tests {
             }
         }
         assert_eq!(first_look(4, false).unwrap().name, "Ball Standard");
-        // Every character's table splits into 75 weapons and then armor.
+        // Every character's table splits into 74 weapons and then armor.
+        assert_eq!(tables::EQUIPMENT_TIDUS[FIRST_ARMOR_NAME as usize].name, "Endless Road");
         for t in tables::EQUIPMENT_BY_CHARACTER {
             assert_eq!(t.iter().filter(|e| name_entry_is_armor(e) == Some(false)).count(), FIRST_ARMOR_NAME as usize);
             let last = t.len() - 1;
@@ -1092,6 +1198,20 @@ mod tests {
                 assert!(!r.occupied() || (0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)), "record {rec}");
             }
         }
+    }
+
+    #[test]
+    fn endless_road_is_an_armor_name() {
+        let mut s = later();
+        let rec = (0..RECORDS).find(|&r| {
+            let r = Record::read(&s, r).unwrap();
+            r.occupied() && r.is_party() && r.is_armor() && r.equipped_on() == NOBODY
+        }).unwrap();
+        let before = Record::read(&s, rec).unwrap();
+        assert!(!set_name_linked(&mut s, rec, &before.name_table().unwrap()[74]).unwrap(), "only the name changes");
+        let r = Record::read(&s, rec).unwrap();
+        assert!(r.is_armor());
+        assert_eq!((r.raw[NAME], r.appearance_code()), (74, before.appearance_code()));
     }
 
     #[test]

@@ -56,8 +56,8 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 
 ### Stay safe
 
-* **Undo and redo:** they work in every window, and your file isn't changed until you save.
-* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button.
+* **Undo and redo:** they work in every window.
+* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game.
 * **Details:** see your unsaved changes, and compare the save with another one.
 
 ## Known limits

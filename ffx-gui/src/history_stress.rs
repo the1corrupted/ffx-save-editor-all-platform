@@ -5,7 +5,7 @@
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::history_tests::Test;
-use crate::warnings::{Fix, OnSave};
+use crate::warnings::Fix;
 use crate::{characters, fixtures, App};
 use ffx_core::copying::Source;
 use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
@@ -102,17 +102,23 @@ pub fn one_of_each() -> Vec<Edit> {
         // The warnings menu.
         edit("Fix the technique slots", &["blitzball::fix_slots"], |a| a.fix(Fix::BlitzSlots)),
         edit("Fix the Jecht Shot's flag", &["blitzball::win_jecht_shot_challenge"], |a| a.fix(Fix::JechtShot)),
-        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Saving(OnSave::Gauges))),
-        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Saving(OnSave::Overdrives))),
+        edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
+        edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
         edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
         edit("Fix a stat", &["pending::fix_stat", "pending::edit_with_stats", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
         edit("Fix the misplaced abilities", &["pending::stage", "abilities::put_back"], |a| a.fix(Fix::MisplacedAbilities)),
         edit("Combine duplicates", &["edit::combine_duplicates"], |a| a.fix(Fix::Combine)),
-        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::Saving(OnSave::HpMp))),
+        edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::HpMp)),
         // Characters.
         in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
+        in_save(&["edit::write_gauge_max"], |s| edit::write_gauge_max(s, AURON, 150)),
+        in_save(&["edit::write_gauge"], |s| {
+            let max = edit::read_stat(s, &edit::OVERDRIVE_GAUGE_MAX, AURON)?;
+            let full = edit::read_stat(s, &edit::OVERDRIVE_GAUGE, AURON)? == max;
+            edit::write_gauge(s, AURON, if full { 1 } else { max })
+        }),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
@@ -172,10 +178,23 @@ pub fn one_of_each() -> Vec<Edit> {
             eq::reset_attack_and_critical(s)?;
             eq::set_critical(s, spare(s, false), 51)
         }),
+        in_save(&["equipment::reset_risky_attack"], |s| {
+            eq::set_attack_power(s, spare(s, false), 250)?;
+            eq::reset_risky_attack(s)?;
+            eq::set_attack_power(s, spare(s, false), 98)
+        }),
         in_save(&["equipment::reset_damage_formulas"], |s| {
             eq::set_damage_formula(s, spare(s, false), 17)?;
             eq::reset_damage_formulas(s)?;
             eq::set_damage_formula(s, spare(s, false), 2)
+        }),
+        in_save(&["equipment::empty_zero_abilities"], |s| {
+            let i = spare(s, false);
+            let zeros = tables::find_name(tables::AUTO_ABILITIES, "Nothing").unwrap();
+            let ability = another(tables::AUTO_ABILITIES, &Record::read(s, i)?.auto_ability_code(0));
+            eq::set_auto_ability(s, i, 0, ability)?;
+            eq::set_auto_ability(s, i, 1, zeros)?;
+            eq::empty_zero_abilities(s)
         }),
         in_save(&["equipment::empty_repeated_abilities"], |s| {
             let i = spare(s, false);
@@ -542,6 +561,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         for st in edit::CHARACTER_STATS {
             number(s, edit::char_offset(st.offset, ch), st.size, edit::stat_limit(st, ch), &|s, v| drop(edit::write_stat(s, st, ch, v)));
         }
+        number(s, edit::char_offset(edit::OVERDRIVE_GAUGE_MAX.offset, ch), 1, 255, &|s, v| drop(edit::write_gauge_max(s, ch, v)));
         if ch < edit::AFFECTION_CHARACTERS {
             number(s, edit::AFFECTION_OFFSET + 4 * ch, 4, u32::MAX, &|s, v| edit::set_affection(s, ch, v).unwrap());
         }
@@ -710,8 +730,7 @@ fn every_field_comes_back_after_revert() {
         }
     });
 
-    let gauge_max = |i| (0..edit::CHARACTER_COUNT).any(|ch| i == edit::char_offset(edit::OVERDRIVE_GAUGE_MAX.offset, ch));
-    let worked_out = |i| gauge_max(i) || WORKED_OUT.iter().any(|(r, _)| r.contains(&i));
+    let worked_out = |i| WORKED_OUT.iter().any(|(r, _)| r.contains(&i));
     let left: Vec<usize> = (0..SAVE_LEN).filter(|&i| !touched[i] && !worked_out(i)).collect();
     assert!(left.is_empty(), "`every_field` doesn't change the bytes at {left:?}: is there a new field?");
 

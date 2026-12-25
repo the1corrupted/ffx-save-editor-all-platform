@@ -56,7 +56,7 @@ pub struct Session {
     /// Abilities and sphere grid nodes that didn't agree in the file and were matched when it was
     /// opened (see `abilities::sync`). Empty once that is saved.
     pub synced: Vec<(usize, &'static str)>,
-    /// The language to write (see `language::default_choice`). `None` leaves it as it is.
+    /// The language to write (see `language::detected`). `None` leaves it as it is.
     pub language: Option<Language>,
 }
 
@@ -65,7 +65,7 @@ impl Session {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         let mut opened = detect::open(raw, name, forced)?;
-        let language = language::default_choice(&opened.save);
+        let language = language::detected(&opened.save, opened.platform);
         let on_disk = opened.save.clone();
         let synced = abilities::sync(&mut opened.save)?;
         let mut s = Session { path: path.to_path_buf(), on_disk, saved: opened.save.clone(), opened, dirty: false, cleared: vec![], synced, language };
@@ -289,7 +289,7 @@ mod tests {
     }
 
     #[test]
-    fn ps2_export_keeps_the_detected_language_unless_another_is_picked() {
+    fn ps2_export_has_the_language_of_the_names_unless_another_is_picked() {
         let dir = Folder::new("session-lang-ps2");
         let p = dir.join("x");
         let mut raw = LATER[..crate::save::SAVE_LEN].to_vec();
@@ -298,8 +298,10 @@ mod tests {
         let mut s = Session::open(&p, None).unwrap();
         assert_eq!(s.opened.platform, Platform::Ps2);
         assert!(!s.language_changed());
-        assert_eq!(s.language, Some(Language::Japanese));
-        assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 0);
+        assert_eq!(s.language, Some(Language::English));
+        let ex = s.export(Platform::Steam).unwrap();
+        assert_eq!(ex.bytes[language::LANGUAGE_OFFSET], 1);
+        assert_eq!(crate::misc::character_name(&Save::from_bytes(&ex.bytes[..crate::save::SAVE_LEN]).unwrap(), 0).unwrap(), "Tidus");
         s.language = Some(Language::Spanish);
         assert_eq!(s.export(Platform::Steam).unwrap().bytes[language::LANGUAGE_OFFSET], 3);
         s.save().unwrap();

@@ -1,7 +1,5 @@
 # Files and saving
 
-Your file is only changed when you save. Until then you can try anything and take it back.
-
 ## Starting out
 
 - **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder. If there are several, it takes the one with the latest save.
@@ -22,11 +20,12 @@ This makes a copy of a save and takes the story back to the opening. The save it
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
+- **A yellow warning asks first.** If the ⚠ list has a yellow line, saving and exporting ask whether to go on. The list says what is wrong, and you can use it while the question is open. The other save buttons are off until you answer. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Files that aren't Final Fantasy X saves** can't be opened.
 - **Save As** keeps your original as it is. After that you are editing the new file. It suggests the next number up. If you replace another file, that one gets a `.bak` copy too.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
-- **Saving also corrects a few things.** A note tells you when you open a save that needs it. Everyone who has joined, except Seymour, gets full HP and MP. An overdrive gauge with an impossible value is fixed. Anyone without a single overdrive, or with a battle command such as Swordplay switched off, gets it back.
+- **Saving corrects nothing by itself.** What looks wrong is in the ⚠ list, where **Fix** corrects it.
 
 ## Taking changes back
 
@@ -34,7 +33,6 @@ This makes a copy of a save and takes the story back to the opening. The save it
 - One action is one step, even if it changes a lot, such as **Max Stats**. At least the last 200 steps are kept, until you open another save.
 - **Revert** drops everything you haven't saved. You can undo that too.
 - **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
-- Undoing something you have already saved doesn't change the file. Save again to make it final.
 
 ## What you have changed
 
@@ -50,7 +48,7 @@ An ability learned from the sphere grid is counted under the sphere grid.
 
 **Details**, then **Compare**, lists what differs between the open file and another save. It goes from the one with less game time to the one with more. Changes you haven't saved aren't counted.
 
-- **Clone** copies one difference from the other save into the open one. Point at a line to see the button. It counts as an unsaved change, so you can undo it.
+- **Clone** copies one difference from the other save into the open one. Point at a line to see the button.
 - **✔** marks what the open save already has.
 - Cloned equipment goes into a free slot.
 - The story, blitzball and unmapped values can't be cloned. For the story, use **Chapter Skip**.
@@ -62,17 +60,18 @@ This is also a way to find out what an unknown value does. Save in the game, do 
 
 - **Save as** (the language box) should match the language your game runs in. If it doesn't, the game resets the characters' names, except those you changed yourself.
 - **Export** makes a copy for another console or PC and leaves your open file alone. Exports for Switch, PS3 and Vita are based on older tools and haven't been checked against real saves. Exports for PS2 haven't been tried on a PS2. Keep a backup.
+- **A PS2 save with English names** counts as English when you export it, unless you pick another language.
 
 # Warnings
 
 A **⚠** button appears near the top right when something in the save looks wrong. Click it for the list, then click a line to go to the problem.
 
-- **Yellow** can cause trouble in the game, such as a stat over its limit, a weapon look that can freeze a battle, or the same item listed twice.
+- **Yellow** can cause trouble in the game, such as a stat, HP or MP over its limit, an overdrive gauge over its maximum, a missing overdrive, a weapon look that can freeze a battle, or the same item listed twice.
 - **Gray** means nothing is broken, but you may want to look at it.
 
 **Fix** and **Combine** solve the problem for you. Point at the button first to see exactly what it will do. If a line has no button, change it yourself or leave it.
 
-An **amber number** is higher than the editor normally allows. It is left alone until you change it. Only HP, MP and overdrive gauges are corrected when you save.
+An **amber number** is higher than the editor normally allows. It is left alone until you change it.
 
 Warnings about stats, HP and MP are explained under **Characters**.
 
@@ -110,7 +109,7 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 - **Base HP or MP goes over the limit.** Equip Break Limit armor, or lower the base to the number shown. **Fix** goes further: it sets the base to what the character starts the game with, such as 520 HP for Tidus.
 - **HP or MP stops at the lower limit** without Break Limit armor. There is no **Fix**, because the nodes alone already reach it. This is normal after **Max Stats**.
 - **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
-- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum, and so does saving.
+- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
 
 ## Aeon's Soul bonus
 
@@ -139,7 +138,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. The game never changes that maximum, so it can't be edited.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The game keeps and uses another one. In a test, an overdrive was ready at 50 / 50, and Valefor's gauge was far from full at 20 / 100. Anything over 100 seems to count as 100. An edited maximum gets a gray ⚠, and **Fix** puts the usual one back.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Party
@@ -156,9 +155,9 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Equipment
 
-- **Actions** adds ready-made gear to a free slot: weapons and armor for each party member, and the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under Misc / Flags stay as they are.
+- **Actions** adds ready-made gear to a free slot. Each party member has weapons for the endgame, overdrives, AP farming and catching monsters, armor for the endgame, survival and stealing, and a blank one of each. There are also the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under Misc / Flags stay as they are.
 - **Actions › Sort by** moves the items to other slots, by character or by type (weapons and armor), in either direction. Items that tie keep their order, so sort by character and then by type to get both. **Remove Unequipped** removes everything nobody wears, except celestial weapons and the Brotherhood, and sorts the rest by character. Everyone keeps wearing the same gear.
-- **Damage Formula, Attack Power and Critical Hit +%** are the same on all gear in the game, so they are locked. Only celestial weapons have another formula. **Advanced Override** unlocks them. A gray ⚠ shows for an attack power or critical hit that hasn't been tested in the game, and for a celestial formula on another item. **Fix** in the ⚠ list sets the normal values on every item it is about.
+- **Damage Formula, Attack Power and Critical Hit +%** are the same on nearly all gear in the game, so they are locked. Only celestial weapons have another formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. **Advanced Override** unlocks them. A gray ⚠ shows for an attack power or critical hit that is not normally in the game, and for a celestial formula on another item. The ⚠ is yellow for an attack power of 200 or more, which could break the damage in battle. **Fix** in the ⚠ list sets the normal values on every item it is about.
 - **Changing the character** gives the slot a matching item for the new owner. The abilities stay.
 - **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
 - **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.
@@ -215,7 +214,7 @@ For experiments, not for everyday editing. Open **Advanced**, the last page, the
 - **To unlock a node for several characters**, right-click it and tick them. The menu stays open until you click elsewhere.
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
-- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again before you save to keep the lock.
+- **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
 - **Yellow ⚠:** an ability isn't where the game has it, is there more than once, or is missing. **Fix** puts every ability back on its own node, for everyone who knows it.
@@ -225,15 +224,15 @@ For experiments, not for everyday editing. Open **Advanced**, the last page, the
 Right-click a node to move the selected character there.
 
 - **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
-- **A closed lock** stops the trail, and the lock glows. Open it before you save and the trail goes on. **Walk here and open locks** does both at once.
+- **A closed lock** stops the trail, and the lock glows. Open it and the trail goes on. **Walk here and open locks** does both at once.
 - **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
 - Only walking draws a trail. Unlocking and locking nodes doesn't change the trails.
 - **Max Stats** draws one trail from where the character starts the game through the nodes it unlocks, up to the first closed locks.
 - **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
-## Before you save
+## Marked nodes
 
-Clicked nodes are only marked at first, and become final when you save. You can close the window without losing them.
+Nodes you have changed get a ring:
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
@@ -242,7 +241,7 @@ Clicked nodes are only marked at first, and become final when you save. You can 
 - **The line at the bottom** sums up what is marked. Click it for the full list in File details.
 - **Discard** drops all marked nodes, new contents and moves. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
-Most of the **Actions** menu is different. It changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that. Only **Reset All Nodes** and clearing trails wait for a save.
+The **Actions** menu is different. Except for **Reset All Nodes** and clearing trails, it changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
 
 **Reset All Nodes** gives every node what it has in a new game, locks included. Everyone keeps the nodes they unlocked and stays where they are.
 
@@ -311,4 +310,4 @@ When you skip ahead, the editor compares your sphere levels and supplies with wh
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
   - Gil, healing items and the number of battles are raised to match that point. Nothing is taken away, and you see the list before you choose. Rare items such as Elixirs aren't added.
   - More battles also make your aeons stronger.
-  - The new nodes wait in the Sphere Grid window until you save. **Discard** there takes them back.
+  - **Discard** in the Sphere Grid window takes the new nodes back.

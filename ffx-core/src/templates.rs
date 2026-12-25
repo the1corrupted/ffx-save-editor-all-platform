@@ -128,7 +128,7 @@ fn editor() -> Texts {
     }
     // Labels in tables that aren't the game's words.
     let place = "ffx-core/src/edit.rs";
-    out.words(place, edit::CHARACTER_STATS.iter().flat_map(|s| [s.label, s.short()]));
+    out.words(place, edit::CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]).flat_map(|s| [s.label, s.short()]));
     out.words("ffx-core/src/tables.rs", [tables::ACTIVATION, tables::DAMAGE_FORMULAS, tables::AUTO_ABILITY_SLOTS].into_iter().flatten().map(|e| e.name));
     let place = "ffx-core/src/misc.rs";
     for g in misc::GROUPS {

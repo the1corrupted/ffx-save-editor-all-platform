@@ -22,6 +22,22 @@ NAMES = {
  2429: ('YOJIMBO_MODES', 'Yojimbo compatibility mode.'),
 }
 CHARS = ['TIDUS', 'YUNA', 'AURON', 'KIMAHRI', 'WAKKA', 'LULU', 'RIKKU']
+# Names the Java editor had wrong, as the Steam version's English text spells them (item.bin, a_ability.bin, w_name.bin).
+# By Java line, then the wrong name.
+FIXED_NAMES = {
+ 1064: {'Beserk Ward': 'Berserk Ward', 'Beserkproof': 'Berserkproof'},
+ 1249: {'Sleeping Grenade': 'Sleeping Powder', 'Poison Gem': 'Poison Fang', 'Door To Tomorrow': 'Door to Tomorrow'},
+ 1034: {'Force Saber': 'Force Sabre', "Soldier's Saber": "Soldier's Sabre", 'Fencing Saber': 'Fencing Sabre'},
+ 1035: {'Saviour Ring': 'Savior Ring'},
+ 1038: {'Recovery Armguard': 'Armsling'},
+ 1039: {'Black Bangle': 'Black Ribbon'},
+ 1040: {'Mage Masher': 'Mage Husher'},
+}
+for line, names in FIXED_NAMES.items():
+    for wrong, right in names.items():
+        found = [it for it in by[line]['items'] if it['name'] == wrong]
+        assert len(found) == 1, f'{wrong}: {len(found)} entries'
+        found[0]['name'] = right
 HEADER = open('tools/tables_header.rs').read()
 
 # The Java source spells the arrow in "Overdrive \\u2192 AP" as an escape; "->" shows in every font.
