@@ -125,5 +125,5 @@ Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions 
 FFXED, game data and other third-party material are not covered by that license and
 remain the property of their respective owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The editor is a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), a restructured version of FFXED by
-fuzzymillipede. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
+The editor began as a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), the Java save editor by
+fuzzymillipede, and has mostly been rewritten and extended since. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
