@@ -481,14 +481,15 @@ pub fn empty_repeated_abilities(save: &mut Save, record: usize) -> Result<(), St
 //
 // Every party weapon and armor piece belongs to one character, and the save's records agree on
 // it: the look (appearance) codes are grouped by character and type, and the name index is the
-// same slot in every character's table, weapons first (0..=74), then armor (75..). Checked against
+// same slot in every character's table, weapons first (0..=73), then armor (74..). Checked against
 // the fixture saves (see `fixture_looks_match_their_owner`). The `*_linked` setters below change
 // one field and then move the others to the first value that fits, so a Tidus sword can't quietly
 // sit on Wakka. Only the seven party members are linked; Seymour, the aeons and the Magus Sisters
 // keep whatever they have, and so do looks outside the party ranges (Rifle, Kozuka and the like).
 
-/// First name index of the armor half of each character's equipment table.
-const FIRST_ARMOR_NAME: u8 = 75;
+/// First name index of the armor half of each character's equipment table: Endless Road and its counterparts, for armor with
+/// Break HP Limit and Break MP Limit. The game's name table (w_name.bin) gives them an armor look.
+const FIRST_ARMOR_NAME: u8 = 74;
 
 /// Low bytes (high byte 0x40) of each party member's looks, weapons then armor, in table order.
 const PARTY_LOOKS: [(std::ops::RangeInclusive<u8>, std::ops::RangeInclusive<u8>); PARTY] = [
@@ -1032,7 +1033,8 @@ mod tests {
             }
         }
         assert_eq!(first_look(4, false).unwrap().name, "Ball Standard");
-        // Every character's table splits into 75 weapons and then armor.
+        // Every character's table splits into 74 weapons and then armor.
+        assert_eq!(tables::EQUIPMENT_TIDUS[FIRST_ARMOR_NAME as usize].name, "Endless Road");
         for t in tables::EQUIPMENT_BY_CHARACTER {
             assert_eq!(t.iter().filter(|e| name_entry_is_armor(e) == Some(false)).count(), FIRST_ARMOR_NAME as usize);
             let last = t.len() - 1;
@@ -1196,6 +1198,20 @@ mod tests {
                 assert!(!r.occupied() || (0..AUTO_ABILITY_SLOTS).all(|i| !r.ability_repeated(i)), "record {rec}");
             }
         }
+    }
+
+    #[test]
+    fn endless_road_is_an_armor_name() {
+        let mut s = later();
+        let rec = (0..RECORDS).find(|&r| {
+            let r = Record::read(&s, r).unwrap();
+            r.occupied() && r.is_party() && r.is_armor() && r.equipped_on() == NOBODY
+        }).unwrap();
+        let before = Record::read(&s, rec).unwrap();
+        assert!(!set_name_linked(&mut s, rec, &before.name_table().unwrap()[74]).unwrap(), "only the name changes");
+        let r = Record::read(&s, rec).unwrap();
+        assert!(r.is_armor());
+        assert_eq!((r.raw[NAME], r.appearance_code()), (74, before.appearance_code()));
     }
 
     #[test]

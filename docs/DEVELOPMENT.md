@@ -177,9 +177,10 @@ Anything new that is kept for the open save belongs in `App::show_session`, whic
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
   character, appearances, damage formulas, party members, blitzball data and more.
+  The names the Java editor had wrong are corrected in `FIXED_NAMES`, from the game's English text.
 * `ffx-core/src/flags.rs` (`ffx-core/tools/gen_flags.py`): ability and overdrive bits.
 * `ffx-core/src/ability_types/data.rs` (`ffx-core/tools/gen_ability_types.py`): weapon or armor
-  for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data.
+  for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data. `BOTH` in the generator adds what a shop sells.
 * `ffx-core/src/misc_flags.rs` (`ffx-core/tools/gen_misc.py`): key items, bosses, sidequest and
   story flags.
 * `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
@@ -834,7 +835,8 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
   port split them by item type (`ffx_core::ability_types`, generated from monster drop pools and
   equipment naming rules; see THIRD_PARTY_NOTICES). The ability lists showed only the item's type
   unless "Show all abilities" was ticked. A stored ability that didn't fit got a gray warning
-  triangle and was never changed. No Encounters fit both types; No AP and Aeon Immunities, and all
+  triangle and was never changed. No Encounters fits both types, and so does
+  Magic Counter, because one shop sells a shield with it; No AP and Aeon Immunities, and all
   gear of Seymour, the aeons and the Magus Sisters, were never flagged.
   The lists leave out what the item's other slots hold. A save with the same ability twice on one item gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
