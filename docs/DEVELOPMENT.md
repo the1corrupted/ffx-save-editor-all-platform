@@ -112,11 +112,19 @@ One text is bold or italic, not both. Text in a color other than white or gray i
 ### Languages
 
 The editor is in English, and ready to be in other languages. All its text is looked up by the English text
-(`ffx-core/src/translate.rs`), and `ffx-gui/src/languages.rs` picks the language pack for the system's language when the app starts. There is
-no pack yet, so everyone gets English. There is no setting for it either.
+(`ffx-core/src/translate.rs`), and `ffx-gui/src/languages.rs` picks the language pack for the system's language when the app starts. No
+language is switched on yet, so everyone gets English. There is no setting for it either.
 
 The packs are meant for the languages of the game: French, German, Italian, Spanish, Japanese, Traditional Chinese and
 Korean. The language of the *save* (`language`) is something else, and doesn't change the editor's.
+
+The game's official names are already there for all seven, in `languages/<language>/game.po`. They come from the Steam version's own files,
+matched by their position in its tables. Nothing uses them until the language has its `editor.po` too.
+
+* **Empty entries** are words the game doesn't have, mostly the editor's own labels such as "Longsword Red". They show in English.
+* **Nine English words name two things**, and the table has the right name for only one of them: Luck, Grenade, Shield, Healer, Avenger,
+  Defender, Katana, Super Goalie and Golden Arm.
+* **Crests and sigils** are named after other planets than in English. That is how the game has it: Mars Crest is "土星の印" (Saturn) in Japanese.
 
 #### Writing text
 
@@ -138,8 +146,8 @@ one, `no_text_stays_english`, clicks through the app in a made-up language and l
 
 #### Adding a language
 
-1. Copy the two templates to `languages/es/editor.po` and `languages/es/game.po` (Spanish here), and fill them in by hand or with a tool
-   such as Poedit. They need the language's `Plural-Forms` in the header. What is left empty shows in English. The names in `game.po` should be the ones the game itself uses in that language.
+1. Copy `languages/editor.pot` to `languages/es/editor.po` (Spanish here), and fill it in by hand or with a tool such as Poedit. It needs
+   the language's `Plural-Forms` in the header. What is left empty shows in English. `languages/es/game.po` is already there.
 2. Translate `ffx-gui/src/help.md` to `languages/es/help.md`, with the same topics in the same order. This can come later.
 3. Add a `Translation` to `TRANSLATIONS` in `languages.rs`, with `include_str!` for the files. They become part of the app.
 4. `cargo test` checks the plurals and the values in braces. Then look at the app with `LANGUAGE=es` (Linux). The labels under
@@ -683,6 +691,10 @@ game, which adds each one.
   stored total, as the game does. The field, Max Stats and Fix (`aeon::fix`) stop at the limit less the base, so no points are wasted.
 * **A bonus that is too high** is only a gray warning. There is none while the excess is less than one use (100 HP, 10 MP or 1 point):
   the last use that counts can go past the limit.
+* **Summoned before** (`aeon::summoned_flag`) is the aeon's Summon Aeon bit in the commands used (24692 on, see
+  [What we found out about addresses](#what-we-found-out-about-addresses)). Tested with Ifrit and Ixion; the other aeons follow from the layout. The Magus Sisters
+  share Cindy's bit (25384.0): in a developer save with all aeons summoned, Mindy had used a command of her own, but only Cindy had this
+  one. Unticking it for the sisters hasn't been tried in the game.
 
 ### Overdrives and their gauge
 

@@ -42,6 +42,8 @@ const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of batt
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
+const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again.");
+const SISTERS_TIP: &str = msg!("Cindy, Sandy and Mindy are summoned together, so they share this one.");
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
 const STATS_WIDTH: f32 = 246.0;
 /// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
@@ -325,6 +327,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         dirty |= edit::set_overdrive_mode(save, ch, e.id()).is_ok();
                     }
                 }
+                dirty |= summoned_checkbox(ui, save, ch);
                 ui.add_space(10.0);
                 if ui.button(tr("Max Stats")).on_hover_text(tr(MAX_STATS_TIP)).clicked() {
                     dirty |= max_stats(save, grid, &[ch]);
@@ -411,6 +414,18 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         });
     });
     dirty
+}
+
+/// Whether an aeon was summoned before. Nothing for anyone else.
+fn summoned_checkbox(ui: &mut Ui, save: &mut Save, ch: usize) -> bool {
+    let (Some((offset, bit)), Ok(on)) = (aeon::summoned_flag(ch), aeon::summoned_before(save, ch)) else { return false };
+    ui.add_space(10.0);
+    let mut tip = format!("{}\n{}", widgets::bit_tip(offset, bit), tr(SUMMONED_TIP));
+    if ch >= edit::CINDY {
+        tip = format!("{tip}\n{}", tr(SISTERS_TIP));
+    }
+    let new = widgets::checkbox_with_tip(ui, tr("Summoned before"), on, tip);
+    new.is_some_and(|v| aeon::set_summoned_before(save, ch, v).is_ok())
 }
 
 /// Minimum width of one cell in the abilities grid and the overdrive modes grid (label + checkbox,
@@ -720,6 +735,28 @@ mod tests {
     use super::*;
     use crate::fixtures;
     use ffx_core::sphere;
+
+    /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
+    #[test]
+    fn a_click_sets_whether_an_aeon_was_summoned() {
+        let mut t = crate::history_tests::Test::new("summoned-before");
+        let start = t.app.session.as_ref().unwrap().opened.save.buf.clone();
+        for ch in 0..CHARACTER_COUNT {
+            t.app.chars.ch = ch;
+            t.frame(vec![]);
+            let shown = t.frame(vec![]).iter().any(|w| w.label == "Summoned before");
+            assert_eq!(shown, ch >= edit::FIRST_AEON);
+            if !shown {
+                continue;
+            }
+            t.click("Summoned before");
+            let save = &t.app.session.as_ref().unwrap().opened.save;
+            let changed: Vec<_> = (0..start.len()).filter(|&i| save.buf[i] != start[i]).collect();
+            assert_eq!(changed, [aeon::summoned_flag(ch).unwrap().0]);
+            t.undo();
+            assert!(t.app.session.as_ref().unwrap().opened.save.buf == start);
+        }
+    }
 
     /// Max Stats queues the nodes. Saving gives what the core action writes, and Discard gives back
     /// the stats that counted on those nodes.

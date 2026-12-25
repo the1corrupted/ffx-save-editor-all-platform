@@ -424,6 +424,11 @@ msgid "Affection"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#: ffx-gui/src/characters.rs
+msgid "Summoned before"
+msgstr ""
+
+#: ffx-core/src/changes.rs
 #, python-brace-format
 msgid "{mode} times left"
 msgstr ""
@@ -2018,6 +2023,14 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "The base plus the bonus, up to the game's limit."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Cindy, Sandy and Mindy are summoned together, so they share this one."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

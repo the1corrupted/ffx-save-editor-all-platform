@@ -15,7 +15,7 @@
 //! HP, her base and nodes, for all ten aeons, and not those for the 9,999 or more she has with the armor. MP +% is left out in
 //! the same way, but no save has shown it.
 
-use crate::edit::{self, Stat, BASE_HP, BASE_MP, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
+use crate::edit::{self, Stat, BASE_HP, BASE_MP, BASE_STATS, CHARACTER_COUNT, CINDY, FIRST_AEON, YUNA};
 use crate::misc::BATTLES_FOUGHT;
 use crate::save::Save;
 use crate::stat_caps::{self, MAX_HP, MAX_MP};
@@ -211,6 +211,30 @@ pub fn fix(save: &mut Save) -> Result<Vec<TooHigh>, String> {
     Ok(list)
 }
 
+/// The commands each character has used in battle, one bit for each.
+pub(crate) const COMMANDS_USED: usize = 24692;
+const COMMANDS_LEN: usize = 44;
+/// The command "Summon Aeon", which the aeon itself uses when it arrives.
+const SUMMON: usize = 256;
+
+/// The byte and bit that say an aeon was summoned before. Without it the game plays the long summoning animation.
+/// `None` for anyone else. The Magus Sisters come with one summon, and the game keeps it with Cindy alone: in a
+/// developer save where Mindy had fought, only Cindy had the bit.
+pub fn summoned_flag(ch: usize) -> Option<(usize, usize)> {
+    let keeper = ch.min(CINDY);
+    (FIRST_AEON..CHARACTER_COUNT).contains(&ch).then_some((COMMANDS_USED + COMMANDS_LEN * keeper + SUMMON / 8, SUMMON % 8))
+}
+
+pub fn summoned_before(save: &Save, ch: usize) -> Result<bool, String> {
+    let (offset, bit) = summoned_flag(ch).ok_or("only aeons are summoned")?;
+    save.bit(offset, bit)
+}
+
+pub fn set_summoned_before(save: &mut Save, ch: usize, on: bool) -> Result<(), String> {
+    let (offset, bit) = summoned_flag(ch).ok_or("only aeons are summoned")?;
+    save.set_bit(offset, bit, on)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,6 +248,22 @@ mod tests {
         let mut all = vec![early(), later()];
         all.extend([AEON_SOUL_BEFORE, AEON_SOUL_AFTER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER].map(save));
         all
+    }
+
+    /// The places tested in the game are Ifrit's and Ixion's.
+    #[test]
+    fn each_aeon_has_a_summoned_flag_and_the_sisters_share_one() {
+        assert_eq!([9, 10].map(summoned_flag), [Some((25120, 0)), Some((25164, 0))]);
+        assert_eq!([CINDY, CINDY + 1, CINDY + 2].map(summoned_flag), [Some((25384, 0)); 3]);
+        assert!((0..FIRST_AEON).chain([CHARACTER_COUNT]).all(|ch| summoned_flag(ch).is_none()));
+        // In this save only Valefor has been summoned.
+        let mut s = later();
+        assert!((FIRST_AEON..CHARACTER_COUNT).all(|ch| summoned_before(&s, ch) == Ok(ch == VALEFOR)));
+        set_summoned_before(&mut s, CINDY + 2, true).unwrap();
+        assert!((CINDY..CHARACTER_COUNT).all(|ch| summoned_before(&s, ch) == Ok(true)));
+        set_summoned_before(&mut s, CINDY, false).unwrap();
+        assert!(s.buf == later().buf, "nothing else changes");
+        assert!(set_summoned_before(&mut s, YUNA, true).is_err());
     }
 
     /// The edit gives the same stat bytes as the game did.
