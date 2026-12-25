@@ -126,6 +126,11 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The game keeps and uses another one. In a test, an overdrive was ready at 50 / 50, and Valefor's gauge was far from full at 20 / 100. Anything over 100 seems to count as 100. An edited maximum gets a gray ⚠, and **Fix** puts the usual one back.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
+## Summoning animation
+
+- An aeon's summoning animation is long the first time and short after that. Untick **Summoned before** to see the long one again. The game ticks it once you summon the aeon.
+- **Cindy, Sandy and Mindy** are summoned together, so they share one box.
+
 ## Party
 
 - **Party order** is for the whole save, not for the selected character.

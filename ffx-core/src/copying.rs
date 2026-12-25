@@ -27,6 +27,7 @@ pub enum Source {
     Name(usize),
     Stat(usize, &'static Stat),
     Affection(usize),
+    SummonedBefore(usize),
     Ability(usize, &'static Flag),
     /// Whether it is learned, and how many times are left until then. By index in `OVERDRIVE_MODE_FLAGS`.
     LearnedMode(usize, usize),
@@ -54,6 +55,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             aeon::set_stat(to, &OwnStats::read(to), ch, stat, v)
         }
         Source::Affection(ch) => edit::set_affection(to, ch, edit::affection(from, ch)?),
+        Source::SummonedBefore(ch) => aeon::set_summoned_before(to, ch, aeon::summoned_before(from, ch)?),
         Source::Ability(ch, flag) => {
             let on = edit::character_flag(from, flag, ch)?;
             let on_grid = abilities::with_flag(flag);
