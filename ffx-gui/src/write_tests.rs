@@ -228,7 +228,7 @@ fn odd_combat_values_take_one_line() {
     let new = warnings::list(&s);
     assert_eq!(new.len(), before + 2);
     let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
-    assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
+    assert_eq!(attack.text, format!("{} items have an attack power or critical hit not normally in the game", used.len()));
     assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
     let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
     assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
@@ -1394,7 +1394,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", "Auron has an overdrive gauge the game never uses", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: attack power or critical hit not normally in the game", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

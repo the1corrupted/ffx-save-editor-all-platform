@@ -2663,7 +2663,10 @@ msgid "Nearly all gear in the game has the same values here: Normal, 16 and 3. O
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "Gear in the game has attack power 16 or 18, and critical hit +3%, +6% or +10%. Other values haven't been tested in the game."
+msgid ""
+"Not normally in the game. Its gear has attack power 16 or 18, and critical hit +3%, +6% or +10%.\n"
+"\n"
+"Going by the game's damage formula, normal attacks scale with attack power: 255 would hit about 16 times as hard as 16, up to the damage limit. A very high critical hit would make nearly every hit critical. This hasn't been tested in the game."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -4498,12 +4501,12 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{item}: untested attack power or critical hit"
+msgid "{item}: attack power or critical hit not normally in the game"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{n} items have an untested attack power or critical hit"
+msgid "{n} items have an attack power or critical hit not normally in the game"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4577,7 +4580,7 @@ msgid "Keeps the first one and empties the other slots. The slots stay free for 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets an untested Attack Power to 16 and an untested Critical Hit +% to 3 on every item listed."
+msgid "Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
