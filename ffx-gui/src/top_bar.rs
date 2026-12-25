@@ -78,14 +78,15 @@ impl App {
             });
             r.response.on_hover_text(tr(GENERATE_TIP));
         }
+        let can_save = has && !self.save_locked();
         let dirty = self.unsaved();
-        if ui.add_enabled(has && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
+        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
             self.request_write(ui.ctx(), Write::Save);
         }
-        if ui.add_enabled(has, egui::Button::new(tr("Save As…"))).clicked() {
+        if ui.add_enabled(can_save, egui::Button::new(tr("Save As…"))).clicked() {
             self.request_write(ui.ctx(), Write::SaveAs);
         }
-        ui.add_enabled_ui(has, |ui| {
+        ui.add_enabled_ui(can_save, |ui| {
             widgets::drop_menu(ui, tr("Export"), |ui| {
                 let from = self.session.as_ref().map(|s| s.opened.platform);
                 for p in EXPORT_TARGETS {

@@ -1,7 +1,7 @@
 //! The windows beside the main one: Sphere Grid, Blitzball, Chapter Skip, About, Help and File details. Each has a
 //! module that draws what is in it; here they are opened, given what they need, and closed.
 
-use crate::save_check::{self, Beside, Write};
+use crate::save_check::{Beside, Write};
 use crate::sphere_window::{self, Pending};
 use crate::widgets::SaveAll;
 use crate::{about, blitzball_window, chapter_window, characters, details_window, help, history, App};
@@ -10,6 +10,10 @@ use ffx_core::changes::Changes;
 use ffx_core::save::Save;
 use ffx_core::sphere::Grid;
 use ffx_core::translate::tr;
+
+/// The ids of the windows that can save.
+pub const SPHERE_GRID: &str = "sphere_grid";
+pub const BLITZBALL: &str = "blitzball";
 
 /// Draw one of these windows, each an OS window of its own. `min` is its smallest size.
 /// Returns true when the user closes it.
@@ -72,22 +76,17 @@ impl App {
     }
 
     fn sphere_grid_window(&mut self, ctx: &egui::Context) {
-        let unsaved = self.unsaved();
-        let (risks, mut answer) = (self.risks_for(Beside::SphereGrid), None);
+        let (unsaved, locked) = (self.unsaved(), self.save_locked());
         if let Some(s) = self.session.as_mut() {
             let grid = Grid::of(&s.opened.save);
             let st = &mut self.sphere;
-            st.save_all.unsaved = unsaved;
-            let close = window(ctx, "sphere_grid", &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
+            (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
+            let close = window(ctx, SPHERE_GRID, &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
                 s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
-                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {
             self.sphere.open = false;
-        }
-        if let Some(risks) = risks {
-            self.answer_risky(ctx, risks, answer);
         }
         self.save_if_asked(ctx, Beside::SphereGrid);
         if std::mem::take(&mut self.sphere.show_details) {
@@ -100,21 +99,16 @@ impl App {
     }
 
     fn blitzball_window(&mut self, ctx: &egui::Context) {
-        let unsaved = self.unsaved();
-        let (risks, mut answer) = (self.risks_for(Beside::Blitzball), None);
+        let (unsaved, locked) = (self.unsaved(), self.save_locked());
         if let Some(s) = self.session.as_mut() {
             let st = &mut self.blitz;
-            st.save_all.unsaved = unsaved;
-            let close = window(ctx, "blitzball", tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
+            (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
+            let close = window(ctx, BLITZBALL, tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
                 s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
-                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {
             self.blitz.open = false;
-        }
-        if let Some(risks) = risks {
-            self.answer_risky(ctx, risks, answer);
         }
         self.save_if_asked(ctx, Beside::Blitzball);
     }

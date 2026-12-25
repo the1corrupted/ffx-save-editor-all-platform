@@ -806,7 +806,7 @@ that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right. 
 * **Warnings** (`ffx-gui/src/warnings.rs`): `list` collects what the tabs mark, plus duplicate item lines, the sphere
   grid's edition and `blitzball::problems`, from the save with the pending grid changes in it. `soft` entries are
   gray (nothing broken), the others yellow; the ⚠ button takes the worst color. Put anything seen to break
-  the game in yellow and the rest in gray. Yellow also asks before the save is written (`save_check.rs`), so whatever writes the open save has to go through `App::request_write`. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
+  the game in yellow and the rest in gray. Yellow also asks before the save is written (`save_check.rs`), so whatever writes the open save has to go through `App::request_write`, and its button is off while `App::save_locked`. `actions::fix_stat` is the Max Stats step for a single stat. If all nodes of the
   stat together pass the limit, it only lowers the base, and if the activated ones do, there is no Fix.
   `stat_caps::too_high` decides what a base stat gets, for the list and the Characters tab alike. Seymour never gets anything: he
   only visits the party. Saving corrects none of it: HP, MP, overdrive gauges and overdrives are only changed by their Fix.
