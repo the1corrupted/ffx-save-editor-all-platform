@@ -357,6 +357,20 @@ pub fn get_all_key_items(s: &mut Save) -> R {
     Ok(())
 }
 
+/// Not in the Java editor: all 26 Al Bhed Primers, and no other key item. `sync_copies` updates their count.
+pub fn get_all_primers(s: &mut Save) -> R {
+    PRIMERS.iter().try_for_each(|f| f.write(s, true).map(|_| ()))
+}
+
+pub fn has_all_primers(s: &Save) -> Result<bool, String> {
+    for f in PRIMERS {
+        if !f.java_checked(s)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 // ------------------------------------------------------------------ misc
 
 // Where the actions below write, for `unmapped` too: other bits there have no field in the editor.
@@ -922,6 +936,24 @@ mod tests {
         assert!(!KEY_ITEMS[0].java_checked(&s).unwrap());
         assert!(KEY_ITEMS[1].java_checked(&s).unwrap());
         assert_eq!(s.u8(3212).unwrap(), 26);
+    }
+
+    #[test]
+    fn get_all_primers_leaves_the_other_key_items() {
+        let mut s = early();
+        let before = s.clone();
+        assert!(!has_all_primers(&s).unwrap());
+        get_all_primers(&mut s).unwrap();
+        sync_copies(&mut s).unwrap();
+        assert!(has_all_primers(&s).unwrap());
+        assert_eq!(s.u8(PRIMER_COUNT).unwrap(), 26);
+        for (i, f) in KEY_ITEMS.iter().enumerate().filter(|(i, _)| !(22..48).contains(i)) {
+            assert_eq!(f.state(&s).unwrap(), f.state(&before).unwrap(), "key item {i}");
+        }
+        let bits = |o: usize| PRIMERS.iter().flat_map(|f| f.bits).filter(|b| b.offset == o).fold(0u8, |m, b| m | 1 << b.bit);
+        for o in (0..s.buf.len()).filter(|&o| o != PRIMER_COUNT) {
+            assert_eq!(s.buf[o], before.buf[o] | bits(o), "byte {o}");
+        }
     }
 
     #[test]

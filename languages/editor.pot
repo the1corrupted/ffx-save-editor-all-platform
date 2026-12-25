@@ -3099,6 +3099,18 @@ msgid "Everything except the Cloudy Mirror, which becomes the Celestial Mirror. 
 msgstr ""
 
 #: ffx-gui/src/items.rs
+msgid "Get All Al Bhed Primers"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All 26, so the game translates all Al Bhed. Other key items stay as they are."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "You have all 26 already."
+msgstr ""
+
+#: ffx-gui/src/items.rs
 msgid "Replace the inventory?"
 msgstr ""
 

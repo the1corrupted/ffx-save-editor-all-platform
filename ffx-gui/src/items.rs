@@ -239,6 +239,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 dirty |= actions::get_all_key_items(save).is_ok();
             }
         });
+        let missing = !actions::has_all_primers(save).unwrap_or(true);
+        let primers = ui.add_enabled(missing, egui::Button::new(tr("Get All Al Bhed Primers")));
+        if primers.on_hover_text(tr("All 26, so the game translates all Al Bhed. Other key items stay as they are.")).on_disabled_hover_text(tr("You have all 26 already.")).clicked() {
+            dirty |= actions::get_all_primers(save).is_ok();
+        }
         ui.separator();
         let q = st.key_filter.to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
