@@ -583,9 +583,16 @@ impl Pending {
     }
 
     /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
-    /// stat goes into the save, for Discard to take back.
+    /// stat goes into the save, for Discard to take back. The aeons follow Yuna's stats, so HP and MP that end up
+    /// over a lower maximum come down with it.
     pub fn fix_stat(&mut self, save: &mut Save, ch: usize, stat: &Stat) -> Result<(), String> {
-        self.edit_with_stats(save, |s| actions::fix_stat(s, ch, stat)).map(drop)
+        let over = |s: &Save| stat_caps::mismatched(s).into_iter().filter(|m| m.over).map(|m| m.ch).collect::<Vec<_>>();
+        let change = |s: &mut Save| {
+            let before = over(s);
+            actions::fix_stat(s, ch, stat)?;
+            over(s).into_iter().filter(|c| !before.contains(c)).try_for_each(|c| stat_caps::fill(s, c))
+        };
+        self.edit_with_stats(save, change).map(drop)
     }
 
     /// Make any change to what the user sees, which is the save with everything pending in it. What it does to the grid,
@@ -669,7 +676,7 @@ impl Pending {
     }
 
     /// Set current HP and MP in the save to the maximum with the pending changes, for everyone `stat_caps::mismatched`, and return them.
-    /// The main window's warnings menu and every save run this. Discard puts the old values back for those
+    /// The main window's warnings menu and Auto-build run this. Discard puts the old values back for those
     /// with pending changes.
     pub fn fix_hp_mp(&mut self, save: &mut Save) -> Result<Vec<Mismatch>, String> {
         let list = stat_caps::mismatched(&self.applied(save)?);

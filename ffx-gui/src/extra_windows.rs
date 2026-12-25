@@ -1,6 +1,7 @@
 //! The windows beside the main one: Sphere Grid, Blitzball, Chapter Skip, About, Help and File details. Each has a
 //! module that draws what is in it; here they are opened, given what they need, and closed.
 
+use crate::save_check::{self, Beside, Write};
 use crate::sphere_window::{self, Pending};
 use crate::widgets::SaveAll;
 use crate::{about, blitzball_window, chapter_window, characters, details_window, help, history, App};
@@ -72,18 +73,23 @@ impl App {
 
     fn sphere_grid_window(&mut self, ctx: &egui::Context) {
         let unsaved = self.unsaved();
+        let (risks, mut answer) = (self.risks_for(Beside::SphereGrid), None);
         if let Some(s) = self.session.as_mut() {
             let grid = Grid::of(&s.opened.save);
             let st = &mut self.sphere;
             st.save_all.unsaved = unsaved;
             let close = window(ctx, "sphere_grid", &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
                 s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
+                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {
             self.sphere.open = false;
         }
-        self.save_if_asked(|a| &mut a.sphere.save_all);
+        if let Some(risks) = risks {
+            self.answer_risky(ctx, risks, answer);
+        }
+        self.save_if_asked(ctx, Beside::SphereGrid);
         if std::mem::take(&mut self.sphere.show_details) {
             if self.details.open {
                 // It may be behind this window.
@@ -95,25 +101,35 @@ impl App {
 
     fn blitzball_window(&mut self, ctx: &egui::Context) {
         let unsaved = self.unsaved();
+        let (risks, mut answer) = (self.risks_for(Beside::Blitzball), None);
         if let Some(s) = self.session.as_mut() {
             let st = &mut self.blitz;
             st.save_all.unsaved = unsaved;
             let close = window(ctx, "blitzball", tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
                 s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
+                answer = risks.as_ref().and_then(|_| save_check::question(ui.ctx(), false));
             });
             st.open &= !close;
         } else {
             self.blitz.open = false;
         }
-        self.save_if_asked(|a| &mut a.blitz.save_all);
+        if let Some(risks) = risks {
+            self.answer_risky(ctx, risks, answer);
+        }
+        self.save_if_asked(ctx, Beside::Blitzball);
     }
 
-    /// Save the file if the "Save all" button of a window was clicked, and let that window say how it went.
-    fn save_if_asked(&mut self, button: fn(&mut App) -> &mut SaveAll) {
-        if std::mem::take(&mut button(self).requested) {
-            self.save();
-            let (unsaved, status) = (self.unsaved(), self.status.clone());
-            button(self).report(unsaved, &status);
+    pub fn save_all(&mut self, window: Beside) -> &mut SaveAll {
+        match window {
+            Beside::SphereGrid => &mut self.sphere.save_all,
+            Beside::Blitzball => &mut self.blitz.save_all,
+        }
+    }
+
+    /// Save the file if the "Save all" button of a window was clicked. That window then says how it went.
+    fn save_if_asked(&mut self, ctx: &egui::Context, window: Beside) {
+        if std::mem::take(&mut self.save_all(window).requested) {
+            self.request_write(ctx, Write::SaveAll(window));
         }
     }
 

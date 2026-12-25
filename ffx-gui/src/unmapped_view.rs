@@ -51,8 +51,7 @@ pub fn advanced(ui: &mut Ui, st: &mut State) {
         ui.set_max_width(440.0);
         ui.label(
             tr("These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n\n\
-             A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy.\n\n\
-             Nothing is written until you save. Until then, Revert undoes everything since the last save."),
+             A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy."),
         );
         ui.add_space(6.0);
         ui.horizontal(|ui| {

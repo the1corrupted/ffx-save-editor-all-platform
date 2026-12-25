@@ -1676,7 +1676,7 @@ msgid "Moved. Use Save As with an unused slot, so your original save stays as it
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Moved. Gil, items and battles were added where listed. New nodes are pending in the Sphere Grid window until you save. Use Save As with an unused slot, so your original save stays as it is."
+msgid "Moved. Gil, items and battles were added where listed. Use Save As with an unused slot, so your original save stays as it is."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -1891,6 +1891,7 @@ msgstr ""
 #: ffx-gui/src/equipment.rs
 #: ffx-gui/src/items.rs
 #: ffx-gui/src/questions.rs
+#: ffx-gui/src/save_check.rs
 #: ffx-gui/src/unmapped_view.rs
 msgid "Cancel"
 msgstr ""
@@ -1918,7 +1919,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal. The nodes show as pending in the sphere grid window until you save.\n"
+"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal.\n"
 "Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
 "Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
 "Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
@@ -1970,7 +1971,7 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid ""
-"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows unsaved changes to Yuna.\n"
+"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\n"
 "The field is what Aeon's Soul has added to this aeon."
 msgstr ""
 
@@ -2170,7 +2171,7 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{problem}. Saving does this."
+msgid "The game never uses this gauge. {problem}, in the ⚠ list."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2287,7 +2288,7 @@ msgid "The open save has the other save's value."
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
-msgid "Take the other save's value, as an unsaved change:"
+msgid "Take the other save's value:"
 msgstr ""
 
 #: ffx-gui/src/details_window.rs
@@ -3440,6 +3441,30 @@ msgstr ""
 msgid "Discard and continue"
 msgstr ""
 
+#: ffx-gui/src/save_check.rs
+msgid "Check before exporting"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check before saving"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Unverified or potentially dangerous values have been set."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Check the ⚠ for details."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Export anyway"
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "Save anyway"
+msgstr ""
+
 #: ffx-gui/src/sphere_window.rs
 msgid "locked"
 msgstr ""
@@ -4118,9 +4143,7 @@ msgstr ""
 msgid ""
 "These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n"
 "\n"
-"A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy.\n"
-"\n"
-"Nothing is written until you save. Until then, Revert undoes everything since the last save."
+"A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy."
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -4215,45 +4238,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{problem}. Saving or exporting this will restore them to their maximum values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will correct them to known safe values."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{problem}. Saving or exporting this will turn it back on."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets their current HP and MP to the maximum, armor included. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Turns them back on. Saving does this too."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Current HP and MP now match the maximum"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The overdrive gauges now have values the game uses"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "The missing overdrives are on again"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "{a} and {b}"
 msgstr ""
 
@@ -4313,7 +4297,7 @@ msgstr[1] ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{gauge} / {max} will be corrected to {new_gauge} / {new_max}"
+msgid "{gauge} / {max}, Fix sets {new_gauge} / {new_max}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4358,11 +4342,6 @@ msgid "Blitzball: {n} thing doesn't look like a normal save"
 msgid_plural "Blitzball: {n} things don't look like a normal save"
 msgstr[0] ""
 msgstr[1] ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
-msgid "{who}: {overdrives} will be turned on"
-msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu has a Fury for a spell she doesn't know"
@@ -4578,6 +4557,18 @@ msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
+msgid "Sets their current HP and MP to the maximum, armor included."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets the maximum to what the game uses, 100 or 20 for an aeon, and lowers a gauge that is over it."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Turns them back on."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
 msgid "Turns them off. To use one, teach Lulu its spell instead."
 msgstr ""
 
@@ -4610,7 +4601,7 @@ msgid "Keeps each character's first slot and empties the later ones."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save."
+msgid "Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4641,10 +4632,6 @@ msgid "Activates every {stat} node on the sphere grid for {who} (+{all}) and low
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "The nodes show as pending until you save."
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{n} can cause trouble in the game"
 msgid_plural "{n} can cause trouble in the game"
@@ -4657,6 +4644,18 @@ msgid "{n} to review, nothing is broken"
 msgid_plural "{n} to review, nothing is broken"
 msgstr[0] ""
 msgstr[1] ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Current HP and MP now match the maximum"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The overdrive gauges now have values the game uses"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "The missing overdrives are on again"
+msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Lulu's Furies now match her spells"
@@ -4742,10 +4741,6 @@ msgstr ""
 
 #: ffx-gui/src/widgets.rs
 msgid "All"
-msgstr ""
-
-#: ffx-gui/src/widgets.rs
-msgid "Not saved yet."
 msgstr ""
 
 #: ffx-gui/src/widgets.rs

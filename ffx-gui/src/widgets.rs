@@ -8,7 +8,7 @@ use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
-use ffx_core::translate::{self, msg, thousands, tr, trn};
+use ffx_core::translate::{self, thousands, tr, trn};
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -486,11 +486,9 @@ pub struct Unsaved {
 fn unsaved_counts(ui: &mut Ui, counts: &[Unsaved]) {
     for c in counts.iter().filter(|c| !c.names.is_empty()) {
         let text = RichText::new((c.what)(c.names.len())).color(c.state.color());
-        ui.label(text).on_hover_text(format!("{}\n\n{}", translate::list(&c.names), tr(NOT_SAVED)));
+        ui.label(text).on_hover_text(translate::list(&c.names));
     }
 }
-
-const NOT_SAVED: &str = msg!("Not saved yet.");
 
 /// The words of an `add_list`.
 pub struct ListText<'a> {
@@ -562,7 +560,7 @@ pub fn add_list(
             }
             let name = RichText::new(l.name);
             if l.added {
-                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(format!("{}\n{}", tr(NOT_SAVED), l.tip));
+                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(&l.tip);
             } else {
                 ui.label(name).on_hover_text(&l.tip);
             }
@@ -682,10 +680,7 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: 
         (true, false) => tr!("Lulu doesn't know {spell}, but the save has this Fury. The ⚠ list has a Fix.", spell = tr(spell.label)),
         (false, _) => tr!("Lulu unlocks this with {spell}, on the sphere grid or under Abilities.", spell = tr(spell.label)),
     };
-    let mut tip = format!("{owner}{why}\n{}", bit_tip(f.offset, f.bit));
-    if state.pending() {
-        tip = format!("{}\n{tip}", tr(NOT_SAVED));
-    }
+    let tip = format!("{owner}{why}\n{}", bit_tip(f.offset, f.bit));
     ui.horizontal(|ui| {
         // The mark is where the other overdrives have their checkbox.
         ui.spacing_mut().item_spacing.x = ui.spacing().icon_spacing;
