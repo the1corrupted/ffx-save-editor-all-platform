@@ -307,7 +307,7 @@ Equipment record. "Slot 1" to "Slot 12" are records 0-11 and "Slot 13" to "Slot 
 | +5 | 0 weapon, 1 armor |
 | +6 | who wears it, 0xFF = nobody |
 | +7 | unknown, never written; 0 on every item in every save checked |
-| +8 to +10 | damage formula, attack power, critical hit %: 1, 16 and 3 on all party gear, armor too, except the formula of celestial weapons |
+| +8 to +10 | damage formula, attack power, critical hit %: 1, 16 and 3 on nearly all party gear, armor too. Celestial weapons have another formula. Bombs, Grenade and Puroboros drop gear with attack 18, the Monster Arena's creations and the Dark Aeons with critical 6, Penance with 10 (monster data in FFX-RNG-tracker). All shop and starting gear is 16 and 3; there is no table for chests, but none in the saves checked differ |
 | +11 | auto-ability capacity |
 | +12, +13 | appearance |
 | +14 to +21 | four auto-abilities, 2 bytes each |
@@ -510,7 +510,8 @@ names in place of the old ones where they are known, so the save is right even b
 PS2-size saves hold leftovers of other names in +18 and +19, so an export from PS2 compares the
 names with the known defaults instead. Every save and export keeps the detected language unless
 another one is picked. The 110 developer saves in the HD Remaster hold 0 (Japanese) in byte 12 next to
-English names, so pick English to use one in an English game. Writing a PS2 save never changes
+English names, and so does a North American PS2 save. So for a PS2 save with 0 there, `language::detected` says English if someone
+has the English default name and nobody the Japanese one, and an export is in English unless another language is picked. Writing a PS2 save never changes
 these bytes. The PS2 region isn't in the save itself: it is in the name of the memory card folder.
 
 ### Chapter skip

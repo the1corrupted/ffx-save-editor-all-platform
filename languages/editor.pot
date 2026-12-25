@@ -2681,11 +2681,18 @@ msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula. Advanced Override lets you change them."
+msgid "Nearly all gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. Advanced Override lets you change them."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
-msgid "All gear in the game has attack power 16 and critical hit +3%. Other values haven't been tested in the game."
+msgid ""
+"Not normally in the game. Its gear has attack power 16 or 18, and critical hit +3%, +6% or +10%.\n"
+"\n"
+"Going by the game's damage formula, normal attacks scale with attack power: 255 would hit about 16 times as hard as 16, up to the damage limit. A very high critical hit would make nearly every hit critical. This hasn't been tested in the game."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Attack power this high could break the damage in battle. Going by the game's damage formula, a very strong character's hit could go past what a 32-bit number holds, which might heal the enemy instead of hurting it. This hasn't been tested in the game. Gear in the game has 16 or 18."
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -4495,12 +4502,22 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{item}: untested attack power or critical hit"
+msgid "{item}: attack power of {n} or more could break the damage in battle"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "{n} items have an untested attack power or critical hit"
+msgid "{n} items have an attack power of {limit} or more, which could break the damage in battle"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{item}: attack power or critical hit not normally in the game"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an attack power or critical hit not normally in the game"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4586,7 +4603,11 @@ msgid "Keeps the first one and empties the other slots. The slots stay free for 
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Sets Attack Power to 16 and Critical Hit +% to 3 on every item listed."
+msgid "Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets Attack Power to 16 on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4690,6 +4711,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Attack power and critical hit are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Attack power is back to normal"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

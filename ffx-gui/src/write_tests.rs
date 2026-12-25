@@ -228,10 +228,32 @@ fn odd_combat_values_take_one_line() {
     let new = warnings::list(&s);
     assert_eq!(new.len(), before + 2);
     let attack = new.iter().find(|w| w.fix == Some(Fix::AttackAndCritical)).unwrap();
-    assert_eq!(attack.text, format!("{} items have an untested attack power or critical hit", used.len()));
+    assert_eq!(attack.text, format!("{} items have an attack power or critical hit not normally in the game", used.len()));
     assert!(attack.soft && attack.tip.contains(&format!("and {} more", used.len() - 12)), "{}", attack.tip);
     let formula = new.iter().find(|w| w.fix == Some(Fix::DamageFormula)).unwrap();
     assert_eq!(formula.text, format!("{} items have an unexpected damage formula", used.len()));
+}
+
+/// From 200 on, attack power has a yellow line of its own.
+#[test]
+fn a_risky_attack_power_is_yellow() {
+    use crate::warnings::{self, Fix, Warning};
+    use ffx_core::equipment as eq;
+    let mut s = fixtures::save(fixtures::LATER);
+    let first = eq::list().into_iter().find(|e| eq::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).unwrap().record;
+    let about = |s: &ffx_core::save::Save| -> Vec<Warning> {
+        warnings::list(s).into_iter().filter(|w| matches!(w.fix, Some(Fix::AttackAndCritical | Fix::RiskyAttack))).collect()
+    };
+    let mut kinds = |attack: u8, critical: u8| -> Vec<_> {
+        eq::set_attack_power(&mut s, first, attack).unwrap();
+        eq::set_critical(&mut s, first, critical).unwrap();
+        about(&s).iter().map(|w| (w.soft, w.fix.unwrap())).collect()
+    };
+    assert_eq!(kinds(18, 6), []);
+    assert_eq!(kinds(199, 3), [(true, Fix::AttackAndCritical)]);
+    assert_eq!(kinds(200, 3), [(false, Fix::RiskyAttack)]);
+    assert_eq!(kinds(16, 255), [(true, Fix::AttackAndCritical)]);
+    assert_eq!(kinds(255, 255), [(false, Fix::RiskyAttack), (true, Fix::AttackAndCritical)]);
 }
 
 /// The Actions menu adds one item as one undo step, and the combat values stay locked without the override.
@@ -1441,7 +1463,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     }
     let soft_text = format!("Tidus: base Defense {}. {top} is the recommended maximum. See Help.", top + 1);
     let grey: Vec<_> = first.iter().skip_while(|w| !w.soft).map(|w| w.text.as_str()).collect();
-    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: untested attack power or critical hit", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
+    assert_eq!(grey, ["Lulu, Valefor and Ifrit are low on HP", &soft_text, "Yuna: base HP 20,000 goes over 9,999. Equip Break HP Limit armor, or lower it to 9,123.", "Valefor has an Aeon's Soul bonus that goes over the maximum. The extra does nothing", "Cindy has abilities the game normally doesn't give", "Guardian Armguard in equipment slot 1: No Encounters more than once", "Guardian Armguard in equipment slot 1: attack power or critical hit not normally in the game", "Guardian Armguard in equipment slot 1: unexpected damage formula", "Blitzball: Tidus's technique slots don't match the level"], "last, and all of them");
     assert!(!app.unsaved() && folder.untouched(), "looking changes nothing");
     // The hover text gives the numbers the fix arrives at.
     let tip = warnings::Fix::Stat { ch: 0, stat: strength }.tip(&odd);

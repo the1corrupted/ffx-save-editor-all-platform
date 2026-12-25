@@ -100,10 +100,18 @@ pub fn stored_name(save: &Save) -> String {
     }
 }
 
-/// The language to write unless the user picks another: the save's own, or `None` (leave it as it
-/// is) if that is unknown.
-pub fn default_choice(save: &Save) -> Option<Language> {
-    Language::from_byte(stored(save))
+/// The language a save is in, and the one to write unless the user picks another. `None` (leave it as it is) if that is
+/// unknown. PS2 saves hold 0 (Japanese) next to English names too, so there the names decide.
+pub fn detected(save: &Save, platform: Platform) -> Option<Language> {
+    match Language::from_byte(stored(save))? {
+        Language::Japanese if platform == Platform::Ps2 && has_english_names(save) => Some(Language::English),
+        lang => Some(lang),
+    }
+}
+
+/// The detected language's name, or the stored number if it isn't a known one.
+pub fn detected_name(save: &Save, platform: Platform) -> String {
+    detected(save, platform).map_or_else(|| stored_name(save), |l| l.name().to_string())
 }
 
 /// Set the language of a save that is about to be written for `target`. Returns the characters
@@ -269,6 +277,12 @@ fn has_japanese_name(save: &Save, ch: usize) -> bool {
     !JAPANESE_NAMES[ch].is_empty() && name_bytes(save, ch) == JAPANESE_NAMES[ch]
 }
 
+/// Whether at least one character has the English default name, and nobody the Japanese one.
+fn has_english_names(save: &Save) -> bool {
+    let english = |ch| name_in(Language::English, ch) == name_bytes(save, ch);
+    (0..CHARACTER_COUNT).any(english) && !(0..CHARACTER_COUNT).any(|ch| has_japanese_name(save, ch))
+}
+
 /// Whether the name is one the game gives, in any language it is known in, or none at all.
 pub fn is_default_name(save: &Save, ch: usize) -> bool {
     let name = name_bytes(save, ch);
@@ -372,6 +386,25 @@ mod tests {
         let mut s = ps2();
         assert_eq!(apply(&mut s, Platform::Ps2, Platform::Steam, Some(Language::English)), Some(vec![]));
         assert!(s.buf == later().buf);
+    }
+
+    #[test]
+    fn names_decide_the_language_of_a_ps2_save() {
+        let mut s = ps2();
+        assert_eq!(detected(&s, Platform::Ps2), Some(Language::English));
+        assert_eq!(detected_name(&s, Platform::Ps2), "English");
+        // On the other platforms the byte is right.
+        assert_eq!(detected(&s, Platform::Steam), Some(Language::Japanese));
+        set_character_name(&mut s, 0, "Shuyin").unwrap();
+        assert_eq!(detected(&s, Platform::Ps2), Some(Language::English), "the other names are still English");
+        for ch in 0..CHARACTER_COUNT {
+            set_character_name(&mut s, ch, "Shuyin").unwrap();
+        }
+        assert_eq!(detected(&s, Platform::Ps2), Some(Language::Japanese), "nothing says English");
+        assert_eq!(detected(&in_language(Language::Japanese), Platform::Ps2), Some(Language::Japanese));
+        let mut s = ps2();
+        s.buf[LANGUAGE_OFFSET] = 7;
+        assert_eq!((detected(&s, Platform::Ps2), detected_name(&s, Platform::Ps2)), (None, stored_name(&s)));
     }
 
     #[test]

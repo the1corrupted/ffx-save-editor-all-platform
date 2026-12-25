@@ -398,4 +398,20 @@ mod tests {
         t.click("Save");
         assert!(!t.app.unsaved() && !t.folder.untouched(), "{}", t.app.status);
     }
+
+    /// An attack power that could overflow in battle asks, one that is only odd doesn't.
+    #[test]
+    fn a_risky_attack_power_asks() {
+        for (attack, asks) in [(18, false), (199, false), (200, true)] {
+            let folder = Folder::new(&format!("risky-attack-{attack}"), &[("ffx_012", fixtures::LATER)]);
+            let ctx = egui::Context::default();
+            let mut app = App::empty();
+            app.open(&folder.dir.join("ffx_012"));
+            let s = app.session.as_mut().unwrap();
+            ffx_core::equipment::set_attack_power(&mut s.opened.save, 0, attack).unwrap();
+            s.dirty = true;
+            app.request_write(&ctx, Write::Save);
+            assert_eq!((app.save_check.asking.is_some(), folder.untouched()), (asks, asks), "{attack}");
+        }
+    }
 }
