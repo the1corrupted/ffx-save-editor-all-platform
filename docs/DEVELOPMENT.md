@@ -298,7 +298,10 @@ What is said here comes from saves the game wrote, or was seen in the Steam vers
 * **The developer saves**: 110 saves that Square Enix ships inside the HD Remaster, in `FFX_Data.vbf` under
   `ffx_data/gamedata/ps3data/savesforviewer/` (`1` to `110`). They are PS2 size, on the International Expert grid, with valid checksums, in story order from
   42 to 3210, and look like one whole playthrough. They are Square Enix's data: never commit them, or saves built from them.
-* **Players' saves** from the Steam version and a few from the PS2. They aren't in the repository.
+* **Players' saves** from the Steam version, and six from the PS2. They aren't in the repository. The PS2 ones come from four playthroughs:
+  one near the end of the story with only Wakka's celestial weapon (three saves), one a little later (story 3250) with everything, called the complete one below, one near the end without Tidus's and Wakka's
+  celestial weapons, and one that looks made with a cheat device. That last one has four celestial weapons at full power without any of their flags, and five technique slots on a level 3
+  blitzball player, so little is based on it.
 
 Other projects, for facts and names. No code from the first three is used:
 
@@ -525,10 +528,12 @@ under their own part below. Names for many more values are in `unmapped.rs`.
 
 **Shown by comparing saves.** The value changes together with what it stands for. None of these was edited and then loaded.
 
-| Address | Meaning | Seen at developer save |
+| Address | Meaning | Seen at developer save, or in a PS2 save where it says so |
 |---|---|---|
-| 3193 | celestial weapon found: bit 0 Tidus, 1 Yuna, 4 Kimahri | 85, 86, 95 |
-| 3244 | crest used: bit 0 Tidus, 1 Yuna, 3 Kimahri | 104, 86, 95 (bits 0 to 6 are all on at 105) |
+| 3193 | celestial weapon found: bit 0 Tidus, 1 Yuna, 4 Kimahri, 2 Wakka | 85, 86, 95. Wakka: the only bit on in the PS2 playthrough that has only his weapon, and off in the one that lacks his and Tidus's. Bits 3, 5 and 6 are Auron, Lulu and Rikku, in an unknown order |
+| 3244 | crest used: bit 0 Tidus, 1 Yuna, 3 Kimahri, 4 Wakka | 104, 86, 95 (bits 0 to 6 are all on at 105). Wakka by elimination: in the PS2 save without his and Tidus's weapons, bits 0 and 4 are the only ones off |
+| 3245 | crest and sigil used: bit 0 Tidus, 1 Yuna | 105. A PS2 save where only Yuna's, Auron's and Rikku's weapons are at full power has bits 1, 2 and 6 on, so 2 and 6 are Auron and Rikku, in an unknown order |
+| 5798-5810 | blitzball league: wins, losses and round | PS2 saves, see [Editable values](#editable-values) |
 | 3260 | Jecht's Spheres: bit 7 Macalania, 6 Gagazet, 1 Thunder Plains, 4 Luca | 56, 91, 95, 105 |
 | 3264 | bit 0 Summoner's Soul, 1 Aeon's Soul, along with the key items | 48, 82 |
 | 3265 | airship's list: bit 3 Highbridge, 0 Baaj, 1 Sin | 103, 104, 105 (Sin goes off at 106) |
@@ -714,8 +719,10 @@ game, which adds each one.
   Fury of a spell she knows: a save with 15 spells and 4 Furies had all 15 once the game had written it again. It doesn't take one away. Opening a save does what the
   game does (`overdrives::sync`). One without its spell is left on, with a gray warning. `edit::set_character_flag`, which every
   ability change goes through, does the same to the Fury (`overdrives::follow_spell`). If she knows no Black Magic, Fire Fury stays.
-* **Yojimbo** has no overdrive in the list. His card has `misc::YOJIMBO` instead. The compatibility (15844) is 128 until he is hired. Its mode (15848)
-  is stored as 2 in every save checked, also before he is hired, so it isn't confirmed which answer to him each number stands for.
+* **Yojimbo** has no overdrive in the list. His card has `misc::YOJIMBO` instead. The compatibility (15844) is 128 until he is hired, or 50 in the PS2 playthrough
+  that hasn't hired him. Its mode (15848) may be the answer given to him (712) minus one, but that isn't confirmed. Answer 3 goes with mode 2 in the developer saves and a PS2 save.
+  Answer 1 with 0, and 2 with 1, are in one PS2 save each, and the save with answer 2 is the one that looks cheated. Before he is hired the mode is 2 in the
+  developer and Steam saves and 0 on the PS2.
 
 ## Equipment
 
@@ -794,11 +801,12 @@ Formula 17 is High HP, 18 High MP and 19 Low HP.
 
 | Stage | Abilities | Switches |
 |---|---|---|
-| found (seen for Tidus) | No AP | 3193, in another order |
-| crest used | No AP, Double Overdrive | 3244 |
-| crest and sigil used | Tidus: Evade & Counter, Magic Counter, Triple Overdrive, Break Damage Limit. Yuna: One MP Cost, Double AP, Triple Overdrive, Break Damage Limit | 3245 |
+| found (seen for Tidus and Wakka) | No AP | 3193, in another order |
+| crest used (seen for all but Tidus and Yuna) | No AP, Double Overdrive | 3244 |
+| crest and sigil used | Tidus: Evade & Counter, Magic Counter, Triple Overdrive, Break Damage Limit. Yuna: One MP Cost, Double AP, Triple Overdrive, Break Damage Limit. The others: `shortcuts::CELESTIALS` | 3245 |
 
-The last stage was seen for Tidus and Yuna only. `misc::CELESTIAL_WEAPONS` has the bits that are proven for a character.
+The last stage is in the developer saves for Tidus and Yuna, and in the complete PS2 save for all seven. A second PS2 save has it for Yuna, Auron and Rikku.
+`misc::CELESTIAL_WEAPONS` has checkboxes for Tidus, Yuna and Kimahri. Wakka's found and crest bits are known too, from saves, but don't have one yet.
 
 ### Ready-made gear
 
@@ -806,8 +814,8 @@ The Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To chan
 
 * A test checks that every ability, name and look is one the owner's gear can have. Every piece fills all four slots, except the blank ones.
 * Each piece has its own look among the character's standard ones, but Auron and Rikku have only four, so their AP farming weapon shares the blank one's.
-* The looks, formulas and other bytes of all seven celestial weapons, and the abilities of Tidus's and Yuna's at full power, are from real saves.
-  The full-power abilities of the other five are from guides, and that the others are found with nothing but No AP, like Tidus's, is assumed.
+* The looks, formulas and other bytes of all seven celestial weapons are from real saves. So are their abilities at full power: those of the five that came from
+  guides match the complete PS2 save. That all are found with nothing but No AP was seen for Tidus and Wakka, and is assumed for the others.
 
 ### Copy and paste
 
@@ -1006,7 +1014,8 @@ decimal, numbers are little-endian, `p` is a player (0 to 59) and `t` a team: 0 
 
 "Real saves" below are the Steam fixtures and the points of the chapter table, which hold the blitzball
 data of one whole playthrough: 11 different states and 660 player records, with one finished tournament
-and no league.
+and no league. "PS2" means players' PS2 saves (see [Saves and sources we compare with](#saves-and-sources-we-compare-with)): three of the four
+playthroughs have league results.
 
 ### Editable values
 
@@ -1023,21 +1032,21 @@ and no league.
 | 5792, 5793 | 1 | winner of the match of team 1, of team 4 | yes |
 | 5794, 5795, 5796 | 1 | teams of the match for third place, and its winner | yes |
 | 5797 | 1 | champion | yes |
-| 5798 + t, 5804 + t | 1 | league games won, lost. Karifean/FFXDataParser has the same places | no, always 0 |
-| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1". Karifean/FFXDataParser has the same place | no, always 0 |
-| 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4 |
+| 5798 + t, 5804 + t | 1 | league games won, lost. Karifean/FFXDataParser has the same places | PS2: wins and losses add up to the same, 27 and 27, 23 and 23, 2 and 2. One doubt: in the first, the Aurochs have 10 wins but 4 in total (6034) |
+| 5810 | 1 | league round, 0 for round 1; 10 is "Reset to Round 1". Karifean/FFXDataParser has the same place | PS2: 10 after 10 league wins, 1 after two decided games, and 0 |
+| 5855 | 1 | tournament status: 0 no data, 1 to 3 none, 4 to 6 new, 20 to 22 rounds 1 to 3 | 0 to 4. PS2: 7 too, meaning unknown |
 | 5958 | 14 x 1 | markers for won matches, see below | yes |
-| 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4 |
+| 5973 | 1 | rank from total wins: 4, then 5 to 9 from 5, 15, 25, 35 and 40 wins | only 4. PS2: 9 with 48 wins |
 | 5974 + p | 1 | contract, games left; 255 is no limit (Tidus, and Wakka until late in the game) | yes |
 | 6034 | 2 | total games won | yes |
 | 6036 + 2p | 2 | experience, in total | yes |
-| 6356 + 2p | 2 | league goals | no, always 0 |
+| 6356 + 2p | 2 | league goals | PS2: only in the saves that have league results |
 | 6476 + 2p | 2 | tournament goals | yes |
 | 6596 + 2p | 2 | salary per game | yes |
 | 6716, 6718, 6720 | 2 | league prizes, 1st to 3rd | yes |
-| 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | no, always 0 |
-| 6728, 6730 | 2 | top scorer prizes, league and tournament | league only |
-| 6732 + 4p, 6972 + 4p | 4 | Tech Finds, same bits as the techniques known. Karifean/FFXDataParser has the same place as "?BlitzballPlayerUncoveredTechs", question mark included. The meaning is taken from the prize called Tech Find | no, always 0 |
+| 6722, 6724, 6726 | 2 | tournament prizes, 1st to 3rd | PS2: codes that fit the list |
+| 6728, 6730 | 2 | top scorer prizes, league and tournament | league only. PS2: both |
+| 6732 + 4p, 6972 + 4p | 4 | Tech Finds, same bits as the techniques known. Karifean/FFXDataParser has the same place as "?BlitzballPlayerUncoveredTechs", question mark included. The meaning is taken from the prize called Tech Find | no, 0 in every save so far |
 
 ### Match data, not editable
 
@@ -1059,19 +1068,19 @@ The names are from Karifean/FFXDataParser, whose offsets are 64 lower:
 0 random, 1 to 100 items, 101 to 160 techniques (100 + technique), 187 to 189 Attack,
 Status and Aurochs Reels. The item codes come from the Java list. Several share an item, and the editor adds
 the code to the name of those. The Java list has a second set for the reels (287 to 289) and for "Tech Find"
-(186, 286), and also holds formations, team names and blanks (65, 69, 85, 96, 161 to 185, 190 to 199). None
-of these are confirmed as prizes, so the editor shows them if a save has them but doesn't offer them. The
+(186, 286), and also holds formations, team names and blanks (65, 69, 85, 96, 161 to 185, 190 to 199). One of them
+is a real prize: 286, Tech Find, is first prize of the tournament in PS2 saves from two playthroughs. The others aren't confirmed, so the editor shows them if a save has them but doesn't offer them. The
 reels at 187 to 189 match Fahrenheit's notes.
 
 ### Rules
 
-All of them hold in every real save:
+All of them hold in every real save, except the slots of one player in the PS2 save that looks cheated:
 
 * A player is on one team at most, a roster has no gaps, and the team size is its number of players.
 * Free agents have no contract games left. Tidus always has 255, on the team or off. Wakka has 255 until his
   drops to 0 late in the playthrough, probably when he becomes a free agent on the airship. Opponents can be signed in the game once their contract runs out, so 0 is allowed on a
   team too.
-* Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide.
+* Slots open at levels 3, 7, 12, 20 and 30. The last three are from a guide. A PS2 save has all five open from level 63 to 99, which fits.
 * Tidus knows the Jecht Shot only if "Jecht Shot Challenge Success" (3176.0 and 1072.3) is on. The flag comes first, on the
   S.S. Winno, and the technique by story 583, in Luca. In a save where the challenge was failed both stay off. The flag
   is believed to only change what Yuna says afterwards, not whether the technique works. No save or game test confirms that
@@ -1093,8 +1102,8 @@ and that Wakka retires after the Luca tournament, can be signed again for 1 gil 
 [never signed by other teams](https://finalfantasy.fandom.com/wiki/Wakka_(Final_Fantasy_X_party_member)).
 The saves agree: Wakka is off the roster in all but the Luca tournament, and Tidus is off it only there, while
 Wakka plays in his place (`ffx_012`). So the editor never takes Tidus off the Aurochs, lets Wakka leave and
-return, and keeps both away from other teams. A signed Wakka gets a normal contract if his was 0. That is a
-guess, since no save has him signed after Luca.
+return, and keeps both away from other teams. A signed Wakka gets a normal contract if his was 0. That
+matches the complete PS2 save, which has him on the Aurochs with 54 games left.
 
 ### Markers
 

@@ -6081,7 +6081,7 @@ msgid "Celestial weapons found"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Probably bits 2, 3, 5 and 6 are Auron, Wakka, Lulu and Rikku, in an unknown order."
+msgid "Bit 2 is Wakka. Bits 3, 5 and 6 are Auron, Lulu and Rikku, in an unknown order."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6109,7 +6109,7 @@ msgid "Celestial weapons with the crest"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Probably bit 2 is Auron, 4 Wakka, 5 Lulu, 6 Rikku."
+msgid "Bit 4 is Wakka. Probably bit 2 is Auron, 5 Lulu, 6 Rikku."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
