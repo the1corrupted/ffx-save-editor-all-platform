@@ -304,7 +304,7 @@ msgid "Frag Grenade"
 msgstr ""
 
 #. Item
-msgid "Sleeping Grenade"
+msgid "Sleeping Powder"
 msgstr ""
 
 #. Item
@@ -336,7 +336,7 @@ msgid "Supreme Gem"
 msgstr ""
 
 #. Item
-msgid "Poison Gem"
+msgid "Poison Fang"
 msgstr ""
 
 #. Item
@@ -595,7 +595,7 @@ msgid "Amulet"
 msgstr ""
 
 #. Item
-msgid "Door To Tomorrow"
+msgid "Door to Tomorrow"
 msgstr ""
 
 #. Item
@@ -2248,11 +2248,11 @@ msgid "Auto-Shell"
 msgstr ""
 
 #. Ability of a weapon or armor
-msgid "Beserk Ward"
+msgid "Berserk Ward"
 msgstr ""
 
 #. Ability of a weapon or armor
-msgid "Beserkproof"
+msgid "Berserkproof"
 msgstr ""
 
 #. Ability of a weapon or armor
@@ -2960,7 +2960,7 @@ msgid "Variable Steel"
 msgstr ""
 
 #. Weapon or armor
-msgid "Force Saber"
+msgid "Force Sabre"
 msgstr ""
 
 #. Weapon or armor
@@ -2972,7 +2972,7 @@ msgid "Sorcery Sword"
 msgstr ""
 
 #. Weapon or armor
-msgid "Soldier's Saber"
+msgid "Soldier's Sabre"
 msgstr ""
 
 #. Weapon or armor
@@ -2984,7 +2984,7 @@ msgid "Enchanted Sword"
 msgstr ""
 
 #. Weapon or armor
-msgid "Fencing Saber"
+msgid "Fencing Sabre"
 msgstr ""
 
 #. Weapon or armor
@@ -3622,7 +3622,7 @@ msgid "Sheltering Ring"
 msgstr ""
 
 #. Weapon or armor
-msgid "Saviour Ring"
+msgid "Savior Ring"
 msgstr ""
 
 #. Weapon or armor
@@ -5489,7 +5489,7 @@ msgid "Element Save"
 msgstr ""
 
 #. Weapon or armor
-msgid "Recovery Armguard"
+msgid "Armsling"
 msgstr ""
 
 #. Weapon or armor
@@ -6054,7 +6054,7 @@ msgid "Auto Bangle"
 msgstr ""
 
 #. Weapon or armor
-msgid "Black Bangle"
+msgid "Black Ribbon"
 msgstr ""
 
 #. Weapon or armor
@@ -6515,6 +6515,10 @@ msgstr ""
 
 #. Weapon or armor
 msgid "Lights Out"
+msgstr ""
+
+#. Weapon or armor
+msgid "Mage Husher"
 msgstr ""
 
 #. Weapon or armor

@@ -10,7 +10,7 @@ use crate::tables::Entry;
 pub enum AbilityKind {
     Weapon,
     Armor,
-    /// Found on both weapons and armor (No Encounters).
+    /// Found on both weapons and armor (No Encounters, Magic Counter).
     Both,
     /// No known rule (No AP, Aeon Immunities); allowed anywhere.
     Any,
@@ -69,6 +69,7 @@ mod tests {
         assert_eq!(kind("Fire Eater"), Some(Armor));
         assert_eq!(kind("No Encounters"), Some(Both));
         assert!(fits(kind("No Encounters"), true) && fits(kind("No Encounters"), false));
+        assert_eq!(kind("Magic Counter"), Some(Both));
         assert!(!fits(kind("Auto-Haste"), false));
     }
 }
