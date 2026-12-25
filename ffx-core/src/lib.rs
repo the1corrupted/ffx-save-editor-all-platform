@@ -12,6 +12,7 @@ pub mod auto_build;
 pub mod bits;
 pub mod blitzball;
 pub mod bundles;
+pub mod celestial;
 pub mod changes;
 pub mod chapter;
 pub mod copying;

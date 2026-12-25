@@ -1047,6 +1047,33 @@ fn the_jecht_shot_without_its_flag_gets_a_gray_warning() {
     assert!(folder.untouched());
 }
 
+/// A celestial weapon from the Actions menu has none of its story flags, so the list offers to turn them on.
+#[test]
+fn celestial_weapons_without_their_flags_get_a_gray_warning() {
+    use crate::warnings::{self, Fix};
+    use ffx_core::{celestial, shortcuts};
+    let folder = Folder::new("celestial", &[("ffx_012", fixtures::LATER)]);
+    let mut app = App::empty();
+    app.open(&folder.dir.join("ffx_012"));
+    fn save(app: &mut App) -> &mut ffx_core::save::Save {
+        &mut app.session.as_mut().unwrap().opened.save
+    }
+    let warning = |app: &mut App| warnings::list(save(app)).into_iter().find(|w| w.fix == Some(Fix::Celestials));
+    assert_eq!(warning(&mut app), None);
+    let all = shortcuts::celestials().unwrap();
+    // Tidus's at full power, then Wakka's as found.
+    all[1].add(save(&mut app)).unwrap();
+    let one = warning(&mut app).unwrap();
+    assert!(one.soft && one.text == "There's a celestial weapon without all the flags marked");
+    assert_eq!(one.tip, "Tidus: weapon found\nTidus: crest used\nTidus: crest and sigil used");
+    all[8].add(save(&mut app)).unwrap();
+    let two = warning(&mut app).unwrap();
+    assert!(two.text.starts_with("There are 2 ") && two.tip.ends_with("\nWakka: weapon found"));
+    app.fix(Fix::Celestials);
+    assert_eq!(warning(&mut app), None);
+    assert!(celestial::unmarked(save(&mut app)).is_empty() && app.unsaved() && folder.untouched());
+}
+
 /// The Abilities card adds and removes what its tab says. For a party member that waits on the grid; an aeon's goes into the save.
 #[test]
 fn the_ability_tabs_edit_their_own_kind() {
