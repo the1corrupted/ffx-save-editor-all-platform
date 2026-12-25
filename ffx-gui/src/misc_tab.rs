@@ -7,12 +7,14 @@ use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_w
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::actions::{self, MiscAction};
 use ffx_core::bits::MultiFlag;
-use ffx_core::edit::{CHARACTERS, KIMAHRI, TIDUS, YUNA};
+use ffx_core::celestial;
+use ffx_core::edit::CHARACTERS;
 use ffx_core::flags::{OVERDRIVES, SPECIAL_ABILITIES};
 use ffx_core::misc::{self, Field, Group, Kind, GAME_TIME};
 use ffx_core::monsters::{ARENA, MOST};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
+use ffx_core::sphere::PARTY;
 use ffx_core::translate::{self, msg, tr};
 
 /// Space between cards.
@@ -195,8 +197,7 @@ fn side_quests(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         |ui, _, save| {
             card_fill(ui, tr(misc::CELESTIAL_WEAPONS.title), |ui| {
                 let heads = [tr("Weapon found"), tr("Crest used"), tr("Crest and sigil used")];
-                let who = [TIDUS, YUNA, KIMAHRI].map(|ch| tr(CHARACTERS[ch]));
-                let rows: Vec<_> = who.into_iter().zip(misc::CELESTIAL_WEAPONS.flags.chunks(3).map(|c| c.iter().collect())).collect();
+                let rows: Vec<_> = (0..PARTY).map(|ch| (tr(CHARACTERS[ch]), celestial::steps(ch).iter().collect())).collect();
                 flag_table(ui, save, "celestial", &heads, &rows)
             })
         },

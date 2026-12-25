@@ -43,7 +43,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
-| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon` | values that depend on each other |
+| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon`, `celestial` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build, and new saves: "Generate me a save" and New Game+ |
 | `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
 | `bundles` | the sets of items in the Items tab's Actions menu |
@@ -526,13 +526,19 @@ under their own part below. Names for many more values are in `unmapped.rs`.
 | 17615.7 | Aeon's Soul | works with only this bit set. Its second switch, 3264.1, isn't needed and stayed 0 after using it |
 | 24692 on | commands used, 44 bytes per character, one bit per command. Summon Aeon is command 256, bit 0 of byte 32 in each block, so Ifrit's is 25120.0 and Ixion's 25164.0. For an aeon it means summoned before | with Ifrit's bit off and Ixion's on, Ifrit got the long summoning animation and Ixion the short one. Ifrit's bit was on in the save made afterwards |
 
+**Set by the game's own scripts.** Read from the event scripts of the Steam version with Karifean/FFXDataParser. Every save we have fits, except the PS2
+one that looks made with a cheat device. None of these was edited and then loaded.
+
+| Address | Meaning | Where the scripts set it |
+|---|---|---|
+| 3193 | celestial weapon found: bit 0 Tidus, 1 Yuna, 2 Wakka, 3 Auron, 4 Kimahri, 5 Lulu, 6 Rikku | the chest of each weapon |
+| 3244 | crest used, in party order: bit 0 Tidus, 1 Yuna, 2 Auron, 3 Kimahri, 4 Wakka, 5 Lulu, 6 Rikku | the spring in Macalania Woods, event `mcfr0100` |
+| 3245 | crest and sigil used, in the same order | the same spring |
+
 **Shown by comparing saves.** The value changes together with what it stands for. None of these was edited and then loaded.
 
 | Address | Meaning | Seen at developer save, or in a PS2 save where it says so |
 |---|---|---|
-| 3193 | celestial weapon found: bit 0 Tidus, 1 Yuna, 4 Kimahri, 2 Wakka | 85, 86, 95. Wakka: the only bit on in the PS2 playthrough that has only his weapon, and off in the one that lacks his and Tidus's. Bits 3, 5 and 6 are Auron, Lulu and Rikku, in an unknown order |
-| 3244 | crest used: bit 0 Tidus, 1 Yuna, 3 Kimahri, 4 Wakka | 104, 86, 95 (bits 0 to 6 are all on at 105). Wakka by elimination: in the PS2 save without his and Tidus's weapons, bits 0 and 4 are the only ones off |
-| 3245 | crest and sigil used: bit 0 Tidus, 1 Yuna | 105. A PS2 save where only Yuna's, Auron's and Rikku's weapons are at full power has bits 1, 2 and 6 on, so 2 and 6 are Auron and Rikku, in an unknown order |
 | 5798-5810 | blitzball league: wins, losses and round | PS2 saves, see [Editable values](#editable-values) |
 | 3260 | Jecht's Spheres: bit 7 Macalania, 6 Gagazet, 1 Thunder Plains, 4 Luca | 56, 91, 95, 105 |
 | 3264 | bit 0 Summoner's Soul, 1 Aeon's Soul, along with the key items | 48, 82 |
@@ -800,14 +806,19 @@ They are ordinary records with name index 0 (`00 50`), +3 = 4, attack 16, critic
 
 Formula 17 is High HP, 18 High MP and 19 Low HP.
 
-| Stage | Abilities | Switches |
+| Stage | Abilities | Flags |
 |---|---|---|
-| found (seen for Tidus and Wakka) | No AP | 3193, in another order |
-| crest used (seen for all but Tidus and Yuna) | No AP, Double Overdrive | 3244 |
+| found | No AP | 3193, in the order of the chests |
+| crest used | No AP, Double Overdrive | 3244 |
 | crest and sigil used | Tidus: Evade & Counter, Magic Counter, Triple Overdrive, Break Damage Limit. Yuna: One MP Cost, Double AP, Triple Overdrive, Break Damage Limit. The others: `shortcuts::CELESTIALS` | 3245 |
 
 The last stage is in the developer saves for Tidus and Yuna, and in the complete PS2 save for all seven. A second PS2 save has it for Yuna, Auron and Rikku.
-`misc::CELESTIAL_WEAPONS` has checkboxes for Tidus, Yuna and Kimahri. Wakka's found and crest bits are known too, from saves, but don't have one yet.
+
+* **The flags** are in the table under [What we found out about addresses](#what-we-found-out-about-addresses). `misc::CELESTIAL_WEAPONS` has a checkbox for each of the 21.
+* **The crest scene** at the spring also makes an aeon stronger: Valefor with Yuna's, Yojimbo with Auron's, Ixion with Kimahri's, Ifrit with Wakka's and Shiva with
+  Lulu's. Ticking a flag doesn't do that, and with the flag on the game won't play the scene again.
+* **Fix Celestials** (`ffx-core/src/celestial.rs`) compares the flags with the weapons in the equipment, whose abilities show the stage. A weapon that is further than its flags gives a
+  gray warning, and the fix turns on the flags it proves. It never turns one off or changes a weapon. Not tried in the game yet.
 
 ### Ready-made gear
 
@@ -816,7 +827,7 @@ The Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To chan
 * A test checks that every ability, name and look is one the owner's gear can have. Every piece fills all four slots, except the blank ones.
 * Each piece has its own look among the character's standard ones, but Auron and Rikku have only four, so their AP farming weapon shares the blank one's.
 * The looks, formulas and other bytes of all seven celestial weapons are from real saves. So are their abilities at full power: those of the five that came from
-  guides match the complete PS2 save. That all are found with nothing but No AP was seen for Tidus and Wakka, and is assumed for the others.
+  guides match the complete PS2 save. In the game's scripts, every chest gives the weapon with nothing but No AP.
 
 ### Copy and paste
 
