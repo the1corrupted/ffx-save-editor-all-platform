@@ -3083,11 +3083,7 @@ msgid "Added what was missing at {place}"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Key Items"
-msgstr ""
-
-#: ffx-gui/src/items.rs
-msgid "Filter…"
+msgid "Everything except the Cloudy Mirror, which becomes the Celestial Mirror."
 msgstr ""
 
 #: ffx-gui/src/items.rs
@@ -3095,7 +3091,39 @@ msgid "Get All Key Items"
 msgstr ""
 
 #: ffx-gui/src/items.rs
-msgid "Everything except the Cloudy Mirror, which becomes the Celestial Mirror. The Rusty Sword depends on the save's story flags."
+msgid "The Rusty Sword depends on the save's story flags."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get All Al Bhed Primers"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All 26, so the game translates all Al Bhed."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Get All Crests and Sigils"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "All 14, to power up the celestial weapons in the game. You need the Celestial Mirror to use them."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "You have all of them already."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Other key items stay as they are."
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Key Items"
+msgstr ""
+
+#: ffx-gui/src/items.rs
+msgid "Filter…"
 msgstr ""
 
 #: ffx-gui/src/items.rs

@@ -307,11 +307,11 @@ pub static BLITZ_TECHNIQUES: &[Entry] = &[
 /// Blitzball prizes (two byte codes). (Java line 1549, 204 entries)
 pub static BLITZ_PRIZES: &[Entry] = &[
     Entry::new("Random", &[0, 0]), Entry::new("Attack Reels", &[1, 31]), Entry::new("Status Reels", &[1, 32]),
-    Entry::new("Aurochs Reels", &[1, 33]), Entry::new("Tidus Crest", &[0, 47]), Entry::new("Tidus Sigil", &[0, 54]),
-    Entry::new("Yuna Crest", &[0, 48]), Entry::new("Yuna Sigil", &[0, 55]), Entry::new("Auron Crest", &[0, 49]),
-    Entry::new("Auron Sigil", &[0, 56]), Entry::new("Kimahri Crest", &[0, 50]), Entry::new("Kimahri Sigil", &[0, 57]),
-    Entry::new("Wakka Crest", &[0, 51]), Entry::new("Wakka Sigil", &[0, 24]), Entry::new("Lulu Crest", &[0, 52]),
-    Entry::new("Lulu Sigil", &[0, 58]), Entry::new("Rikku Crest", &[0, 53]), Entry::new("Rikku Sigil", &[0, 59]),
+    Entry::new("Aurochs Reels", &[1, 33]), Entry::new("Sun Crest (Tidus)", &[0, 47]), Entry::new("Sun Sigil (Tidus)", &[0, 54]),
+    Entry::new("Moon Crest (Yuna)", &[0, 48]), Entry::new("Moon Sigil (Yuna)", &[0, 55]), Entry::new("Mars Crest (Auron)", &[0, 49]),
+    Entry::new("Mars Sigil (Auron)", &[0, 56]), Entry::new("Saturn Crest (Kimahri)", &[0, 50]), Entry::new("Saturn Sigil (Kimahri)", &[0, 57]),
+    Entry::new("Jupiter Crest (Wakka)", &[0, 51]), Entry::new("Jupiter Sigil (Wakka)", &[0, 24]), Entry::new("Venus Crest (Lulu)", &[0, 52]),
+    Entry::new("Venus Sigil (Lulu)", &[0, 58]), Entry::new("Mercury Crest (Rikku)", &[0, 53]), Entry::new("Mercury Sigil (Rikku)", &[0, 59]),
     Entry::new("Tech Find", &[1, 30]), Entry::new("Jecht Shot", &[0, 101]), Entry::new("Jecht Shot 2", &[0, 102]),
     Entry::new("Sphere Shot", &[0, 103]), Entry::new("Invisible Shot", &[0, 104]), Entry::new("Venom Shot", &[0, 105]),
     Entry::new("Venom Shot 2", &[0, 106]), Entry::new("Venom Shot 3", &[0, 107]), Entry::new("Nap Shot", &[0, 108]),

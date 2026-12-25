@@ -357,6 +357,20 @@ pub fn get_all_key_items(s: &mut Save) -> R {
     Ok(())
 }
 
+/// Not in the Java editor: some of the key items, such as `PRIMERS`, and no other. `sync_copies` updates the count of primers.
+pub fn get_key_items(s: &mut Save, items: &[MultiFlag]) -> R {
+    items.iter().try_for_each(|f| f.write(s, true).map(|_| ()))
+}
+
+pub fn has_key_items(s: &Save, items: &[MultiFlag]) -> Result<bool, String> {
+    for f in items {
+        if !f.java_checked(s)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 // ------------------------------------------------------------------ misc
 
 // Where the actions below write, for `unmapped` too: other bits there have no field in the editor.
@@ -419,6 +433,8 @@ fn fix_dark_valefor(s: &mut Save) -> R {
 // Some Java buttons also run code every time their dialog's Apply is pressed. These keep summary
 // bytes in step with the data they summarise. Here they run after an edit in the matching area.
 
+/// The crest and the sigil of each of the seven celestial weapons.
+pub static CRESTS_AND_SIGILS: &[MultiFlag] = KEY_ITEMS.split_at(8).1.split_at(14).0;
 /// The 26 Al Bhed Primers.
 pub static PRIMERS: &[MultiFlag] = KEY_ITEMS.split_at(22).1.split_at(26).0;
 
@@ -922,6 +938,27 @@ mod tests {
         assert!(!KEY_ITEMS[0].java_checked(&s).unwrap());
         assert!(KEY_ITEMS[1].java_checked(&s).unwrap());
         assert_eq!(s.u8(3212).unwrap(), 26);
+    }
+
+    #[test]
+    fn get_key_items_leaves_the_others() {
+        assert_eq!((PRIMERS.len(), CRESTS_AND_SIGILS.len()), (26, 14));
+        assert!(PRIMERS.iter().all(|f| f.label.starts_with("Al Bhed Primer")));
+        assert!(CRESTS_AND_SIGILS.iter().all(|f| f.label.contains("Crest") || f.label.contains("Sigil")));
+        for items in [PRIMERS, CRESTS_AND_SIGILS] {
+            let mut s = early();
+            let before = s.clone();
+            assert!(!has_key_items(&s, items).unwrap());
+            get_key_items(&mut s, items).unwrap();
+            assert!(has_key_items(&s, items).unwrap());
+            let bits = |o: usize| items.iter().flat_map(|f| f.bits).filter(|b| b.offset == o).fold(0u8, |m, b| m | 1 << b.bit);
+            for o in 0..s.buf.len() {
+                assert_eq!(s.buf[o], before.buf[o] | bits(o), "byte {o}");
+            }
+            sync_copies(&mut s).unwrap();
+            let primers = PRIMERS.iter().filter(|f| f.java_checked(&s).unwrap()).count();
+            assert_eq!(s.u8(PRIMER_COUNT).unwrap() as usize, primers);
+        }
     }
 
     #[test]

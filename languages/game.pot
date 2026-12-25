@@ -1233,72 +1233,72 @@ msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Tidus Crest"
+msgid "Sun Crest (Tidus)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Tidus Sigil"
+msgid "Sun Sigil (Tidus)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Yuna Crest"
+msgid "Moon Crest (Yuna)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Yuna Sigil"
+msgid "Moon Sigil (Yuna)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Auron Crest"
+msgid "Mars Crest (Auron)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Auron Sigil"
+msgid "Mars Sigil (Auron)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Kimahri Crest"
+msgid "Saturn Crest (Kimahri)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Kimahri Sigil"
+msgid "Saturn Sigil (Kimahri)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Wakka Crest"
+msgid "Jupiter Crest (Wakka)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Wakka Sigil"
+msgid "Jupiter Sigil (Wakka)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Lulu Crest"
+msgid "Venus Crest (Lulu)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Lulu Sigil"
+msgid "Venus Sigil (Lulu)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Rikku Crest"
+msgid "Mercury Crest (Rikku)"
 msgstr ""
 
 #. Key item
 #. Blitzball prize
-msgid "Rikku Sigil"
+msgid "Mercury Sigil (Rikku)"
 msgstr ""
 
 #. Key item

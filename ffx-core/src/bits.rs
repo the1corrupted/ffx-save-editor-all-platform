@@ -228,8 +228,30 @@ mod tests {
 
     #[test]
     fn bits_above_seven_were_normalised() {
-        let sigil = KEY_ITEMS.iter().find(|f| f.label == "Rikku Sigil").unwrap();
+        let sigil = KEY_ITEMS.iter().find(|f| f.label == "Mercury Sigil (Rikku)").unwrap();
         // Java: BitFieldAccessor(17612, 49) -> byte 17618, bit 1
         assert_eq!(sigil.bits[0], Bit::new(17618, 1, true));
+    }
+
+    /// Key item n of the game is bit n from byte 17612. Crests and sigils have the game's names, here and as blitzball prizes.
+    #[test]
+    fn crests_and_sigils_are_named_as_in_the_game() {
+        let signs = [
+            (35, "Sun", "Tidus"),
+            (37, "Moon", "Yuna"),
+            (39, "Mars", "Auron"),
+            (42, "Saturn", "Kimahri"),
+            (44, "Jupiter", "Wakka"),
+            (46, "Venus", "Lulu"),
+            (48, "Mercury", "Rikku"),
+        ];
+        for (n, sign, who) in signs {
+            for (n, kind) in [(n, "Crest"), (n + 1, "Sigil")] {
+                let name = format!("{sign} {kind} ({who})");
+                let item = KEY_ITEMS.iter().find(|f| f.bits[0] == Bit::new(17612 + n / 8, (n % 8) as u8, true)).unwrap();
+                assert_eq!(item.label, name);
+                assert!(crate::tables::BLITZ_PRIZES.iter().any(|e| e.name == name), "{name}");
+            }
+        }
     }
 }
