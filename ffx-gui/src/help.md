@@ -165,6 +165,10 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 - **Sort by** puts the items in order of type, from weak to strong or backwards. This moves them to other slots in the save, so the game shows them in that order too.
 - Below that, **Actions** has the menus **Healing**, **Remedies**, **Attack items**, **Spheres** and **Misc** (support items, distillers and Hypello Potion). Each entry adds that many of one item to what you have, up to 99, and **All of these** adds the whole list. An entry is grayed out if there is no empty slot for a new item, or if you have 99 already.
 - **Add suggested missing items** finds where your save is in the story and adds what you lack there, by the same table as Chapter Skip: healing items, cures and Key Spheres, and the Power, Mana, Speed and Ability Spheres for the sphere levels your party hasn't spent. It doesn't add gil, battles or sphere levels.
+- **Key Items** has an **Actions** menu of its own, above the list:
+  - **Get All Key Items** turns on everything except the Cloudy Mirror, which becomes the Celestial Mirror. The primers, crests and sigils are included.
+  - **Get All Al Bhed Primers** turns on all 26 primers and leaves your other key items as they are.
+  - **Get All Crests and Sigils** turns on all 14, so you can power up the celestial weapons in the game. You need the Celestial Mirror to use them, and this doesn't add it.
 
 # Misc / Flags
 
