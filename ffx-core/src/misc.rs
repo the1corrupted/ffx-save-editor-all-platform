@@ -220,8 +220,8 @@ pub const RECORDS: Group = Group {
     ],
     flags: &[],
 };
-/// On Yojimbo's screen in the Characters tab. The first starts at 128. The second is 2, shown as "3", in every save
-/// checked, also before he is hired, so which answer to him is which number isn't confirmed.
+/// On Yojimbo's screen in the Characters tab. The first starts at 128. The second looks like the answer
+/// given to him (712) minus one, but only three playthroughs show that, one of them doubtful, so it isn't confirmed.
 pub const YOJIMBO: Group = Group {
     title: "Yojimbo",
     fields: &[num("Yojimbo Compatibility", 15844, 1), choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES)],

@@ -1,6 +1,7 @@
 # tools
 
-Generators that rebuild `src/tables.rs`, `src/flags.rs` and `src/misc_flags.rs` from the original decompiled Java.
+Generators that rebuild `src/tables.rs`, `src/flags.rs` and `src/misc_flags.rs` from
+`FFXSaveEditor.java` in [gabacode/FFXED](https://github.com/gabacode/FFXED).
 Run from the `ffx-core` folder:
 
     python3 tools/extract_tables.py path/to/FFXSaveEditor.java

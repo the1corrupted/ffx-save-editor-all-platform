@@ -1,7 +1,7 @@
 # Licensing and Third-Party Notices
 
-FFX Save Editor is an unofficial Rust port of a *Final Fantasy X / X-2 HD Remaster* save editor
-and format converter. This file sets out the license for the project's own code and the origin of
+FFX Save Editor is an unofficial save editor and format converter for
+*Final Fantasy X / X-2 HD Remaster*, written in Rust. This file sets out the license for the project's own code and the origin of
 everything else in the repository.
 
 ## Project license
@@ -17,13 +17,18 @@ written for this project and verified against real save files and published stan
 
 ## 2. Third-party sources
 
-### Decompiled Java build (license unverified)
+### FFXED (CC BY-NC-ND 3.0)
 
-Portions of this project, including lookup tables, flag definitions, save offsets, bulk actions and
-platform export rules, were ported from a decompiled Java build of FFXED, the original editor by
-fuzzymillipede, and from gabacode's restructured source,
-[gabacode/FFXED](https://github.com/gabacode/FFXED). All rights in those works remain with their
-respective authors. The license terms of the derived portions are unverified, no ownership of them
+FFX Save Editor began as a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), and has
+mostly been rewritten and extended since. Some portions still derive from FFXED, including lookup
+tables, flag definitions, save offsets, bulk actions and platform export rules.
+
+FFXED is a save editor by fuzzymillipede. The gabacode/FFXED repository holds its source code, which
+gabacode recovered from the original program and reorganized.
+
+FFXED by fuzzymillipede is licensed under a
+[Creative Commons Attribution-NonCommercial-NoDerivs 3.0 Unported License](http://creativecommons.org/licenses/by-nc-nd/3.0/).
+All rights in both works remain with their respective authors. No ownership of the derived portions
 is claimed, and they are not offered under Apache-2.0.
 
 ### Save converter (license unverified)

@@ -2,16 +2,28 @@
 
 ## Starting out
 
-- **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder.
-- **Generate me a save** makes a new Steam save at the start of the story, at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is in English. It never replaces a save you have. Both kinds load in the game. The Standard one has been played into the first battle so far.
+- **Open detected saves folder** takes you straight to the game's saves. The button only shows if the editor found that folder. If there are several, it takes the one with the latest save.
+- **Generate me a save** makes a new save and never replaces one you have. While a save is open, the same menu is under **New** at the top.
+- **New game** starts at Baaj Temple, with only Tidus in the party. You pick the Standard or Expert sphere grid. It is a Steam save in English. Both kinds load in the game. The Standard one has been played into the first battle so far.
+- **New Game+** starts the story over with what you have earned in another save. See below.
+- **Unsaved changes:** if you open or make another save, the editor asks whether to save them first.
 - **"This save may be damaged"** means the file's contents don't match its built-in check. You can still open it, but keep a copy of the original.
+
+## New Game+
+
+This makes a copy of a save and takes the story back to the opening. The save it comes from stays as it is. Changes you haven't saved aren't in the copy.
+
+- **You keep** stats, sphere grid, equipment, items, gil, the number of battles and Al Bhed primers.
+- **You lose** story and side quest progress, party members, blitzball progress and all other key items. Chests are closed again.
+- Rikku and Shiva are "????" again until the story gives their names, unless you renamed them.
 
 ## Saving
 
 - **Save** writes your changes from every tab and window at once.
 - **A yellow warning asks first.** If the ⚠ list has a yellow line, saving and exporting ask whether to go on. The list says what is wrong, and you can use it while the question is open. The other save buttons are off until you answer. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
 - The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
-- **Save As** keeps your original as it is. After that you are editing the new file.
+- **Files that aren't Final Fantasy X saves** can't be opened.
+- **Save As** keeps your original as it is. After that you are editing the new file. It suggests the next number up. If you replace another file, that one gets a `.bak` copy too.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
 - **Saving corrects nothing by itself.** What looks wrong is in the ⚠ list, where **Fix** corrects it.
 
@@ -48,6 +60,7 @@ This is also a way to find out what an unknown value does. Save in the game, do 
 
 - **Save as** (the language box) should match the language your game runs in. If it doesn't, the game resets the characters' names, except those you changed yourself.
 - **Export** makes a copy for another console or PC and leaves your open file alone. Exports for Switch, PS3 and Vita are based on older tools and haven't been checked against real saves. Exports for PS2 haven't been tried on a PS2. Keep a backup.
+- **A PS2 save with English names** counts as English when you export it, unless you pick another language.
 
 # Warnings
 
@@ -72,7 +85,7 @@ You edit the number in the box. The numbers around it show how the total adds up
 
 - **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
 - **Seymour:** the same, but his sphere grid part is always 0.
-- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does.
+- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them.
 
 The game doesn't count anything above these totals:
 
@@ -89,7 +102,8 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 - **Gray ⚠:** the base is above it, so nodes unlocked later may be wasted.
 - **Yellow ⚠:** the total is already over 255.
-- **Fix** unlocks every node of that stat and lowers the base to match.
+- **No ⚠** shows while the base is what the character starts the game with. A full grid can go past 255 in normal play, and the game stops there.
+- **Fix** unlocks every node of that stat and lowers the base to match, but never below its starting value.
 
 ## HP and MP warnings
 
@@ -100,7 +114,7 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 ## Aeon's Soul bonus
 
-A gray ⚠ means part of the bonus does nothing, because the total is over the limit. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
+A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total is over the limit. The last use that counts can go slightly over, which is fine. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
 
 ## Max Stats
 
@@ -118,10 +132,12 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 ## Overdrives
 
-- Tick an **overdrive** to teach it. The same boxes are under **Misc / Flags**. The last one can't be unticked, because in the game nobody is ever without one.
+- Tick an **overdrive** to teach it. The same boxes are under **Misc / Flags**, **Battle Commands**. The last one can't be unticked, because in the game nobody is ever without one.
+- **Lulu's Furies** follow her Black Magic, so you can't tick them. Teach her a spell and she gets its Fury. Remove the spell and the Fury goes too. If she has no Black Magic at all, she keeps Fire Fury.
+- If Lulu knows a spell but not its Fury, the editor adds the Fury when you open the save, as the game does. A gray ⚠ shows when she has a Fury without its spell, and **Fix** removes it.
 - **Energy Blast** is Valefor's optional second overdrive.
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
-- The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned.
+- The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The game keeps and uses another one. In a test, an overdrive was ready at 50 / 50, and Valefor's gauge was far from full at 20 / 100. Anything over 100 seems to count as 100. An edited maximum gets a gray ⚠, and **Fix** puts the usual one back.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
@@ -145,14 +161,15 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Equipment
 
-- **Actions** adds ready-made gear to a free slot: weapons and armor for each party member, and the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under **Misc / Flags** stay as they are, so a gray ⚠ shows. **Fix Celestials** there turns on the ones that go with the weapon.
+- **Actions** adds ready-made gear to a free slot. Each party member has weapons for the endgame, overdrives, AP farming and catching monsters, armor for the endgame, survival and stealing, and a blank one of each. There are also the seven celestial weapons as found or, with a blue **+**, at full power. Point at one to see everything about it. It is gray when there is no free slot, or when the character already has that celestial weapon. The story switches for celestial weapons under Misc / Flags stay as they are, so a gray ⚠ shows. **Fix Celestials** there turns on the ones that go with the weapon.
 - **Actions › Sort by** moves the items to other slots, by character or by type (weapons and armor), in either direction. Items that tie keep their order, so sort by character and then by type to get both. **Remove Unequipped** removes everything nobody wears, except celestial weapons and the Brotherhood, and sorts the rest by character. Everyone keeps wearing the same gear.
 - **Damage Formula, Attack Power and Critical Hit +%** are the same on nearly all gear in the game, so they are locked. Only celestial weapons have another formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. **Advanced Override** unlocks them. A gray ⚠ shows for an attack power or critical hit that is not normally in the game, and for a celestial formula on another item. The ⚠ is yellow for an attack power of 200 or more, which could break the damage in battle. **Fix** in the ⚠ list sets the normal values on every item it is about.
 - **Changing the character** gives the slot a matching item for the new owner. The abilities stay.
 - **Keep character, type and look in step** stops you from making a mismatch, such as Lulu with a sword. Untick it to set each one freely.
 - **Looks marked ⚠** can freeze or crash a battle. Avoid them on a party member's gear.
 - **Equipping an item** takes off what that character was wearing in its place.
-- **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first.
+- **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first. Worn armor does come off when you give it to someone else.
+- **Some names appear twice** in the game's list, such as Buckler. They show their code so that you can tell them apart.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
@@ -162,6 +179,7 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 - **Add item…** lists the items by type, from weak to strong or from common to rare.
 - The game keeps each item on **one line of up to 99**. To have more of something you own, change the number on its line. That is why **Add item…** doesn't offer it.
+- **To remove an item**, pick **Nothing** on its line. Untick **Hide empty slots** to see all 112 slots.
 - If a save has the same item twice, **Combine duplicates** adds them together. Anything over 99 is lost.
 - **Actions** starts with what changes the whole inventory:
   - **Get 99 of Every Item** throws out the whole inventory and replaces it with 99 of everything.
@@ -177,21 +195,21 @@ A gray ⚠ means part of the bonus does nothing, because the total is over the l
 
 # Misc / Flags
 
+Gil, battles fought and play time are at the top of every page. Pick a page in the list on the left.
+
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
-- **Actions** take effect as soon as you click them. Only **New Game+** asks first. Use **Undo** to take one back.
-- The **play time** shown beside the file name is changed here, under **General**, **Game Time**.
-- **Monster Arena Captures** is how many of each fiend you have caught, up to 10. **Capture All Monsters** sets them all to 10.
+- **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
+- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10.
+- **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
+- **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
+- **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
 - **Rikku's Successful Steals** and **Gil Spent on Bribes** each count towards an achievement.
-- Not every value on this page has been tried in the game, so test bigger changes on a copy.
-- **New Game+** starts the story over from the opening.
-  - **You keep** stats, sphere grid, equipment, items, gil and Al Bhed primers.
-  - **You lose** story and side quest progress, party members, blitzball progress and all other key items.
-  - Rikku and Shiva are "????" again until the story gives their names, unless you renamed them.
+- Not every value on this tab has been tried in the game, so test bigger changes on a copy.
 
 ## Unmapped values
 
-For experiments, not for everyday editing. Open **Advanced** at the bottom, then **Unmapped values**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
+For experiments, not for everyday editing. Open **Advanced**, the last page, then **Show them…**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
 
 - **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
 - **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
@@ -203,11 +221,13 @@ For experiments, not for everyday editing. Open **Advanced** at the bottom, then
 
 - Pick a character at the top, then click a node to unlock it for them. Click it again to lock it.
 - **In the list**, the tick box unlocks a node. Clicking its name only shows you where it is.
+- **To unlock a node for several characters**, right-click it and tick them. The menu stays open until you click elsewhere.
 - **Ability nodes** teach the ability when unlocked, and take it away when locked.
 - **Empty nodes** can't be unlocked.
 - **Lv. 1 to 4 Locks** are removed for everyone when you click them, as with a Key Sphere in the game. An empty node is left behind. Click again to keep the lock.
 - **An empty node** can be filled like the game does with its spheres: right-click it, or use the buttons beside the map. HP Sphere and MP Sphere come first, then the other stats. **Clear node** empties a stat node, like a Clear Sphere, and locks it for everyone.
 - **Advanced**, beside the map, lists the other types too. **Advanced Override** adds the ability nodes.
+- **Yellow ⚠:** an ability isn't where the game has it, is there more than once, or is missing. **Fix** puts every ability back on its own node, for everyone who knows it.
 
 ## Moving characters
 
@@ -216,6 +236,8 @@ Right-click a node to move the selected character there.
 - **Walk Tidus here** (or whoever is selected) draws a trail in the character's color. Point at it to see the way first.
 - **A closed lock** stops the trail, and the lock glows. Open it and the trail goes on. **Walk here and open locks** does both at once.
 - **Teleport Tidus here** draws no trail and ignores locks, like a Teleport Sphere. The next walk starts from there. Typing a node number in **Standing on node** does the same.
+- Only walking draws a trail. Unlocking and locking nodes doesn't change the trails.
+- **Max Stats** draws one trail from where the character starts the game through the nodes it unlocks, up to the first closed locks.
 - **To clear trails**, open **Actions** and use **Clear trails** for one character or for everyone.
 
 ## Marked nodes
@@ -224,7 +246,10 @@ Nodes you have changed get a ring:
 
 - **Dashed teal ring:** will be unlocked.
 - **Dashed red ring:** will be locked.
-- **Discard** drops all marked nodes and types. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
+- **Dashed yellow ring:** will have new contents.
+- **Dashed trail:** will be drawn.
+- **The line at the bottom** sums up what is marked. Click it for the full list in File details.
+- **Discard** drops all marked nodes, new contents and moves. It also takes back abilities you changed and **Max Stats** you used on the Characters tab.
 
 The **Actions** menu is different. Except for **Reset All Nodes** and clearing trails, it changes the grid right away, and **Discard** doesn't take it back. Use **Undo** for that.
 
@@ -232,9 +257,14 @@ The **Actions** menu is different. Except for **Reset All Nodes** and clearing t
 
 **Be careful with changing, deleting or scrambling ability nodes.** Characters know the abilities on the nodes they have unlocked, so a different node means a different ability.
 
-## Moving around
+## Finding your way
 
-Use the mouse wheel to zoom. Hold the right or middle button and drag to move the map.
+- **To find a character**, pick them at the top. The map moves to the node they stand on. Everyone has a pin with their initial.
+- **To find a node**, type its number or type above the list, then click its name.
+- **Small dots** around a node show who else has it. **Fit** shows the whole grid.
+- **Clean empty nodes** removes unlocks from nodes with nothing in them, which only edited saves have.
+
+Use the mouse wheel to zoom. Hold the left or middle button and drag to move the map. A small slip of the mouse still counts as a click.
 
 # Blitzball
 
@@ -244,7 +274,7 @@ Use the mouse wheel to zoom. Hold the right or middle button and drag to move th
 - **Tech Find** is a prize. It lets a player learn a technique they normally couldn't, but doesn't teach it. They still have to **Techcopy** it from an opponent in a match.
 - Tech Finds are marked **untested** because no save checked so far had one. Try them on a copy.
 - Equipping a technique also teaches it. Removing it from **Learned** also unequips it.
-- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag probably only changes what Yuna says afterwards, so the technique should work either way.
+- In the game, Tidus learns the **Jecht Shot** only after winning the challenge on the S.S. Winno. A gray ⚠ shows when he knows it without that story flag, and **Fix** turns the flag on. The flag only changes what Yuna says afterwards. The technique works either way.
 - **Technique slots** open at levels 3, 7, 12, 20 and 30. A technique in a closed slot waits there until the slot opens.
 - Level and experience are set separately. Changing one doesn't change the other.
 
@@ -281,10 +311,10 @@ Use **Save As** afterwards with an unused slot, so your original save stays as i
 
 ## If you are behind
 
-When you skip ahead, the editor compares your sphere levels and supplies with what you would normally have at that point. If you are short of something, you choose how to catch up:
+When you skip ahead, the editor compares your sphere levels and supplies with what you would normally have at that point. If you are short of something, you choose how to catch up. The game has no character levels, so the editor counts the sphere levels someone has earned, spent or not. Auron starts at 12 and Rikku at 25.
 
 - **Do it yourself** adds nothing.
-- **Add levels and spheres** gives you both, to spend on the grid in the game.
+- **Add levels and spheres** gives you both, to spend on the grid in the game. The game holds 99 of each sphere, so after a very long skip there may be too few.
 - **Auto-build** spends the levels for you, along with any you had saved up, and tops up your supplies.
   - Each character follows their own path first, then the one they usually take next.
   - It uses none of your spheres and skips Luck nodes. It only opens locks that are in the way.
