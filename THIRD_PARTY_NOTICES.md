@@ -17,13 +17,16 @@ written for this project and verified against real save files and published stan
 
 ## 2. Third-party sources
 
-### Decompiled Java build (license unverified)
+### FFXED (CC BY-NC-ND 3.0)
 
 Portions of this project, including lookup tables, flag definitions, save offsets, bulk actions and
-platform export rules, were ported from a decompiled Java build of FFXED, the original editor by
-fuzzymillipede, and from gabacode's restructured source,
-[gabacode/FFXED](https://github.com/gabacode/FFXED). All rights in those works remain with their
-respective authors. The license terms of the derived portions are unverified, no ownership of them
+platform export rules, were ported from [gabacode/FFXED](https://github.com/gabacode/FFXED). That is
+a restructured version of FFXED, the save editor by fuzzymillipede, which gabacode made from the
+original program.
+
+FFXED by fuzzymillipede is licensed under a
+[Creative Commons Attribution-NonCommercial-NoDerivs 3.0 Unported License](http://creativecommons.org/licenses/by-nc-nd/3.0/).
+All rights in both works remain with their respective authors. No ownership of the derived portions
 is claimed, and they are not offered under Apache-2.0.
 
 ### Save converter (license unverified)

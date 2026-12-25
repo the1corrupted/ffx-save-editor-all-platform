@@ -121,8 +121,9 @@ See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## License
 
-Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions derived from a
-decompiled Java build, game data and other third-party material are not covered by that license and
+Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions derived from
+FFXED, game data and other third-party material are not covered by that license and
 remain the property of their respective owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The editor is a Rust port of the FFXED Java editor. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
+The editor is a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), a restructured version of FFXED by
+fuzzymillipede. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
