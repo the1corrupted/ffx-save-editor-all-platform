@@ -122,7 +122,7 @@ the list, click a line to go there, or use its **Fix** button if it has one:
 * **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus that goes over the limit by a whole use of Aeon's Soul or more (the extra does nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 If there is anything yellow, **Save**, **Save As** and **Export** ask before they write, in a small window that stays on top. You can fix things meanwhile, but every save button is off until you answer. **Cancel** goes back to
@@ -159,7 +159,8 @@ before opening it.
   Checking an overdrive mode sets its count to 0, and unchecking it brings the old count back.
   The list always shows each character's original name; a renamed character's save name appears
   beside it. A yellow ⚠ next to a stat means that, with the sphere grid nodes the character
-  has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). Your value is
+  has activated, it adds up to more than the game allows (255, 99999 HP or 9999 MP). There is none while the base stat is the one the character starts the game with: a full grid can go past
+  255 in normal play, and the game stops there. Your value is
   kept as it is; hover the ⚠ for the numbers. For an aeon you edit the bonus from Aeon's Soul. The base before it is
   worked out from Yuna's stats and the number of battles, as the game does, and the total comes after it. For the others, the part from the sphere grid stands before the base stat, with the total after it. An aeon's bonus can't take the total over the limit.
 * **Equipment**: every equipment slot, including Seymour's, the aeons' and the Magus Sisters' gear,

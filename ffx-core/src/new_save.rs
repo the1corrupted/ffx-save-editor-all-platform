@@ -44,6 +44,11 @@ struct Start {
     unknown: u16,
 }
 
+/// One of the stats from Strength to Accuracy as the character starts the game with it. `None` for other stats.
+pub fn start_stat(ch: usize, stat: &edit::Stat) -> Option<u32> {
+    BASE_STATS[2..].contains(stat).then(|| START[ch].stats[stat.offset - edit::STRENGTH.offset].into())
+}
+
 static START: [Start; CHARACTER_COUNT] = [
     // Tidus
     Start { stats: [15, 10, 5, 5, 10, 18, 10, 10], ap: 0, levels: 0, known: [0x3b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], effects: [0, 0, 0, 0, 0, 0], unknown: 39 },

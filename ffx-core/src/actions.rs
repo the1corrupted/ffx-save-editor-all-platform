@@ -44,8 +44,8 @@ fn byte(s: &mut Save, off: usize, v: u8) -> R {
 /// Java writes the limits (HP 99999, MP 9999, the others 255) as the base stats. The game adds the
 /// activated stat nodes on top, so for the seven characters on the sphere grid this also activates
 /// every stat node and lowers each base stat by what those nodes add. Where the nodes reach the
-/// limit on their own (after "Max Sphere Grid", say), the base stat is 1, or for HP and MP where the
-/// game starts them (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
+/// limit on their own (after "Max Sphere Grid", say), the base stat is where the
+/// game starts it (`stat_caps::start_base`). The HP and MP limits are the ones with Break HP / MP Limit armor, so the
 /// total is right whenever it is put on.
 ///
 /// The trails to those nodes are one route from where the character starts the game (`trails::retrace`).
@@ -78,7 +78,7 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
 
 /// The part of `max_stats` for one of the `edit::BASE_STATS`: activates every node of that stat on the whole
 /// grid, then sets the base stat to what is missing to the limit, but not below the
-/// starting value of HP and MP. Nothing else changes.
+/// starting value. Nothing else changes.
 fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
     if let Some((lo, hi)) = sphere::nodes_for(stat).map(|n| n.types()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
@@ -110,7 +110,9 @@ pub fn stat_fix(s: &Save, ch: usize, stat: &Stat) -> Result<StatFix, String> {
         return Err(tr!("the sphere grid alone reaches the {stat} limit", stat = tr(stat.label)));
     }
     let every = stat_caps::grid_total(s, stat);
-    Ok(if every < stat.max { StatFix::EveryNode { base: stat.max - every, nodes: every } } else { StatFix::SameNodes { base: stat.max - nodes, nodes } })
+    // The game stops at the limit, so there is no need to go below the starting value.
+    let base = |nodes: u32| (stat.max - nodes).max(stat_caps::start_base(ch, stat).unwrap_or(0));
+    Ok(if every < stat.max { StatFix::EveryNode { base: base(every), nodes: every } } else { StatFix::SameNodes { base: base(nodes), nodes } })
 }
 
 /// Bring a stat that adds up to more than its limit back to the limit (see `StatFix`). HP and MP also fill up. Fails
@@ -608,6 +610,12 @@ mod tests {
         fix_stat(&mut s, 0, strength).unwrap();
         assert_eq!(stat_caps::sphere_bonus(&s, 0, strength), nodes);
         assert_eq!(edit::read_stat(&s, strength, 0), Ok(255 - nodes));
+        // Not below the 15 Tidus starts with, though 252 from the nodes leaves only 3.
+        let mut most = s.clone();
+        (0..63).for_each(|n| crate::fixtures::set_activated(&mut most, n, 0, true));
+        assert_eq!(stat_caps::sphere_bonus(&most, 0, strength), 252);
+        fix_stat(&mut most, 0, strength).unwrap();
+        assert_eq!((edit::read_stat(&most, strength, 0), stat_caps::too_high(&most, 0, strength)), (Ok(15), None));
         (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 1]).unwrap());
         assert_eq!(stat_caps::over_base_max(&s, 0, strength), None, "no base stat would do");
         let before = s.buf.clone();
@@ -892,7 +900,7 @@ mod tests {
         sphere::max_sphere_grid(&mut s).unwrap();
         max_stats(&mut s, 0).unwrap();
         let base = |l: &str| edit::read_stat(&s, edit::BASE_STATS.iter().find(|x| x.label == l).unwrap(), 0).unwrap();
-        assert_eq!((base("Base HP"), base("Base MP"), base("Strength")), (520, 9999 - 1020, 1));
+        assert_eq!((base("Base HP"), base("Base MP"), base("Strength")), (520, 9999 - 1020, 15), "where the game starts them");
         assert_eq!(base("Accuracy"), 255, "no accuracy nodes are left on the grid");
     }
 
