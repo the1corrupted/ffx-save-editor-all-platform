@@ -865,6 +865,53 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     assert!(!app.unsaved());
 }
 
+/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// also after the save is opened again. Fix puts it back.
+#[test]
+fn saving_keeps_a_gauge_maximum_with_the_override() {
+    use ffx_core::edit;
+    let folder = Folder::new("gauge-max", &[("ffx_012", fixtures::LATER)]);
+    let path = folder.dir.join("ffx_012");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::empty();
+    app.open(&path);
+    app.tab = Tab::Characters;
+    let show = |app: &mut App| {
+        (0..3).for_each(|_| drop(frame(&ctx, app, vec![])));
+        frame(&ctx, app, vec![])
+    };
+    let press = |app: &mut App, label: &str| {
+        let shown = show(app);
+        let at = shown.iter().find(|t| t.label == label).unwrap_or_else(|| panic!("no {label}")).rect.center();
+        click(&ctx, app, at);
+    };
+    let max = |app: &App| edit::read_stat(&app.session.as_ref().unwrap().opened.save, &edit::OVERDRIVE_GAUGE_MAX, 0).unwrap();
+    assert!(show(&mut app).iter().all(|t| t.label != "Advanced Override"), "folded away");
+    press(&mut app, "Advanced");
+    assert!(!app.chars.gauge_override);
+    press(&mut app, "Advanced Override");
+    assert!(app.chars.gauge_override && !app.unsaved());
+
+    let set = |app: &mut App, v| {
+        let s = app.session.as_mut().unwrap();
+        edit::write_gauge_max(&mut s.opened.save, 0, v).unwrap();
+        s.dirty = true;
+    };
+    set(&mut app, 200);
+    app.save();
+    assert!(!app.unsaved(), "{}", app.status);
+    assert_eq!(max(&app), 200);
+    app.open(&path);
+    assert!(!app.chars.gauge_override && !app.unsaved());
+    let found = crate::warnings::list(&app.session.as_ref().unwrap().opened.save);
+    assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
+    app.save();
+    assert_eq!(max(&app), 200, "saving again without the override");
+    app.fix(crate::warnings::Fix::Gauges);
+    assert_eq!(max(&app), 100);
+}
+
 /// Save all in the Blitzball window is the main window's Save: it writes the edits made elsewhere too.
 #[test]
 fn save_all_in_blitzball_saves_everything() {

@@ -114,11 +114,14 @@ fn hp_mp_text(off: &[Mismatch]) -> Option<String> {
     })
 }
 
-/// "Tidus and Lulu have an overdrive gauge the game never uses".
+/// "Tidus and Lulu have an overdrive gauge the game never uses", or those who only have another maximum.
 fn gauge_text(wrong: &[WrongGauge]) -> Option<String> {
     let names: Vec<_> = wrong.iter().map(|w| tr(CHARACTERS[w.ch])).collect();
     let who = name_list(&names);
-    (!names.is_empty()).then(|| trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who))
+    match wrong.first()?.is_over() {
+        true => Some(trn!(names.len(), "{who} has an overdrive gauge the game never uses", "{who} have an overdrive gauge the game never uses", who)),
+        false => Some(trn!(names.len(), "{who} has an edited overdrive gauge maximum", "{who} have an edited overdrive gauge maximum", who)),
+    }
 }
 
 /// "Tidus and Ifrit are missing an overdrive that is always on in the game".
@@ -139,7 +142,7 @@ pub fn gauge_fix(w: &WrongGauge) -> String {
 pub fn list(save: &Save) -> Vec<Warning> {
     let mut out = vec![];
     hp_mp(save, &mut out);
-    out.extend(gauges(save));
+    gauges(save, &mut out);
     out.extend(missing_overdrives(save));
     furies(save, &mut out);
     stats(save, &mut out);
@@ -204,11 +207,14 @@ fn hp_mp(save: &Save, out: &mut Vec<Warning>) {
     }
 }
 
-fn gauges(save: &Save) -> Option<Warning> {
-    let wrong = edit::wrong_gauges(save);
-    let text = gauge_text(&wrong)?;
-    let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
-    Some(Warning { text, tip: tip.join("\n"), soft: false, place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) })
+/// Over its own maximum is yellow. Another maximum alone is grey, because the game accepts it.
+fn gauges(save: &Save, out: &mut Vec<Warning>) {
+    let (over, edited): (Vec<_>, Vec<_>) = edit::wrong_gauges(save).into_iter().partition(WrongGauge::is_over);
+    for wrong in [over, edited] {
+        let Some(text) = gauge_text(&wrong) else { continue };
+        let tip: Vec<_> = wrong.iter().map(|w| tr!("{who}: {text}", who = tr(CHARACTERS[w.ch]), text = gauge_fix(w))).collect();
+        out.push(Warning { text, tip: tip.join("\n"), soft: !wrong[0].is_over(), place: Place::Character(wrong[0].ch), fix: Some(Fix::Gauges) });
+    }
 }
 
 fn missing_overdrives(save: &Save) -> Option<Warning> {

@@ -60,6 +60,8 @@ pub struct State {
     name_for: Option<usize>,
     combo_filter: String,
     pub party_override: bool,
+    /// Whether the overdrive gauge's maximum can be changed.
+    pub gauge_override: bool,
     /// The counters of overdrive modes marked as learned here.
     pub mode_counts: Counts,
 }
@@ -368,7 +370,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 stats_heading(ui, ch >= edit::FIRST_AEON);
                             }
                             for s in *group {
-                                dirty |= stat_row(ui, save, &shown, own, ch, s);
+                                dirty |= stat_row(ui, save, &shown, own, ch, s, st.gauge_override);
                             }
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
@@ -386,6 +388,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     for y in dividers {
                         ui.painter().hline(table.response.rect.left()..=table.response.rect.left() + STATS_WIDTH, y, line);
                     }
+                    dirty |= advanced(ui, &mut st.gauge_override, save, ch);
                 });
 
                 if beside {
@@ -418,8 +421,8 @@ const OD_CELL: f32 = 150.0;
 const OD_GAP: f32 = 8.0;
 
 /// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
-/// have without their bonus.
-fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) -> bool {
+/// have without their bonus. With `any_gauge` the overdrive gauge goes up to the stored maximum.
+fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat, any_gauge: bool) -> bool {
     let off = edit::char_offset(s.offset, ch);
     let Ok(v) = edit::read_stat(save, s, ch) else { return false };
     let mut dirty = false;
@@ -435,9 +438,15 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     }
     ui.horizontal(|ui| {
-        let now = match number(ui, v, if bonus { own.limit(ch, s) } else { edit::stat_limit(s, ch) }, off, s.size) {
+        let any_gauge = any_gauge && *s == edit::OVERDRIVE_GAUGE;
+        let limit = match any_gauge {
+            true => edit::read_stat(save, &edit::OVERDRIVE_GAUGE_MAX, ch).unwrap_or(s.max),
+            false if bonus => own.limit(ch, s),
+            false => edit::stat_limit(s, ch),
+        };
+        let now = match number(ui, v, limit, off, s.size) {
             Some(n) => {
-                dirty |= aeon::set_stat(save, own, ch, s, n).is_ok();
+                dirty |= if any_gauge { edit::write_gauge(save, ch, n).is_ok() } else { aeon::set_stat(save, own, ch, s, n).is_ok() };
                 n
             }
             None => v,
@@ -504,13 +513,44 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
     ui.end_row();
 }
 
-/// The "/ 100" after the overdrive gauge. It can't be edited, because the game never changes it.
+/// Why the overdrive gauge's maximum can't be changed without the override.
+const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it.");
+
+/// What is folded away under the stats: the overdrive gauge's maximum, which only the override unlocks.
+fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) -> bool {
+    let mut dirty = false;
+    egui::CollapsingHeader::new(tr("Advanced")).id_salt("stats_advanced").show(ui, |ui| {
+        let stat = &edit::OVERDRIVE_GAUGE_MAX;
+        let Ok(max) = edit::read_stat(save, stat, ch) else { return };
+        ui.horizontal(|ui| {
+            ui.label(tr(stat.label));
+            let field = ui.add_enabled_ui(*on, |ui| number(ui, max, stat.max, edit::char_offset(stat.offset, ch), stat.size));
+            if let Some(n) = field.inner {
+                dirty |= edit::write_gauge_max(save, ch, n).is_ok();
+            }
+            if !*on {
+                field.response.on_hover_text(tr(GAUGE_LOCKED));
+            }
+        });
+        if ui.add(egui::Button::new(tr("Advanced Override")).selected(*on)).on_hover_text(tr(GAUGE_LOCKED)).clicked() {
+            *on = !*on;
+        }
+    });
+    dirty
+}
+
+/// The "/ 100" after the overdrive gauge. It is edited under Advanced.
 fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
     let stat = &edit::OVERDRIVE_GAUGE_MAX;
     let Ok(max) = edit::read_stat(save, stat, ch) else { return };
     ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
     if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
-        widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem = crate::warnings::gauge_fix(w)));
+        let problem = crate::warnings::gauge_fix(w);
+        if w.is_over() {
+            widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem));
+        } else {
+            widgets::review(ui, &tr!("The maximum was edited. {problem}, in the ⚠ list.", problem));
+        }
     }
 }
 

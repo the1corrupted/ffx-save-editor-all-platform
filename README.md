@@ -119,10 +119,10 @@ While there are edits to save, the bar at the bottom sums them up, such as `Unsa
 When the editor finds something odd in the save, a **⚠** appears at the right end of the second row. Click it for
 the list, click a line to go there, or use its **Fix** button if it has one:
 
-* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum or with a wrong maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
+* **Yellow** can cause trouble in the game: a party member's stat total over its limit, current HP or MP above the maximum, an overdrive gauge over its maximum, an overdrive that is off but always on in the game, a look that can freeze a battle, or an item
   on more than one line.
 * **Gray** isn't broken, but is worth a look: a base stat above the recommended maximum (the limit minus every node of that stat on the grid),
-  HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
+  an edited overdrive gauge maximum, HP or MP below the maximum, base HP or MP that goes over the limit with the nodes and armor the character has now, an aeon's bonus with points above the limit (they do nothing), an ability on Yojimbo, Cindy, Sandy or Mindy (the game gives them none), abilities that don't fit an item or are on it twice,
   someone unusual, not enabled or listed twice in the party order, an empty party or an empty slot among its first three, a sphere grid from another release, or odd blitzball data.
 
 If there is anything yellow, **Save**, **Save As** and **Export** ask before they write, in a small window that stays on top. You can fix things meanwhile, but every save button is off until you answer. **Cancel** goes back to
@@ -145,7 +145,7 @@ before opening it.
 | [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
 
 * **Characters**: name (up to 16 characters), activation, overdrive mode, stats, sphere levels,
-  overdrive gauge (up to 100, or 20 for the aeons), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
+  overdrive gauge (up to 100, or 20 for the aeons; **Advanced Override** under **Advanced** unlocks that maximum), AP, kills, abilities, overdrives, overdrive modes and how many more times each needs to be learned
   (only the modes that character can use; aeons have a single fixed one, which isn't shown). The party order is
   one list for the whole save, in the strip across the top of the tab. It lists the mainline
   characters who are enabled and not in another slot. The empty slot after the last member takes any of the others or Seymour, and enables them. **↔** swaps two neighbors, unless one is Nobody. In a party of three or more, each slot also lists the rest of the party below a line, and picking one swaps the two. The first slot can't be emptied. Setting someone's activation to Enabled adds them at the end of the party order, and Disabled or Inactivated takes them out. It works the other way too: whoever you replace or set to Nobody in the party order is inactivated (Seymour is disabled, and aeons keep their activation). Tick **Override** for all 18 slots and anyone, including

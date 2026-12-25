@@ -285,7 +285,7 @@ Per character, + 148 each:
 | 22073, 22074 | record number of the worn weapon and armor, 255 = none |
 | 22075-22082 | Strength to Accuracy again, as totals the game last worked out |
 | 22083 | poison damage % |
-| 22084-22086 | overdrive mode, gauge, gauge maximum (always 100, aeons 20; shown but not editable) |
+| 22084-22086 | overdrive mode, gauge, gauge maximum (100, aeons 20 in every save; editable with Advanced Override. Tested in the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. In battle, Tidus's overdrive was ready at 50 / 50 and Valefor's bar was low at 20 / 100. Yuna's was ready at 100 / 200, so anything over 100 seems to count as 100) |
 | 22087, 22088 | sphere levels unspent, spent |
 | 22090-22101 | abilities, one bit each; 85 of them mirror the sphere grid (see Abilities and the sphere grid) |
 | 22048 | AP earned in total (4 bytes) |

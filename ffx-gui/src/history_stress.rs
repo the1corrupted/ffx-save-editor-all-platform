@@ -113,6 +113,12 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix HP and MP", &["pending::fix_hp_mp", "stat_caps::fill"], |a| a.fix(Fix::HpMp)),
         // Characters.
         in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
+        in_save(&["edit::write_gauge_max"], |s| edit::write_gauge_max(s, AURON, 150)),
+        in_save(&["edit::write_gauge"], |s| {
+            let max = edit::read_stat(s, &edit::OVERDRIVE_GAUGE_MAX, AURON)?;
+            let full = edit::read_stat(s, &edit::OVERDRIVE_GAUGE, AURON)? == max;
+            edit::write_gauge(s, AURON, if full { 1 } else { max })
+        }),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["actions::set_activation", "edit::set_activation"], |s| actions::set_activation(s, AURON, 16)),
         in_save(&["edit::set_overdrive_mode"], |s| edit::set_overdrive_mode(s, AURON, 3)),
@@ -542,6 +548,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         for st in edit::CHARACTER_STATS {
             number(s, edit::char_offset(st.offset, ch), st.size, edit::stat_limit(st, ch), &|s, v| drop(edit::write_stat(s, st, ch, v)));
         }
+        number(s, edit::char_offset(edit::OVERDRIVE_GAUGE_MAX.offset, ch), 1, 255, &|s, v| drop(edit::write_gauge_max(s, ch, v)));
         if ch < edit::AFFECTION_CHARACTERS {
             number(s, edit::AFFECTION_OFFSET + 4 * ch, 4, u32::MAX, &|s, v| edit::set_affection(s, ch, v).unwrap());
         }
@@ -710,8 +717,7 @@ fn every_field_comes_back_after_revert() {
         }
     });
 
-    let gauge_max = |i| (0..edit::CHARACTER_COUNT).any(|ch| i == edit::char_offset(edit::OVERDRIVE_GAUGE_MAX.offset, ch));
-    let worked_out = |i| gauge_max(i) || WORKED_OUT.iter().any(|(r, _)| r.contains(&i));
+    let worked_out = |i| WORKED_OUT.iter().any(|(r, _)| r.contains(&i));
     let left: Vec<usize> = (0..SAVE_LEN).filter(|&i| !touched[i] && !worked_out(i)).collect();
     assert!(left.is_empty(), "`every_field` doesn't change the bytes at {left:?}: is there a new field?");
 
