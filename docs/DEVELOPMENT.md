@@ -236,7 +236,8 @@ Anything new that is kept for the open save belongs in `App::show_session`, whic
 
 * `ffx-core/src/tables.rs` (`ffx-core/tools/gen_tables.py`): items, auto-abilities, equipment per
   character, appearances, damage formulas, party members, blitzball data and more.
-  The names the Java editor had wrong are corrected in `FIXED_NAMES`, from the game's English text.
+  The names the Java editor had wrong are corrected in `FIXED_NAMES`, from the game's English text. Crests and
+  sigils get the game's names, with the character in brackets, from `ffx-core/tools/celestial.py`.
 * `ffx-core/src/flags.rs` (`ffx-core/tools/gen_flags.py`): ability and overdrive bits.
 * `ffx-core/src/ability_types/data.rs` (`ffx-core/tools/gen_ability_types.py`): weapon or armor
   for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data. `BOTH` in the generator adds what a shop sells.
@@ -813,6 +814,8 @@ port: worn gear keeps its owner too, and where the character or type isn't the c
 Buttons:
 
 * **Get All Key Items:** all but the Cloudy Mirror and the unused "-" entry; the Rusty Sword only if 694.3 is clear.
+* **Get All Al Bhed Primers** and **Get All Crests and Sigils** (not in Java, `actions::get_key_items`) leave the other key items alone. The second
+  doesn't add the Celestial Mirror, which the game needs to use them.
 * **Get 99 of Every Item:** items 1-112 in order, 99 each. It replaces the inventory and asks first. "Set owned items to 99" is the gentler one.
 * **Clear Inventory** (not in Java) also asks.
 * **Sort by type** (not in Java, `edit::sort_by_type`) moves the items to other slots, as the list always shows the slots in the game's order.

@@ -1,5 +1,8 @@
 """Generate src/tables.rs from tools/out/option_tables.json (run extract_tables.py first)."""
 import json
+
+from celestial import NAMES as CELESTIAL_NAMES
+
 T = json.load(open('tools/out/option_tables.json'))
 by = {t['line']: t for t in T}
 NAMES = {
@@ -32,6 +35,7 @@ FIXED_NAMES = {
  1038: {'Recovery Armguard': 'Armsling'},
  1039: {'Black Bangle': 'Black Ribbon'},
  1040: {'Mage Masher': 'Mage Husher'},
+ 1549: CELESTIAL_NAMES,
 }
 for line, names in FIXED_NAMES.items():
     for wrong, right in names.items():
