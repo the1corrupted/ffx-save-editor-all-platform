@@ -506,12 +506,14 @@ fn apply(save: &Save, was: &Record, rec: usize, res: Result<bool, String>, statu
 /// Why the combat values can't be changed without the override.
 const COMBAT_LOCKED: &str = msg!("Nearly all gear in the game has the same values here: Normal, 16 and 3. Only celestial weapons have another damage formula, and gear from a few enemies has attack power 18 or critical hit +6% or +10%. Advanced Override lets you change them.");
 pub const UNUSUAL_COMBAT: &str = msg!("Not normally in the game. Its gear has attack power 16 or 18, and critical hit +3%, +6% or +10%.\n\nGoing by the game's damage formula, normal attacks scale with attack power: 255 would hit about 16 times as hard as 16, up to the damage limit. A very high critical hit would make nearly every hit critical. This hasn't been tested in the game.");
+pub const RISKY_ATTACK: &str = msg!("Attack power this high could break the damage in battle. Going by the game's damage formula, a very strong character's hit could go past what a 32-bit number holds, which might heal the enemy instead of hurting it. This hasn't been tested in the game. Gear in the game has 16 or 18.");
 pub const UNEXPECTED_FORMULA: &str = msg!("Unexpected damage formula: in the game, only celestial weapons have this one.");
 
 fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Record, base: usize, min_w: f32) -> bool {
     let mut dirty = false;
     let on = st.combat_override;
     // A field that only the override unlocks, with a ⚠ after it if there is a reason.
+    // It is yellow for `RISKY_ATTACK` and grey for the others.
     let field = |ui: &mut Ui, label: &str, why: Option<&'static str>, add: &mut dyn FnMut(&mut Ui)| {
         ui.label(label);
         ui.horizontal(|ui| {
@@ -519,8 +521,10 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             if !on {
                 shown.on_hover_text(tr(COMBAT_LOCKED));
             }
-            if let Some(why) = why {
-                widgets::review(ui, tr(why));
+            match why {
+                Some(RISKY_ATTACK) => widgets::caution(ui, tr(RISKY_ATTACK)),
+                Some(why) => widgets::review(ui, tr(why)),
+                None => {}
             }
         });
         ui.end_row();
@@ -533,7 +537,7 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                     dirty |= eq::set_damage_formula(save, rec, e.id()).is_ok();
                 }
             });
-            field(ui, tr("Attack Power"), r.odd_attack().then_some(UNUSUAL_COMBAT), &mut |ui| {
+            field(ui, tr("Attack Power"), if r.risky_attack() { Some(RISKY_ATTACK) } else { r.odd_attack().then_some(UNUSUAL_COMBAT) }, &mut |ui| {
                 if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
                     dirty |= eq::set_attack_power(save, rec, v as u8).is_ok();
                 }

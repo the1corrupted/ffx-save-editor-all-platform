@@ -44,6 +44,8 @@ pub enum Fix {
     RepeatedAbilities(usize),
     /// Attack power or critical hit +% the game's gear never has, on every item.
     AttackAndCritical,
+    /// Attack power so high that the damage may overflow, on every item.
+    RiskyAttack,
     /// A celestial weapon's damage formula on something else, on every item.
     DamageFormula,
     /// The same character twice in the party order.
@@ -452,7 +454,7 @@ fn gear(save: &Save, out: &mut Vec<Warning>) {
 /// Combat values that no item in the game has: one line for each kind, however many items have it.
 fn combat_values(save: &Save, out: &mut Vec<Warning>) {
     const SHOWN: usize = 12;
-    let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, fix: Fix| {
+    let mut add = |items: Vec<eq::ListEntry>, one: fn(String) -> String, many: fn(usize) -> String, why: &str, soft: bool, fix: Fix| {
         let names: Vec<_> = items.iter().map(|e| Record::read(save, e.record).map_or(String::new(), |r| on_the_list(e, &r))).collect();
         let Some(first) = items.first() else { return };
         let (text, tip) = if names.len() == 1 {
@@ -464,13 +466,22 @@ fn combat_values(save: &Save, out: &mut Vec<Warning>) {
             }
             (many(names.len()), format!("{}\n\n{why}", lines.join("\n")))
         };
-        out.push(Warning { text, tip, soft: true, place: Place::Equipment(first.record), fix: Some(fix) });
+        out.push(Warning { text, tip, soft, place: Place::Equipment(first.record), fix: Some(fix) });
     };
+    add(
+        eq::odd_items(save, Record::risky_attack),
+        |item| tr!("{item}: attack power of {n} or more could break the damage in battle", item, n = eq::RISKY_ATTACK_POWER),
+        |n| tr!("{n} items have an attack power of {limit} or more, which could break the damage in battle", n, limit = eq::RISKY_ATTACK_POWER),
+        tr(equipment::RISKY_ATTACK),
+        false,
+        Fix::RiskyAttack,
+    );
     add(
         eq::odd_items(save, Record::odd_attack_or_critical),
         |item| tr!("{item}: attack power or critical hit not normally in the game", item),
         |n| tr!("{n} items have an attack power or critical hit not normally in the game", n),
         tr(equipment::UNUSUAL_COMBAT),
+        true,
         Fix::AttackAndCritical,
     );
     add(
@@ -478,6 +489,7 @@ fn combat_values(save: &Save, out: &mut Vec<Warning>) {
         |item| tr!("{item}: unexpected damage formula", item),
         |n| tr!("{n} items have an unexpected damage formula", n),
         tr(equipment::UNEXPECTED_FORMULA),
+        true,
         Fix::DamageFormula,
     );
 }
@@ -528,6 +540,7 @@ impl Fix {
             Fix::AeonAbilities => tr("Removes these abilities. Shield, Boost and Dismiss stay, and so does what the Magus Sisters do by themselves.").into(),
             Fix::RepeatedAbilities(_) => tr("Keeps the first one and empties the other slots. The slots stay free for another ability.").into(),
             Fix::AttackAndCritical => tr("Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed.").into(),
+            Fix::RiskyAttack => tr("Sets Attack Power to 16 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there. It shows as pending until you save.").into(),
@@ -669,6 +682,7 @@ impl App {
                 (tr("Emptied the slots with a repeated ability").to_string(), eq::empty_repeated_abilities(save, record))
             }
             Fix::AttackAndCritical => (tr("Attack power and critical hit are back to normal").to_string(), eq::reset_attack_and_critical(save)),
+            Fix::RiskyAttack => (tr("Attack power is back to normal").to_string(), eq::reset_risky_attack(save)),
             Fix::DamageFormula => (tr("The damage formulas are back to normal").to_string(), eq::reset_damage_formulas(save)),
             Fix::RepeatedMembers => (tr("Everyone is in the party only once now").to_string(), actions::empty_repeated_party_members(save)),
             Fix::MisplacedAbilities => (tr("The abilities are back on their nodes").to_string(), self.sphere.pending.stage(save, abilities::put_back).map(drop)),

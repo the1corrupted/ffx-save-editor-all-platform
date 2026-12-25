@@ -62,6 +62,10 @@ pub const NORMAL_CRITICAL: u8 = 3;
 /// Grenade and Puroboros drop gear with 18, the Monster Arena's creations and the Dark Aeons with +6%, Penance with +10%.
 const GAME_ATTACK_POWERS: [u8; 2] = [NORMAL_ATTACK_POWER, 18];
 const GAME_CRITICALS: [u8; 3] = [NORMAL_CRITICAL, 6, 10];
+/// From this attack power on, the game's damage math may overflow. By the formula in FFX-RNG-tracker, at Strength 255 against
+/// almost no Defense, `damage * (random + 0xf0)` before the last division passes a signed 32-bit number from 247 on,
+/// or 233 with five Cheers. Whether the game uses one there isn't known, and it wasn't tested. The limit leaves some room.
+pub const RISKY_ATTACK_POWER: u8 = 200;
 /// Celestial High HP, High MP and Low HP.
 const CELESTIAL_FORMULAS: std::ops::RangeInclusive<u8> = 17..=19;
 
@@ -184,8 +188,14 @@ impl Record {
         !GAME_CRITICALS.contains(&self.raw[CRITICAL])
     }
 
+    /// An attack power so high that the damage may overflow. It is odd too.
+    pub fn risky_attack(&self) -> bool {
+        self.raw[ATTACK_POWER] >= RISKY_ATTACK_POWER
+    }
+
+    /// Something odd besides a `risky_attack`, which has a warning of its own.
     pub fn odd_attack_or_critical(&self) -> bool {
-        self.odd_attack() || self.odd_critical()
+        (self.odd_attack() && !self.risky_attack()) || self.odd_critical()
     }
 
     /// The damage formula of a celestial weapon on something else.
@@ -380,11 +390,16 @@ pub fn set_critical(save: &mut Save, record: usize, v: u8) -> Result<(), String>
 pub fn odd_items(save: &Save, odd: fn(&Record) -> bool) -> Vec<ListEntry> {
     list().into_iter().filter(|e| Record::read(save, e.record).is_ok_and(|r| r.occupied() && odd(&r))).collect()
 }
-/// Give every item with an attack power or critical hit +% that the game's gear never has the usual one instead.
+/// Give every item with a risky attack power the usual one.
+pub fn reset_risky_attack(save: &mut Save) -> Result<(), String> {
+    odd_items(save, Record::risky_attack).iter().try_for_each(|e| set_attack_power(save, e.record, NORMAL_ATTACK_POWER))
+}
+/// Give every item with an attack power or critical hit +% that the game's gear never has the usual one instead. Leaves
+/// a risky attack power to `reset_risky_attack`.
 pub fn reset_attack_and_critical(save: &mut Save) -> Result<(), String> {
     for e in odd_items(save, Record::odd_attack_or_critical) {
         let r = Record::read(save, e.record)?;
-        if r.odd_attack() {
+        if r.odd_attack() && !r.risky_attack() {
             set_attack_power(save, e.record, NORMAL_ATTACK_POWER)?;
         }
         if r.odd_critical() {
@@ -785,6 +800,24 @@ mod tests {
         reset_attack_and_critical(&mut s).unwrap();
         let r = Record::read(&s, 0).unwrap();
         assert_eq!((r.raw[ATTACK_POWER], r.raw[CRITICAL]), (18, 3));
+    }
+
+    #[test]
+    fn a_risky_attack_power_is_apart_from_the_odd_values() {
+        let mut s = later();
+        let seen = |s: &Save| (odd_items(s, Record::risky_attack).len(), odd_items(s, Record::odd_attack_or_critical).len());
+        for (attack, critical, want) in [(199, 3, (0, 1)), (200, 3, (1, 0)), (255, 3, (1, 0)), (255, 50, (1, 1)), (16, 255, (0, 1))] {
+            set_attack_power(&mut s, 0, attack).unwrap();
+            set_critical(&mut s, 0, critical).unwrap();
+            assert_eq!(seen(&s), want, "{attack} {critical}");
+        }
+        // Each reset does its own part.
+        set_attack_power(&mut s, 0, 255).unwrap();
+        reset_attack_and_critical(&mut s).unwrap();
+        assert_eq!(seen(&s), (1, 0));
+        reset_risky_attack(&mut s).unwrap();
+        let r = Record::read(&s, 0).unwrap();
+        assert_eq!((r.raw[ATTACK_POWER], r.raw[CRITICAL]), (NORMAL_ATTACK_POWER, NORMAL_CRITICAL));
     }
 
     #[test]

@@ -2670,6 +2670,10 @@ msgid ""
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
+msgid "Attack power this high could break the damage in battle. Going by the game's damage formula, a very strong character's hit could go past what a 32-bit number holds, which might heal the enemy instead of hurting it. This hasn't been tested in the game. Gear in the game has 16 or 18."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
 msgid "Unexpected damage formula: in the game, only celestial weapons have this one."
 msgstr ""
 
@@ -4501,6 +4505,16 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{item}: attack power of {n} or more could break the damage in battle"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{n} items have an attack power of {limit} or more, which could break the damage in battle"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{item}: attack power or critical hit not normally in the game"
 msgstr ""
 
@@ -4581,6 +4595,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed."
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Sets Attack Power to 16 on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -4676,6 +4694,10 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Attack power and critical hit are back to normal"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+msgid "Attack power is back to normal"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

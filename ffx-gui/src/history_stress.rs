@@ -172,6 +172,11 @@ pub fn one_of_each() -> Vec<Edit> {
             eq::reset_attack_and_critical(s)?;
             eq::set_critical(s, spare(s, false), 51)
         }),
+        in_save(&["equipment::reset_risky_attack"], |s| {
+            eq::set_attack_power(s, spare(s, false), 250)?;
+            eq::reset_risky_attack(s)?;
+            eq::set_attack_power(s, spare(s, false), 98)
+        }),
         in_save(&["equipment::reset_damage_formulas"], |s| {
             eq::set_damage_formula(s, spare(s, false), 17)?;
             eq::reset_damage_formulas(s)?;
