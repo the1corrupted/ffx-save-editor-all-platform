@@ -11,7 +11,9 @@
 //! aeons in every real save checked (after 21, 29, 420 and 678 battles), and all twenty stats of Valefor and Bahamut and the HP and MP
 //! of all ten in the game with a much stronger Yuna. From the FAQ alone: the `AT_LEAST` rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP
 //! over 999 add nothing. Luck isn't in the FAQ: it was Yuna's Luck every time, with 17 and with 43.
-//! Not known: whether the game counts HP +% and MP +% on Yuna's armor. It is counted here, as in her stored maximum.
+//! HP +% on Yuna's armor doesn't count: a PS2 save after 1,245 battles, with HP +45% on her, stores exactly the totals for 8,875
+//! HP, her base and nodes, for all ten aeons, and not those for the 9,999 or more she has with the armor. MP +% is left out in
+//! the same way, but no save has shown it.
 
 use crate::edit::{self, Stat, BASE_HP, BASE_MP, BASE_STATS, CHARACTER_COUNT, FIRST_AEON, YUNA};
 use crate::misc::BATTLES_FOUGHT;
@@ -86,17 +88,17 @@ fn from_yuna(yuna: &[u32; 9], shares: &[(u32, u32); 9]) -> [u32; 9] {
     })
 }
 
-/// Yuna's stats with the sphere grid, in the order of `BASE_STATS`.
+/// Yuna's stats with the sphere grid and without her armor, in the order of `BASE_STATS`.
 fn yuna(save: &Save) -> [u32; 10] {
     std::array::from_fn(|i| {
         let stat = &BASE_STATS[i];
         let base = edit::read_stat(save, stat, YUNA).unwrap_or(0);
-        let value = stat_caps::total(save, YUNA, stat, base).map_or(0, |t| t.value());
-        match i {
-            0 => value.min(stat_caps::HP_CAP),
-            1 => value.min(stat_caps::MP_CAP),
-            _ => value,
-        }
+        let limit = match i {
+            0 => stat_caps::HP_CAP,
+            1 => stat_caps::MP_CAP,
+            _ => stat.max,
+        };
+        (base + stat_caps::sphere_bonus(save, YUNA, stat)).min(limit)
     })
 }
 
@@ -174,13 +176,28 @@ pub struct TooHigh {
     pub full: u32,
 }
 
-/// Every bonus that is over the game's limit.
+/// What one use of Aeon's Soul adds to a stat.
+fn one_use(stat: &Stat) -> u32 {
+    match *stat {
+        BASE_HP => 100,
+        BASE_MP => 10,
+        _ => 1,
+    }
+}
+
+/// Whether a bonus is over what `limit` says by a whole use of Aeon's Soul or more. The last use that counts can go past
+/// the limit by less, as in a real save with all ten aeons at 99,999 HP.
+pub fn is_wasted(stat: &Stat, bonus: u32, limit: u32) -> bool {
+    bonus >= limit.saturating_add(one_use(stat))
+}
+
+/// Every bonus that is over the game's limit by at least one use of Aeon's Soul.
 pub fn too_high(save: &Save) -> Vec<TooHigh> {
     let own = OwnStats::read(save);
     let each = (FIRST_AEON..CHARACTER_COUNT).flat_map(|ch| BASE_STATS.iter().map(move |stat| (ch, stat)));
     each.filter_map(|(ch, stat)| {
         let (bonus, full) = (edit::read_stat(save, stat, ch).ok()?, own.limit(ch, stat));
-        (bonus > full).then_some(TooHigh { ch, stat, bonus, full })
+        is_wasted(stat, bonus, full).then_some(TooHigh { ch, stat, bonus, full })
     })
     .collect()
 }
@@ -272,6 +289,50 @@ mod tests {
         fix(&mut s).unwrap();
         assert_eq!((edit::read_stat(&s, strength, BAHAMUT), too_high(&s)), (Ok(126), vec![]));
         assert_eq!(edit::read_stat(&s, &total_stat(strength), BAHAMUT), Ok(255));
+    }
+
+    /// What a PS2 save stores: Yuna wears HP +45% there, and the aeons go by her 8,875 HP without it.
+    #[test]
+    fn hp_from_yunas_armor_does_not_count() {
+        let mut s = later();
+        s.set_uint(BATTLES_FOUGHT, 4, 1245).unwrap();
+        for (stat, total) in BASE_STATS.iter().zip([8875, 734, 42, 68, 87, 74, 71, 18, 94, 25]) {
+            let nodes = stat_caps::sphere_bonus(&s, YUNA, stat);
+            edit::write_stat(&mut s, stat, YUNA, total - nodes).unwrap();
+        }
+        let base = edit::read_stat(&s, &BASE_HP, YUNA).unwrap();
+        assert_eq!(stat_caps::total(&s, YUNA, &BASE_HP, base).map(|t| t.percent), Some(5), "she wears HP +5% here");
+        let own = OwnStats::read(&s);
+        // HP, MP, Strength, Defense, Magic, Magic Defense, Agility, Luck, Evasion and Accuracy, less the bonuses.
+        let stored = [
+            [5507, 153, 113, 158, 95, 94, 66, 18, 72, 81],
+            [9322, 146, 121, 239, 96, 84, 59, 18, 36, 81],
+            [8613, 160, 130, 192, 94, 116, 52, 18, 41, 93],
+            [7282, 175, 127, 115, 109, 98, 98, 18, 108, 81],
+            [13229, 222, 155, 239, 80, 125, 66, 18, 78, 81],
+            [15626, 277, 241, 192, 111, 94, 59, 18, 78, 81],
+            [7195, 0, 203, 247, 79, 94, 59, 18, 200, 137],
+            [27520, 318, 199, 255, 97, 125, 66, 18, 78, 81],
+            [22726, 222, 255, 225, 110, 125, 66, 18, 68, 98],
+            [16422, 394, 155, 198, 128, 125, 80, 18, 87, 91],
+        ];
+        assert_eq!(own.0, stored);
+    }
+
+    /// The last use of Aeon's Soul can go past the limit in normal play. A whole use more can't be.
+    #[test]
+    fn a_bonus_over_by_less_than_one_use_is_fine() {
+        let mut s = later();
+        let own = OwnStats::read(&s);
+        for (stat, extra) in [(&BASE_HP, 99), (&BASE_MP, 9), (&edit::STRENGTH, 0)] {
+            let full = own.limit(VALEFOR, stat);
+            edit::write_stat(&mut s, stat, VALEFOR, full + extra).unwrap();
+            assert_eq!(too_high(&s), [], "{}", stat.label);
+            edit::write_stat(&mut s, stat, VALEFOR, full + extra + 1).unwrap();
+            assert_eq!(too_high(&s), [TooHigh { ch: VALEFOR, stat, bonus: full + extra + 1, full }]);
+            fix(&mut s).unwrap();
+            assert_eq!((edit::read_stat(&s, stat, VALEFOR), too_high(&s)), (Ok(full), vec![]));
+        }
     }
 
     #[test]

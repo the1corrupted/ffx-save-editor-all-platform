@@ -456,6 +456,7 @@ fn odd_values(save: &Save, out: &mut Vec<Warning>) {
         |item| tr!("{item}: zeros in an ability slot", item),
         |n| tr!("{n} items have zeros in an ability slot", n),
         tr(equipment::ZERO_ABILITY),
+        true,
         Fix::ZeroAbilities,
     );
 }

@@ -460,7 +460,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
                 in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
             }
-            if bonus && now > own.limit(ch, s) {
+            if bonus && aeon::is_wasted(s, now, own.limit(ch, s)) {
                 widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
             }
         } else if let Some((_, base)) = [(edit::CURRENT_HP, &edit::BASE_HP), (edit::CURRENT_MP, &edit::BASE_MP)].iter().find(|(now, _)| now == s && ch >= edit::FIRST_AEON) {

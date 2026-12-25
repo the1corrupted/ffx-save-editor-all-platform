@@ -2680,9 +2680,9 @@ mod tests {
         let own = aeon::OwnStats::read(&p.applied(&save).unwrap());
         assert_eq!(edit::read_stat(&save, hp, VALEFOR), Ok(99999 - own.base(VALEFOR, hp).unwrap()));
 
-        // One point more is too much, and Fix takes just that off.
+        // A whole use of Aeon's Soul more is too much, and Fix takes just that off.
         let full = edit::read_stat(&save, hp, VALEFOR).unwrap();
-        edit::write_stat(&mut save, hp, VALEFOR, full + 1).unwrap();
+        edit::write_stat(&mut save, hp, VALEFOR, full + 100).unwrap();
         p.fix_aeons(&mut save).unwrap();
         assert_eq!(edit::read_stat(&save, hp, VALEFOR), Ok(full));
         p.discard(&mut save);
