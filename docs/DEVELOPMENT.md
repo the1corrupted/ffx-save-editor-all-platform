@@ -85,16 +85,21 @@ mod tests;
 ```
 
 That makes them part of the source file's module, so they reach what is private in it. Tests of the whole app have files of
-their own there, listed in `mod.rs`. `fixtures.rs` has the saves to test with. `ffx-core/tests/real_steam_save.rs` uses the crate
-from outside, as the app does.
+their own there, listed in `mod.rs`. `ffx-core/tests/real_steam_save.rs` uses the crate from outside, as the app does.
+
+Shared by the tests:
+
+* `fixtures.rs` of each crate: the saves to test with, `changed` for the places where two saves differ, and in `ffx-core` also `Folder`,
+  an empty folder that is deleted again.
+* `ffx-gui/tests/unit/app.rs`: `Test` runs the whole app without a window. It clicks and types, and reads what is on screen:
+  `Test::new()` has the later save open, and `t.click("Equipment")` clicks the button with that text.
 
 Worth knowing about:
 
-* A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
-  no byte changes.
+* Drawing never changes a save: the tests in `mod.rs` draw every tab and sphere grid with both real saves and compare every byte.
 * Only a save may write to disk. `ffx-gui/tests/unit/write.rs` clicks through every tab and window,
-  apart from the buttons that save, and checks that the file and its folder stay untouched. A new tab
-  or window goes in its `VIEWS`.
+  apart from the buttons that save, and checks that the file and its folder stay untouched. It then undoes and redoes all it
+  clicked. A new tab or window goes in its `VIEWS`.
 * `history_stress.rs` and `memory.rs` fail when a new field or function is missing from undo. See [Undo and redo](#undo-and-redo).
 * `text.rs` checks text sizes, and `no_text_stays_english` finds text that can't be translated. See [Languages](#languages).
 
@@ -232,7 +237,7 @@ step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it dr
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
 writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `extra_windows.rs` does).
-`click_everything` in `write.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+`write.rs` undoes and redoes all it clicked, so a new tab or window in its `VIEWS` is tested too.
 
 `tests/unit/history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
 again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:

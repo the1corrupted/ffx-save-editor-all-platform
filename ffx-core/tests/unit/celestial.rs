@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/celestial.rs`.
 
 use super::*;
-use crate::tests::fixtures::later;
+use crate::tests::fixtures::{auto_ability, changed, later};
 use crate::shortcuts::celestials;
 
 const FLAGS: [usize; 3] = [3193, 3244, 3245];
@@ -22,7 +22,7 @@ fn every_step_has_the_bit_the_game_sets() {
 
 #[test]
 fn a_weapon_proves_its_own_flags_and_no_others() {
-    let double = tables::AUTO_ABILITIES.iter().find(|e| e.name == "Double Overdrive").unwrap().memory_bytes();
+    let double = auto_ability("Double Overdrive").memory_bytes();
     for (i, piece) in celestials().unwrap().iter().enumerate() {
         for crest in [false, true] {
             if crest && piece.full_power {
@@ -38,10 +38,10 @@ fn a_weapon_proves_its_own_flags_and_no_others() {
             let missing = unmarked(&s);
             assert_eq!((missing.len(), missing[0].record), (1, record));
             assert_eq!(missing[0].flags.iter().map(|f| f.label).collect::<Vec<_>>(), steps(i / 2)[..taken].iter().map(|f| f.label).collect::<Vec<_>>());
-            let before = s.buf.clone();
+            let before = s.clone();
             mark(&mut s).unwrap();
             assert!(unmarked(&s).is_empty());
-            assert_eq!((0..before.len()).filter(|&b| s.buf[b] != before[b]).collect::<Vec<_>>(), FLAGS[..taken]);
+            assert_eq!(changed(&before, &s), FLAGS[..taken]);
         }
     }
 }

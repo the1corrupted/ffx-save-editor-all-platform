@@ -33,17 +33,6 @@ fn unmodified_save_roundtrips_after_finalize() {
 }
 
 #[test]
-fn exports_to_switch_with_valid_crc() {
-    let op = detect::open(RAW.to_vec(), "ffx_000.work", None).unwrap();
-    let ex = op.container.export(&op.save, Platform::Switch, None).unwrap();
-    // Steam is verified, Switch is not: only the target should be flagged.
-    assert!(ex.notes.iter().any(|n| n.starts_with("target platform Nintendo Switch")));
-    assert!(!ex.notes.iter().any(|n| n.starts_with("source platform")));
-    let back = detect::open(ex.bytes, "ffx_001", None).unwrap();
-    assert_eq!(back.platform, Platform::Switch);
-}
-
-#[test]
 fn game_written_saves_share_the_marker_and_block_the_editor_overwrites() {
     // Both genuine saves have 0xFF at 16,384 and the same bytes at offset 32.
     for raw in [RAW, RAW_LATER] {

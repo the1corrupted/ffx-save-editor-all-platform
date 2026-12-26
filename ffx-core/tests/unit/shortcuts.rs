@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::edit::NOBODY;
-use crate::tests::fixtures::later;
+use crate::tests::fixtures::{changed, later};
 
 fn everything() -> Vec<Piece> {
     (0..PARTY).flat_map(|c| pieces(c).unwrap()).chain(celestials().unwrap()).collect()
@@ -66,12 +66,12 @@ fn celestials_match_the_games_own() {
 fn a_piece_goes_into_a_free_slot_and_changes_nothing_else() {
     for p in everything() {
         let mut s = later();
-        let before = s.buf.clone();
+        let before = s.clone();
         let record = p.add(&mut s).unwrap();
         assert_eq!(Record::read(&s, record).unwrap(), p.record, "{} {}", p.owner(), p.label);
         let o = eq::record_offset(record);
-        assert!(!Record { raw: before[o..o + eq::RECORD_LEN].try_into().unwrap() }.occupied());
-        assert!((0..s.buf.len()).filter(|&b| s.buf[b] != before[b]).all(|b| (o..o + eq::RECORD_LEN).contains(&b)));
+        assert!(!Record { raw: before.buf[o..o + eq::RECORD_LEN].try_into().unwrap() }.occupied());
+        assert!(changed(&before, &s).iter().all(|b| (o..o + eq::RECORD_LEN).contains(b)));
     }
 }
 

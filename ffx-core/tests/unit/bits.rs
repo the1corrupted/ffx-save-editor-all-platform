@@ -1,23 +1,22 @@
 //! Tests of `ffx-core/src/bits.rs`.
 
 use super::*;
-use crate::tests::fixtures::later;
+use crate::tests::fixtures::{changed, later};
 use crate::misc_flags::OPTIONAL_BOSSES;
 
 #[test]
 fn multi_bit_flags_write_every_bit_and_nothing_else() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.clone();
     let primer = KEY_ITEMS.iter().find(|f| f.label == "Al Bhed Primer X").unwrap();
     assert_eq!(primer.bits.len(), 2);
     let was = primer.state(&s).unwrap();
     primer.write(&mut s, was != FlagState::On).unwrap();
-    let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-    assert!(!changed.is_empty());
-    assert!(changed.iter().all(|&i| primer.bits.iter().any(|b| b.offset == i)));
+    let changed = changed(&before, &s);
+    assert!(!changed.is_empty() && changed.iter().all(|&i| primer.bits.iter().any(|b| b.offset == i)));
     primer.write(&mut s, was == FlagState::On).unwrap();
     if was != FlagState::Mixed {
-        assert_eq!(s.buf, before);
+        assert_eq!(s.buf, before.buf);
     }
 }
 

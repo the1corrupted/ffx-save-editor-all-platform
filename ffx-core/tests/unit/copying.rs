@@ -3,7 +3,7 @@
 use super::*;
 use crate::edit::BASE_STATS;
 use crate::changes::{between, compare, Changes};
-use crate::tests::fixtures::{early, later};
+use crate::tests::fixtures::{auto_ability, early, item, later};
 use crate::language::Language;
 use crate::sphere::SplitMix;
 
@@ -116,7 +116,7 @@ fn what_cant_be_right_is_refused() {
 
     let weapon = (0..34).find(|&i| Record::read(&good, i).is_ok_and(|r| wrong(&r).is_none() && !r.is_armor())).unwrap();
     let off = equipment::record_offset(weapon);
-    let ability = tables::find_name(tables::AUTO_ABILITIES, "Piercing").unwrap().memory_bytes();
+    let ability = auto_ability("Piercing").memory_bytes();
     for (field, bytes, why) in [
         (equipment::NAME, vec![250], "name"),
         (equipment::OWNER, vec![9], "owner"),
@@ -204,7 +204,6 @@ fn an_aeons_total_goes_along_with_its_bonus() {
 /// A slot with another item takes the amounts of both, wherever they are.
 #[test]
 fn items_keep_one_line_each() {
-    let entry = |name: &str| tables::find_name(tables::ITEMS, name).unwrap();
     let empty = || {
         let mut s = later();
         for i in 0..edit::INVENTORY_SLOTS {
@@ -213,10 +212,10 @@ fn items_keep_one_line_each() {
         s
     };
     let (mut from, mut to) = (empty(), empty());
-    edit::add_item(&mut from, entry("Ether"), 4).unwrap();
-    edit::add_item(&mut from, entry("Hi-Potion"), 9).unwrap();
-    edit::add_item(&mut to, entry("Potion"), 3).unwrap();
-    edit::add_item(&mut to, entry("Ether"), 1).unwrap();
+    edit::add_item(&mut from, item("Ether"), 4).unwrap();
+    edit::add_item(&mut from, item("Hi-Potion"), 9).unwrap();
+    edit::add_item(&mut to, item("Potion"), 3).unwrap();
+    edit::add_item(&mut to, item("Ether"), 1).unwrap();
     let held = |s: &Save| edit::inventory(s).unwrap().iter().filter(|s| !s.is_empty()).map(|s| (s.name(), s.quantity)).collect::<Vec<_>>();
     let c = compare(&from, &to).unwrap().changes;
     let new = copied(at(&c, "Items: Slot 1"), &from, &to);

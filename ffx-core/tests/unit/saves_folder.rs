@@ -32,7 +32,7 @@ fn looks_where_the_readme_says() {
 
 #[test]
 fn nothing_is_found_without_the_game() {
-    let home = Folder::new("saves-none");
+    let home = Folder::new();
     std::fs::create_dir_all(home.join("Documents/SQUARE ENIX/FINAL FANTASY X&X-2 HD Remaster")).unwrap();
     assert_eq!(latest(linux(&home)), None);
     assert_eq!(latest(windows(Some(&home), None)), None);
@@ -41,7 +41,7 @@ fn nothing_is_found_without_the_game() {
 
 #[test]
 fn the_folder_with_the_latest_save_wins() {
-    let home = Folder::new("saves-latest");
+    let home = Folder::new();
     let places = linux(&home);
     let [normal, flatpak] = &places[..] else { panic!("{places:?}") };
     make(flatpak, None);
@@ -56,7 +56,7 @@ fn the_folder_with_the_latest_save_wins() {
 
 #[test]
 fn finds_documents_that_onedrive_has_moved() {
-    let (home, drive) = (Folder::new("saves-profile"), Folder::new("saves-onedrive"));
+    let (home, drive) = (Folder::new(), Folder::new());
     let there = make(&in_documents(&drive.join("Documents")), None);
     assert_eq!(latest(windows(Some(&home), None)), None);
     assert_eq!(latest(windows(Some(&home), Some(&drive))), Some(there));
@@ -64,7 +64,7 @@ fn finds_documents_that_onedrive_has_moved() {
 
 #[test]
 fn finds_another_steam_library() {
-    let (home, card) = (Folder::new("saves-library"), Folder::new("saves-sd-card"));
+    let (home, card) = (Folder::new(), Folder::new());
     let there = make(&in_documents(&card.join(PROTON_DOCUMENTS)), None);
     let steam = make(&home.join(STEAM[0]).join("steamapps"), None);
     let list = format!("\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t}}\n}}\n", card.display());

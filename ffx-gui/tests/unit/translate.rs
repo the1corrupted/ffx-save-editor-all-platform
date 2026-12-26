@@ -1,14 +1,17 @@
 //! Every text the app shows has to go through a language pack. These tests run the whole app in a made-up language,
 //! click and point at everything, and look for text that is still English.
 
-use crate::tests::write::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN, VIEWS};
+use crate::tests::app::{click, key, Target, Test, SCREEN};
+use crate::tests::write::{NOT_CLICKED, VIEWS};
+use crate::warnings::tests::odd_save;
 use crate::misc_tab::Page;
 use crate::tests::fixtures;
 use crate::{details_window, App, Tab};
-use eframe::egui::{self, accesskit, pos2, vec2, Rect, Shape};
-use ffx_core::save::Save;
+use eframe::egui::{self, accesskit, pos2, vec2, Event, Key, Modifiers, Rect, Shape};
+use ffx_core::platform::Platform;
+use ffx_core::sphere::Grid;
 use ffx_core::translate::{self, tr, Pack};
-use ffx_core::{edit, equipment, tables};
+use ffx_core::edit;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
 
@@ -64,72 +67,53 @@ fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
     }
 }
 
-/// A save with something of every kind to warn about.
-fn odd_save() -> Save {
-    let mut s = fixtures::save(fixtures::LATER);
-    let strength = &edit::STRENGTH;
-    s.set_uint(edit::char_offset(22056, 5), 4, 1).unwrap();
-    for ch in [0, 8] {
-        edit::write_stat(&mut s, strength, ch, 255).unwrap();
-    }
-    edit::write_stat(&mut s, &edit::BASE_HP, 1, 20_000).unwrap();
-    s.set_uint(edit::char_offset(22085, 2), 1, 255).unwrap();
-    let knight = tables::EQUIPMENT_APPEARANCE.iter().find(|e| e.name.contains("Knight Sword")).unwrap();
-    let worn = equipment::list().into_iter().find(|e| equipment::Record::read(&s, e.record).is_ok_and(|r| r.occupied())).unwrap().record;
-    equipment::set_appearance(&mut s, worn, knight).unwrap();
-    let twice = tables::find_name(tables::AUTO_ABILITIES, "No Encounters").unwrap();
-    for slot in [1, 3] {
-        equipment::set_auto_ability(&mut s, worn, slot, twice).unwrap();
-    }
-    equipment::set_critical(&mut s, worn, 50).unwrap();
-    equipment::set_damage_formula(&mut s, worn, 17).unwrap();
-    let slots = edit::inventory(&s).unwrap();
-    let (have, free) = (slots.iter().position(|s| !s.is_empty()).unwrap(), slots.iter().position(|s| s.is_empty()).unwrap());
-    s.set(edit::ITEM_CODES_OFFSET + 2 * free, &[slots[have].index, slots[have].kind]).unwrap();
-    edit::set_slot_quantity(&mut s, free, 1).unwrap();
-    s.set(ffx_core::blitzball::SLOTS, &[4]).unwrap();
-    s.finalize(true);
-    s
-}
-
-/// The app with one part of it on screen.
+/// The app with one part of it on screen, and every text it has shown.
 struct Crawl {
-    ctx: egui::Context,
-    app: App,
+    t: Test,
     seen: BTreeSet<String>,
 }
 
 impl Crawl {
+    /// Nothing open yet, in a folder with two of the game's saves and an odd one.
     fn new() -> Crawl {
-        let ctx = egui::Context::default();
-        ctx.enable_accesskit();
+        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd_save().buf)]);
         // Hover texts come up at once.
-        ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
-        Crawl { ctx, app: App::empty(), seen: Default::default() }
+        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        Crawl { t, seen: Default::default() }
     }
 
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<Target> {
-        let (targets, shapes) = frame_with_shapes(&self.ctx, &mut self.app, events);
+    fn open(&mut self, name: &str) {
+        self.t.open(name);
+        if let Some((s, _)) = self.t.app.suspect.take() {
+            self.t.app.show_session(s);
+        }
+    }
+
+    fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
+        let (targets, shapes) = self.t.frame_with_shapes(events);
         shapes.iter().for_each(|s| texts(&s.shape, &mut self.seen));
         targets
     }
 
+    fn shown(&mut self) -> Vec<Target> {
+        self.frame(vec![]);
+        self.frame(vec![])
+    }
+
     /// Point at something until its hover text is there.
     fn point(&mut self, pos: egui::Pos2) {
-        self.frame(vec![egui::Event::PointerMoved(pos)]);
+        self.frame(vec![Event::PointerMoved(pos)]);
         (0..3).for_each(|_| drop(self.frame(vec![])));
     }
 
     fn click(&mut self, pos: egui::Pos2) -> Vec<Target> {
         self.point(pos);
-        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-        self.frame(vec![button(true), button(false)]);
-        if self.ctx.wants_keyboard_input() {
-            let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
-            self.frame(vec![egui::Event::Text("7".into()), enter(true), enter(false)]);
+        self.frame(click(pos).into());
+        if self.t.ctx.wants_keyboard_input() {
+            let [down, up] = key(Modifiers::NONE, Key::Enter);
+            self.frame(vec![Event::Text("7".into()), down, up]);
         }
-        self.frame(vec![]);
-        self.frame(vec![])
+        self.shown()
     }
 
     /// Click whatever was clicked least, apart from what writes a file or leads elsewhere.
@@ -159,7 +143,7 @@ impl Crawl {
     fn sweep(&mut self) {
         for y in (8..SCREEN.height() as usize).step_by(STEP) {
             for x in (12..SCREEN.width() as usize).step_by(160) {
-                self.frame(vec![egui::Event::PointerMoved(pos2(x as f32, y as f32))]);
+                self.frame(vec![Event::PointerMoved(pos2(x as f32, y as f32))]);
             }
         }
     }
@@ -168,10 +152,6 @@ impl Crawl {
 /// Every text the app shows while it is clicked through, except for its own notices, licence and Help guide.
 fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     translate::set(Some(pack));
-    let odd = odd_save();
-    let folder = || Folder::new("translate", &[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd.buf)]);
-    let files = folder();
-    let path = |name: &str| files.dir.join(name);
     type Open = fn(&mut App);
     let places: [(&str, bool, Open); 20] = [
         ("ffx_012", false, |a| a.tab = Tab::Characters),
@@ -198,83 +178,73 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
             details_window::tests::compare_with(&mut a.details, &other);
         }),
     ];
-    let one = &|i: usize| {
-        let (file, window, open) = places[i];
+    let one = |(file, window, open): (&str, bool, Open)| {
         let mut c = Crawl::new();
+        c.open(file);
         // The dialog about repeated items has its own turn below.
-        c.app.open(&path(file));
-        if let Some((s, _)) = c.app.suspect.take() {
-            c.app.show_session(s);
-        }
-        c.app.warn_duplicates = false;
-        c.frame(vec![]);
-        let behind = c.frame(vec![]);
-        open(&mut c.app);
+        c.t.app.warn_duplicates = false;
+        let behind = c.shown();
+        open(&mut c.t.app);
         c.frame(vec![]);
         c.click_around(if window { &behind } else { &[] }, CLICKS);
         c.sweep();
-        c.app.undo_names(&mut c.seen);
+        c.t.app.undo_names(&mut c.seen);
         c.seen
     };
     let mut seen: BTreeSet<String> = std::thread::scope(|scope| {
-        let run = |i| scope.spawn(move || {
+        let run = |place| scope.spawn(move || {
             translate::set(Some(pack));
-            one(i)
+            one(place)
         });
-        let runs: Vec<_> = (0..places.len()).map(run).collect();
+        let runs: Vec<_> = places.into_iter().map(run).collect();
         runs.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
 
     // The first screen, and the questions.
     let mut c = Crawl::new();
-    c.app.saves_folder = Some(files.dir.clone());
+    let folder = c.t.folder.dir.clone();
+    c.t.app.saves_folder = Some(folder.clone());
     c.sweep();
     c.frame(vec![]);
     c.click(SCREEN.center() + vec2(0.0, 30.0));
-    c.app.open(&path("ffx_013"));
-    c.app.suspect.take().into_iter().for_each(|(s, _)| c.app.show_session(s));
-    c.app.warn_duplicates = true;
-    (0..3).for_each(|_| drop(c.frame(vec![])));
-    c.app.warn_duplicates = false;
+    c.open("ffx_013");
+    c.t.app.warn_duplicates = true;
+    c.shown();
+    c.t.app.warn_duplicates = false;
     for save_as in [true, false] {
-        c.app.full_folder = Some(crate::FullFolder { path: files.dir.clone(), save_as });
-        c.frame(vec![]);
-        c.frame(vec![]);
+        c.t.app.full_folder = Some(crate::FullFolder { path: folder.clone(), save_as });
+        c.shown();
     }
-    c.app.full_folder = None;
-    c.app.confirm_close = true;
-    c.frame(vec![]);
-    c.frame(vec![]);
-    c.app.confirm_close = false;
-    for next in [crate::ToOpen::File(path("ffx_012")), crate::ToOpen::New(crate::NewSave::Game(ffx_core::sphere::Grid::Standard))] {
-        c.app.pending_open = Some(next);
-        c.frame(vec![]);
-        c.frame(vec![]);
+    c.t.app.full_folder = None;
+    c.t.app.confirm_close = true;
+    c.shown();
+    c.t.app.confirm_close = false;
+    for next in [crate::ToOpen::File(folder.join("ffx_012")), crate::ToOpen::New(crate::NewSave::Game(Grid::Standard))] {
+        c.t.app.pending_open = Some(next);
+        c.shown();
     }
-    c.app.pending_open = None;
-    c.app.plus_note = Some(crate::NewSave::Plus(path("ffx_012"), ffx_core::platform::Platform::Steam));
-    c.frame(vec![]);
-    c.frame(vec![]);
-    c.app.plus_note = None;
-    for what in [crate::Write::Save, crate::Write::Export(ffx_core::platform::Platform::Switch)] {
-        c.app.save_check.asking = Some(what);
-        c.frame(vec![]);
-        c.frame(vec![]);
+    c.t.app.pending_open = None;
+    c.t.app.plus_note = Some(crate::NewSave::Plus(folder.join("ffx_012"), Platform::Steam));
+    c.shown();
+    c.t.app.plus_note = None;
+    for what in [crate::Write::Save, crate::Write::Export(Platform::Switch)] {
+        c.t.app.save_check.asking = Some(what);
+        c.shown();
     }
-    c.app.save_check.asking = None;
+    c.t.app.save_check.asking = None;
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());
         at.map(|at| c.click(at))
     };
     while let Some(shown) = menu(&mut c) {
-        let behind = c.app.tab;
+        let behind = c.t.app.tab;
         shown.iter().filter(|t| t.rect.left() > 900.0).for_each(|t| c.point(t.rect.center()));
         let fix = shown.iter().filter(|t| t.label == tr("Fix") || t.label == tr("Combine")).map(|t| t.rect.center()).next();
         let Some(fix) = fix else { break };
         c.click(fix);
-        c.app.tab = behind;
-        c.seen.insert(c.app.status.clone());
+        c.t.app.tab = behind;
+        c.seen.insert(c.t.app.status.clone());
         c.point(pos2(10.0, 900.0));
         c.click(pos2(10.0, 900.0));
     }

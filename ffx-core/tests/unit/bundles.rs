@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::edit::{inventory, lines_of};
-use crate::tests::fixtures::{early, fill_inventory, later};
-use crate::tables::{find_name, ITEMS};
+use crate::tests::fixtures::{changed, early, fill_inventory, item, later};
+use crate::tables::ITEMS;
 
 #[test]
 fn the_sphere_bundle_has_every_sphere() {
@@ -30,16 +30,15 @@ fn a_bundle_adds_to_what_is_there() {
             add(&mut s, bundle.items).unwrap();
             add(&mut s, bundle.items).unwrap();
             for &(name, n) in bundle.items {
-                let item = find_name(ITEMS, name).unwrap();
                 assert_eq!(held(&s, name), (held(&before, name) + 2 * u32::from(n)).min(99), "{} {name}", bundle.name);
-                assert_eq!(lines_of(&s, item).unwrap().len(), 1, "{name}");
+                assert_eq!(lines_of(&s, item(name)).unwrap().len(), 1, "{name}");
             }
             for (a, b) in inventory(&before).unwrap().iter().zip(inventory(&s).unwrap()) {
                 assert!(a.is_empty() || (a.index, a.kind) == (b.index, b.kind) && a.quantity <= b.quantity);
             }
             // Only the inventory changes.
             let inside = edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET + edit::INVENTORY_SLOTS;
-            assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
+            assert!(changed(&before, &s).iter().all(|i| inside.contains(i)));
         }
     }
 }

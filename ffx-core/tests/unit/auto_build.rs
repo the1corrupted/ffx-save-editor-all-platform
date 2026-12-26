@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::abilities;
-use crate::tests::fixtures::{early, later};
+use crate::tests::fixtures::{changed, early, later};
 use crate::sphere::{node_type, set_node_type, GRID_FLAGS, NODE_SLOTS};
 
 const LEVELS: [u32; PARTY] = [40, 38, 30, 34, 38, 38, 20];
@@ -123,7 +123,7 @@ fn only_takes_paths_a_player_could() {
                 assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
             }
             let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22056..=22071 | 22087 | 22088 | 22090..=22101);
-            for i in (0..s.buf.len()).filter(|&i| s.buf[i] != new.buf[i]) {
+            for i in changed(s, &new) {
                 let grid = (sphere::NODES..sphere::NODES + 2 * NODE_SLOTS).contains(&i)
                     || (sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT).contains(&i)
                     || (sphere::POSITIONS..sphere::POSITIONS + 2 * PARTY).contains(&i);

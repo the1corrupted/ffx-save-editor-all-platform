@@ -3,9 +3,10 @@
 use crate::abilities::{self, GridAbility};
 use crate::edit::{self, Stat};
 use crate::save::{Save, SAVE_LEN};
-use crate::tables;
+use crate::tables::{self, Entry};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The start of the game.
 pub const EARLY: &[u8] = include_bytes!("../fixtures/ffx_000.work");
@@ -28,6 +29,24 @@ pub fn early() -> Save {
 
 pub fn later() -> Save {
     save(LATER)
+}
+
+/// All of the above.
+pub fn real_saves() -> [Save; 6] {
+    [EARLY, LATER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER, AEON_SOUL_BEFORE, AEON_SOUL_AFTER].map(save)
+}
+
+/// Where two saves have different bytes.
+pub fn changed(before: &Save, after: &Save) -> Vec<usize> {
+    (0..SAVE_LEN).filter(|&i| before.buf[i] != after.buf[i]).collect()
+}
+
+pub fn item(name: &str) -> &'static Entry {
+    tables::find_name(tables::ITEMS, name).unwrap()
+}
+
+pub fn auto_ability(name: &str) -> &'static Entry {
+    tables::find_name(tables::AUTO_ABILITIES, name).unwrap()
 }
 
 /// One of the `CHARACTER_STATS`, by its label.
@@ -55,8 +74,9 @@ pub fn fill_inventory(s: &mut Save, left_out: &[&str]) {
 pub struct Folder(PathBuf);
 
 impl Folder {
-    pub fn new(name: &str) -> Folder {
-        let dir = std::env::temp_dir().join(format!("ffx-core-{}-{name}", std::process::id()));
+    pub fn new() -> Folder {
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("ffx-core-{}-{}", std::process::id(), MADE.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir_all(&dir).unwrap();
         Folder(dir)
     }

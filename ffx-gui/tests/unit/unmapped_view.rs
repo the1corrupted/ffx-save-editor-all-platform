@@ -1,12 +1,10 @@
 //! Tests of `ffx-gui/src/unmapped_view.rs`.
 
 use super::*;
-
-impl State {
-    pub fn find(&mut self, search: &str) {
-        self.search = search.into();
-    }
-}
+use crate::tests::app::{draw, Test};
+use crate::tests::fixtures::later;
+use crate::Tab;
+use eframe::egui::vec2;
 
 #[test]
 fn search_finds_names_and_addresses() {
@@ -24,17 +22,41 @@ fn search_finds_names_and_addresses() {
 /// Drawing a group changes nothing.
 #[test]
 fn drawing_every_group_leaves_the_save_untouched() {
-    let mut save = crate::tests::fixtures::save(crate::tests::fixtures::LATER);
+    let mut save = later();
     let before = save.buf.clone();
     let ctx = egui::Context::default();
     let mut st = State { step: Step::Open, ..Default::default() };
     for g in 0..GROUPS.len() {
         st.group = Some(g);
         for _ in 0..2 {
-            let _ = ctx.run(Default::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| show(ui, &mut st, &mut save));
-            });
+            draw(&ctx, vec2(1280.0, 860.0), vec![], |ui| show(ui, &mut st, &mut save));
         }
     }
     assert!(save.buf == before);
+}
+
+/// It takes four clicks from the Misc / Flags tab to reach an unmapped value. Editing one shows as unsaved, and
+/// opening the file again takes it back.
+#[test]
+fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
+    let mut t = Test::new();
+    t.app.tab = Tab::Misc;
+    for label in ["Advanced", "Show them…", "I understand, show them", "Side quests and minigames ("] {
+        t.click_start(label);
+    }
+    assert!(!t.app.unsaved());
+
+    let v = unmapped::at(697).unwrap();
+    let old = v.read(t.app.opened());
+    t.app.misc.unmapped.search = "697".into();
+    // One row is left. Its bits are the only square things on screen, with bit 0 on the right.
+    let shown = t.shown();
+    let bits = shown.iter().map(|t| t.rect).filter(|r| (r.width() - r.height()).abs() < 0.1);
+    t.tap(bits.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center());
+    assert_eq!(v.read(t.app.opened()), old ^ 1);
+    assert!(t.app.unsaved());
+    assert_eq!(t.app.changes().text(), "1 unmapped value");
+    t.open("ffx_012");
+    assert_eq!(v.read(t.app.opened()), old);
+    assert!(!t.app.unsaved());
 }

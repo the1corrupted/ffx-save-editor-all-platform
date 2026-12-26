@@ -1,7 +1,7 @@
 //! Tests of `ffx-gui/src/pending.rs`.
 
 use super::*;
-use crate::tests::fixtures;
+use crate::tests::fixtures::{later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 use ffx_core::trails::Way;
 use std::collections::BTreeSet;
 
@@ -29,7 +29,7 @@ fn behind(save: &Save, locks: usize) -> (u32, Way) {
 /// Walking past a lock draws the way up to it. Opening the lock carries it on, and closing it takes that back.
 #[test]
 fn opening_the_lock_completes_the_walk() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let stop = |p: &Pending| p.stopped_at(&p.applied(&save).unwrap(), 0);
     let old = trail(&Pending::default(), &save, 0);
     let (to, way) = behind(&save, 1);
@@ -55,7 +55,7 @@ fn opening_the_lock_completes_the_walk() {
 /// Teleporting draws nothing and ends a walk that waits at a lock, but keeps what was drawn. The next walk starts there.
 #[test]
 fn a_teleport_leaves_a_gap() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let old = trail(&Pending::default(), &save, 0);
     let (to, way) = behind(&save, 1);
     let mut p = Pending::default();
@@ -84,7 +84,7 @@ fn a_teleport_leaves_a_gap() {
 /// Clearing takes all of one character's trails, those not saved yet too. They can walk again after it.
 #[test]
 fn trails_can_be_cleared() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let before = save.clone();
     let (to, way) = behind(&save, 1);
     let mut p = Pending::default();
@@ -113,7 +113,7 @@ fn trails_can_be_cleared() {
 /// The kept answer never outlives a change to the save or to what is pending.
 #[test]
 fn what_is_shown_follows_every_change() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let mut p = Pending::default();
     let check = |p: &Pending, s: &Save| (0..2).for_each(|_| assert!(p.shown(s).buf == p.applied(s).unwrap().buf));
     check(&p, &save);
@@ -133,7 +133,7 @@ fn what_is_shown_follows_every_change() {
 /// It waits for the save, and with it everything else that is pending.
 #[test]
 fn a_reset_leaves_who_has_a_node_alone() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let start = sphere::new_game_types(Grid::of(&save));
     let lock = start.iter().position(|&t| sphere::is_lock(t)).unwrap();
     let empty = start.iter().rposition(|&t| t == sphere::EMPTY_NODE).unwrap();
@@ -168,7 +168,7 @@ fn a_reset_leaves_who_has_a_node_alone() {
 /// Resetting closes locks that were opened but not saved, and with that ends the way through them.
 #[test]
 fn a_reset_takes_back_pending_types() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let (to, way) = behind(&save, 1);
     let mut p = Pending::default();
     p.walk_and_open(&save, 0, to);
@@ -180,7 +180,7 @@ fn a_reset_takes_back_pending_types() {
 /// Nobody keeps a node that becomes empty, whichever way it does.
 #[test]
 fn an_emptied_node_is_locked_for_everyone() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     // An edited save can have ticks on a lock.
     let lock = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_lock)).unwrap();
     let stat = free_node(&save);
@@ -204,7 +204,7 @@ fn an_emptied_node_is_locked_for_everyone() {
 /// `edit` shares a change out between the save and what is pending, and together they give what the change made.
 #[test]
 fn an_edit_is_split_between_the_grid_and_the_save() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let spell = |name: &str| *abilities::all().iter().find(|a| a.flag.label == name).unwrap();
     let (holy, flare, ultima) = (spell("Holy"), spell("Flare"), spell("Ultima"));
     for a in abilities::all() {
@@ -245,7 +245,7 @@ fn an_edit_is_split_between_the_grid_and_the_save() {
 /// The same as in the game: an MP Sphere on empty node 69 changes its type and nothing else.
 #[test]
 fn filling_and_clearing_a_node() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let mut p = Pending::default();
     let empty = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(sphere::EMPTY_NODE)).unwrap();
     p.set_contents(&save, empty, 36);
@@ -273,7 +273,7 @@ fn p_can(save: &Save, n: usize, ch: usize) -> bool {
 /// Moving someone draws their way there, also past nodes they haven't unlocked, and unlocks nothing.
 #[test]
 fn a_move_draws_the_way_and_unlocks_nothing() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let nodes = |s: &Save| s.buf[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
     let mut passed = 0;
     for to in (0..NODE_SLOTS).step_by(7).filter(|&n| sphere::node_type(&save, n).is_ok_and(|t| t != 0xFF && !sphere::is_lock(t))) {
@@ -291,7 +291,7 @@ fn a_move_draws_the_way_and_unlocks_nothing() {
 /// Unlocking or locking a node draws no trail and takes none away. Taking it back leaves the save as it was.
 #[test]
 fn a_click_on_a_node_leaves_the_trails_alone() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let trails = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
     let mut p = Pending::default();
     for (n, ch) in (0..NODE_SLOTS).flat_map(|n| (0..PARTY).map(move |ch| (n, ch))).filter(|&(n, ch)| p_can(&save, n, ch)) {
@@ -309,7 +309,7 @@ fn a_click_on_a_node_leaves_the_trails_alone() {
 
 #[test]
 fn pending_changes_wait_for_save() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let before = save.buf.clone();
     let mut p = Pending::default();
     // Node 6 (Flee): Tidus has it in this save.
@@ -351,7 +351,7 @@ fn staging_a_change_ends_up_as_the_change() {
         |s| sphere::set_position(s, 1, 40),
         |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::change_nodes(s, &BTreeMap::new(), &[((300, 4), true)].into())),
     ];
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let start = save.buf.clone();
     let (mut p, mut direct) = (Pending::default(), save.clone());
     for op in ops {
@@ -369,7 +369,7 @@ fn staging_a_change_ends_up_as_the_change() {
 
 #[test]
 fn empty_nodes_cannot_be_toggled() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == sphere::EMPTY_NODE).unwrap();
     let mut p = Pending::default();
     p.toggle(&save, n, 0);
@@ -380,7 +380,7 @@ fn empty_nodes_cannot_be_toggled() {
 
 #[test]
 fn key_sphere_turns_a_lock_into_an_empty_node() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let before = save.buf.clone();
     let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == 39).expect("a Lv. 1 Lock");
     let mut p = Pending::default();
@@ -406,8 +406,7 @@ fn key_sphere_turns_a_lock_into_an_empty_node() {
 #[test]
 fn key_sphere_matches_the_game() {
     // The same save before and after Tidus used a Lv. 1 Key Sphere on node 1 in the game.
-    let mut save = fixtures::save(fixtures::KEYSPHERE_BEFORE);
-    let game = fixtures::save(fixtures::KEYSPHERE_AFTER);
+    let (mut save, game) = (save(KEYSPHERE_BEFORE), save(KEYSPHERE_AFTER));
     assert_eq!(sphere::node_type(&save, 1).unwrap(), 39, "Lv. 1 Lock before");
     let mut p = Pending::default();
     assert!(p.toggle_lock(&save, 1));
@@ -422,11 +421,11 @@ fn key_sphere_matches_the_game() {
 #[test]
 fn empty_node_bits_can_only_be_cleared() {
     // In the before save, node 1 is a Lv. 1 Lock with Tidus's bit set by hand.
-    let before = fixtures::save(fixtures::KEYSPHERE_BEFORE);
+    let before = save(KEYSPHERE_BEFORE);
     let mut p = Pending::default();
     assert!(!p.can_set(&before, 1, 0), "a lock's bits aren't the lock");
     // The game opened it and left the bit.
-    let mut save = fixtures::save(fixtures::KEYSPHERE_AFTER);
+    let mut save = save(KEYSPHERE_AFTER);
     // Empty: Tidus's bit can be cleared, Yuna's can't be set.
     assert!(p.can_set(&save, 1, 0));
     assert!(!p.can_set(&save, 1, 1));
@@ -447,7 +446,7 @@ fn empty_node_bits_can_only_be_cleared() {
 /// Auto-build's nodes, links, positions and levels wait together, and are saved or dropped together.
 #[test]
 fn auto_build_waits_for_save() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let build = ffx_core::chapter::all()[84].auto_build(&save).unwrap();
     let mut built = save.clone();
     build.apply(&mut built).unwrap();
@@ -475,7 +474,7 @@ fn auto_build_waits_for_save() {
 /// The warning counts pending changes, and filling HP and MP is undone with them.
 #[test]
 fn current_hp_mismatch_follows_the_grid() {
-    let start = fixtures::save(fixtures::LATER);
+    let start = later();
     let names = |p: &Pending, s: &Save| p.mismatched(s).iter().map(|m| (m.ch, m.hp, m.mp)).collect::<Vec<_>>();
     let node = |kind: u8, ch, on| (0..NODE_SLOTS).find(|&n| sphere::node_type(&start, n) == Ok(kind) && sphere::activated(&start, n, ch) == Ok(on)).unwrap();
     let (hp, mp) = (node(34, 3, false), node(36, 1, false));
@@ -510,7 +509,7 @@ fn current_hp_mismatch_follows_the_grid() {
 /// Both Fix buttons go by the same maximum: resetting a base fills HP and MP to what is left, pending nodes included.
 #[test]
 fn a_reset_base_and_low_hp_use_the_same_maximum() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let (hp, mp) = (&edit::BASE_HP, &edit::BASE_MP);
     let mut p = Pending::default();
     for kind in [34, 36] {
@@ -541,7 +540,7 @@ fn a_reset_base_and_low_hp_use_the_same_maximum() {
 #[test]
 fn aeons_follow_yunas_pending_nodes() {
     use ffx_core::edit::VALEFOR;
-    let start = fixtures::save(fixtures::LATER);
+    let start = later();
     let (mut save, mut p) = (start.clone(), Pending::default());
     // With 420 battles done, her stats count only once they are higher than in this save.
     let hp = &edit::BASE_HP;
@@ -580,7 +579,7 @@ fn aeons_follow_yunas_pending_nodes() {
 #[test]
 fn current_hp_and_mp_follow_the_break_limit_armor() {
     use ffx_core::equipment::{self as eq, Record};
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let mut p = Pending::default();
     assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
     let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();

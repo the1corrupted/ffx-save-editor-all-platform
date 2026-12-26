@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/sphere.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, later, set_activated};
+use crate::tests::fixtures::{changed, early, later, set_activated};
 use crate::{abilities, tables};
 
 
@@ -151,8 +151,7 @@ fn deletes_and_max_follow_java_ranges() {
 #[test]
 fn activation_edits_one_bit() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.clone();
     set_activated(&mut s, 5, 3, true);
-    let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-    assert!(changed.iter().all(|&i| i == node_offset(5) + 1));
+    assert_eq!(changed(&before, &s), [node_offset(5) + 1]);
 }

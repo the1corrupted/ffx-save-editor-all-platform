@@ -720,4 +720,4 @@ impl App {
 
 #[cfg(test)]
 #[path = "../tests/unit/warnings.rs"]
-mod tests;
+pub mod tests;

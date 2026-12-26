@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/strength.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, fill_inventory, later};
+use crate::tests::fixtures::{early, fill_inventory, item, later};
 use crate::supplies::free_slots;
 use crate::tables;
 
@@ -82,7 +82,6 @@ fn goals_rise_past_the_cap_and_never_fall() {
 
 #[test]
 fn only_spheres_with_room_are_offered() {
-    let item = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
     let all = CatchUp::new(&early(), &goal(&later()));
     assert!(all.no_room.is_empty());
     // Every slot holds something else, except a stack of Mana Spheres.
@@ -166,7 +165,7 @@ fn level_counts_stop_where_the_game_does() {
 
 #[test]
 fn having_more_than_needed_of_one_kind_is_fine() {
-    let (mut s, item) = (early(), |n: &str| tables::find_name(tables::ITEMS, n).unwrap());
+    let mut s = early();
     edit::add_item(&mut s, item("Power Sphere"), 99).unwrap();
     let mut target = later();
     target.buf[SPHERE_LEVEL] = 0;

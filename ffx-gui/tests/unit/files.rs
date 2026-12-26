@@ -1,15 +1,37 @@
-//! Tests of `ffx-gui/src/files.rs`.
+//! Tests of `ffx-gui/src/files.rs`, with the questions the app asks before it goes on and the first screen.
 
 use super::*;
-use crate::tests::fixtures;
-use crate::tests::write::Folder;
+use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::history::Move;
+use crate::questions::CloseChoice;
+use crate::tests::app::Test;
+use crate::tests::fixtures::{later, EARLY, LATER};
+use eframe::egui;
+use ffx_core::{edit, misc::GIL_FIELD};
+
+/// An unsaved edit, and a pending sphere grid change.
+fn edit_and_toggle(app: &mut App) {
+    app.change(|s| edit::set_affection(s, 1, 77));
+    app.sphere.pending.toggle(&app.session.as_ref().unwrap().opened.save, 6, 1);
+}
+
+/// No save open, and the folder with these files is where the game keeps its saves.
+fn in_saves_folder(files: &[(&str, &[u8])]) -> Test {
+    let mut t = Test::nothing_open(files);
+    t.app.saves_folder = Some(t.folder.dir.clone());
+    t
+}
+
+fn open_file(t: &Test) -> &Path {
+    &t.app.session.as_ref().unwrap().path
+}
 
 /// Saving writes HP, MP, overdrive gauges and overdrives as they are, however odd. Only Fix corrects them.
 #[test]
 fn saving_corrects_nothing_by_itself() {
     use crate::warnings::{self, Fix};
-    use ffx_core::{edit, stat_caps};
-    let mut odd = fixtures::save(fixtures::LATER);
+    use ffx_core::stat_caps;
+    let mut odd = later();
     (0..7).for_each(|ch| stat_caps::fill(&mut odd, ch).unwrap());
     let mut want = odd.clone();
     // Tidus is hurt, Yuna has more than her maximum, Auron has a maximum of 255, and Wakka a gauge over his.
@@ -25,21 +47,235 @@ fn saving_corrects_nothing_by_itself() {
     }
     odd.finalize(true);
     want.finalize(true);
-    let folder = Folder::new("as-it-is", &[("ffx_012", &odd.buf)]);
-    let path = folder.dir.join("ffx_012");
-    let mut app = App::empty();
-    app.open(&path);
-    app.save();
-    assert!(!app.unsaved(), "{}", app.status);
-    app.open(&path);
-    assert!(app.session.as_ref().unwrap().opened.save.buf == odd.buf);
+    let mut t = Test::with(&odd.buf);
+    t.app.save();
+    assert!(!t.app.unsaved(), "{}", t.app.status);
+    t.open("ffx_012");
+    assert!(t.app.opened().buf == odd.buf);
 
-    let list = |app: &App| warnings::list(&app.session.as_ref().unwrap().opened.save);
-    let found: Vec<_> = list(&app).into_iter().filter_map(|w| Some((w.fix?, w.soft))).collect();
+    let list = |t: &Test| warnings::list(t.app.opened());
+    let found: Vec<_> = list(&t).into_iter().filter_map(|w| Some((w.fix?, w.soft))).collect();
     assert_eq!(found, [(Fix::HpMp, false), (Fix::Gauges, false), (Fix::Overdrives, false), (Fix::HpMp, true), (Fix::Gauges, true)]);
-    [Fix::HpMp, Fix::Gauges, Fix::Overdrives].into_iter().for_each(|f| app.fix(f));
-    assert!(list(&app).is_empty() && app.unsaved());
-    app.save();
-    app.open(&path);
-    assert!(app.session.as_ref().unwrap().opened.save.buf == want.buf);
+    [Fix::HpMp, Fix::Gauges, Fix::Overdrives].into_iter().for_each(|f| t.app.fix(f));
+    assert!(list(&t).is_empty() && t.app.unsaved());
+    t.app.save();
+    t.open("ffx_012");
+    assert!(t.app.opened().buf == want.buf);
+}
+
+/// Files of random data are refused by Open and by Compare, and what is open stays as it was, unsaved edits and all.
+#[test]
+fn random_data_is_refused() {
+    use crate::details_window::tests::{choose, compare_with, error, result};
+    let mut random = ffx_core::sphere::SplitMix(2026);
+    let mut noise = |len: usize| (0..len).map(|_| random.below(256) as u8).collect::<Vec<u8>>();
+    // A save's sizes, and others.
+    let mut files: Vec<(String, Vec<u8>)> = [0, 1, 4096, 25_848, 25_848, 26_872, 26_872, 26_880, 26_880, 30_000].into_iter().enumerate().map(|(i, len)| (format!("random_{i}"), noise(len))).collect();
+    // Behind a real header, with a checksum that fits.
+    let mut s = later();
+    let len = s.buf.len();
+    s.buf[64..].copy_from_slice(&noise(len - 64));
+    s.finalize(true);
+    let mut raw = s.buf;
+    files.push(("header_ps2".into(), raw.clone()));
+    raw.resize(26_880, 0);
+    files.push(("header_steam".into(), raw));
+    // A real save where only the checksum is wrong.
+    let mut damaged = EARLY.to_vec();
+    damaged[300] ^= 1;
+    let mut all: Vec<(&str, &[u8])> = vec![("ffx_012", LATER), ("ffx_000", EARLY), ("damaged", &damaged)];
+    all.extend(files.iter().map(|(name, raw)| (name.as_str(), raw.as_slice())));
+
+    let mut t = Test::files(&all);
+    edit_and_toggle(&mut t.app);
+    compare_with(&mut t.app.details, &t.folder.path("ffx_000"));
+    t.frame(vec![]);
+    let before = t.app.now();
+    let compared = result(&t.app.details).unwrap().clone();
+    for (name, _) in &files {
+        t.open(name);
+        assert!(t.app.status.starts_with("Could not open") && t.app.suspect.is_none(), "{name}: {}", t.app.status);
+        assert!(!t.app.status.contains("--from"), "{name}: {}", t.app.status);
+        choose(&mut t.app.details, &t.folder.path(name));
+        t.frame(vec![]);
+        assert!(error(&t.app.details).is_some_and(|e| e.starts_with("Could not read")), "{name}");
+        assert!(*result(&t.app.details).unwrap() == compared, "{name}: the comparison from before");
+        let now = t.app.now();
+        assert!(now.save.buf == before.save.buf && now.pending == before.pending && t.app.unsaved(), "{name}");
+        assert!(t.app.session.as_ref().unwrap().path.ends_with("ffx_012"));
+        assert!(t.app.history.next(Move::Undo).is_some(), "{name}: the edit can still be undone");
+    }
+    // Compared as a file to be careful with, and opened only after a question.
+    choose(&mut t.app.details, &t.folder.path("damaged"));
+    t.frame(vec![]);
+    assert!(error(&t.app.details).is_none() && result(&t.app.details).is_some());
+    t.open("damaged");
+    assert!(t.app.suspect.is_some());
+    assert!(t.folder.untouched());
+}
+
+/// The first screen offers the saves folder only if there is one, and never once a save is open.
+#[test]
+fn the_saves_folder_is_offered_when_there_is_one() {
+    assert!(!Test::nothing_open(&[]).has(OPEN_SAVES_FOLDER));
+    let mut t = in_saves_folder(&[("ffx_012", LATER)]);
+    assert!(t.has(OPEN_SAVES_FOLDER));
+    t.open("ffx_012");
+    assert!(!t.has(OPEN_SAVES_FOLDER));
+}
+
+/// Generating a save takes two clicks, adds one file and leaves the others alone. The new save opens without edits
+/// or warnings.
+#[test]
+fn generating_a_save_adds_one_file() {
+    use ffx_core::sphere::Grid;
+    let mut t = in_saves_folder(&[("ffx_000", EARLY), ("ffx_001", LATER)]);
+    for label in [GENERATE, "Expert"] {
+        assert!(t.folder.untouched() && t.app.session.is_none());
+        t.click_start(label);
+    }
+    let made = t.folder.path("ffx_002");
+    assert_eq!(open_file(&t), made);
+    assert_eq!(Grid::read(t.app.opened()), Ok(Grid::Expert));
+    assert!(crate::warnings::list(t.app.opened()).is_empty());
+    assert!(!t.app.unsaved() && t.app.status.starts_with("Created"), "{}", t.app.status);
+    assert!(!t.folder.untouched());
+    std::fs::remove_file(made).unwrap();
+    assert!(t.folder.untouched(), "the other files");
+}
+
+/// New is only there while a save is open. With unsaved edits it asks first, and nothing is written before the answer.
+#[test]
+fn new_asks_before_it_discards_edits() {
+    let mut t = in_saves_folder(&[("ffx_001", LATER)]);
+    assert!(!t.has("New ⏷"), "the first screen has its own button");
+    t.open("ffx_001");
+    edit_and_toggle(&mut t.app);
+    for answer in ["Cancel", "Discard and continue"] {
+        t.click("New ⏷");
+        t.click_start("Standard");
+        assert!(!t.shown().iter().any(|t| t.label.starts_with("Expert Sphere")), "the menu closes");
+        assert!(t.folder.untouched() && t.app.unsaved() && open_file(&t).ends_with("ffx_001"), "before {answer}");
+        t.click(answer);
+        assert!(t.app.pending_open.is_none());
+        assert_eq!(t.folder.untouched(), answer == "Cancel");
+        assert_eq!(t.app.unsaved(), answer == "Cancel");
+    }
+    assert!(open_file(&t).ends_with("ffx_002"));
+    // Without edits there is nothing to ask.
+    t.click("New ⏷");
+    t.click_start("Expert");
+    assert!(open_file(&t).ends_with("ffx_003"));
+    for made in ["ffx_002", "ffx_003"] {
+        std::fs::remove_file(t.folder.path(made)).unwrap();
+    }
+    assert!(t.folder.untouched(), "the save that was open");
+}
+
+/// New Game+ from the open save: a note first, then the question about unsaved edits. They only get into the copy if
+/// they are saved, and the save it is from is never changed otherwise.
+#[test]
+fn new_game_plus_makes_a_new_file() {
+    let mut t = in_saves_folder(&[("ffx_001", LATER)]);
+    let gil = |t: &Test| GIL_FIELD.read(t.app.opened()).unwrap();
+    let mut made = 1;
+    for answer in [None, Some("Cancel"), Some("Discard and continue"), Some("Save and continue")] {
+        t.open("ffx_001");
+        let before = gil(&t);
+        if answer.is_some() {
+            t.app.change(|s| GIL_FIELD.write(s, 4321));
+        }
+        t.click("New ⏷");
+        t.click_start("From ffx_001");
+        t.click("Cancel");
+        assert!(t.app.plus_note.is_none() && open_file(&t).ends_with("ffx_001") && !t.folder.path(&format!("ffx_{:03}", made + 1)).exists());
+        t.click("New ⏷");
+        t.click_start("From ffx_001");
+        t.click("Create New Game+");
+        if let Some(answer) = answer {
+            assert!(open_file(&t).ends_with("ffx_001"), "it asks first");
+            t.click(answer);
+        }
+        if answer == Some("Cancel") {
+            assert!(open_file(&t).ends_with("ffx_001") && t.app.unsaved());
+            continue;
+        }
+        made += 1;
+        assert!(open_file(&t).ends_with(format!("ffx_{made:03}")), "{answer:?}: {}", t.app.status);
+        assert_eq!(ffx_core::chapter::story(t.app.opened()), 0);
+        let saved = answer == Some("Save and continue");
+        assert_eq!(gil(&t), if saved { 4321 } else { before });
+        assert!(!t.app.unsaved());
+        assert_eq!(std::fs::read(t.folder.path("ffx_001")).unwrap() == LATER, !saved, "{answer:?}");
+    }
+}
+
+/// With every number up to 199 taken, a new save and Save As both warn first, and nothing is written.
+#[test]
+fn a_full_folder_gives_a_warning() {
+    let names: Vec<_> = (1..=199).map(|n| format!("ffx_{n:03}")).collect();
+    let mut t = in_saves_folder(&names.iter().map(|n| (n.as_str(), LATER)).collect::<Vec<_>>());
+    let warned = |t: &Test| t.app.full_folder.as_ref().map(|f| f.save_as);
+    t.click_start(GENERATE);
+    t.click_start("Expert");
+    assert!(warned(&t) == Some(false) && t.app.session.is_none());
+    t.click("OK");
+    assert_eq!(warned(&t), None);
+    t.open("ffx_199");
+    // New says so at once, without asking to discard edits for nothing.
+    edit_and_toggle(&mut t.app);
+    t.click("New ⏷");
+    t.click_start("Expert");
+    assert!(warned(&t) == Some(false) && t.app.pending_open.is_none() && t.app.unsaved());
+    t.click("OK");
+    t.click("New ⏷");
+    t.click_start("From ffx_199");
+    assert!(warned(&t).is_some() && t.app.plus_note.is_none());
+    t.click("OK");
+    t.click("Save As…");
+    assert_eq!(warned(&t), Some(true));
+    t.click("Cancel");
+    assert_eq!(warned(&t), None);
+    assert!(t.folder.untouched());
+}
+
+/// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
+/// without saving.
+#[test]
+fn opening_reverting_and_quitting_write_nothing() {
+    let mut damaged = EARLY.to_vec();
+    damaged[300] ^= 1;
+    let mut t = Test::nothing_open(&[("ffx_012", LATER), ("ffx_000", EARLY), ("other", &damaged)]);
+    let drop_file = |t: &mut Test, name: &str| {
+        let file = egui::DroppedFile { path: Some(t.folder.path(name)), ..Default::default() };
+        t.run(egui::RawInput { dropped_files: vec![file], ..Default::default() });
+        assert!(t.folder.untouched(), "dropping {name}");
+    };
+
+    drop_file(&mut t, "ffx_012");
+    assert!(t.app.session.is_some());
+    edit_and_toggle(&mut t.app);
+    drop_file(&mut t, "ffx_000");
+    let Some(ToOpen::File(waiting)) = t.app.pending_open.take() else { panic!("asks before it discards the edits") };
+    t.app.open(&waiting);
+    assert!(t.folder.untouched(), "discarding the edits for another file");
+
+    edit_and_toggle(&mut t.app);
+    t.open("ffx_000");
+    assert!(!t.app.unsaved() && t.folder.untouched(), "reverting");
+
+    drop_file(&mut t, "other");
+    let (odd, _) = t.app.suspect.take().expect("asks about a damaged save");
+    t.app.show_session(odd);
+    t.frame(vec![]);
+    assert!(t.folder.untouched(), "opening it anyway");
+
+    t.open("ffx_000");
+    edit_and_toggle(&mut t.app);
+    t.app.close_choice(&t.ctx, CloseChoice::Cancel);
+    assert!(!t.app.allow_close && t.folder.untouched(), "staying after all");
+    t.app.close_choice(&t.ctx, CloseChoice::Discard);
+    assert!(t.app.allow_close);
+    drop(t.app);
+    assert!(t.folder.untouched(), "quitting without saving");
 }

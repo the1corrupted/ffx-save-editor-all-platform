@@ -2,17 +2,17 @@
 
 use super::*;
 
-fn sample() -> Vec<u8> {
-    (0..SAVE_LEN).map(|i| (i % 251) as u8).collect()
+fn sample() -> Save {
+    Save { buf: (0..SAVE_LEN).map(|i| (i % 251) as u8).collect() }
 }
 
 fn ps2_container() -> Container {
-    Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample(), data_off: 0, had_crc: false }
+    Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample().buf, data_off: 0, had_crc: false }
 }
 
 #[test]
 fn pc_roundtrip() {
-    let s = Save::from_bytes(&sample()).unwrap();
+    let s = sample();
     let pc = ps2_container().render_as(Format::Pc, &s, None).unwrap();
     assert_eq!(pc.len(), 26880);
     let (c2, s2) = Container::open(pc, Format::Pc, Platform::Steam).unwrap();
@@ -22,7 +22,7 @@ fn pc_roundtrip() {
 
 #[test]
 fn switch_and_ps_sizes() {
-    let s = Save::from_bytes(&sample()).unwrap();
+    let s = sample();
     let c = ps2_container();
     let sw = c.render_as(Format::Switch, &s, None).unwrap();
     assert_eq!(sw.len(), 26880);
@@ -35,7 +35,7 @@ fn switch_and_ps_sizes() {
 
 #[test]
 fn explicit_switch_header_wins() {
-    let s = Save::from_bytes(&sample()).unwrap();
+    let s = sample();
     let sw = ps2_container().render_as(Format::Switch, &s, Some(SWITCH_HEADER_CONVERTER)).unwrap();
     assert_eq!(&sw[..8], &SWITCH_HEADER_CONVERTER);
 }
@@ -56,7 +56,7 @@ fn psu_entry_is_found() {
 
 #[test]
 fn export_flags_unverified_platforms_only() {
-    let s = Save::from_bytes(&sample()).unwrap();
+    let s = sample();
     let ex = ps2_container().export(&s, Platform::Steam, None).unwrap();
     // PS2 and Steam are both verified, Switch is not.
     assert!(!ex.notes.iter().any(|n| n.starts_with("source platform")));
@@ -67,7 +67,7 @@ fn export_flags_unverified_platforms_only() {
 
 #[test]
 fn export_rejects_same_platform_and_ps4() {
-    let s = Save::from_bytes(&sample()).unwrap();
+    let s = sample();
     let c = ps2_container();
     assert!(c.export(&s, Platform::Ps2, None).is_err());
     assert!(c.export(&s, Platform::Ps4, None).is_err());

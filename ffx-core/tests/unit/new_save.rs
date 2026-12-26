@@ -80,7 +80,7 @@ fn chapter_skip_works_from_it() {
 
 #[test]
 fn it_takes_the_first_free_number_and_replaces_nothing() {
-    let dir = Folder::new("new-save");
+    let dir = Folder::new();
     for name in ["ffx_000", "ffx_001", "ffx_002", "ffx_004"] {
         std::fs::write(dir.join(name), name).unwrap();
     }
@@ -98,7 +98,7 @@ fn it_takes_the_first_free_number_and_replaces_nothing() {
 /// A New Game+ keeps the platform and what the player has, and the save it is from stays as it is.
 #[test]
 fn new_game_plus_makes_a_copy() {
-    let dir = Folder::new("new-game-plus");
+    let dir = Folder::new();
     let steam = crate::tests::fixtures::LATER.to_vec();
     std::fs::write(dir.join("ffx_012"), &steam).unwrap();
     let switch = Session::open(&dir.join("ffx_012"), None).unwrap().export(Platform::Switch).unwrap().bytes;
@@ -123,7 +123,7 @@ fn new_game_plus_makes_a_copy() {
 /// The game doesn't list a save with a higher number, so making one would look like nothing happened.
 #[test]
 fn it_stops_at_the_last_number_the_game_lists() {
-    let dir = Folder::new("new-save-full");
+    let dir = Folder::new();
     for n in 0..LAST_SLOT {
         std::fs::write(dir.join(slot_name(n)), "").unwrap();
     }

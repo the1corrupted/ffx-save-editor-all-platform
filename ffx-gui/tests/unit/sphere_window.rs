@@ -1,7 +1,8 @@
 //! Tests of `ffx-gui/src/sphere_window.rs`.
 
 use super::*;
-use crate::tests::fixtures;
+use crate::tests::app::texts;
+use crate::tests::fixtures::later;
 use crate::pending::tests::free_node;
 use crate::sphere_map::{CLICK_ROOM, MAX_ZOOM, MIN_ZOOM};
 use eframe::egui::{PointerButton, Pos2};
@@ -34,57 +35,25 @@ fn a_long_pending_list_is_cut_off() {
 /// next to it stages the unlock and leaves the view alone.
 #[test]
 fn list_name_shows_the_node_and_tick_box_toggles_it() {
-    let mut save = fixtures::save(fixtures::LATER);
-    let before = save.buf.clone();
-    let mut st = State::default();
-    st.ensure_map(Grid::read(&save).unwrap());
-    let n = (300..).find(|&i| st.grid_map.at(i).is_some() && st.pending.can_set(&save, i, 0) && !st.pending.active(&save, i, 0)).unwrap();
-    st.filter = n.to_string();
-    let row = format!("{n:>3}  {}", node_name(sphere::node_type(&save, n).unwrap()));
+    let mut s = Screen::new(300, 0.5, 1.0);
+    let n = (300..).find(|&i| s.st.grid_map.at(i).is_some() && s.st.pending.can_set(&s.save, i, 0) && !s.st.pending.active(&s.save, i, 0)).unwrap();
+    s.st.filter = n.to_string();
+    let row = format!("{n:>3}  {}", node_name(sphere::node_type(&s.save, n).unwrap()));
+    (0..2).for_each(|_| s.frame(vec![]));
+    let name = texts(&s.shapes).into_iter().find(|t| t.0 == row).expect("the filtered row is drawn").1;
 
-    let ctx = egui::Context::default();
-    let screen = egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(1400.0, 1400.0));
-    let frame = |save: &mut Save, st: &mut State, events: Vec<egui::Event>| {
-        let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-        ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| show(ui, st, save));
-        })
-    };
-    let click = |pos: Pos2| {
-        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-        [vec![egui::Event::PointerMoved(pos)], vec![button(true)], vec![button(false)], vec![]]
-    };
-    frame(&mut save, &mut st, vec![]);
-    let out = frame(&mut save, &mut st, vec![]);
-    let name = out
-        .shapes
-        .iter()
-        .find_map(|s| match &s.shape {
-            egui::Shape::Text(t) if t.galley.text() == row => Some(t.visual_bounding_rect()),
-            _ => None,
-        })
-        .expect("the filtered row is drawn");
+    let start = (s.st.pan, s.st.zoom);
+    s.drag(PointerButton::Primary, Pos2::new(name.left() - 18.0, name.center().y), &[]);
+    assert!(s.st.pending.active(&s.save, n, 0), "the tick box stages the unlock");
+    assert_eq!((s.st.pan, s.st.zoom), start, "the tick box leaves the view alone");
 
-    let start = (st.pan, st.zoom);
-    for e in click(Pos2::new(name.left() - 18.0, name.center().y)) {
-        frame(&mut save, &mut st, e);
-    }
-    assert!(st.pending.active(&save, n, 0), "the tick box stages the unlock");
-    assert_eq!((st.pan, st.zoom), start, "the tick box leaves the view alone");
-
-    let staged = st.pending.len();
-    for e in click(name.center()) {
-        frame(&mut save, &mut st, e);
-    }
-    assert_eq!(st.node, n);
-    assert_eq!(st.pending.len(), staged, "the name toggles nothing");
-    assert!(st.pending.active(&save, n, 0));
-    assert_eq!(st.zoom, 1.0);
-    // `mid` is where the node sits in the view: its middle, so twice that is the view's size.
-    let mid = st.pan + st.grid_map.at(n).unwrap().to_vec2() * st.zoom;
-    let view = mid * 2.0;
-    assert!(view.x > 600.0 && view.x < screen.width() && view.y > 600.0 && view.y < screen.height(), "node is not in the middle: {mid:?}");
-    assert!(save.buf == before);
+    let staged = s.st.pending.len();
+    s.drag(PointerButton::Primary, name.center(), &[]);
+    assert_eq!(s.st.node, n);
+    assert_eq!(s.st.pending.len(), staged, "the name toggles nothing");
+    assert!(s.st.pending.active(&s.save, n, 0));
+    assert_eq!(s.st.zoom, 1.0);
+    assert!((s.at(n) - s.st.view.center()).length() < 1.0, "node is not in the middle: {:?}", s.at(n));
 }
 
 /// The window with a save in it, on a screen of its own.
@@ -104,7 +73,7 @@ fn button(pos: Pos2, button: PointerButton, pressed: bool) -> egui::Event {
 impl Screen {
     /// With the map centered on a node at this zoom, on a display with this scale.
     fn new(node: usize, zoom: f32, scale: f32) -> Screen {
-        let mut s = Screen { ctx: Default::default(), st: State::default(), save: fixtures::save(fixtures::LATER), scale, time: 0.0, shapes: vec![] };
+        let mut s = Screen { ctx: Default::default(), st: State::default(), save: later(), scale, time: 0.0, shapes: vec![] };
         s.frame(vec![]);
         s.st.zoom = zoom;
         s.st.pan = s.st.view.size() / 2.0 - s.st.grid_map.at(node).unwrap().to_vec2() * zoom;
@@ -159,7 +128,7 @@ impl Screen {
 /// The Type list waits for a save like the map's own menu, and an emptied node is locked for everyone. Discard undoes both.
 #[test]
 fn a_type_picked_in_the_list_waits_for_a_save() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let who = |s: &Save, n: usize| (0..PARTY).filter(|&c| sphere::activated(s, n, c).unwrap()).count();
     let n = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_stat) && who(&save, n) > 0).unwrap();
     let mut s = Screen::new(n, 1.0, 1.0);
@@ -182,7 +151,7 @@ fn a_type_picked_in_the_list_waits_for_a_save() {
 /// under Advanced has abilities only with Advanced Override.
 #[test]
 fn an_empty_node_offers_the_spheres_of_the_game() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(sphere::EMPTY_NODE)).unwrap();
     let mut s = Screen::new(n, 1.0, 1.0);
     s.st.node = n;
@@ -216,7 +185,7 @@ const SHAKE: [Vec2; 3] = [Vec2::new(6.0, -5.0), Vec2::new(-8.0, 8.0), Vec2::new(
 /// However shaky, slow or fast, at any zoom and display scale: a click is a click.
 #[test]
 fn a_shaky_click_still_counts() {
-    let n = free_node(&fixtures::save(fixtures::LATER));
+    let n = free_node(&later());
     for (zoom, scale) in [MIN_ZOOM, 1.0, MAX_ZOOM].into_iter().flat_map(|z| [1.0, 1.25, 1.5, 2.0].map(|s| (z, s))) {
         let mut s = Screen::new(n, zoom, scale);
         let (at, pan) = (s.at(n), s.st.pan);
@@ -241,7 +210,7 @@ fn a_shaky_click_still_counts() {
 /// Farther than that it is a drag, which activates nothing, also after moving back or on a node drawn large.
 #[test]
 fn a_drag_pans_and_activates_nothing() {
-    let n = free_node(&fixtures::save(fixtures::LATER));
+    let n = free_node(&later());
     for zoom in [MIN_ZOOM, 1.0, MAX_ZOOM] {
         let mut s = Screen::new(n, zoom, 1.0);
         let (at, pan) = (s.at(n), s.st.pan);
@@ -267,7 +236,7 @@ fn a_drag_pans_and_activates_nothing() {
 /// The menu opens on a node only, stays open while characters are ticked, and a click beside it just closes it.
 #[test]
 fn the_right_click_menu() {
-    let n = free_node(&fixtures::save(fixtures::LATER));
+    let n = free_node(&later());
     let mut s = Screen::new(n, 1.0, 1.0);
     let at = s.at(n);
     let beside = (1..60).map(|i| at - Vec2::new(4.0 * i as f32, 0.0)).find(|&p| s.st.node_at(p).is_none()).unwrap();
@@ -319,13 +288,13 @@ fn the_right_click_menu() {
     assert_eq!(s.st.menu.as_ref().map(|m| m.node), Some(n), "a right click on another node opens its menu");
     s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
     assert!(s.st.menu.is_none());
-    assert!(s.save.buf == fixtures::save(fixtures::LATER).buf, "everything waits for a save");
+    assert!(s.save.buf == later().buf, "everything waits for a save");
 }
 
 /// The menu never places, moves or clears an ability.
 #[test]
 fn the_menu_leaves_abilities_alone() {
-    let save = fixtures::save(fixtures::LATER);
+    let save = later();
     let n = (200..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_ability)).unwrap();
     let mut s = Screen::new(n, 1.0, 1.0);
     let at = s.at(n);
@@ -338,7 +307,7 @@ fn the_menu_leaves_abilities_alone() {
 /// If the grid has it on two nodes, both change, also where only one was on.
 #[test]
 fn an_ability_changes_as_a_whole_from_the_map_too() {
-    let start = fixtures::save(fixtures::LATER);
+    let start = later();
     let unknown = |n: usize| sphere::node_type(&start, n).is_ok_and(sphere::is_ability) && sphere::activated(&start, n, 0) == Ok(false);
     let n = (200..NODE_SLOTS).find(|&n| unknown(n)).unwrap();
     let t = sphere::node_type(&start, n).unwrap();

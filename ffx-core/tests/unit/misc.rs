@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/misc.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, later};
+use crate::tests::fixtures::{changed, early, later};
 
 #[test]
 fn names_use_fixed_twenty_byte_slots() {
@@ -36,23 +36,22 @@ fn group_fields_read_and_clamp() {
 #[test]
 fn theater_spheres_go_in_both_copies() {
     let mut s = early();
-    let before = s.buf.clone();
+    let before = s.clone();
     assert_eq!(SPHERE_THEATER.fields[0].write(&mut s, 2).unwrap(), 2);
     assert_eq!(SPHERE_THEATER.fields[1].write(&mut s, 200).unwrap(), 50);
     assert_eq!([895, 896, 906, 907].map(|o| s.buf[o]), [2, 50, 2, 50]);
-    assert_eq!((0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).count(), 4);
+    assert_eq!(changed(&before, &s).len(), 4);
 }
 
 #[test]
 fn renaming_stays_inside_its_slot() {
     let mut s = early();
-    let before = s.buf.clone();
+    let before = s.clone();
     set_character_name(&mut s, 17, "Abcdefghijklmnop").unwrap();
     assert!(set_character_name(&mut s, 0, "Abcdefghijklmnopq").is_err(), "17 characters are refused");
-    let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
     // 16 characters + terminator: bytes 0..=16 at most, and the "default name" mark.
     let mark = name_offset(17) + NAME_IS_DEFAULT;
-    assert!(changed.iter().all(|&i| (name_offset(17)..name_offset(17) + 17).contains(&i) || i == mark));
+    assert!(changed(&before, &s).into_iter().all(|i| (name_offset(17)..name_offset(17) + 17).contains(&i) || i == mark));
     assert_eq!(s.buf[mark], 0);
     assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnop");
     assert_eq!(character_name(&s, 16).unwrap(), "Sandy");

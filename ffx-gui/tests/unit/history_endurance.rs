@@ -6,9 +6,9 @@
 //! `FFX_SECONDS` sets how long each of the random ones goes on, and `FFX_SEED` where they start. The one in a real
 //! window needs a display, such as the one from `xvfb-run`.
 
-use crate::history::{Move, Snapshot, MAX_STEPS, MIN_STEPS};
-use crate::tests::history_stress::{assert_same, change, difference, every_field, faulty, one_of_each, save, Edit};
-use crate::history::tests::Test;
+use crate::history::{History, Move, Snapshot, MAX_STEPS, MIN_STEPS};
+use crate::tests::history_stress::{assert_same, difference, every_field, faulty, one_of_each, Edit};
+use crate::tests::app::{button, click, key, Test};
 use crate::{characters, details_window, pending::Pending, App, Session, Tab};
 use eframe::egui;
 use ffx_core::sphere::{self, SplitMix};
@@ -27,10 +27,6 @@ fn memory(what: &str) -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
     let line = status.lines().find_map(|l| l.strip_prefix(what)?.strip_prefix(':'));
     line.and_then(|l| l.split_whitespace().next()?.parse::<u64>().ok()).unwrap_or(0) / 1024
-}
-
-fn snapshot(app: &App) -> Snapshot {
-    app.snapshot().unwrap()
 }
 
 /// Whether both would write the same file.
@@ -90,12 +86,12 @@ const DONE: [&str; 7] = ["edits", "undo", "redo", "Revert", "Discard", "Save", "
 
 impl Random {
     fn new(seed: u64, app: &App, files: Vec<PathBuf>) -> Random {
-        Random { seed: SplitMix(seed), edits: one_of_each(), files, states: [snapshot(app)].into(), at: 0, done: [0; 7], slowest_move: Duration::ZERO }
+        Random { seed: SplitMix(seed), edits: one_of_each(), files, states: [app.now()].into(), at: 0, done: [0; 7], slowest_move: Duration::ZERO }
     }
 
     /// Something was done that the app has recorded. Work out here whether it is a step, and compare.
     fn recorded(&mut self, app: &App, what: &str) {
-        let now = snapshot(app);
+        let now = app.now();
         if same_file(&now, &self.states[self.at]) {
             self.states[self.at] = now;
         } else {
@@ -125,7 +121,7 @@ impl Random {
                 break;
             };
             self.at = next;
-            assert_same(&snapshot(app), &self.states[self.at], &format!("{m:?}"));
+            assert_same(&app.now(), &self.states[self.at], &format!("{m:?}"));
             self.done[if m == Move::Undo { 1 } else { 2 }] += 1;
         }
     }
@@ -142,7 +138,7 @@ impl Random {
                 let (off, v) = (self.seed.below(SAVE_LEN), self.seed.below(256) as u8);
                 // Which grid the save has is the one thing nothing in the editor changes.
                 if off != sphere::GRID_FLAGS {
-                    change(app, |s| s.set(off, &[v]));
+                    app.change(|s| s.set(off, &[v]));
                 }
                 format!("byte {off} = {v}")
             }
@@ -195,7 +191,7 @@ impl Random {
                 app.save();
                 assert!(!app.unsaved(), "{}", app.status);
                 // Not a step, but what is open is what was written.
-                self.states[self.at] = snapshot(app);
+                self.states[self.at] = app.now();
                 let s = app.session.as_ref().unwrap();
                 let file = Session::open(&s.path, None).unwrap();
                 assert!(file.on_disk.buf == s.opened.save.buf, "what is in the file");
@@ -204,7 +200,7 @@ impl Random {
             997 => {
                 let file = self.files[self.seed.below(self.files.len())].clone();
                 app.open(&file);
-                self.states = [snapshot(app)].into();
+                self.states = [app.now()].into();
                 self.at = 0;
                 assert!(app.history.next(Move::Undo).is_none() && app.history.next(Move::Redo).is_none());
                 self.done[6] += 1;
@@ -223,8 +219,8 @@ impl Random {
 }
 
 fn random(seed: u64, mut go_on: impl FnMut(usize) -> bool) {
-    let mut t = Test::with(&format!("endurance-{seed}"), &faulty());
-    let files = ["ffx_012", "ffx_000"].map(|f| t.folder.dir.join(f)).to_vec();
+    let mut t = Test::with(&faulty());
+    let files = ["ffx_012", "ffx_000"].map(|f| t.folder.path(f)).to_vec();
     let mut r = Random::new(seed, &t.app, files);
     let mut n = 0;
     while go_on(n) {
@@ -270,8 +266,8 @@ fn endurance_every_value() {
 }
 
 fn every_value(worker: usize, workers: usize) {
-    let mut t = Test::new(&format!("endurance-values-{worker}"));
-    let start = snapshot(&t.app);
+    let mut t = Test::new();
+    let start = t.app.now();
     let mut kept: VecDeque<Vec<u8>> = [start.save.buf.clone()].into();
     let (mut seen, mut steps, mut drawn) = (0, 0, 0);
     let (time, mut slowest) = (Instant::now(), Duration::ZERO);
@@ -286,7 +282,7 @@ fn every_value(worker: usize, workers: usize) {
         if *kept.back().unwrap() == s.buf {
             return;
         }
-        change(&mut t.app, |open| {
+        t.app.change(|open| {
             open.buf.copy_from_slice(&s.buf);
             Ok(())
         });
@@ -315,25 +311,25 @@ fn every_value(worker: usize, workers: usize) {
 
 /// Revert, undo it, then all the way back and forward.
 fn check(t: &mut Test, kept: &mut VecDeque<Vec<u8>>, start: &Snapshot) {
-    let end = snapshot(&t.app);
+    let end = t.app.now();
     t.app.revert();
-    assert_same(&snapshot(&t.app), start, "after Revert");
+    assert_same(&t.app.now(), start, "after Revert");
     t.app.go(Move::Undo);
-    assert_same(&snapshot(&t.app), &end, "after undoing Revert");
+    assert_same(&t.app.now(), &end, "after undoing Revert");
     // Revert was a step too, so the oldest one may be gone.
     let left = t.app.history.len(Move::Undo);
     assert!(left + 2 >= kept.len());
     for want in kept.iter().rev().skip(1).take(left) {
         t.app.go(Move::Undo);
-        assert!(save(&t.app).buf == *want);
+        assert!(t.app.opened().buf == *want);
     }
     assert!(t.app.history.next(Move::Undo).is_none());
     for want in kept.iter().skip(kept.len() - left) {
         t.app.go(Move::Redo);
-        assert!(save(&t.app).buf == *want);
+        assert!(t.app.opened().buf == *want);
     }
     // Start over from here, without the Revert that could be redone.
-    t.app.history = crate::History::new(snapshot(&t.app));
+    t.app.history = History::new(t.app.now());
     kept.drain(..kept.len() - 1);
 }
 
@@ -350,18 +346,18 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
     let chapters = chapter::all();
     match which {
         0 => grid(app, |p, s| _ = characters::max_stats(s, p, &everyone)),
-        1 => change(app, actions::get_99_of_every_item),
+        1 => app.change(actions::get_99_of_every_item),
         3 => grid(app, |p, s| {
             let b = chapters[round % chapters.len()].auto_build(s).unwrap();
             p.build(s, &b).unwrap();
         }),
-        4 => change(app, |s| {
+        4 => app.change(|s| {
             chapters[(37 * round) % chapters.len()].apply(s);
             Ok(())
         }),
         5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2))),
-        6 => change(app, |s| actions::get_all_overdrive_modes_everyone(s, &mut Default::default())),
-        7 => change(app, |s| misc::GIL_FIELD.write(s, round as u32)),
+        6 => app.change(|s| actions::get_all_overdrive_modes_everyone(s, &mut Default::default())),
+        7 => app.change(|s| misc::GIL_FIELD.write(s, round as u32)),
         8 => grid(app, |p, s| drop(p.stage(s, |s| sphere::deactivate_all(s, None)).unwrap())),
         _ => grid(app, whole_grid),
     }
@@ -391,7 +387,7 @@ fn fill(app: &mut App) -> usize {
 #[test]
 #[ignore = "takes minutes"]
 fn endurance_the_largest_edits() {
-    let mut t = Test::new("endurance-largest");
+    let mut t = Test::new();
     let before = memory("VmRSS");
     let mut slowest = [Duration::ZERO; LARGEST.len()];
     let mut heaviest = 0;
@@ -401,7 +397,7 @@ fn endurance_the_largest_edits() {
             let start = Instant::now();
             large_edit(&mut t.app, which, round);
             *slot = (*slot).max(start.elapsed());
-            heaviest = heaviest.max(snapshot(&t.app).memory());
+            heaviest = heaviest.max(t.app.now().memory());
         }
         if round % 10 == 0 {
             look_around(&mut t.app, round / 10);
@@ -409,7 +405,7 @@ fn endurance_the_largest_edits() {
         }
     }
     let steps = t.app.history.len(Move::Undo);
-    let end = snapshot(&t.app);
+    let end = t.app.now();
     let mut moves = [Duration::ZERO; 2];
     for (m, slot) in [Move::Undo, Move::Redo].into_iter().zip(&mut moves) {
         while t.app.history.next(m).is_some() {
@@ -418,7 +414,7 @@ fn endurance_the_largest_edits() {
             *slot = (*slot).max(start.elapsed());
         }
     }
-    assert!(difference(&snapshot(&t.app), &end).is_none());
+    assert!(difference(&t.app.now(), &end).is_none());
     assert!((MIN_STEPS..=MAX_STEPS).contains(&steps));
     for (name, time) in LARGEST.iter().zip(slowest) {
         eprintln!("{name}: slowest {time:?}");
@@ -434,18 +430,18 @@ fn endurance_memory() {
     let mut costs: Vec<(usize, String)> = one_of_each()
         .iter()
         .map(|e| {
-            let mut t = Test::with("endurance-costs", &faulty());
+            let mut t = Test::with(&faulty());
             attempt(&mut t.app, e);
-            (snapshot(&t.app).memory(), e.name.clone())
+            (t.app.now().memory(), e.name.clone())
         })
         .collect();
-    let mut t = Test::new("endurance-memory");
-    let file = t.folder.dir.join("ffx_012");
-    let other = t.folder.dir.join("ffx_000");
+    let mut t = Test::new();
+    let file = t.folder.path("ffx_012");
+    let other = t.folder.path("ffx_000");
     for (which, name) in LARGEST.iter().enumerate() {
         t.app.open(&file);
         large_edit(&mut t.app, which, 0);
-        costs.push((snapshot(&t.app).memory(), format!("{name} (all)")));
+        costs.push((t.app.now().memory(), format!("{name} (all)")));
     }
     costs.sort_by(|a, b| b.cmp(a));
     for (bytes, name) in costs.iter().take(12).chain(costs.last()) {
@@ -533,18 +529,15 @@ fn endurance_in_a_real_window() {
             let size = raw.screen_rect.map_or(egui::vec2(1180.0, 800.0), |r| r.size());
             // Not on the buttons at the top left, which open the system's file dialogs.
             let to = egui::pos2(below(size.x as usize) as f32, 45.0 + below(size.y as usize - 45) as f32);
-            let modifiers = egui::Modifiers::NONE;
-            let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers };
-            let press = |key, modifiers| [true, false].map(|pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
-            let command = egui::Modifiers { ctrl: true, command: true, ..modifiers };
+            let none = egui::Modifiers::NONE;
             raw.focused = true;
             match below(12) {
-                0..=6 => raw.events.extend([egui::Event::PointerMoved(to), button(to, true), button(to, false)]),
+                0..=6 => raw.events.extend(click(to)),
                 7 => raw.events.extend([button(self.pointer, true), egui::Event::PointerMoved(to), button(to, false)]),
                 8 => raw.events.push(egui::Event::Text(below(100).to_string())),
-                9 => raw.events.extend(press(egui::Key::Enter, modifiers)),
-                10 => raw.events.extend(press(egui::Key::Z, command)),
-                _ => raw.events.extend(press(egui::Key::Y, command)),
+                9 => raw.events.extend(key(none, egui::Key::Enter)),
+                10 => raw.events.extend(key(egui::Modifiers::COMMAND, egui::Key::Z)),
+                _ => raw.events.extend(key(egui::Modifiers::COMMAND, egui::Key::Y)),
             }
             self.pointer = to;
         }
@@ -573,14 +566,14 @@ fn endurance_in_a_real_window() {
                 while self.app.history.next(Move::Redo).is_some() {
                     self.app.go(Move::Redo);
                 }
-                let end = snapshot(&self.app);
+                let end = self.app.now();
                 while self.app.history.next(Move::Undo).is_some() {
                     self.app.go(Move::Undo);
                 }
                 while self.app.history.next(Move::Redo).is_some() {
                     self.app.go(Move::Redo);
                 }
-                assert_same(&snapshot(&self.app), &end, "all the way back and forward");
+                assert_same(&self.app.now(), &end, "all the way back and forward");
                 let full = fill(&mut self.app);
                 self.app.frame(ctx);
                 eprintln!("window: {} frames, the slowest took the app {:?}, {steps} steps left by clicking, {}", self.frames, self.slowest, self.random.report());
@@ -594,8 +587,8 @@ fn endurance_in_a_real_window() {
         }
     }
 
-    let t = Test::with("endurance-window", &faulty());
-    let files = ["ffx_012", "ffx_000"].map(|f| t.folder.dir.join(f)).to_vec();
+    let t = Test::with(&faulty());
+    let files = ["ffx_012", "ffx_000"].map(|f| t.folder.path(f)).to_vec();
     let random = Random::new(setting("FFX_SEED", 7), &t.app, files);
     let finished = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let driven = Driven {

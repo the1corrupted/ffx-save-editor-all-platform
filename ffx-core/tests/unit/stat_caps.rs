@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/stat_caps.rs`.
 
 use super::*;
-use crate::tests::fixtures::{later, stat};
+use crate::tests::fixtures::{auto_ability, early, later, stat};
 
 #[test]
 fn node_types_map_to_the_java_names() {
@@ -82,7 +82,7 @@ fn fill_goes_up_to_the_cap() {
 
 #[test]
 fn starting_hp_and_mp_match_the_saves() {
-    for s in [crate::tests::fixtures::early(), later()] {
+    for s in [early(), later()] {
         let base = |ch| (edit::read_stat(&s, stat("Base HP"), ch).unwrap(), edit::read_stat(&s, stat("Base MP"), ch).unwrap());
         assert_eq!(std::array::from_fn(base), START_HP_MP);
     }
@@ -116,14 +116,14 @@ fn hp_and_mp_go_by_what_the_character_has_now() {
     assert_eq!([hp, mp].map(|st| recommended_base(&s, st, st.max)), [Some(80599), Some(8659)]);
     // With it there is room again.
     let worn = (0..eq::RECORDS).find(|&r| Record::read(&s, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
-    let break_hp = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "Break HP Limit").unwrap();
+    let break_hp = auto_ability("Break HP Limit");
     eq::set_auto_ability(&mut s, worn, 0, break_hp).unwrap();
     assert_eq!(over_now(&s, 0, hp), None);
     edit::write_stat(&mut s, hp, 0, 99999).unwrap();
     let o = over_now(&s, 0, hp).unwrap();
     assert_eq!((o.total.limit, o.break_armor, o.highest), (HP_CAP_BREAK, true, Some(80599)));
     // HP +30% on top: what Max Stats sets is still fine.
-    let plus = crate::tables::find_name(crate::tables::AUTO_ABILITIES, "HP +30%").unwrap();
+    let plus = auto_ability("HP +30%");
     eq::set_auto_ability(&mut s, worn, 1, plus).unwrap();
     for (base, over) in [(80599, false), (80600, true)] {
         edit::write_stat(&mut s, hp, 0, base).unwrap();

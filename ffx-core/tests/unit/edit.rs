@@ -1,8 +1,8 @@
 //! Tests of `ffx-core/src/edit.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, fill_inventory, later, stat};
-use crate::flags::{CHARACTER_ABILITIES, OVERDRIVES, OVERDRIVE_MODE_COUNTERS};
+use crate::tests::fixtures::{changed, early, fill_inventory, item, later, stat};
+use crate::flags::{CHARACTER_ABILITIES, OVERDRIVE_MODE_COUNTERS};
 
 #[test]
 fn only_overdrive_modes_a_character_can_use_are_listed() {
@@ -49,18 +49,17 @@ fn empty_slots_never_keep_a_quantity() {
 #[test]
 fn add_item_stacks_or_takes_the_first_empty_slot() {
     let mut s = later();
-    let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
     // Potion is already in slot 1 of this save with 97.
-    assert_eq!(add_item(&mut s, find("Potion"), 5).unwrap(), 0);
+    assert_eq!(add_item(&mut s, item("Potion"), 5).unwrap(), 0);
     assert_eq!(inventory_slot(&s, 0).unwrap().quantity, 99);
     let first_empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
-    let before = s.buf.clone();
-    let slot = add_item(&mut s, find("Megalixir"), 3).unwrap();
+    let before = s.clone();
+    let slot = add_item(&mut s, item("Megalixir"), 3).unwrap();
     assert_eq!(slot, first_empty);
     let got = inventory_slot(&s, slot).unwrap();
     assert_eq!((got.name(), got.quantity), ("Megalixir".to_string(), 3));
-    let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-    assert!(changed.iter().all(|&i| i == ITEM_CODES_OFFSET + 2 * slot || i == ITEM_CODES_OFFSET + 2 * slot + 1 || i == ITEM_QUANTITIES_OFFSET + slot), "{changed:?}");
+    let own = [ITEM_CODES_OFFSET + 2 * slot, ITEM_CODES_OFFSET + 2 * slot + 1, ITEM_QUANTITIES_OFFSET + slot];
+    assert!(changed(&before, &s).iter().all(|i| own.contains(i)));
 }
 
 #[test]
@@ -93,7 +92,7 @@ fn sorting_moves_whole_lines() {
         }
         assert!(places.is_sorted());
         let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
-        assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
+        assert!(changed(&before, &s).iter().all(|i| inside.contains(i)));
     }
 }
 
@@ -104,37 +103,35 @@ fn clearing_the_inventory_leaves_the_rest() {
     clear_inventory(&mut s).unwrap();
     assert!(inventory(&s).unwrap().iter().all(|slot| slot.is_empty() && slot.quantity == 0));
     let inside = ITEM_CODES_OFFSET..ITEM_QUANTITIES_OFFSET + INVENTORY_SLOTS;
-    assert!((0..s.buf.len()).all(|i| inside.contains(&i) || s.buf[i] == before.buf[i]));
+    assert!(changed(&before, &s).iter().all(|i| inside.contains(i)));
 }
 
 #[test]
 fn add_item_refuses_a_full_inventory() {
     let mut s = later();
-    let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
     fill_inventory(&mut s, &["Elixir"]);
-    assert!(add_item(&mut s, find("Elixir"), 1).is_err());
+    assert!(add_item(&mut s, item("Elixir"), 1).is_err());
     // An item already there still stacks.
-    assert_eq!(add_item(&mut s, find("Potion"), 1).unwrap(), 0);
+    assert_eq!(add_item(&mut s, item("Potion"), 1).unwrap(), 0);
 }
 
 #[test]
 fn an_item_cannot_be_put_on_a_second_line() {
     let mut s = later();
-    let find = |n: &str| tables::find_name(tables::ITEMS, n).unwrap();
     let empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
     let before = s.buf.clone();
     // Potion is in slot 1.
-    assert_eq!(set_slot_item(&mut s, empty, find("Potion")).unwrap_err(), "Potion is already in slot 1");
-    assert!(set_slot_item(&mut s, 1, find("Potion")).is_err());
+    assert_eq!(set_slot_item(&mut s, empty, item("Potion")).unwrap_err(), "Potion is already in slot 1");
+    assert!(set_slot_item(&mut s, 1, item("Potion")).is_err());
     assert!(s.buf == before);
     // Picking what the slot already holds changes nothing, and any number of slots can be empty.
-    set_slot_item(&mut s, 0, find("Potion")).unwrap();
+    set_slot_item(&mut s, 0, item("Potion")).unwrap();
     assert!(s.buf == before);
     let nothing = tables::find_memory(tables::ITEMS, &EMPTY_SLOT).unwrap();
     set_slot_item(&mut s, 0, nothing).unwrap();
     set_slot_item(&mut s, 1, nothing).unwrap();
     // Once it is gone from its slot, it can go anywhere.
-    set_slot_item(&mut s, empty, find("Potion")).unwrap();
+    set_slot_item(&mut s, empty, item("Potion")).unwrap();
     assert!(duplicate_slots(&s).unwrap().is_empty());
 }
 
@@ -259,15 +256,13 @@ fn abilities_decode_like_the_game() {
 #[test]
 fn flag_toggle_changes_exactly_one_bit() {
     let mut s = early();
-    let before = s.buf.clone();
+    let before = s.clone();
     let f = CHARACTER_ABILITIES.iter().find(|f| f.label == "Ultima").unwrap();
     set_character_flag(&mut s, f, 2, true).unwrap();
-    let changed = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).count();
-    assert_eq!(changed, 1);
+    assert_eq!(changed(&before, &s).len(), 1);
     assert!(character_flag(&s, f, 2).unwrap());
     set_character_flag(&mut s, f, 2, false).unwrap();
-    assert_eq!(s.buf, before);
-    assert!(!OVERDRIVES.is_empty());
+    assert_eq!(s.buf, before.buf);
 }
 
 #[test]
@@ -275,11 +270,16 @@ fn only_a_gap_in_the_first_three_party_slots_counts() {
     let mut s = early();
     // The orders of real saves, and then some no save has.
     for (order, gap) in [("X", None), ("XX", None), ("XXX.XX", None), ("XXXX..XX", None), ("XXXXXX.X", None), ("", None), (".X", Some(0)), ("X.X", Some(1)), ("XX..X", Some(2))] {
-        for slot in 0..CHARACTER_COUNT {
-            let id = if order.as_bytes().get(slot) == Some(&b'X') { slot as u8 } else { NOBODY };
-            s.set(PARTY_ORDER_OFFSET + slot, &[id]).unwrap();
-        }
+        let ids: Vec<u8> = order.bytes().zip(0..).map(|(c, id)| if c == b'X' { id } else { NOBODY }).collect();
+        set_order(&mut s, &ids);
         assert_eq!(party_gap(&s), gap, "{order}");
+    }
+}
+
+/// These in the party, and nobody in the other slots.
+fn set_order(s: &mut Save, order: &[u8]) {
+    for slot in 0..CHARACTER_COUNT {
+        s.set(PARTY_ORDER_OFFSET + slot, &[*order.get(slot).unwrap_or(&NOBODY)]).unwrap();
     }
 }
 
@@ -289,9 +289,7 @@ fn the_party_order_shows_one_empty_slot_at_the_end() {
     let mut s = early();
     // The third has an empty slot in between, as in some real saves. With all eight in, there is nobody to add.
     for (order, slots) in [(&[][..], 1), (&[0], 2), (&[0, 1, 2, NO, 4], 6), (&[0, 1, 2, 3, 4, 5, 6], 8), (&[0, 1, 2, 3, 4, 5, 6, 7], 8), (&[0, 1, 2, 3, 4, 5, 7, NO, 6], 9), (&[8; 18], 18)] {
-        for slot in 0..CHARACTER_COUNT {
-            s.set(PARTY_ORDER_OFFSET + slot, &[*order.get(slot).unwrap_or(&NO)]).unwrap();
-        }
+        set_order(&mut s, order);
         assert_eq!(party_slots_shown(&s), slots, "{order:?}");
     }
 }
@@ -301,9 +299,7 @@ fn a_party_slot_swaps_with_the_rest_of_a_party_of_three_or_more() {
     const NO: u8 = NOBODY;
     let mut s = early();
     for (order, slot, want) in [(&[0, 1][..], 0, &[][..]), (&[0, 1, 2], 1, &[0, 2]), (&[0, 1, 2, NO, 7, 8], 4, &[0, 1, 2, 8]), (&[0, 1, 2, NO, 4], 3, &[]), (&[0, 1, 2], 3, &[])] {
-        for i in 0..CHARACTER_COUNT {
-            s.set(PARTY_ORDER_OFFSET + i, &[*order.get(i).unwrap_or(&NO)]).unwrap();
-        }
+        set_order(&mut s, order);
         assert_eq!(party_swaps(&s, slot), want, "{order:?}, slot {slot}");
     }
 }
@@ -337,7 +333,7 @@ fn inventory_names_and_quantities_decode() {
 #[test]
 fn inventory_editing_round_trips() {
     let mut s = early();
-    let elixir = tables::find_name(tables::ITEMS, "Elixir").unwrap();
+    let elixir = item("Elixir");
     set_slot_item(&mut s, 0, elixir).unwrap();
     assert_eq!(set_slot_quantity(&mut s, 0, 250).unwrap(), 99);
     let slot = inventory_slot(&s, 0).unwrap();
@@ -350,11 +346,9 @@ fn inventory_editing_round_trips() {
 fn max_owned_quantities_skips_empty_slots() {
     let mut s = early();
     max_owned_quantities(&mut s).unwrap();
-    for slot in inventory(&s).unwrap() {
-        assert_eq!(slot.quantity == 99, !slot.is_empty() || slot.quantity == 99);
-    }
-    let empty = inventory(&s).unwrap().into_iter().filter(|x| x.is_empty()).count();
-    assert!(empty > 0);
+    let slots = inventory(&s).unwrap();
+    assert!(slots.iter().any(|x| x.is_empty()) && slots.iter().any(|x| !x.is_empty()));
+    assert!(slots.iter().all(|x| x.quantity == if x.is_empty() { 0 } else { 99 }));
 }
 
 #[test]

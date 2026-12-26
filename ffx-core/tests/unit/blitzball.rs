@@ -1,9 +1,30 @@
 //! Tests of `ffx-core/src/blitzball.rs`.
 
+use super::*;
+use crate::tests::fixtures::{changed, early, later};
+
+/// The points of the chapter table, which hold the blitzball data of one whole playthrough,
+/// and the two real saves.
+fn states() -> Vec<Save> {
+    let mut all = vec![early(), later()];
+    for c in crate::chapter::all() {
+        let mut s = early();
+        c.apply(&mut s);
+        all.push(s);
+    }
+    all
+}
+
+fn finished() -> Save {
+    let s = states().pop().unwrap();
+    assert!(has_bracket(&s));
+    s
+}
+
 /// The ranges Java copies.
 #[test]
 fn an_import_copies_every_byte_java_does() {
-    let mut s = crate::tests::fixtures::later();
+    let mut s = later();
     let other = Save { buf: s.buf.iter().map(|b| !b).collect() };
     let before = s.clone();
     import_players(&mut s, &other).unwrap();
@@ -52,7 +73,7 @@ fn the_jecht_shot_comes_with_its_story_flag() {
 /// Forgetting an equipped technique takes it off; restoring puts it back, but not over a new pick.
 #[test]
 fn restoring_techniques_refills_their_slot() {
-    let from = crate::tests::fixtures::later();
+    let from = later();
     assert!(knows(&from, TIDUS, 1) && equipped(&from, TIDUS, 0) == 1);
     let mut s = from.clone();
     set_known(&mut s, TIDUS, 1, false).unwrap();
@@ -76,32 +97,6 @@ fn restoring_techniques_refills_their_slot() {
     learn_all(&mut s, TIDUS..TIDUS + 1).unwrap();
     restore_techs(&mut s, &from, TIDUS).unwrap();
     assert!(!techs_differ(&s, &from, TIDUS) && equipped(&s, TIDUS, 0) == 0);
-}
-
-use super::*;
-use crate::tests::fixtures::{save, EARLY, LATER};
-
-/// The points of the chapter table, which hold the blitzball data of one whole playthrough,
-/// and the two real saves.
-fn states() -> Vec<Save> {
-    let mut all = vec![save(EARLY), save(LATER)];
-    for c in crate::chapter::all() {
-        let mut s = save(EARLY);
-        c.apply(&mut s);
-        all.push(s);
-    }
-    all
-}
-
-fn finished() -> Save {
-    let s = states().pop().unwrap();
-    assert!(has_bracket(&s));
-    s
-}
-
-/// Offsets whose bytes differ.
-fn changed(a: &Save, b: &Save) -> Vec<usize> {
-    (0..a.buf.len()).filter(|&i| a.buf[i] != b.buf[i]).collect()
 }
 
 #[test]
@@ -201,7 +196,7 @@ fn edits_stay_in_their_bytes() {
 
 #[test]
 fn levels_open_and_close_slots() {
-    let s = save(LATER);
+    let s = later();
     let mut t = s.clone();
     let p = 16; // Kulukan: level 7 with two techniques on
     set_level(&mut t, p, 5).unwrap();
@@ -283,7 +278,7 @@ fn rosters_stay_whole() {
     assert!(problems(&s).is_empty());
 
     // During the story's final Wakka plays for Tidus, who can take the place back.
-    let mut s = save(LATER);
+    let mut s = later();
     assert_eq!((place_of(&s, TIDUS), place_of(&s, WAKKA)), (None, Some((AUROCHS, 2))));
     sign(&mut s, AUROCHS, 2, TIDUS).unwrap();
     assert_eq!((CONTRACT.read(&s, TIDUS), CONTRACT.read(&s, WAKKA)), (255, 255));
@@ -338,7 +333,7 @@ fn tournament_stays_consistent() {
     assert!(changed(&s, &t).iter().all(allowed));
 
     // No bracket: nothing to edit until one is made.
-    let mut e = save(EARLY);
+    let mut e = early();
     assert!(set_bracket_team(&mut e, 0, 3).is_err() && reset_tournament(&mut e).is_err());
     new_bracket(&mut e).unwrap();
     set_bracket_team(&mut e, 0, 5).unwrap();
@@ -349,7 +344,7 @@ fn tournament_stays_consistent() {
 
 #[test]
 fn bulk_actions_match_java() {
-    let s = save(LATER);
+    let s = later();
     let mut t = s.clone();
     learn_all(&mut t, 0..PLAYERS).unwrap();
     find_all(&mut t, 0..PLAYERS).unwrap();
@@ -369,7 +364,7 @@ fn bulk_actions_match_java() {
     set_games_won(&mut t, 34).unwrap();
     assert_eq!((games_won(&t), byte(&t, RANK)), (34, 7));
 
-    let mut u = save(EARLY);
+    let mut u = early();
     let before = u.clone();
     import_players(&mut u, &t).unwrap();
     assert_eq!(u.buf[4652..5132], t.buf[4652..5132]);

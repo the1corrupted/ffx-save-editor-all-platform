@@ -4,11 +4,7 @@ use super::*;
 use crate::aeon::OwnStats;
 use crate::chapter;
 use crate::edit::BASE_STATS;
-use crate::tests::fixtures::{early, fill_inventory, later};
-
-fn item(name: &str) -> &'static tables::Entry {
-    tables::find_name(tables::ITEMS, name).unwrap()
-}
+use crate::tests::fixtures::{changed, early, fill_inventory, item, later};
 
 #[test]
 fn every_item_exists() {
@@ -48,7 +44,7 @@ fn brings_the_party_up_and_takes_nothing_away() {
                 assert!(a.is_empty() || (a.index, a.kind) == (b.index, b.kind) && a.quantity <= b.quantity);
             }
             let inventory = edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET + edit::INVENTORY_SLOTS;
-            for i in (0..s.buf.len()).filter(|&i| s.buf[i] != before.buf[i]) {
+            for i in changed(&before, &s) {
                 let hp_mp = i >= edit::char_offset(22032, FIRST_AEON) && (24..40).contains(&((i - 22032) % 148));
                 assert!(inventory.contains(&i) || (GIL..GIL + 4).contains(&i) || (BATTLES_FOUGHT..BATTLES_FOUGHT + 4).contains(&i) || hp_mp, "{i}");
             }

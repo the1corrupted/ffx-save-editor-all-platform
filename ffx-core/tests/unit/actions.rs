@@ -3,7 +3,7 @@
 use super::*;
 use crate::edit::char_offset;
 use crate::flags::CHARACTER_STRIDE;
-use crate::tests::fixtures::{early, later};
+use crate::tests::fixtures::{changed, early, later, set_activated, stat};
 
 #[test]
 fn only_tidus_in_party_matches_the_games_solo_saves() {
@@ -92,7 +92,7 @@ fn fixing_a_stat_with_too_many_nodes() {
     (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 0]).unwrap());
     assert!(stat_caps::grid_total(&s, strength) >= 255);
     for n in 0..10 {
-        crate::tests::fixtures::set_activated(&mut s, n, 0, true);
+        set_activated(&mut s, n, 0, true);
     }
     edit::write_stat(&mut s, strength, 0, 255).unwrap();
     let nodes = stat_caps::sphere_bonus(&s, 0, strength);
@@ -101,7 +101,7 @@ fn fixing_a_stat_with_too_many_nodes() {
     assert_eq!(edit::read_stat(&s, strength, 0), Ok(255 - nodes));
     // Not below the 15 Tidus starts with, though 252 from the nodes leaves only 3.
     let mut most = s.clone();
-    (0..63).for_each(|n| crate::tests::fixtures::set_activated(&mut most, n, 0, true));
+    (0..63).for_each(|n| set_activated(&mut most, n, 0, true));
     assert_eq!(stat_caps::sphere_bonus(&most, 0, strength), 252);
     fix_stat(&mut most, 0, strength).unwrap();
     assert_eq!((edit::read_stat(&most, strength, 0), stat_caps::too_high(&most, 0, strength)), (Ok(15), None));
@@ -388,7 +388,7 @@ fn max_stats_when_the_nodes_alone_pass_the_limit() {
     let mut s = later();
     sphere::max_sphere_grid(&mut s).unwrap();
     max_stats(&mut s, 0).unwrap();
-    let base = |l: &str| edit::read_stat(&s, edit::BASE_STATS.iter().find(|x| x.label == l).unwrap(), 0).unwrap();
+    let base = |l: &str| edit::read_stat(&s, stat(l), 0).unwrap();
     assert_eq!((base("Base HP"), base("Base MP"), base("Strength")), (520, 9999 - 1020, 15), "where the game starts them");
     assert_eq!(base("Accuracy"), 255, "no accuracy nodes are left on the grid");
 }
@@ -437,10 +437,9 @@ fn get_key_items_leaves_the_others() {
 #[test]
 fn misc_actions_only_touch_their_bytes() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.clone();
     capture_all_monsters(&mut s).unwrap();
-    let changed: Vec<usize> = (0..s.buf.len()).filter(|&i| s.buf[i] != before[i]).collect();
-    assert!(changed.iter().all(|&i| (16972..=17075).contains(&i)));
+    assert!(changed(&before, &s).iter().all(|i| (16972..=17075).contains(i)));
     fix_dark_valefor(&mut s).unwrap();
     assert_eq!(s.get(837, 24).unwrap(), DARK_VALEFOR_FIX);
 }

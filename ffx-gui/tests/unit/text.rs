@@ -1,8 +1,8 @@
 //! The text of the whole app: three font sizes, and no italics on colored text. (egui has no bold font: bold text is only brighter, so text with a color can't be bold.)
 
 use crate::widgets::{BIG, NORMAL, SMALL};
-use crate::tests::write::{frame, frame_with_shapes, tap, Folder, VIEWS};
-use crate::tests::fixtures;
+use crate::tests::app::Test;
+use crate::tests::write::VIEWS;
 use crate::{characters, help, startup, App};
 use eframe::egui::{self, Color32, Rect, Shape};
 
@@ -36,34 +36,26 @@ fn check(place: &str, text: &str, format: &egui::TextFormat, free_size: bool) {
 
 #[test]
 fn text_has_three_sizes_and_no_colored_italics() {
-    let folder = Folder::new("text", &[("ffx_012", fixtures::LATER)]);
     let mut seen = 0;
     for view in VIEWS {
-        let ctx = egui::Context::default();
-        startup::style(&ctx);
+        let mut t = Test::new();
+        startup::style(&t.ctx);
         // The windows are drawn over the main one here, and debug builds of egui write on lists that then share an ID.
-        ctx.options_mut(|o| o.warn_on_id_clash = false);
-        ctx.enable_accesskit();
-        let mut app = App::empty();
-        app.open(&folder.dir.join("ffx_012"));
+        t.ctx.options_mut(|o| o.warn_on_id_clash = false);
         // Gives pending sphere grid nodes, unsaved changes and warnings, all of them in color.
-        characters::max_stats(&mut app.session.as_mut().unwrap().opened.save, &mut app.sphere.pending, &[0]);
-        frame(&ctx, &mut app, vec![]);
-        let shown = frame(&ctx, &mut app, vec![]);
-        let opener = shown.iter().find(|t| t.label.starts_with(view)).unwrap_or_else(|| panic!("no {view} button"));
-        tap(&ctx, &mut app, opener.rect.center());
+        characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]);
+        t.click_start(view);
         for page in ["", "Teams", "League & Prizes", "Tournament", "Bosses", "Monster Arena", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
-            let shown = frame(&ctx, &mut app, vec![]);
             if !page.is_empty() {
-                let Some(t) = shown.iter().find(|t| t.label.starts_with(page)) else { continue };
-                tap(&ctx, &mut app, t.rect.center());
+                let Some(at) = t.shown().iter().find(|t| t.label.starts_with(page)).map(|t| t.rect.center()) else { continue };
+                t.tap(at);
             }
             let (mut texts, mut circles) = (vec![], vec![]);
-            for s in &frame_with_shapes(&ctx, &mut app, vec![]).1 {
+            for s in &t.frame_with_shapes(vec![]).1 {
                 collect(s.clip_rect, &s.shape, &mut texts, &mut circles);
             }
             // The map of the sphere grid is where the circles of its nodes are. Its text follows the zoom.
-            let map = |clip: &Rect| app.sphere.open && circles.iter().filter(|c| *c == clip).count() > 50;
+            let map = |clip: &Rect| t.app.sphere.open && circles.iter().filter(|c| *c == clip).count() > 50;
             for (clip, text, format) in &texts {
                 check(&format!("{view} {page}"), text, format, map(clip));
             }

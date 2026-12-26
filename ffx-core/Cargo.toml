@@ -14,9 +14,14 @@ path = "src/lib.rs"
 name = "ffx-save-editor"
 path = "src/main.rs"
 
+# Its tests only run with the others if it says so here.
+[[example]]
+name = "chapter_table"
+test = true
+
 [dev-dependencies]
 # Reads the zlib-compressed blocks of the game's own archive (examples/chapter_table).
 miniz_oxide = "0.8"
-# Read the source for its translatable text (src/templates.rs).
+# Read the source for its translatable text (tests/unit/templates.rs).
 proc-macro2 = "1"
 syn = { version = "2", default-features = false, features = ["parsing"] }

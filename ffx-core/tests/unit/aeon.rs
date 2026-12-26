@@ -2,16 +2,9 @@
 
 use super::*;
 use crate::edit::VALEFOR;
-use crate::tests::fixtures::{early, later, save};
+use crate::tests::fixtures::{early, later, real_saves, save, AEON_SOUL_AFTER, AEON_SOUL_BEFORE};
 
 const BAHAMUT: usize = FIRST_AEON + 4;
-
-fn real_saves() -> Vec<Save> {
-    use crate::tests::fixtures::*;
-    let mut all = vec![early(), later()];
-    all.extend([AEON_SOUL_BEFORE, AEON_SOUL_AFTER, KEYSPHERE_BEFORE, KEYSPHERE_AFTER].map(save));
-    all
-}
 
 /// The places tested in the game are Ifrit's and Ixion's.
 #[test]
@@ -73,7 +66,7 @@ fn nobody_was_summoned_in_a_new_save() {
 /// The edit gives the same stat bytes as the game did.
 #[test]
 fn a_bonus_is_written_like_the_game_does() {
-    let (mut s, after) = (save(crate::tests::fixtures::AEON_SOUL_BEFORE), save(crate::tests::fixtures::AEON_SOUL_AFTER));
+    let (mut s, after) = (save(AEON_SOUL_BEFORE), save(AEON_SOUL_AFTER));
     let strength = &edit::STRENGTH;
     let own = OwnStats::read(&s);
     write_bonus(&mut s, &own, VALEFOR, strength, 1).unwrap();

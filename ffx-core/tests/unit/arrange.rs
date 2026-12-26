@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/arrange.rs`.
 
 use super::*;
-use crate::tests::fixtures::{save, EARLY, KEYSPHERE_AFTER, LATER};
+use crate::tests::fixtures::{changed, save, EARLY, KEYSPHERE_AFTER, LATER};
 
 /// What each character wears, by both of the places that say so.
 fn worn(s: &Save) -> Vec<Option<[u8; eq::RECORD_LEN]>> {
@@ -30,7 +30,7 @@ fn check(before: &Save, after: &Save) {
     assert_eq!(items(after).unwrap().iter().map(|x| x.0).collect::<Vec<_>>(), slots()[..used]);
     let ours = |b: usize| slots().iter().any(|&i| (eq::record_offset(i)..eq::record_offset(i + 1)).contains(&b));
     let pointer = |b: usize| (0..CHARACTER_COUNT).any(|c| (0..2).any(|a| eq::worn_offset(c, a == 1) == b));
-    assert!((0..after.buf.len()).filter(|&b| after.buf[b] != before.buf[b]).all(|b| ours(b) || pointer(b)));
+    assert!(changed(before, after).into_iter().all(|b| ours(b) || pointer(b)));
 }
 
 #[test]

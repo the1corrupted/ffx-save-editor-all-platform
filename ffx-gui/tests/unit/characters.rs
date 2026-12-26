@@ -1,28 +1,28 @@
 //! Tests of `ffx-gui/src/characters.rs`.
 
 use super::*;
-use crate::tests::fixtures;
+use crate::tests::app::{texts, Target, Test};
+use crate::tests::fixtures::{changed, early, later};
+use crate::warnings::{self, Fix};
+use eframe::egui::{pos2, vec2, Event, MouseWheelUnit, Pos2, Rect};
 use ffx_core::sphere;
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
 #[test]
 fn a_click_sets_whether_an_aeon_was_summoned() {
-    let mut t = crate::history::tests::Test::new("summoned-before");
-    let start = t.app.session.as_ref().unwrap().opened.save.buf.clone();
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
     for ch in 0..CHARACTER_COUNT {
         t.app.chars.ch = ch;
-        t.frame(vec![]);
-        let shown = t.frame(vec![]).iter().any(|w| w.label == "Summoned before");
+        let shown = t.has("Summoned before");
         assert_eq!(shown, ch >= edit::FIRST_AEON);
         if !shown {
             continue;
         }
         t.click("Summoned before");
-        let save = &t.app.session.as_ref().unwrap().opened.save;
-        let changed: Vec<_> = (0..start.len()).filter(|&i| save.buf[i] != start[i]).collect();
-        assert_eq!(changed, [aeon::summoned_flag(ch).unwrap().0]);
+        assert_eq!(changed(&start, t.app.opened()), [aeon::summoned_flag(ch).unwrap().0]);
         t.undo();
-        assert!(t.app.session.as_ref().unwrap().opened.save.buf == start);
+        assert!(t.app.opened().buf == start.buf);
     }
 }
 
@@ -32,7 +32,7 @@ fn a_click_sets_whether_an_aeon_was_summoned() {
 fn max_stats_waits_on_the_grid() {
     let everyone: Vec<usize> = (0..CHARACTER_COUNT).collect();
     for chars in [&[0][..], &[2], &[9], &everyone] {
-        let mut start = fixtures::save(fixtures::LATER);
+        let mut start = later();
         // An edited gauge maximum, which Max Stats puts back.
         edit::write_stat(&mut start, &edit::OVERDRIVE_GAUGE_MAX, chars[0], 255).unwrap();
         let nodes = |s: &Save| s.buf[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
@@ -73,7 +73,7 @@ fn max_stats_waits_on_the_grid() {
 /// away, a lock opened. A second click keeps it, and so does locking one of its nodes again.
 #[test]
 fn max_stats_keeps_its_route_among_pending_changes() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let mut grid = Pending::default();
     let find = |s: &Save, ok: &dyn Fn(usize, u8) -> bool| (0..sphere::NODE_SLOTS).find(|&n| ok(n, sphere::node_type(s, n).unwrap())).unwrap();
     for ch in [0, 1] {
@@ -103,7 +103,7 @@ fn max_stats_keeps_its_route_among_pending_changes() {
 /// Once the nodes are saved, a later Discard leaves the stats alone.
 #[test]
 fn saved_max_stats_survive_a_later_discard() {
-    let (mut save, mut grid) = (fixtures::save(fixtures::LATER), Pending::default());
+    let (mut save, mut grid) = (later(), Pending::default());
     max_stats(&mut save, &mut grid, &[0]);
     grid.apply(&mut save).unwrap();
     let saved = save.buf.clone();
@@ -113,7 +113,7 @@ fn saved_max_stats_survive_a_later_discard() {
     grid.discard(&mut save);
     assert!(save.buf == saved);
     // The same when the nodes got into the save through the grid window's Actions menu.
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     max_stats(&mut save, &mut grid, &[0]);
     sphere::activate_all(&mut save, Some(0)).unwrap();
     let before = save.buf.clone();
@@ -125,7 +125,7 @@ fn saved_max_stats_survive_a_later_discard() {
 /// Lulu's Fury waits with the grid change that teaches its spell, and one always stays.
 #[test]
 fn a_fury_waits_with_its_spell() {
-    let mut save = fixtures::save(fixtures::LATER);
+    let mut save = later();
     let start = save.buf.clone();
     let mut grid = Pending::default();
     let fury = |s: &Save, name: &str| overdrives::of(edit::LULU).any(|i| ffx_core::flags::OVERDRIVES[i].label == name && overdrives::is_on(s, i));
@@ -156,7 +156,7 @@ fn a_fury_waits_with_its_spell() {
 /// Lulu's Fury. So does going back, also among the pending nodes of Max Stats.
 #[test]
 fn an_ability_and_its_node_change_alike() {
-    let start = fixtures::save(fixtures::LATER);
+    let start = later();
     let mut maxed = (start.clone(), Pending::default());
     max_stats(&mut maxed.0, &mut maxed.1, &(0..sphere::PARTY).collect::<Vec<_>>());
     let compare = |(save, pending): &(Save, Pending), ch: usize, a: &abilities::GridAbility| {
@@ -182,7 +182,7 @@ fn an_ability_and_its_node_change_alike() {
 /// Abilities on the grid wait as pending grid changes; the others are written at once.
 #[test]
 fn abilities_wait_on_the_grid() {
-    let mut save = fixtures::save(fixtures::EARLY);
+    let mut save = early();
     let start = save.buf.clone();
     let mut grid = Pending::default();
     let a = abilities::all().iter().find(|a| a.flag.label == "Ultima").unwrap();
@@ -217,4 +217,292 @@ fn abilities_wait_on_the_grid() {
     grid.apply(&mut save).unwrap();
     assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| !edit::character_flag(&save, a.flag, ch).unwrap())));
     assert!(fixed(&save) == before);
+}
+
+/// The Abilities card adds and removes what its tab says. For a party member that waits on the grid; an aeon's goes into the save.
+#[test]
+fn the_ability_tabs_edit_their_own_kind() {
+    use abilities::Kind;
+    for ch in [edit::TIDUS, edit::VALEFOR] {
+        let mut t = Test::new();
+        t.app.chars.ch = ch;
+        let known = |t: &Test| {
+            let save = t.app.sphere.pending.applied(t.app.opened()).unwrap();
+            abilities::all().iter().filter(|a| edit::character_flag(&save, a.flag, ch).unwrap()).map(|a| a.flag.label).collect::<Vec<_>>()
+        };
+        let black: Vec<_> = abilities::all().iter().filter(|a| a.kind == Kind::BlackMagic).map(|a| a.flag.label).collect();
+        let (start, before) = (t.app.opened().clone(), known(&t));
+        t.click_start("Black Magic (");
+
+        // The picker is left of the button. Take its last entry that is on screen.
+        let picker = t.at("Learn all").left_center() - vec2(40.0, 0.0);
+        t.tap(picker);
+        let open = t.shown();
+        let new = black.iter().find(|n| !before.contains(n)).unwrap();
+        assert!(open.iter().all(|t| t.label != "Holy"), "only black magic is offered");
+        t.tap(open.iter().rfind(|t| t.label == *new).expect("an entry in the picker").rect.center());
+        let now = known(&t);
+        assert!(now.contains(new) && now.len() == before.len() + 1);
+        assert_eq!(t.app.opened().buf == start.buf, ch == edit::TIDUS, "only the grid's wait");
+        assert_eq!(t.app.sphere.pending.is_empty(), ch != edit::TIDUS);
+
+        t.click("Learn all");
+        let now = known(&t);
+        assert!(black.iter().all(|n| now.contains(n)));
+        assert!(now.iter().all(|n| before.contains(n) || black.contains(n)), "the other tabs stay");
+
+        // Take off everything that was added.
+        while known(&t).len() > before.len() {
+            let list: Vec<_> = known(&t).into_iter().filter(|n| black.contains(n)).collect();
+            let i = list.iter().position(|n| !before.contains(n)).unwrap();
+            let mut removers: Vec<_> = t.shown().iter().filter(|t| t.label == "×").map(|t| t.rect.center()).collect();
+            removers.sort_by(|a, b| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x)));
+            assert_eq!(removers.len(), list.len(), "a × per line");
+            t.tap(removers[i]);
+            assert!(!known(&t).contains(&list[i]));
+        }
+        assert_eq!(known(&t), before);
+        assert!(t.app.opened().buf == start.buf && t.app.sphere.pending.is_empty(), "back where it began");
+    }
+}
+
+/// Discard on the Abilities card takes back one character's ability changes, those on the grid and those in the
+/// save, and leaves everything else pending.
+#[test]
+fn discarding_abilities_leaves_other_changes() {
+    for ch in [edit::TIDUS, edit::VALEFOR] {
+        let mut t = Test::new();
+        t.app.chars.ch = ch;
+        assert!(!t.has("Discard"), "nothing to discard yet");
+        // A stat node of Tidus's and an ability of Yuna's, which stay.
+        let save = t.app.opened().clone();
+        let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap()) && !sphere::activated(&save, n, 0).unwrap()).unwrap();
+        t.app.sphere.pending.toggle(&save, stat, 0);
+        t.app.sphere.pending.stage(&save, |s| abilities::set(s, 1, &abilities::all()[0], true)).unwrap();
+        assert_eq!(t.app.sphere.pending.len(), 2);
+        // And Kimahri's defeated enemies.
+        t.app.change(|s| s.set_uint(edit::char_offset(22112, 3), 4, 777));
+        let want = t.app.opened().clone();
+
+        ["×", "Learn all", "×", "Discard"].into_iter().for_each(|label| t.click(label));
+        assert_eq!(t.app.sphere.pending.len(), 2);
+        assert!(t.app.opened().buf == want.buf);
+        assert!(!t.has("Discard"));
+
+        // After a save, that is what Discard goes back to.
+        t.click("Learn all");
+        assert!(t.has("Discard"));
+        t.app.save();
+        assert!(!t.has("Discard"), "{}", t.app.status);
+    }
+}
+
+/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// also after the save is opened again. Fix puts it back.
+#[test]
+fn saving_keeps_a_gauge_maximum_with_the_override() {
+    let mut t = Test::new();
+    let max = |t: &Test| edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE_MAX, 0).unwrap();
+    assert!(!t.has("Advanced Override"), "folded away");
+    t.click("Advanced");
+    // It unfolds over a few frames.
+    (0..3).for_each(|_| drop(t.shown()));
+    assert!(!t.app.chars.gauge_override);
+    t.click("Advanced Override");
+    assert!(t.app.chars.gauge_override && !t.app.unsaved());
+
+    t.app.change(|s| edit::write_gauge_max(s, 0, 200));
+    t.app.save();
+    assert!(!t.app.unsaved(), "{}", t.app.status);
+    assert_eq!(max(&t), 200);
+    t.open("ffx_012");
+    assert!(!t.app.chars.gauge_override && !t.app.unsaved());
+    let found = warnings::list(t.app.opened());
+    assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
+    t.app.save();
+    assert_eq!(max(&t), 200, "saving again without the override");
+    t.app.fix(Fix::Gauges);
+    assert_eq!(max(&t), 100);
+
+    t.app.change(|s| edit::write_gauge_max(s, 0, 50));
+    t.app.change(|s| edit::write_gauge(s, 0, 50));
+    let found = warnings::list(t.app.opened());
+    let short = found.iter().find(|w| w.fix == Some(Fix::Gauges)).unwrap();
+    assert!(!short.soft && short.text == "Tidus's overdrives will fail, the gauge maximum is too low", "{found:#?}");
+    // The ⚠ beside the maximum says why.
+    let shapes = t.frame_with_shapes(vec![]).1;
+    let maximum = texts(&shapes).into_iter().find(|(text, _)| text == "/ 50").unwrap().1;
+    assert!(t.pointing_at(maximum.right_center() + vec2(12.0, 0.0)).contains("the overdrive doesn't happen and the turn is skipped"));
+}
+
+/// Checking an overdrive mode zeroes its count, and unchecking it brings the count back, also after a
+/// look at someone else and after Get All Overdrive Modes.
+#[test]
+fn an_overdrive_mode_gets_its_count_back() {
+    let mut t = Test::new();
+    // Tidus's Healer: the count and the learned bit.
+    let healer = |t: &Test| (t.app.opened().uint(22130, 2).unwrap(), t.app.opened().bit(22164, 3).unwrap());
+    let start = t.app.opened().clone();
+    assert_eq!(healer(&t), (80, false));
+    t.click_start("Healer");
+    assert_eq!(healer(&t), (0, true));
+    t.app.chars.ch = 1;
+    t.frame(vec![]);
+    t.app.chars.ch = 0;
+    t.click_start("Healer");
+    assert!(t.app.opened().buf == start.buf);
+
+    t.click_start("More");
+    t.click("Get All Overdrive Modes");
+    assert_eq!(healer(&t), (0, true));
+    t.click_start("Healer");
+    assert_eq!(healer(&t), (80, false));
+}
+
+/// The ↔ between the party slots that can be clicked, from the left.
+fn swaps(t: &mut Test) -> Vec<Rect> {
+    let mut all: Vec<_> = t.shown().iter().filter(|t| t.label == "↔").map(|t| t.rect).collect();
+    all.sort_by(|a, b| a.left().total_cmp(&b.left()));
+    all
+}
+
+/// The names in the list that opens here.
+fn offered(t: &mut Test, picker: Pos2) -> Vec<String> {
+    let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
+    t.tap(picker);
+    let mut new: Vec<_> = t.shown().into_iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
+    new.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
+    t.tap(picker);
+    new.into_iter().map(|t| t.label).collect()
+}
+
+/// A party slot offers the enabled main characters who aren't in another slot, and Override everyone who isn't.
+#[test]
+fn the_party_order_offers_only_who_can_join() {
+    let mut t = Test::new();
+    // Slots 1 to 3 hold someone, the rest nobody.
+    let first = swaps(&mut t);
+    assert_eq!(first.len(), 2, "nobody swaps with an empty slot");
+    let first = first[0];
+    let (slot_1, slot_2) = (first.left_center() - vec2(60.0, 0.0), first.right_center() + vec2(60.0, 0.0));
+    let order = |s: &Save| [0, 1, 2].map(|i| edit::party_member(s, i).unwrap());
+    let start = order(t.app.opened());
+    t.tap(first.center());
+    assert_eq!(order(t.app.opened()), [start[1], start[0], start[2]]);
+    // Tidus is in slot 1 now, Lulu in slot 2 and Kimahri in slot 3. The rest of the party comes last, to swap with.
+    assert_eq!(offered(&mut t, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri"]);
+    // An aeon in the party is like anyone else there, also without Override.
+    t.app.change(|s| s.set(edit::PARTY_ORDER_OFFSET + 3, &[8]));
+    assert_eq!(offered(&mut t, slot_2), ["Lulu", "Nobody", "Tidus", "Kimahri", "Valefor"]);
+    t.app.change(actions::only_tidus_in_party);
+    let characters = ["Yuna", "Auron", "Kimahri", "Wakka", "Lulu", "Rikku", "Seymour", "Nobody"];
+    assert_eq!(offered(&mut t, slot_2), characters, "the empty slot after Tidus takes anyone but aeons");
+    assert_eq!(offered(&mut t, slot_1), ["Tidus"], "the first slot can't be emptied");
+    assert!(swaps(&mut t).is_empty(), "Tidus can't swap with nobody");
+    // The same in the Activation list of Tidus, until someone else is there. It is under the party order.
+    t.app.chars.ch = 0;
+    let activation = t.at("Max Stats").left_center() - vec2(335.0, 0.0);
+    assert_eq!(offered(&mut t, activation), ["Enabled"]);
+    t.app.change(|s| actions::set_activation(s, 1, edit::ENABLED));
+    assert_eq!(offered(&mut t, activation), ["Enabled", "Disabled", "Inactivated"]);
+    assert_eq!(offered(&mut t, slot_2), ["Yuna", "Nobody"], "only the empty slot takes someone who isn't enabled");
+    // Choosing Nobody for her inactivates her, and picking her again brings her back.
+    let pick = |t: &mut Test, name: &str| {
+        t.tap(slot_2);
+        // The list is right under its slot.
+        let far = |t: &&Target| (t.rect.center() - slot_2).length();
+        let row = t.shown().iter().filter(|t| t.label == name).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap().rect.center();
+        t.tap(row);
+    };
+    let yuna = |t: &Test| (edit::party_member(t.app.opened(), 1).unwrap(), edit::activation(t.app.opened(), 1).unwrap());
+    pick(&mut t, "Nobody");
+    assert_eq!(yuna(&t), (edit::NOBODY, edit::INACTIVATED));
+    pick(&mut t, "Yuna");
+    assert_eq!(yuna(&t), (1, edit::ENABLED));
+    pick(&mut t, "Nobody");
+    t.app.change(|s| edit::set_activation(s, 2, edit::DISABLED));
+    t.app.chars.party_override = true;
+    assert!(!offered(&mut t, slot_1).contains(&"Nobody".into()));
+    let all = offered(&mut t, slot_2);
+    assert_eq!(all[..8], characters, "everyone but Tidus, who is in slot 1");
+    assert_eq!(all[8..], edit::CHARACTERS[edit::FIRST_AEON..], "the aeons are apart");
+}
+
+/// What the party order of a save holds already is pointed out, and only someone's second slot has a fix.
+#[test]
+fn an_odd_party_order_is_pointed_out() {
+    const NO: u8 = edit::NOBODY;
+    let mut s = later();
+    actions::only_tidus_in_party(&mut s).unwrap();
+    edit::set_activation(&mut s, 2, edit::DISABLED).unwrap();
+    let auron = ("Auron is in party slot 2".to_string(), None);
+    let repeated = ("Tidus is in the party again in slot 3".to_string(), Some(Fix::RepeatedMembers));
+    // An aeon only gets a note.
+    let aeon = ("Valefor is in party slot 3".to_string(), None);
+    let gap = ("Party slot 1 is empty, but a later one isn't".to_string(), None);
+    let nobody = ("Nobody is in the party".to_string(), None);
+    for (order, want) in [
+        ([0, NO, NO], vec![]),
+        ([0, 2, 0], vec![auron.clone(), repeated]),
+        ([0, 2, 8], vec![auron.clone(), aeon]),
+        ([0, 2, NO], vec![auron.clone()]),
+        ([NO, 2, NO], vec![gap, auron]),
+        ([NO, NO, NO], vec![nobody]),
+    ] {
+        s.set(edit::PARTY_ORDER_OFFSET, &order).unwrap();
+        let found: Vec<_> = warnings::list(&s).into_iter().filter(|w| w.text.to_lowercase().contains("party")).map(|w| (w.text, w.fix)).collect();
+        assert_eq!(found, want, "{order:?}");
+    }
+}
+
+/// The party order scrolls sideways with a plain mouse wheel when it doesn't fit.
+#[test]
+fn the_mouse_wheel_scrolls_the_party_order() {
+    let mut t = Test::new();
+    t.app.chars.party_override = true;
+    let before = swaps(&mut t)[0].center();
+    // The slots that hold someone are the first three, so their ↔ leave on the left.
+    let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -100.0), modifiers: Default::default() };
+    t.frame(vec![Event::PointerMoved(before + vec2(60.0, 0.0)), wheel]);
+    (0..30).for_each(|_| drop(t.frame(vec![])));
+    let after = swaps(&mut t)[0].center();
+    assert!(after.x < before.x - 50.0, "{before} {after}");
+}
+
+#[test]
+fn a_name_still_being_typed_can_be_undone() {
+    let mut t = Test::new();
+    let name = |t: &Test| misc::character_name(t.app.opened(), 0).unwrap();
+    let old = name(&t);
+    let heading = t.at("Max Stats");
+    // The name's box is in the row above.
+    let found = (0..60).map(|i| pos2(heading.left() - 200.0 + 10.0 * i as f32, heading.top() - 24.0)).find(|&at| {
+        t.tap(at);
+        t.ctx.wants_keyboard_input()
+    });
+    assert!(found.is_some(), "the box");
+    t.frame(vec![Event::Text("X".into())]);
+    assert!(t.app.unsaved() && name(&t) == old);
+    t.click("Undo");
+    assert!(!t.app.unsaved() && name(&t) == old);
+    assert!(!t.has("Undo"));
+    t.redo();
+    assert!(name(&t).contains('X'), "{}", name(&t));
+}
+
+/// The Name box still holds the old name when something else writes one. That isn't typing, so Revert and Save leave it.
+#[test]
+fn a_name_changed_elsewhere_stays() {
+    let mut t = Test::new();
+    let name = |t: &Test| misc::character_name(t.app.opened(), 0).unwrap();
+    let old = name(&t);
+    t.app.change(|s| misc::set_character_name(s, 0, "Shuyin"));
+    t.app.revert();
+    assert_eq!(name(&t), old);
+    t.app.go(crate::history::Move::Undo);
+    assert_eq!(name(&t), "Shuyin");
+    t.frame(vec![]);
+    t.app.change(|s| misc::set_character_name(s, 0, "Jecht"));
+    t.app.save();
+    assert_eq!(name(&t), "Jecht");
 }

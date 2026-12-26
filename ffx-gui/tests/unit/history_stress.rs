@@ -1,10 +1,10 @@
 //! Stress tests for undo and redo: every kind of edit and every field, then Revert, then all of it back.
 //!
 //! A new function that changes a save has to be listed in `one_of_each`, and a new field has to be changed by
-//! `every_field`. `nothing_is_left_out` and `every_byte_is_covered` fail until they are.
+//! `every_field`. `nothing_is_left_out` and `every_field_comes_back_after_revert` fail until they are.
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
-use crate::history::tests::Test;
+use crate::tests::app::Test;
 use crate::warnings::Fix;
 use crate::tests::fixtures;
 use crate::{characters, App};
@@ -30,22 +30,12 @@ fn edit(name: impl Into<String>, covers: &'static [&'static str], run: impl Fn(&
 
 /// An edit in the save itself.
 fn in_save<T>(covers: &'static [&'static str], run: impl Fn(&mut Save) -> Result<T, String> + 'static) -> Edit {
-    edit(covers[0], covers, move |a| change(a, &run))
+    edit(covers[0], covers, move |a| a.change(&run))
 }
 
 /// An edit that waits on the sphere grid.
 fn on_grid(covers: &'static [&'static str], run: impl Fn(&mut crate::pending::Pending, &mut Save) + 'static) -> Edit {
     edit(covers[0], covers, move |a| run(&mut a.sphere.pending, &mut a.session.as_mut().unwrap().opened.save))
-}
-
-pub fn change<T>(a: &mut App, run: impl Fn(&mut Save) -> Result<T, String>) {
-    let s = a.session.as_mut().unwrap();
-    run(&mut s.opened.save).unwrap();
-    s.dirty = true;
-}
-
-pub fn save(a: &App) -> &Save {
-    &a.session.as_ref().unwrap().opened.save
 }
 
 /// An entry that isn't the one stored.
@@ -167,10 +157,10 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
         in_save(&["edit::clear_inventory"], edit::clear_inventory),
         in_save(&["bundles::add", "edit::add_items"], |s| bundles::add(s, bundles::BUNDLES[0].items)),
-        edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].is_on(s)?))),
+        edit("A key item", &["bits::write"], |a| a.change(|s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].is_on(s)?))),
         in_save(&["actions::get_all_key_items"], actions::get_all_key_items),
         // The save holds every primer, so take one away first.
-        edit("A primer taken away", &["bits::write"], |a| change(a, |s| actions::PRIMERS[0].write(s, false))),
+        edit("A primer taken away", &["bits::write"], |a| a.change(|s| actions::PRIMERS[0].write(s, false))),
         in_save(&["actions::get_key_items"], |s| actions::get_key_items(s, actions::PRIMERS)),
         // Equipment.
         in_save(&["equipment::set_damage_formula"], |s| eq::set_damage_formula(s, spare(s, false), 99)),
@@ -254,25 +244,25 @@ pub fn one_of_each() -> Vec<Edit> {
         // Last, because the ones above need an item that nobody wears.
         in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
-        edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
-        edit("Game time", &[], |a| change(a, |s| misc::PLAY_TIME_FIELD.write(s, 654_321))),
-        edit("A story flag", &[], |a| change(a, |s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].is_on(s)?))),
-        edit("An overdrive", &["overdrives::set_on"], |a| change(a, |s| overdrives::set_on(s, &flags::OVERDRIVES[2], !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
+        edit("Gil", &["misc::write"], |a| a.change(|s| misc::GIL_FIELD.write(s, 123_456))),
+        edit("Game time", &[], |a| a.change(|s| misc::PLAY_TIME_FIELD.write(s, 654_321))),
+        edit("A story flag", &[], |a| a.change(|s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].is_on(s)?))),
+        edit("An overdrive", &["overdrives::set_on"], |a| a.change(|s| overdrives::set_on(s, &flags::OVERDRIVES[2], !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
         edit("An unmapped value", &["unmapped::write"], |a| {
-            change(a, |s| {
+            a.change(|s| {
                 let v = unmapped::at(697).unwrap();
                 v.write(s, v.read(s) ^ 1)
             })
         }),
         // Blitzball.
         in_save(&["blitzball::set_level"], |s| blitz::set_level(s, 5, 42)),
-        edit("Blitzball experience", &["blitzball::write"], |a| change(a, |s| blitz::EXPERIENCE.write(s, 5, 4321))),
+        edit("Blitzball experience", &["blitzball::write"], |a| a.change(|s| blitz::EXPERIENCE.write(s, 5, 4321))),
         in_save(&["blitzball::set_found"], |s| blitz::set_found(s, 5, 9, !blitz::found(s, 5, 9))),
         in_save(&["blitzball::set_known"], |s| blitz::set_known(s, 5, 9, !blitz::knows(s, 5, 9))),
         in_save(&["blitzball::equip"], |s| blitz::equip(s, 5, 0, 12)),
         edit("Discard a player's techniques", &["blitzball::restore_techs"], |a| {
             let from = a.session.as_ref().unwrap().saved.clone();
-            change(a, |s| blitz::restore_techs(s, &from, 5))
+            a.change(|s| blitz::restore_techs(s, &from, 5))
         }),
         in_save(&["blitzball::learn_all"], |s| blitz::learn_all(s, 7..8)),
         in_save(&["blitzball::find_all"], |s| blitz::find_all(s, 7..8)),
@@ -287,15 +277,15 @@ pub fn one_of_each() -> Vec<Edit> {
             blitz::release(s, team, place)
         }),
         in_save(&["blitzball::set_games_won"], |s| blitz::set_games_won(s, 1234)),
-        edit("A blitzball prize", &[], |a| change(a, |s| s.set(blitz::PRIZES[0].1, &[7, 0]))),
-        edit("The league's round", &[], |a| change(a, |s| s.set(blitz::LEAGUE_ROUND, &[s.u8(blitz::LEAGUE_ROUND)? ^ 1]))),
+        edit("A blitzball prize", &[], |a| a.change(|s| s.set(blitz::PRIZES[0].1, &[7, 0]))),
+        edit("The league's round", &[], |a| a.change(|s| s.set(blitz::LEAGUE_ROUND, &[s.u8(blitz::LEAGUE_ROUND)? ^ 1]))),
         in_save(&["blitzball::new_bracket"], blitz::new_bracket),
         in_save(&["blitzball::set_bracket_team"], |s| blitz::set_bracket_team(s, 0, 3)),
         in_save(&["blitzball::set_winner"], |s| blitz::set_winner(s, blitz::Match::First, blitz::Match::First.teams(s)[0])),
         in_save(&["blitzball::set_status"], |s| blitz::set_status(s, 20)),
-        edit("Goals in the tournament", &[], |a| change(a, |s| blitz::TOURNAMENT_GOALS.write(s, 5, 3))),
+        edit("Goals in the tournament", &[], |a| a.change(|s| blitz::TOURNAMENT_GOALS.write(s, 5, 3))),
         in_save(&["blitzball::reset_tournament"], blitz::reset_tournament),
-        in_save(&["blitzball::import_players"], |s| blitz::import_players(s, &fixtures::save(fixtures::EARLY))),
+        in_save(&["blitzball::import_players"], |s| blitz::import_players(s, &fixtures::early())),
         edit("The language", &[], |a| a.session.as_mut().unwrap().language = Some(Language::German)),
         // Changes that wait on the sphere grid.
         on_grid(&["pending::clean_empty"], |p, s| assert!(p.clean_empty(s) > 0)),
@@ -322,17 +312,17 @@ pub fn one_of_each() -> Vec<Edit> {
             p.build(s, &c.auto_build(s).unwrap()).unwrap();
         }),
         // Chapter skip.
-        edit("Catch up", &["strength::give", "strength::change_levels"], |a| change(a, |s| chapter::all().pop().unwrap().catch_up(s).give(s))),
-        edit("Supplies", &["supplies::give"], |a| change(a, |s| chapter::all().pop().unwrap().shortfall(s).give(s))),
-        edit("Chapter Skip", &["chapter::apply"], |a| change(a, |s| { chapter::all()[60].apply(s); Ok(()) })),
+        edit("Catch up", &["strength::give", "strength::change_levels"], |a| a.change(|s| chapter::all().pop().unwrap().catch_up(s).give(s))),
+        edit("Supplies", &["supplies::give"], |a| a.change(|s| chapter::all().pop().unwrap().shortfall(s).give(s))),
+        edit("Chapter Skip", &["chapter::apply"], |a| a.change(|s| { chapter::all()[60].apply(s); Ok(()) })),
         in_save(&["chapter::new_game_plus"], chapter::new_game_plus),
         // The sphere grid's Actions menu, which changes the save at once.
         in_save(&["sphere::set_node_type"], |s| sphere::set_node_type(s, 10, if sphere::node_type(s, 10)? == 2 { 3 } else { 2 })),
         in_save(&["sphere::activate_all"], |s| sphere::activate_all(s, Some(AURON))),
         in_save(&["sphere::deactivate_all"], |s| sphere::deactivate_all(s, Some(AURON))),
         in_save(&["sphere::set_category"], |s| sphere::set_category(s, Some(3), sphere::CATEGORIES[2].1, sphere::CATEGORIES[2].2, true)),
-        edit("Activate All Links", &["sphere::set_all_links"], |a| change(a, |s| sphere::set_all_links(s, Some(AURON), true))),
-        edit("Deactivate All Links", &[], |a| change(a, |s| sphere::set_all_links(s, None, false))),
+        edit("Activate All Links", &["sphere::set_all_links"], |a| a.change(|s| sphere::set_all_links(s, Some(AURON), true))),
+        edit("Deactivate All Links", &[], |a| a.change(|s| sphere::set_all_links(s, None, false))),
         in_save(&["sphere::scramble"], |s| {
             let mut random = sphere::SplitMix(1);
             sphere::scramble(s, sphere::CATEGORIES[0].1, sphere::CATEGORIES[0].2, &mut |n| random.below(n))
@@ -344,10 +334,10 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["sphere::max_sphere_grid"], sphere::max_sphere_grid),
         in_save(&["sphere::delete_non_ability_nodes"], sphere::delete_non_ability_nodes),
         in_save(&["sphere::delete_ability_nodes"], sphere::delete_ability_nodes),
-        edit("Max Sphere Grid again", &[], |a| change(a, sphere::max_sphere_grid)),
+        edit("Max Sphere Grid again", &[], |a| a.change(sphere::max_sphere_grid)),
         in_save(&["sphere::delete_all_nodes"], sphere::delete_all_nodes),
         // Still pending at the end.
-        edit("Two stat nodes", &[], |a| change(a, |s| [20, 21].into_iter().try_for_each(|n| sphere::set_node_type(s, n, 2)))),
+        edit("Two stat nodes", &[], |a| a.change(|s| [20, 21].into_iter().try_for_each(|n| sphere::set_node_type(s, n, 2)))),
         Edit { name: "Unlock one".into(), ..on_grid(&["pending::toggle"], |p, s| p.toggle(s, 20, AURON)) },
         Edit { name: "Move someone".into(), ..on_grid(&["pending::move_to"], |p, s| p.move_to(s, YUNA, 21, false)) },
     ];
@@ -365,14 +355,14 @@ pub fn one_of_each() -> Vec<Edit> {
     all.extend(clones.map(|(name, kind)| edit(name, &["copying::copy"], move |a| clone_one(a, kind))));
     for a in actions::MISC_ACTIONS {
         // Some only do something once.
-        all.insert(60, edit(a.label, &[], move |app| change(app, a.run)));
+        all.insert(60, edit(a.label, &[], move |app| app.change(a.run)));
     }
     all
 }
 
 /// Clone the first value of a kind that isn't the same in the early save, with the button's own code.
 fn clone_one(a: &mut App, kind: fn(Source) -> bool) {
-    let other = fixtures::save(fixtures::EARLY);
+    let other = fixtures::early();
     let now = a.snapshot().unwrap().applied();
     let found = ffx_core::changes::compare(&other, &now).unwrap().changes;
     let differs = |&what: &Source| {
@@ -499,16 +489,15 @@ pub fn assert_same(a: &Snapshot, b: &Snapshot, when: &str) {
 /// file as it was opened, and forward to the end again.
 #[test]
 fn every_kind_of_edit_comes_back_after_revert() {
-    let mut t = Test::with("undo-stress", &faulty());
-    let now = |t: &Test| t.app.snapshot().unwrap();
-    let mut states = vec![now(&t)];
+    let mut t = Test::with(&faulty());
+    let mut states = vec![t.app.now()];
     let (mut idle, mut missed) = (vec![], vec![]);
     for e in one_of_each() {
-        let (before, steps) = (now(&t), t.app.history.len(Move::Undo));
+        let (before, steps) = (t.app.now(), t.app.history.len(Move::Undo));
         (e.run)(&mut t.app);
-        let edited = now(&t);
+        let edited = t.app.now();
         t.frame(vec![]);
-        assert_same(&now(&t), &edited, &format!("drawing after {}", e.name));
+        assert_same(&t.app.now(), &edited, &format!("drawing after {}", e.name));
         if difference(&before, &edited).is_none() {
             idle.push(e.name);
         } else if t.app.history.len(Move::Undo) != steps + 1 {
@@ -523,27 +512,27 @@ fn every_kind_of_edit_comes_back_after_revert() {
 
     let steps = t.app.history.len(Move::Undo);
     t.click("Revert");
-    assert_same(&now(&t), &states[0], "after Revert");
+    assert_same(&t.app.now(), &states[0], "after Revert");
     assert!(!t.app.unsaved());
     assert_eq!(t.app.history.len(Move::Undo), steps + 1, "Revert is one step");
     t.undo();
-    assert_same(&now(&t), &end, "after undoing Revert");
+    assert_same(&t.app.now(), &end, "after undoing Revert");
     assert!(t.app.unsaved());
 
     for (i, want) in states.iter().enumerate().rev().skip(1) {
         t.app.go(Move::Undo);
         t.frame(vec![]);
-        assert_same(&now(&t), want, &format!("undoing to step {i}"));
+        assert_same(&t.app.now(), want, &format!("undoing to step {i}"));
     }
     assert!(t.app.history.next(Move::Undo).is_none() && !t.app.unsaved());
     for (i, want) in states.iter().enumerate().skip(1) {
         t.app.go(Move::Redo);
         t.frame(vec![]);
-        assert_same(&now(&t), want, &format!("redoing to step {i}"));
+        assert_same(&t.app.now(), want, &format!("redoing to step {i}"));
     }
     // Revert itself can be redone as well.
     t.redo();
-    assert_same(&now(&t), &states[0], "redoing Revert");
+    assert_same(&t.app.now(), &states[0], "redoing Revert");
     assert!(t.app.history.next(Move::Redo).is_none() && t.folder.untouched());
 }
 
@@ -711,8 +700,8 @@ const WORKED_OUT: [(std::ops::Range<usize>, &str); 16] = [
 fn every_field_comes_back_after_revert() {
     /// Edits in one step. One each would take minutes.
     const TOGETHER: usize = 25;
-    let mut t = Test::new("undo-every-field");
-    let start = t.app.snapshot().unwrap();
+    let mut t = Test::new();
+    let start = t.app.now();
     let mut s = start.save.clone();
     let mut touched = vec![false; SAVE_LEN];
     let (mut edits, mut states) = (0, vec![]);
@@ -729,7 +718,7 @@ fn every_field_comes_back_after_revert() {
         }
         edits += 1;
         if edits % TOGETHER == 0 {
-            change(&mut t.app, |open| {
+            t.app.change(|open| {
                 *open = s.clone();
                 Ok(())
             });
@@ -744,25 +733,25 @@ fn every_field_comes_back_after_revert() {
 
     assert!(edits > 30_000 && states.len() > MAX_STEPS);
     assert_eq!(t.app.history.len(Move::Undo), MAX_STEPS);
-    let end = t.app.snapshot().unwrap();
+    let end = t.app.now();
     t.app.revert();
-    assert_same(&t.app.snapshot().unwrap(), &start, "after Revert");
+    assert_same(&t.app.now(), &start, "after Revert");
     assert_eq!(t.app.history.len(Move::Undo), MAX_STEPS, "one step more, and the oldest one less");
     t.app.go(Move::Undo);
-    assert_same(&t.app.snapshot().unwrap(), &end, "after undoing Revert");
+    assert_same(&t.app.now(), &end, "after undoing Revert");
     let mut kept: Vec<_> = states.iter().rev().take(MAX_STEPS).collect();
     for want in &kept[1..] {
         t.app.go(Move::Undo);
-        assert!(save(&t.app).buf == want.buf);
+        assert!(t.app.opened().buf == want.buf);
     }
     assert!(t.app.history.next(Move::Undo).is_none() && t.app.unsaved(), "what came before is only in the file");
     kept.pop();
     for want in kept.iter().rev() {
         t.app.go(Move::Redo);
-        assert!(save(&t.app).buf == want.buf);
+        assert!(t.app.opened().buf == want.buf);
     }
     t.app.go(Move::Redo);
-    assert_same(&t.app.snapshot().unwrap(), &start, "redoing Revert");
+    assert_same(&t.app.now(), &start, "redoing Revert");
 }
 
 /// An edit the list of changes doesn't mention is a step too: the links on the sphere grid, or a player's technique slots.
@@ -771,23 +760,23 @@ fn an_edit_that_no_list_shows_is_a_step() {
     let links = |s: &mut Save| sphere::set_all_links(s, None, true);
     let slots = |s: &mut Save| s.set(blitz::SLOTS + 20, &[5]);
     for run in [links as fn(&mut Save) -> Result<(), String>, slots] {
-        let mut t = Test::new("undo-unlisted");
-        let start = t.app.snapshot().unwrap();
-        change(&mut t.app, run);
+        let mut t = Test::new();
+        let start = t.app.now();
+        t.app.change(run);
         t.frame(vec![]);
-        let edited = t.app.snapshot().unwrap();
+        let edited = t.app.now();
         t.app.go(Move::Undo);
-        assert_same(&t.app.snapshot().unwrap(), &start, "undoing it");
+        assert_same(&t.app.now(), &start, "undoing it");
         assert!(!t.app.unsaved());
         // On its own, so that Revert has nothing else to be a step for.
         t.app.go(Move::Redo);
         t.click("Revert");
-        assert_same(&t.app.snapshot().unwrap(), &start, "after Revert");
+        assert_same(&t.app.now(), &start, "after Revert");
         t.undo();
-        assert_same(&t.app.snapshot().unwrap(), &edited, "after undoing Revert");
+        assert_same(&t.app.now(), &edited, "after undoing Revert");
         // Making it ends what could be redone.
         t.app.go(Move::Undo);
-        change(&mut t.app, run);
+        t.app.change(run);
         t.frame(vec![]);
         assert!(t.app.history.next(Move::Redo).is_none());
     }
@@ -796,7 +785,7 @@ fn an_edit_that_no_list_shows_is_a_step() {
 /// The history keeps at most `MAX_STEPS`, fewer if they take a lot of memory, but never fewer than `MIN_STEPS`.
 #[test]
 fn the_history_has_a_minimum_and_a_maximum() {
-    let mut now = Test::new("undo-limit").app.snapshot().unwrap();
+    let mut now = Test::new().app.now();
     let fill = |now: &mut Snapshot, steps: u32| {
         let mut h = History::new(now.clone());
         for i in 1..=steps {

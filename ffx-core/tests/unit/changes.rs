@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/changes.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, later, stat};
+use crate::tests::fixtures::{early, later, stat, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 use crate::{actions, chapter};
 
 fn text(change: impl FnOnce(&mut Save) -> Result<(), String>) -> String {
@@ -184,7 +184,7 @@ fn a_walk_is_one_line() {
 #[test]
 fn one_step_in_the_game_is_a_short_list() {
     let save = |b: &[u8]| Save::from_bytes(&b[..SAVE_LEN]).unwrap();
-    let c = compare(&save(crate::tests::fixtures::KEYSPHERE_BEFORE), &save(crate::tests::fixtures::KEYSPHERE_AFTER)).unwrap();
+    let c = compare(&save(KEYSPHERE_BEFORE), &save(KEYSPHERE_AFTER)).unwrap();
     assert!(!c.changes.is_empty() && c.unmapped.len() < 20, "{}", c.text());
 }
 

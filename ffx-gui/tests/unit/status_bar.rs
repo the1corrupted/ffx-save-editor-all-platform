@@ -1,7 +1,7 @@
 //! Tests of `ffx-gui/src/status_bar.rs`.
 
 use super::*;
-use crate::tests::fixtures;
+use crate::tests::fixtures::{early, later};
 
 /// A long status keeps its start and end, whatever the characters in the path.
 #[test]
@@ -17,7 +17,7 @@ fn a_long_status_loses_its_middle() {
 /// A message stays beside the unsaved changes until the next edit, and the same one can come back.
 #[test]
 fn a_status_message_lasts_until_the_next_edit() {
-    let (a, b) = (fixtures::save(fixtures::LATER), fixtures::save(fixtures::EARLY));
+    let (a, b) = (later(), early());
     let changes = ffx_core::changes::between(&a, &b, &[]).unwrap();
     let mut app = App::empty();
     for _ in 0..2 {

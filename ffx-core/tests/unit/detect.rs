@@ -34,7 +34,7 @@ const EACH_LAYOUT: [(usize, &str); 5] = [(SAVE_LEN, "ffx_001"), (PS_LEN, "SAVES"
 
 #[test]
 fn random_data_is_refused() {
-    let others = [(0, "ffx_001"), (1, "ffx_001"), (SAVE_LEN - 1, "ffx_001"), (SAVE_LEN + 1, "ffx_001"), (HD_LEN + 1, "ffx_001"), (PSU_LEN, "ffx_001"), (PSU_LEN, "save.psu"), (0x840000, "card.ps2")];
+    let others = [(0, "ffx_001"), (1, "ffx_001"), (SAVE_LEN - 1, "ffx_001"), (SAVE_LEN + 1, "ffx_001"), (HD_LEN + 1, "ffx_001"), (1000, "x"), (30_000, "x"), (PSU_LEN, "ffx_001"), (PSU_LEN, "save.psu"), (0x840000, "card.ps2")];
     for seed in 1..=10 {
         for (len, name) in EACH_LAYOUT.into_iter().chain(others) {
             assert!(open(noise(seed, len), name, None).is_err(), "{len} bytes of seed {seed} as {name}");
@@ -80,7 +80,7 @@ fn a_damaged_save_still_opens() {
             for (raw, name, platform) in [(steam_file(&s), "ffx_001", Platform::Steam), (switch_file(&s), "ffx_001", Platform::Switch), (s.buf.clone(), "ffx_001", Platform::Ps2), (ps, "SAVES", Platform::Ps3)] {
                 let op = open(raw, name, None).unwrap();
                 assert_eq!(op.platform, platform, "{damage:?}");
-// The game's checksum is weak and misses some of the damage.
+                // The game's checksum is weak and misses some of the damage.
                 let missed = is_valid(crc_status(&s.buf));
                 noticed += usize::from(!missed);
                 assert_eq!(op.detection.suspect.is_none(), missed, "{damage:?}");
@@ -126,21 +126,4 @@ fn ps_decrypted_uses_file_name_and_flags_encryption() {
     let n = raw.len();
     raw[n - 1] = 0x42;
     assert!(!detect(&raw, "SAVES").unwrap().warnings.is_empty());
-}
-
-#[test]
-fn export_steam_to_switch_and_back() {
-    let s = finalized();
-    let opened = open(steam_file(&s), "ffx_001", None).unwrap();
-    assert_eq!(opened.platform, Platform::Steam);
-    let ex = opened.container.export(&opened.save, Platform::Switch, None).unwrap();
-    let back = open(ex.bytes, "ffx_002", None).unwrap();
-    assert_eq!(back.platform, Platform::Switch);
-    assert_eq!(back.save.buf, s.buf);
-}
-
-#[test]
-fn rejects_oversized_and_unknown_files() {
-    assert!(detect(&vec![0u8; 30000], "x").is_err());
-    assert!(detect(&vec![0u8; 1000], "x").is_err());
 }
