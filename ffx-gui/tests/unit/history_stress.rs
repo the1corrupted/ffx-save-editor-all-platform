@@ -4,9 +4,10 @@
 //! `every_field`. `nothing_is_left_out` and `every_byte_is_covered` fail until they are.
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
-use crate::history_tests::Test;
+use crate::history::tests::Test;
 use crate::warnings::Fix;
-use crate::{characters, fixtures, App};
+use crate::tests::fixtures;
+use crate::{characters, App};
 use ffx_core::copying::Source;
 use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
 use ffx_core::equipment::{self as eq, Record};
@@ -434,9 +435,9 @@ fn nothing_is_left_out() {
     for file in std::fs::read_dir(source.join("../../ffx-core/src")).unwrap() {
         let path = file.unwrap().path();
         let name = path.file_stem().unwrap().to_str().unwrap().to_string();
-        if path.extension().is_some_and(|e| e == "rs") && name != "fixtures" {
+        if path.extension().is_some_and(|e| e == "rs") {
             let code = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
-            found.extend(functions(&name, code.split("#[cfg(test)]\nmod tests").next().unwrap(), "&mut Save"));
+            found.extend(functions(&name, &code, "&mut Save"));
         }
     }
     let code = std::fs::read_to_string(source.join("pending.rs")).unwrap().replace("\r\n", "\n");
@@ -460,11 +461,10 @@ fn only_set_party_writes_the_party_order() {
         for file in std::fs::read_dir(dir).unwrap() {
             let path = file.unwrap().path();
             let name = path.file_name().unwrap().to_str().unwrap().to_string();
-            if !name.ends_with(".rs") || name.contains("test") || name.starts_with("history_") {
+            if !name.ends_with(".rs") {
                 continue;
             }
             let code = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
-            let code = code.split("#[cfg(test)]\nmod tests").next().unwrap();
             let writes = |l: &&str| l.contains("PARTY_ORDER_OFFSET") && [".set(", "byte(", "set_uint(", "set_bit("].iter().any(|w| l.contains(w));
             found.extend(code.lines().filter(writes).map(|l| format!("{name}: {}", l.trim())));
         }

@@ -1,13 +1,24 @@
 //! Undo and redo in the whole app, run without a window. That they cover every tab and window is tested in
-//! `write_tests`, which undoes and redoes everything it clicked.
+//! `tests::write`, which undoes and redoes everything it clicked.
 
-use crate::history::Move;
-use crate::write_tests::{frame, tap, Folder, Target};
-use crate::{fixtures, widgets, App, Tab};
+use crate::history::{History, Move};
+use crate::tests::write::{frame, tap, Folder, Target};
+use crate::tests::fixtures;
+use crate::{widgets, App, Tab};
 use eframe::egui::{self, pos2, Event, Key, Modifiers, Pos2, Rect};
 use ffx_core::{actions, chapter, misc};
 
 const CTRL_SHIFT: Modifiers = Modifiers { shift: true, ..Modifiers::COMMAND };
+
+impl History {
+    /// How many steps there are to undo or redo.
+    pub fn len(&self, m: Move) -> usize {
+        match m {
+            Move::Undo => self.undo.len(),
+            Move::Redo => self.redo.len(),
+        }
+    }
+}
 
 pub struct Test {
     pub folder: Folder,
@@ -555,7 +566,7 @@ fn an_item_bundle_is_one_step() {
 /// The hover text of a bundle lists what is in it, and says why when it is grayed out.
 #[test]
 fn a_bundle_says_what_is_in_it_and_why_it_is_off() {
-    use crate::write_tests::frame_with_shapes;
+    use crate::tests::write::frame_with_shapes;
     use egui::Shape;
     let mut t = Test::new("bundle-tip");
     t.app.tab = Tab::Items;

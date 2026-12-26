@@ -1,9 +1,9 @@
 //! What stays in memory after Revert and after opening another save. Counts every byte the test's own thread holds.
 
 use crate::history::{History, Move};
-use crate::history_endurance::{attempt, large_edit, look_around, LARGEST};
-use crate::history_stress::one_of_each;
-use crate::history_tests::Test;
+use crate::tests::history_endurance::{attempt, large_edit, look_around, LARGEST};
+use crate::tests::history_stress::one_of_each;
+use crate::history::tests::Test;
 use crate::{characters, details_window, App, Changes};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;

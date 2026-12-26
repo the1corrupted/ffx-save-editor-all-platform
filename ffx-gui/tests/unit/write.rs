@@ -4,7 +4,8 @@
 use crate::first_screen::{FROM_ANOTHER, FROM_A_SAVE, GENERATE, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
-use crate::{details_window, fixtures, misc_tab, App, Tab, ToOpen};
+use crate::tests::fixtures;
+use crate::{details_window, misc_tab, App, Tab, ToOpen};
 use eframe::egui::{self, accesskit, pos2, vec2, Pos2, Rect};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};

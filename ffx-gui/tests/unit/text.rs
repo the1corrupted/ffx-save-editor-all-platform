@@ -1,8 +1,9 @@
 //! The text of the whole app: three font sizes, and no italics on colored text. (egui has no bold font: bold text is only brighter, so text with a color can't be bold.)
 
 use crate::widgets::{BIG, NORMAL, SMALL};
-use crate::write_tests::{frame, frame_with_shapes, tap, Folder, VIEWS};
-use crate::{characters, fixtures, help, startup, App};
+use crate::tests::write::{frame, frame_with_shapes, tap, Folder, VIEWS};
+use crate::tests::fixtures;
+use crate::{characters, help, startup, App};
 use eframe::egui::{self, Color32, Rect, Shape};
 
 /// Every piece of text in a shape, and the circles.
@@ -86,7 +87,7 @@ fn long_texts_have_three_sizes_too() {
     app.show_about = true;
     let mut all = vec![("About", shapes(&mut app))];
     app.show_about = false;
-    for title in help::titles() {
+    for title in help::tests::titles() {
         app.help.toggle(title);
         all.push((title, shapes(&mut app)));
         app.help.toggle(title);

@@ -1,9 +1,10 @@
 //! Every text the app shows has to go through a language pack. These tests run the whole app in a made-up language,
 //! click and point at everything, and look for text that is still English.
 
-use crate::write_tests::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN, VIEWS};
+use crate::tests::write::{frame_with_shapes, Folder, Target, NOT_CLICKED, SCREEN, VIEWS};
 use crate::misc_tab::Page;
-use crate::{details_window, fixtures, App, Tab};
+use crate::tests::fixtures;
+use crate::{details_window, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Rect, Shape};
 use ffx_core::save::Save;
 use ffx_core::translate::{self, tr, Pack};
@@ -36,7 +37,7 @@ fn back(text: &str) -> String {
 /// A pack for the made-up language, with every text of the templates.
 fn made_up_pack() -> &'static Pack {
     let mut file = String::from("msgid \"\"\nmsgstr \"Plural-Forms: nplurals=2; plural=n != 1;\\n\"\n");
-    for template in [include_str!("../../languages/editor.pot"), include_str!("../../languages/game.pot")] {
+    for template in [include_str!("../../../languages/editor.pot"), include_str!("../../../languages/game.pot")] {
         for m in &translate::messages(template).unwrap()[1..] {
             if !m.context.is_empty() {
                 writeln!(file, "msgctxt {:?}", m.context).unwrap();
