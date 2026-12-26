@@ -376,11 +376,17 @@ fn whole_grid(p: &mut Pending, s: &mut Save) {
 
 /// The most memory the history can take: as many of the heaviest steps as it keeps. Returns how many that is.
 fn fill(app: &mut App) -> usize {
-    large_edit(app, 9, 0);
-    for round in 0..MAX_STEPS {
-        large_edit(app, 7, round);
+    for round in 0..MAX_STEPS / 2 {
+        large_edit(app, 9, round);
+        app.sphere.pending = Pending::default();
+        app.record(Default::default());
     }
     app.history.len(Move::Undo)
+}
+
+/// The memory of the step just made, by the history's own count.
+fn last_cost(app: &App) -> usize {
+    app.history.costs().last().copied().unwrap_or(0)
 }
 
 /// The largest edits there are, over and over, until the history holds all the memory it may take.
@@ -397,7 +403,7 @@ fn endurance_the_largest_edits() {
             let start = Instant::now();
             large_edit(&mut t.app, which, round);
             *slot = (*slot).max(start.elapsed());
-            heaviest = heaviest.max(t.app.now().memory());
+            heaviest = heaviest.max(last_cost(&t.app));
         }
         if round % 10 == 0 {
             look_around(&mut t.app, round / 10);
@@ -432,7 +438,8 @@ fn endurance_memory() {
         .map(|e| {
             let mut t = Test::with(&faulty());
             attempt(&mut t.app, e);
-            (t.app.now().memory(), e.name.clone())
+            t.app.record(Default::default());
+            (last_cost(&t.app), e.name.clone())
         })
         .collect();
     let mut t = Test::new();
@@ -441,7 +448,7 @@ fn endurance_memory() {
     for (which, name) in LARGEST.iter().enumerate() {
         t.app.open(&file);
         large_edit(&mut t.app, which, 0);
-        costs.push((t.app.now().memory(), format!("{name} (all)")));
+        costs.push((last_cost(&t.app), format!("{name} (all)")));
     }
     costs.sort_by(|a, b| b.cmp(a));
     for (bytes, name) in costs.iter().take(12).chain(costs.last()) {

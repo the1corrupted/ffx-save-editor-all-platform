@@ -59,7 +59,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
 | `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `pending` | changes to the sphere grid that wait for a save |
-| `history` | undo and redo |
+| `history`, `patch` | undo and redo; the differences between two states that its steps hold |
 | `languages` | which language the editor is in |
 | `widgets` | small parts used everywhere, such as number fields and lists |
 
@@ -230,9 +230,15 @@ have none, because they depend on the character's maximum.
 
 ### Undo and redo
 
-`ffx-gui/src/history.rs` keeps a copy of the open save, its pending sphere grid changes and the picked language for each
-step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
-(`MIN_STEPS`). A step is about 26 KB, or up to 260 KB with the whole sphere grid pending for everyone.
+`ffx-gui/src/history.rs` keeps one copy of the open save, its pending sphere grid changes, the picked language and the remembered
+overdrive mode counts. A step only holds what differs from the state next to it (`patch.rs`): the changed bytes of the save, and the changed
+entries of the pending changes. `swap` applies a patch and leaves the way back in it, so the same one undoes and redoes. When the open
+state changes without a step, as saving does, `replace_now` works out the patches on both sides of it again.
+
+It keeps the last 1,000 steps (`MAX_STEPS`). If they take more than 100 MB it drops the oldest, but never goes below 200
+(`MIN_STEPS`). Most steps take less than 1 KB, and one that puts the whole sphere grid for everyone among the pending changes takes 150 KB.
+A new field in `Snapshot` or `Pending` doesn't compile until its patch has it too.
+
 `App::frame` compares them with the open save at the end of every frame, so a new field or button is covered without doing anything. `changes::between` names the step, or the clicked button does if it changed more than one
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
@@ -254,8 +260,8 @@ xvfb-run -a cargo test --release -p ffx-gui endurance -- --ignored --nocapture -
 ```
 
 It does every value of every field, random sequences checked against a record of their own, the largest edits until the history
-is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
-sphere grid pending for everyone, and about 380 of those fill the 100 MB.
+is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step puts the whole
+sphere grid for everyone among the pending changes or takes it out again, and about 650 of those fill the 100 MB.
 
 `memory.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
 Anything new that is kept for the open save belongs in `App::show_session`, which resets it.

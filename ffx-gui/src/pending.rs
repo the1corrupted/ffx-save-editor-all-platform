@@ -1,5 +1,6 @@
 //! The changes to the sphere grid that wait for a save: made on the map, or by anything else that unlocks or fills nodes.
 
+use crate::patch::{Entries, Members, Tail};
 use crate::sphere_window::cat;
 use eframe::egui::Color32;
 use ffx_core::{abilities, actions, aeon};
@@ -116,15 +117,6 @@ impl Pending {
     /// Changes to count for the user. Auto-build's links and spent levels go along with its nodes.
     pub fn len(&self) -> usize {
         self.act.len() + self.pos.len() + self.types.len() + self.redrawn().count()
-    }
-
-    /// Roughly how much memory it takes. The maps leave some room in between.
-    pub fn memory(&self) -> usize {
-        fn entries<T>(n: usize) -> usize {
-            n * size_of::<T>() * 3 / 2
-        }
-        let stats: usize = self.stats.values().map(|v| size_of_val(&v[..])).sum();
-        entries::<((usize, usize), bool)>(self.act.len()) + entries::<(usize, usize)>(self.walked.links.len() + self.walked.nodes.len()) + entries::<(usize, u8)>(self.types.len()) + entries::<((usize, usize), bool)>(self.trails.len()) + size_of_val(&self.walks[..]) + stats
     }
 
     /// Node type as it will be after saving.
@@ -595,6 +587,64 @@ impl Pending {
         }
         *self = Pending::default();
         Ok(any)
+    }
+}
+
+/// The differences between two states of `Pending`, for the undo history. See `patch`.
+pub struct Patch {
+    act: Entries<(usize, usize), bool>,
+    pos: Entries<usize, u32>,
+    types: Entries<usize, u8>,
+    reset: bool,
+    walked_nodes: Members<(usize, usize)>,
+    walked_links: Members<(usize, usize)>,
+    walked_locks: Members<usize>,
+    walks: Tail<(usize, usize, usize)>,
+    trails: Entries<(usize, usize), bool>,
+    levels: Entries<usize, (u32, i32)>,
+    stats: Entries<usize, Vec<(u32, u32)>>,
+}
+
+impl Patch {
+    /// What turns `from` into `to`.
+    pub fn between(from: &Pending, to: &Pending) -> Patch {
+        // Taken apart so that something new in `Pending` has to be added here too.
+        let Pending { act, pos, types, reset, walked: Walked { nodes, links, locks }, walks, trails, levels, stats } = to;
+        Patch {
+            act: Entries::between(&from.act, act),
+            pos: Entries::between(&from.pos, pos),
+            types: Entries::between(&from.types, types),
+            reset: *reset,
+            walked_nodes: Members::between(&from.walked.nodes, nodes),
+            walked_links: Members::between(&from.walked.links, links),
+            walked_locks: Members::between(&from.walked.locks, locks),
+            walks: Tail::between(&from.walks, walks),
+            trails: Entries::between(&from.trails, trails),
+            levels: Entries::between(&from.levels, levels),
+            stats: Entries::between(&from.stats, stats),
+        }
+    }
+
+    /// Turn one into the other, and this into the way back.
+    pub fn swap(&mut self, p: &mut Pending) {
+        self.act.swap(&mut p.act);
+        self.pos.swap(&mut p.pos);
+        self.types.swap(&mut p.types);
+        std::mem::swap(&mut self.reset, &mut p.reset);
+        self.walked_nodes.swap(&mut p.walked.nodes);
+        self.walked_links.swap(&mut p.walked.links);
+        self.walked_locks.swap(&mut p.walked.locks);
+        self.walks.swap(&mut p.walks);
+        self.trails.swap(&mut p.trails);
+        self.levels.swap(&mut p.levels);
+        self.stats.swap(&mut p.stats);
+    }
+
+    /// How much memory it takes besides its own size.
+    pub fn memory(&self) -> usize {
+        let grid = self.act.memory() + self.pos.memory() + self.types.memory() + self.trails.memory() + self.levels.memory();
+        let walked = self.walked_nodes.memory() + self.walked_links.memory() + self.walked_locks.memory() + self.walks.memory();
+        grid + walked + self.stats.memory() + self.stats.values().map(|v| size_of_val(&v[..])).sum::<usize>()
     }
 }
 

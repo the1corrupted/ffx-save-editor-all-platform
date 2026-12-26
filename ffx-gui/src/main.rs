@@ -22,6 +22,7 @@ mod history;
 mod items;
 mod languages;
 mod misc_tab;
+mod patch;
 mod pending;
 mod questions;
 mod save_check;

@@ -68,6 +68,11 @@ impl Counts {
         Ok(())
     }
 
+    /// Roughly how much memory they take.
+    pub fn memory(&self) -> usize {
+        self.0.capacity() * size_of::<((usize, usize), u32)>()
+    }
+
     fn remember(&mut self, s: &Save, ch: usize, i: usize) -> Result<(), String> {
         if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
             self.0.insert((ch, i), left(s, ch, i)?);

@@ -805,16 +805,25 @@ fn the_history_has_a_minimum_and_a_maximum() {
     misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
     assert_eq!(fill(&mut now, MAX_STEPS as u32 + 7), MAX_STEPS);
 
-    // Everything on the sphere grid pending, for everyone: the most a step can take.
+    // Everything on the sphere grid, for everyone, pending and then not: the most a step can take.
     sphere::deactivate_all(&mut now.save, None).unwrap();
     sphere::set_all_links(&mut now.save, None, false).unwrap();
+    let nothing = now.clone();
     now.pending.stage(&now.save, |s| {
         sphere::max_sphere_grid(s)?;
         sphere::activate_all(s, None)?;
         sphere::set_all_links(s, None, true)
     }).unwrap();
-    misc::GIL_FIELD.write(&mut now.save, 0).unwrap();
-    let kept = fill(&mut now, MIN_STEPS as u32 + 300);
-    assert!((MIN_STEPS..MIN_STEPS + 300).contains(&kept), "{kept} steps of {} bytes", now.memory());
-    assert!(MIN_STEPS * now.memory() <= MEMORY, "the minimum fits as well: {}", now.memory());
+    let states = [nothing, now];
+    let mut h = History::new(states[0].clone());
+    for i in 1..=MAX_STEPS {
+        h.record(states[i % 2].clone(), None, None, None);
+    }
+    let (kept, costs) = (h.len(Move::Undo), h.costs());
+    let memory: usize = costs.iter().sum();
+    assert!((MIN_STEPS..MAX_STEPS).contains(&kept), "{kept} steps of {} bytes", costs[0]);
+    assert!(memory <= MEMORY && memory + costs[0] > MEMORY, "as many as fit: {memory}");
+    for i in (0..kept).rev() {
+        assert_same(&h.go(Move::Undo).unwrap().0, &states[(MAX_STEPS - kept + i) % 2], "undoing a large step");
+    }
 }

@@ -1,7 +1,10 @@
 //! Undo and redo. The history compares the whole open save at the end of every frame, so every kind of edit is
 //! covered without the tabs and windows knowing about it. It only ever changes what is open, never a file.
+//!
+//! Only the open save is kept whole. A step holds what differs from the state next to it.
 
-use crate::pending::Pending;
+use crate::patch::Bytes;
+use crate::pending::{self, Pending};
 use eframe::egui::{self, Id, Key, KeyboardShortcut, Modifiers};
 use ffx_core::changes::{self, Changes, Sign};
 use ffx_core::language::Language;
@@ -15,8 +18,8 @@ pub const MIN_STEPS: usize = 200;
 pub const MAX_STEPS: usize = 1000;
 /// Between the two, steps are kept as long as all of them together stay below this many bytes.
 ///
-/// A step is about 26 KB, so 1000 of them take 26 MB. Pending sphere grid changes add to that: with the whole grid
-/// pending for everyone a step is 260 KB, and 200 of those take 52 MB.
+/// Most steps take less than 1 KB. The dearest, which put the whole sphere grid for everyone among the pending changes
+/// or take it out again, are the only ones that can reach this.
 pub const MEMORY: usize = 100_000_000;
 
 /// Everything an edit can change.
@@ -33,10 +36,43 @@ impl Snapshot {
     pub fn applied(&self) -> Save {
         self.pending.shown(&self.save)
     }
+}
 
-    /// Roughly how much memory it takes.
-    pub fn memory(&self) -> usize {
-        self.save.buf.len() + self.pending.memory()
+/// The differences between two states. See `patch`.
+struct Patch {
+    save: Bytes,
+    pending: pending::Patch,
+    language: Option<Language>,
+    /// All of them, if any differ.
+    counts: Option<Counts>,
+}
+
+impl Patch {
+    /// What turns `from` into `to`.
+    fn between(from: &Snapshot, to: &Snapshot) -> Patch {
+        // Taken apart so that something new in a snapshot has to be added here too.
+        let Snapshot { save, pending, language, counts } = to;
+        Patch {
+            save: Bytes::between(&from.save.buf, &save.buf),
+            pending: pending::Patch::between(&from.pending, pending),
+            language: *language,
+            counts: (from.counts != *counts).then(|| counts.clone()),
+        }
+    }
+
+    /// Turn one into the other, and this into the way back.
+    fn swap(&mut self, s: &mut Snapshot) {
+        self.save.swap(&mut s.save.buf);
+        self.pending.swap(&mut s.pending);
+        std::mem::swap(&mut self.language, &mut s.language);
+        if let Some(counts) = &mut self.counts {
+            std::mem::swap(counts, &mut s.counts);
+        }
+    }
+
+    /// How much memory it takes besides its own size.
+    fn memory(&self) -> usize {
+        self.save.memory() + self.pending.memory() + self.counts.as_ref().map_or(0, Counts::memory)
     }
 }
 
@@ -50,8 +86,15 @@ pub struct Name {
 
 struct Step {
     name: Name,
-    /// What to go back (or forward) to.
-    to: Snapshot,
+    /// What to change to go back (or forward), starting from the state that the steps after this one lead to.
+    patch: Patch,
+}
+
+impl Step {
+    /// Roughly how much memory it takes.
+    fn memory(&self) -> usize {
+        size_of::<Step>() + self.name.title.capacity() + self.name.detail.capacity() + self.patch.memory()
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -110,38 +153,51 @@ impl History {
     /// button that was clicked.
     pub fn record(&mut self, now: Snapshot, gesture: Option<Id>, named: Option<String>, button: Option<String>) {
         self.follow(gesture);
-        let going_on = self.open.is_some();
-        let Some(last) = self.now.as_ref() else { return };
-        let before = self.undo.last().filter(|_| going_on).map_or(last, |s| &s.to);
-        let name = name(before, &now, named, button);
-        let last = self.now.replace(now);
-        match name {
-            Some(name) if going_on => {
-                if let Some(s) = self.undo.last_mut() {
-                    s.name = name;
-                }
-            }
-            Some(name) => {
-                self.undo.extend(last.map(|to| Step { name, to }));
-                self.drop_oldest();
-                self.redo.clear();
-                self.open = gesture;
-            }
-            // The value was dragged or typed back to where it began.
-            None if going_on => {
-                self.undo.pop();
+        // The step that is still going on starts over from where it began.
+        if let Some(mut step) = self.open.and_then(|_| self.undo.pop()) {
+            let Some(mut before) = self.now.take() else { return };
+            step.patch.swap(&mut before);
+            if let Some(name) = name(&before, &now, named, button) {
+                self.undo.push(Step { name, patch: Patch::between(&now, &before) });
+                self.now = Some(now);
+            } else {
+                // The value was dragged or typed back to where it began.
+                self.now = Some(before);
+                self.replace_now(now);
                 self.open = None;
             }
+            return;
+        }
+        let Some(last) = self.now.as_ref() else { return };
+        if let Some(name) = name(last, &now, named, button) {
+            self.undo.push(Step { name, patch: Patch::between(&now, last) });
+            self.now = Some(now);
+            self.drop_oldest();
+            self.redo.clear();
+            self.open = gesture;
+        } else {
             // Only the bookkeeping changed, such as pending changes that an export put into the save.
-            None => {}
+            self.replace_now(now);
         }
     }
 
+    /// Put another state in the place of the last one, without a step. The steps next to it still lead where they did.
+    fn replace_now(&mut self, now: Snapshot) {
+        if let Some(last) = &self.now {
+            for step in [self.undo.last_mut(), self.redo.last_mut()].into_iter().flatten() {
+                let mut to = last.clone();
+                step.patch.swap(&mut to);
+                step.patch = Patch::between(&now, &to);
+            }
+        }
+        self.now = Some(now);
+    }
+
     fn drop_oldest(&mut self) {
-        let mut memory: usize = self.undo.iter().map(|s| s.to.memory()).sum();
+        let mut memory: usize = self.undo.iter().map(Step::memory).sum();
         let mut drop = 0;
         while self.undo.len() - drop > MIN_STEPS && (self.undo.len() - drop > MAX_STEPS || memory > MEMORY) {
-            memory -= self.undo[drop].to.memory();
+            memory -= self.undo[drop].memory();
             drop += 1;
         }
         self.undo.drain(..drop);
@@ -149,7 +205,7 @@ impl History {
 
     /// The save was written, which changes the stamp and more in it. That isn't an edit to undo.
     pub fn saved(&mut self, now: Snapshot) {
-        self.now = Some(now);
+        self.replace_now(now);
         self.open = None;
     }
 
@@ -159,15 +215,13 @@ impl History {
             Move::Undo => (&mut self.undo, &mut self.redo),
             Move::Redo => (&mut self.redo, &mut self.undo),
         };
-        let now = self.now.take()?;
-        let Some(step) = from.pop() else {
-            self.now = Some(now);
-            return None;
-        };
-        to.push(Step { name: step.name.clone(), to: now });
-        self.now = Some(step.to.clone());
+        let now = self.now.as_mut()?;
+        let mut step = from.pop()?;
+        step.patch.swap(now);
+        let name = step.name.clone();
+        to.push(step);
         self.open = None;
-        Some((step.to, step.name))
+        Some((now.clone(), name))
     }
 }
 

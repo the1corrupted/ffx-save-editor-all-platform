@@ -107,9 +107,12 @@ fn revert_leaves_only_the_history_in_memory() {
     // Everything can still be undone. Without that, the app is as it was.
     let steps = t.app.history.len(Move::Undo);
     assert!(steps > 100);
+    let counted = t.app.history.costs().iter().sum::<usize>() as isize;
     let now = t.app.now();
     let history = freed(std::mem::replace(&mut t.app.history, History::new(now)));
-    assert!(history > steps as isize * 25_000);
+    assert!(history < steps as isize * 25_000, "less than a copy of the save for each step: {history} bytes in {steps} steps");
+    // `History` limits itself by its own count.
+    assert!((history - counted).abs() < history / 10, "{history} bytes, counted as {counted}");
     let left = size(&mut t.app) - start;
     eprintln!("the app: {start} bytes, the history: {history} bytes in {steps} steps, left over: {left} bytes");
     assert!(left.abs() < NOTHING, "{left} bytes are left over");

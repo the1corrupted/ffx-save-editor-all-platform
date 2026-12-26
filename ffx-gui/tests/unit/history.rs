@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::tests::app::{button, Test};
+use crate::tests::history_stress::assert_same;
 use crate::Tab;
 use eframe::egui::{vec2, Event, Key, Modifiers, Pos2};
 use ffx_core::{actions, misc};
@@ -16,6 +17,11 @@ impl History {
             Move::Undo => self.undo.len(),
             Move::Redo => self.redo.len(),
         }
+    }
+
+    /// How much memory each step takes, by its own count: those to undo, then those to redo.
+    pub fn costs(&self) -> Vec<usize> {
+        self.undo.iter().chain(&self.redo).map(Step::memory).collect()
     }
 }
 
@@ -166,6 +172,29 @@ fn a_button_that_does_a_lot_is_one_step() {
     assert!(!t.app.sphere.pending.is_empty());
 }
 
+/// Dragged back to where it began a step is gone, and the one before it still leads to the very same bytes, even if a
+/// remembered count changed along the way.
+#[test]
+fn a_step_that_ends_where_it_began_leaves_the_one_before() {
+    let mut now = Test::new().app.now();
+    let start = now.clone();
+    let mut h = History::new(now.clone());
+    let drag = Some(Id::new("drag"));
+    let mut record = |h: &mut History, gil, gesture| {
+        misc::GIL_FIELD.write(&mut now.save, gil).unwrap();
+        now.counts.set_count(&mut now.save.clone(), 0, gil as usize, 0).unwrap();
+        h.record(now.clone(), gesture, None, None);
+    };
+    record(&mut h, 1, None);
+    record(&mut h, 2, drag);
+    record(&mut h, 3, drag);
+    assert_eq!(h.len(Move::Undo), 2);
+    record(&mut h, 1, drag);
+    assert_eq!(h.len(Move::Undo), 1);
+    assert_same(&h.go(Move::Undo).unwrap().0, &start, "undoing the first");
+    assert_same(&h.go(Move::Redo).unwrap().0, &now, "redoing it");
+}
+
 /// An overdrive mode's remembered count can change without the save. That is no step, but undoing the next one keeps it.
 #[test]
 fn a_remembered_count_is_no_step_and_stays() {
@@ -226,6 +255,20 @@ fn undo_goes_back_past_a_save_but_not_past_opening() {
     t.redo();
     assert!(!t.app.unsaved(), "the same as the file again: {}", t.app.changes().text());
     assert_eq!(std::fs::read(t.folder.path("ffx_012")).unwrap(), file);
+
+    // Saved in the middle, the steps on both sides still lead to the very same bytes.
+    let last = t.app.now();
+    t.undo();
+    t.undo();
+    let first = t.app.now();
+    t.redo();
+    t.app.save();
+    t.redo();
+    assert_same(&t.app.now(), &last, "redoing past a save");
+    t.undo();
+    t.app.save();
+    t.undo();
+    assert_same(&t.app.now(), &first, "undoing past a save");
 
     t.open("ffx_000");
     t.frame(vec![]);

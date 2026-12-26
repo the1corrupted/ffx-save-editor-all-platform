@@ -4,7 +4,7 @@
 pub mod app;
 pub mod fixtures;
 mod history_endurance;
-mod history_stress;
+pub mod history_stress;
 mod memory;
 mod text;
 mod translate;
