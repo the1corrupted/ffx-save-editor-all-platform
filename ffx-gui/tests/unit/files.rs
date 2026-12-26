@@ -239,6 +239,124 @@ fn a_full_folder_gives_a_warning() {
     assert!(t.folder.untouched());
 }
 
+/// What something else may leave in the open file: junk, damage, and other saves, also for other platforms.
+/// `None` is no file at all.
+fn changed_files() -> Vec<(&'static str, Option<Vec<u8>>)> {
+    let mut random = ffx_core::sphere::SplitMix(2027);
+    let mut noise = |len: usize| (0..len).map(|_| random.below(256) as u8).collect::<Vec<u8>>();
+    let with_checksum = |mut raw: Vec<u8>| {
+        let mut s = crate::tests::fixtures::save(&raw);
+        s.finalize(true);
+        raw[..s.buf.len()].copy_from_slice(&s.buf);
+        raw
+    };
+    let mut wrong_checksum = LATER.to_vec();
+    wrong_checksum[300] ^= 1;
+    let mut block = LATER.to_vec();
+    block[8000..12_000].copy_from_slice(&noise(4000));
+    let mut half = LATER.to_vec();
+    half[..13_000].fill(0);
+    let switch = {
+        let t = Test::new();
+        t.app.session.as_ref().unwrap().export(Platform::Switch).unwrap().bytes
+    };
+    vec![
+        ("missing", None),
+        ("empty", Some(vec![])),
+        ("truncated", Some(LATER[..13_000].to_vec())),
+        ("truncated to a PS2 save", Some(LATER[..25_848].to_vec())),
+        ("truncated to a PS3 save", Some(LATER[..26_872].to_vec())),
+        ("zeros", Some(vec![0; 26_880])),
+        ("random", Some(noise(26_880))),
+        ("random with a checksum", Some(with_checksum(noise(26_880)))),
+        ("wrong checksum", Some(wrong_checksum)),
+        ("half of it zeros", Some(half)),
+        ("partly random", Some(block.clone())),
+        ("partly random with a checksum", Some(with_checksum(block))),
+        ("another save", Some(EARLY.to_vec())),
+        ("a Switch save", Some(switch)),
+    ]
+}
+
+fn write_or_remove(path: &Path, file: &Option<Vec<u8>>) {
+    match file {
+        Some(raw) => std::fs::write(path, raw).unwrap(),
+        None => std::fs::remove_file(path).unwrap(),
+    }
+}
+
+/// Whatever something else did to the open file, Revert gives the save as it was opened, and Undo the edits.
+#[test]
+fn revert_takes_nothing_from_a_changed_file() {
+    for (name, file) in changed_files() {
+        let mut t = Test::new();
+        let start = t.app.now();
+        edit_and_toggle(&mut t.app);
+        t.frame(vec![]);
+        let edited = t.app.now();
+        let path = t.folder.path("ffx_012");
+        write_or_remove(&path, &file);
+        t.click("Revert");
+        let now = t.app.now();
+        assert!(now.save.buf == start.save.buf && now.pending == start.pending && !t.app.unsaved(), "{name}");
+        assert!(t.app.suspect.is_none() && t.app.session.as_ref().unwrap().opened.platform == Platform::Steam, "{name}");
+        t.undo();
+        let now = t.app.now();
+        assert!(now.save.buf == edited.save.buf && now.pending == edited.pending && t.app.unsaved(), "{name}");
+        assert!(std::fs::read(&path).ok() == file, "{name}: Revert and Undo write nothing");
+    }
+}
+
+/// After a save, Revert goes back to that and not to what was opened.
+#[test]
+fn revert_goes_back_to_the_last_save() {
+    let mut t = Test::new();
+    edit_and_toggle(&mut t.app);
+    t.app.save();
+    let saved = t.app.now();
+    std::fs::write(t.folder.path("ffx_012"), b"junk").unwrap();
+    t.app.change(|s| GIL_FIELD.write(s, 4321));
+    t.click("Revert");
+    assert!(t.app.now().save.buf == saved.save.buf && !t.app.unsaved());
+}
+
+/// Save asks before it replaces what something else wrote. The first backup is the save as it was opened, and one that
+/// is already there stays.
+#[test]
+fn saving_over_a_changed_file_asks_first() {
+    for had_backup in [false, true] {
+        for (name, file) in changed_files() {
+            let mut t = Test::new();
+            let (path, bak) = (t.folder.path("ffx_012"), t.folder.path("ffx_012.bak"));
+            if had_backup {
+                t.app.change(|s| GIL_FIELD.write(s, 1));
+                t.app.save();
+            }
+            t.app.change(|s| GIL_FIELD.write(s, 4321));
+            write_or_remove(&path, &file);
+            t.click("Save");
+            assert_eq!(t.has("Save anyway"), file.is_some(), "{name}");
+            if file.is_some() {
+                t.click("Cancel");
+                assert!(std::fs::read(&path).ok() == file && t.app.unsaved() && bak.exists() == had_backup, "{name}");
+                t.click("Save");
+                t.click("Save anyway");
+            }
+            assert!(!t.app.unsaved(), "{name}: {}", t.app.status);
+            assert!(had_backup || file.is_some() || !bak.exists(), "{name}: nothing was replaced");
+            if bak.exists() {
+                assert!(std::fs::read(&bak).unwrap() == LATER, "{name}");
+            }
+            // The next save has nothing to ask.
+            t.app.change(|s| GIL_FIELD.write(s, 1234));
+            t.click("Save");
+            assert!(!t.has("Save anyway") && !t.app.unsaved(), "{name}");
+            t.open("ffx_012");
+            assert_eq!(GIL_FIELD.read(t.app.opened()), Ok(1234), "{name}");
+        }
+    }
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]

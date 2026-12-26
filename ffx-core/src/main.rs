@@ -117,7 +117,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
 
 fn write_out(path: &Path, bytes: &[u8], backup: bool) -> Result<(), String> {
     if backup {
-        if let Some(bak) = back_up(path)? {
+        if let Some(bak) = back_up(path, None)? {
             println!("backup written to {}", bak.display());
         }
     }

@@ -55,7 +55,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `ffx-gui/src/` | What it holds |
 |---|---|
 | `main`, `startup` | the app's state and each frame; opening the window |
-| `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings |
+| `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings or over a file that something else changed |
 | `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
 | `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
@@ -366,6 +366,13 @@ Other projects, for facts and names. No code from the first three is used:
 [Protagonist Labs save-location guide](https://protagonistlabs.app/guides/final-fantasy-x-x-2-hd-remaster-save-location/) (Proton, OneDrive and Game Pass) and
 [GamingOnLinux on Proton prefixes](https://www.gamingonlinux.com/guides/view/how-to-find-where-steam-stores-proton-game-files/) (Flatpak). The
 `FINAL FANTASY X` subfolder is confirmed on a Proton install. Game Pass saves are in another container format under `%LOCALAPPDATA%\Packages\`, which the editor doesn't read.
+
+### When something else writes the open file
+
+`Session` keeps the whole file as it was last opened or saved. Revert goes back to that and never reads the disk, so junk
+can't get in that way and Undo always works. The first `.bak` of the open file is written from it too. An existing `.bak` is never
+replaced. Before a save writes over a file that no longer has those bytes (`Session::changed_on_disk`), `save_check` asks.
+A file that is gone is just written again.
 
 ### Opening a file
 

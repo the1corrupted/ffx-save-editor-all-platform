@@ -151,7 +151,7 @@ fn editing_and_reverting_again_takes_no_more_memory() {
     assert!(more < NOTHING, "{more} bytes more");
 }
 
-/// The save chosen in Compare stays on purpose: it is no edit, and Revert reads the open file again, not that one.
+/// The save chosen in Compare stays on purpose: it is no edit, and Revert is about the open file, not that one.
 #[test]
 fn revert_keeps_the_save_chosen_to_compare_with() {
     let mut t = Test::new();
