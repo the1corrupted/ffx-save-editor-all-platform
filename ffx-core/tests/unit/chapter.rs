@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/chapter.rs`.
 
 use super::*;
-use crate::tests::fixtures::{early, later};
+use crate::tests::fixtures::{changed, early, later};
 use crate::misc::{character_name, name_offset, set_character_name, NAME_SLOT};
 
 fn at(number: usize, save: Save) -> Chapter {
@@ -11,7 +11,7 @@ fn at(number: usize, save: Save) -> Chapter {
 /// A stand-in chapter, with a different value in every byte that matters.
 fn chapter(story: u32) -> Chapter {
     let mut s = later();
-    for b in s.buf[64..].iter_mut() {
+    for b in s.bytes_mut()[64..].iter_mut() {
         *b = b.wrapping_add(1);
     }
     s.set_uint(STORY, 2, story).unwrap();
@@ -24,7 +24,7 @@ fn finds_the_chapter_a_save_is_at() {
         let mut s = later();
         s.set_uint(STORY, 2, story).unwrap();
         s.set_uint(ROOM, 2, room).unwrap();
-        s.buf[FLAGS.start + 500..][..10].fill(flag);
+        s.bytes_mut()[FLAGS.start + 500..][..10].fill(flag);
         s
     };
     let list: Vec<Chapter> = [(100, 5, 0), (200, 6, 0), (200, 7, 1), (200, 7, 2), (300, 7, 0)]
@@ -48,18 +48,18 @@ fn finds_the_chapter_a_save_is_at() {
 fn going_back_undoes_the_later_chapter() {
     let (first, second) = (at(1, early()), at(2, later()));
     let mut direct = later();
-    direct.buf[17616] = 0;
+    direct.bytes_mut()[17616] = 0;
     let mut back = direct.clone();
     let mut ahead = second;
-    ahead.save.buf[17616] = 0b10; // a key item from the later chapter
+    ahead.save.bytes_mut()[17616] = 0b10; // a key item from the later chapter
     ahead.apply(&mut back);
     first.apply(&mut back);
     first.apply(&mut direct);
-    assert_eq!(back.buf[17616] & 0b10, 0b10, "key items stay");
+    assert_eq!(back.bytes()[17616] & 0b10, 0b10, "key items stay");
     for i in COMBINED.into_iter().flatten() {
-        back.buf[i] = direct.buf[i];
+        back.bytes_mut()[i] = direct.bytes()[i];
     }
-    assert!(back.buf == direct.buf);
+    assert!(back.bytes() == direct.bytes());
 }
 
 #[test]
@@ -70,13 +70,13 @@ fn copies_the_place_and_keeps_the_player() {
     c.apply(&mut s);
     assert_eq!((current_place(&s), story(&s)), ("Luca", 583));
     for ch in 0..CHARACTER_COUNT {
-        assert_eq!(s.buf[activation(ch)], c.save.buf[activation(ch)]);
+        assert_eq!(s.bytes()[activation(ch)], c.save.bytes()[activation(ch)]);
     }
     // Affection, play time, settings, gil, sphere grid, items, equipment, stats, names.
     let mut kept = vec![108..220, 252..256, 15692..15696, 15752..15756, 8748..15692, 16140..17612, 17628..22072, 25484..25844];
     kept.extend((0..CHARACTER_COUNT).map(|c| activation(c) + 1..activation(c) + 140));
     for r in kept {
-        assert!(s.buf[r.clone()] == early().buf[r.clone()], "{r:?}");
+        assert!(s.bytes()[r.clone()] == early().bytes()[r.clone()], "{r:?}");
     }
 }
 
@@ -87,8 +87,8 @@ fn blitzball_is_kept_only_after_the_tournament() {
         s.set_uint(STORY, 2, now).unwrap();
         let c = chapter(to);
         c.apply(&mut s);
-        assert_eq!(s.buf[BLITZBALL] == later().buf[BLITZBALL], kept, "{now} to {to}");
-        assert_eq!(s.buf[BLITZBALL] == c.save.buf[BLITZBALL], !kept);
+        assert_eq!(s.bytes()[BLITZBALL] == later().bytes()[BLITZBALL], kept, "{now} to {to}");
+        assert_eq!(s.bytes()[BLITZBALL] == c.save.bytes()[BLITZBALL], !kept);
     }
 }
 
@@ -97,7 +97,7 @@ fn key_items_are_never_taken_away() {
     let (c, mut s) = (chapter(2400), later());
     c.apply(&mut s);
     for i in COMBINED.into_iter().flatten() {
-        assert_eq!(s.buf[i], later().buf[i] | c.save.buf[i]);
+        assert_eq!(s.bytes()[i], later().bytes()[i] | c.save.bytes()[i]);
     }
 }
 
@@ -117,7 +117,7 @@ fn the_built_in_table_is_complete() {
         let mut s = early();
         c.apply(&mut s);
         assert_eq!(closest(&all, &s), Some(i));
-        assert!(s.buf[FLAGS] == c.save.buf[FLAGS]);
+        assert!(s.bytes()[FLAGS] == c.save.bytes()[FLAGS]);
     }
 }
 
@@ -126,11 +126,11 @@ fn the_omega_ruins_come_last() {
     let all = all();
     let c = &all[110];
     assert_eq!((c.place(), c.story(), c.room(), c.play_time().as_str()), ("Omega Ruins", 2970, 258, "70:00"));
-    assert!(c.save.bit(crate::actions::AIRSHIP_DESTINATIONS, 2).unwrap(), "the airship can go back there");
+    assert!(c.save.airship_destinations_1.0.0[0] >> 2 & 1 == 1, "the airship can go back there");
     assert!(c.joined() == all[104].joined());
     // Only the bytes listed differ from the airship.
     let listed: Vec<usize> = OMEGA_RUINS.iter().flat_map(|&(off, size, _)| off..off + size).collect();
-    assert!((0..SAVE_LEN).all(|i| listed.contains(&i) || c.save.buf[i] == all[104].save.buf[i]));
+    assert!(changed(&c.save, &all[104].save).iter().all(|i| listed.contains(i)));
     assert!(listed.iter().all(|i| covered().binary_search(i).is_ok()));
     // Saves late in the story aren't taken for it, although its story progress is lower. In the ruins they are.
     let mut s = later();
@@ -180,7 +180,7 @@ fn no_value_in_the_table_was_changed() {
     let c = &all[17];
     for i in covered() {
         let mut s = c.save.clone();
-        s.buf[i] ^= 1;
+        s.bytes_mut()[i] ^= 1;
         assert_ne!(checksum(&s, c.minutes, &c.goal), checksum(&c.save, c.minutes, &c.goal), "{i}");
     }
 }
@@ -196,28 +196,28 @@ fn new_game_plus_starts_the_story_over() {
     })) {
         let mut s = from.clone();
         new_game_plus(&mut s).unwrap();
-        assert_eq!((s.uint(ROOM, 2).unwrap(), s.buf[248], story(&s), current_place(&s)), (132, 0, 0, "Zanarkand Ruins"));
+        assert_eq!((s.uint(ROOM, 2).unwrap(), s.bytes()[248], story(&s), current_place(&s)), (132, 0, 0, "Zanarkand Ruins"));
         // What the Java editor's Enable New Game+ cleared.
-        assert!([692, 916, 917, 1068, 1071].iter().all(|&o| s.buf[o] == 0) && s.buf[3387] == 0);
+        assert!([692, 916, 917, 1068, 1071].iter().all(|&o| s.bytes()[o] == 0) && s.bytes()[3387] == 0);
         for (off, bit) in [(561, 5), (568, 0), (1069, 3), (1069, 5), (1069, 7), (1072, 1), (1072, 2), (1073, 3)] {
             assert!(!s.bit(off, bit).unwrap(), "{off}.{bit}");
         }
         // Only Tidus, and no key items but the primers the player had.
-        assert_eq!(s.buf[PARTY_ORDER_OFFSET..][..3], [0, 255, 255]);
+        assert_eq!(s.bytes()[PARTY_ORDER_OFFSET..][..3], [0, 255, 255]);
         assert_eq!((0..CHARACTER_COUNT).filter(|&c| s.bit(activation(c), 0).unwrap()).collect::<Vec<_>>(), [0]);
         for (i, f) in KEY_ITEMS.iter().enumerate() {
             let primer = (22..=47).contains(&i);
             assert_eq!(f.is_on(&s).unwrap(), primer && f.is_on(&from).unwrap(), "{}", f.label);
         }
-        assert_eq!(s.buf[15696..15700], from.buf[15696..15700]);
+        assert_eq!(s.bytes()[15696..15700], from.bytes()[15696..15700]);
         crate::actions::sync_copies(&mut s).unwrap();
-        assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.is_on(&from).unwrap()).count());
+        assert_eq!(s.bytes()[3212] as usize, PRIMERS.iter().filter(|f| f.is_on(&from).unwrap()).count());
         // Nothing outside what a skip covers.
         let covered = covered();
         assert_eq!([6, 11].map(|c| character_name(&s, c).unwrap()), ["????", "????"]);
         let names = [6, 11].map(|c| name_offset(c)..name_offset(c) + NAME_SLOT);
         for i in (0..SAVE_LEN).filter(|i| covered.binary_search(i).is_err() && !names.iter().any(|n| n.contains(i))) {
-            assert_eq!(s.buf[i], from.buf[i], "{i}");
+            assert_eq!(s.bytes()[i], from.bytes()[i], "{i}");
         }
         // What the player is told they keep.
         for f in crate::misc::GENERAL.fields {
@@ -233,13 +233,13 @@ fn new_game_plus_starts_the_story_over() {
         // Where the player came from leaves no trace in the story.
         let mut other = early();
         new_game_plus(&mut other).unwrap();
-        other.buf[3212] = s.buf[3212];
-        assert!(s.buf[FLAGS] == other.buf[FLAGS] && s.buf[BLITZBALL] == other.buf[BLITZBALL]);
+        other.bytes_mut()[3212] = s.bytes()[3212];
+        assert!(s.bytes()[FLAGS] == other.bytes()[FLAGS] && s.bytes()[BLITZBALL] == other.bytes()[BLITZBALL]);
         // Doing it twice changes nothing more, and Chapter Skip works from there.
         let mut again = s.clone();
         new_game_plus(&mut again).unwrap();
         crate::actions::sync_copies(&mut again).unwrap();
-        assert!(again.buf == s.buf);
+        assert!(again.bytes() == s.bytes());
         assert_eq!(closest(&all, &s), Some(0));
     }
 }
@@ -257,8 +257,8 @@ fn rikku_and_shiva_are_named_when_the_story_does() {
         assert_eq!(c.missing_names(&s), None);
         for ch in 0..CHARACTER_COUNT {
             let slot = name_offset(ch)..name_offset(ch) + NAME_SLOT;
-            assert_eq!(s.buf[slot.clone()][18..], [1, 1], "still marked as default names");
-            assert!([6, 11].contains(&ch) || s.buf[slot.clone()] == before.buf[slot]);
+            assert_eq!(s.bytes()[slot.clone()][18..], [1, 1], "still marked as default names");
+            assert!([6, 11].contains(&ch) || s.bytes()[slot.clone()] == before.bytes()[slot]);
         }
     }
 }
@@ -269,13 +269,13 @@ fn names_the_player_chose_stay() {
     let mut s = later();
     set_character_name(&mut s, 6, "Cid").unwrap();
     set_character_name(&mut s, 11, "Icy").unwrap();
-    let slots = s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)].to_vec();
+    let slots = s.bytes()[name_offset(0)..name_offset(CHARACTER_COUNT)].to_vec();
     for number in [110, 1, 58] {
         all[number - 1].apply(&mut s);
-        assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
+        assert!(s.bytes()[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
     }
     new_game_plus(&mut s).unwrap();
-    assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
+    assert!(s.bytes()[name_offset(0)..name_offset(CHARACTER_COUNT)] == slots);
 }
 
 #[test]
@@ -291,39 +291,39 @@ fn names_follow_the_saves_language() {
         (0, Some([0xd4, 0xb1, 0x3c, 0xce, 0]), &japanese, 4),
     ] {
         let mut s = later();
-        s.buf[language::LANGUAGE_OFFSET] = language;
+        s.bytes_mut()[language::LANGUAGE_OFFSET] = language;
         if let Some(t) = tidus {
-            s.buf[name_offset(0)..][..5].copy_from_slice(&t);
+            s.bytes_mut()[name_offset(0)..][..5].copy_from_slice(&t);
         }
         all[57].apply(&mut s);
-        assert_eq!(&s.buf[shiva..][..want.len()], want);
+        assert_eq!(&s.bytes()[shiva..][..want.len()], want);
         all[56].apply(&mut s);
         assert!(language::is_unnamed(&s, 11));
-        assert_eq!(s.buf[shiva..].iter().position(|&b| b == 0), Some(marks), "{language}");
+        assert_eq!(s.bytes()[shiva..].iter().position(|&b| b == 0), Some(marks), "{language}");
         all[57].apply(&mut s);
-        assert_eq!(&s.buf[shiva..][..want.len()], want);
+        assert_eq!(&s.bytes()[shiva..][..want.len()], want);
     }
     // Shiva's Chinese name isn't known, so she gets the English one, and the game shows its own.
     for (language, rikku, shivas) in [(9, [0x2d, 0xa0, 0x2c, 0xd4, 0], &[0xa2, 0xfb, 0][..]), (10, [0x2f, 0xda, 0x2c, 0x84, 0], &[0x62, 0x77, 0x78, 0x85, 0x70, 0])] {
         let mut s = later();
-        s.buf[language::LANGUAGE_OFFSET] = language;
-        s.buf[name_offset(6)..][..5].copy_from_slice(&rikku);
-        s.buf[shiva..][..5].copy_from_slice(&[0x4f, 0x4f, 0x4f, 0x4f, 0]);
+        s.bytes_mut()[language::LANGUAGE_OFFSET] = language;
+        s.bytes_mut()[name_offset(6)..][..5].copy_from_slice(&rikku);
+        s.bytes_mut()[shiva..][..5].copy_from_slice(&[0x4f, 0x4f, 0x4f, 0x4f, 0]);
         all[0].apply(&mut s);
         assert!([6, 11].into_iter().all(|ch| language::is_unnamed(&s, ch)));
         all[57].apply(&mut s);
-        assert_eq!(s.buf[name_offset(6)..][..5], rikku);
-        assert_eq!(&s.buf[shiva..][..shivas.len()], shivas);
-        assert_eq!(s.buf[shiva + 19], 1, "marked as default");
+        assert_eq!(s.bytes()[name_offset(6)..][..5], rikku);
+        assert_eq!(&s.bytes()[shiva..][..shivas.len()], shivas);
+        assert_eq!(s.bytes()[shiva + 19], 1, "marked as default");
         assert_eq!(all[57].missing_names(&s), None);
     }
     // Without a known default nothing is written, and the user is told.
     for language in [11] {
         let mut s = later();
-        s.buf[language::LANGUAGE_OFFSET] = language;
+        s.bytes_mut()[language::LANGUAGE_OFFSET] = language;
         for c in [&all[57], &all[0]] {
             c.apply(&mut s);
-            assert!(s.buf[name_offset(0)..name_offset(CHARACTER_COUNT)] == later().buf[name_offset(0)..name_offset(CHARACTER_COUNT)]);
+            assert!(s.bytes()[name_offset(0)..name_offset(CHARACTER_COUNT)] == later().bytes()[name_offset(0)..name_offset(CHARACTER_COUNT)]);
         }
         assert!(all[57].missing_names(&s).unwrap().contains("Shiva"));
         assert_eq!(all[56].missing_names(&s), None);
@@ -334,9 +334,9 @@ fn names_follow_the_saves_language() {
 #[test]
 fn leftovers_after_a_ps2_name_stay() {
     let mut s = later();
-    s.buf[name_offset(11) + 18..][..2].copy_from_slice(&[0, 0x68]);
+    s.bytes_mut()[name_offset(11) + 18..][..2].copy_from_slice(&[0, 0x68]);
     all()[57].apply(&mut s);
-    assert_eq!(s.buf[name_offset(11) + 18..][..2], [0, 0x68]);
+    assert_eq!(s.bytes()[name_offset(11) + 18..][..2], [0, 0x68]);
 }
 
 #[test]
@@ -344,7 +344,7 @@ fn a_broken_table_is_an_error() {
     let mix = "mix 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n";
     let head = "1 time 5 level 2 nodes 100 joined 1000000 keys 0 0 0 0 gil 5 battles 3 items 1 2 3 4 5 6 7 8 9 10 11 12 13\n";
     let good = parse(&format!("{mix}{head} 3116 42 0\n 5000 0 7\n2{} 3116 50\n", &head[1..])).unwrap();
-    assert_eq!((good[0].story(), good[1].story(), good[1].save.buf[5001]), (42, 50, 7));
+    assert_eq!((good[0].story(), good[1].story(), good[1].save.bytes()[5001]), (42, 50, 7));
     for bad in [" 3116 42", &format!("{mix}{head} 3116 300"), &format!("{mix}{head} 25848 1"), head, &format!("{mix}1 time 5 level 2")] {
         assert!(parse(bad).is_err(), "{bad}");
     }

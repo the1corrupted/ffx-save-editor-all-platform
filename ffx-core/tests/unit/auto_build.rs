@@ -120,7 +120,7 @@ fn only_takes_paths_a_player_could() {
             // Nothing already active is switched off, and only grid, levels, abilities, Lulu's Furies, HP and MP change.
             for n in 0..NODE_SLOTS {
                 let o = sphere::node_offset(n) + 1;
-                assert_eq!(new.buf[o] & s.buf[o], s.buf[o]);
+                assert_eq!(new.bytes()[o] & s.bytes()[o], s.bytes()[o]);
             }
             let per_char = |i: usize| i >= 22032 && matches!(22032 + (i - 22032) % 148, 22056..=22071 | 22087 | 22088 | 22090..=22101);
             for i in changed(s, &new) {

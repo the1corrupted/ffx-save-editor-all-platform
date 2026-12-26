@@ -39,7 +39,7 @@ fn cancel_writes_nothing_and_keeps_the_edits() {
         t.click("Cancel");
         assert!(!t.has(label) && t.app.save_check.asking.is_none());
         let now = t.app.snapshot().unwrap();
-        assert!(now.save.buf == before.save.buf && now.pending == before.pending);
+        assert!(now.save.bytes() == before.save.bytes() && now.pending == before.pending);
         assert!(t.folder.untouched() && t.app.unsaved() && !t.app.allow_close);
     }
 }

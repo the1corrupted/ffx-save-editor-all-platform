@@ -451,14 +451,14 @@ impl Pending {
         // longer has to stand in. So look again.
         for _ in 0..3 {
             let now = self.applied(save)?;
-            let differs: Vec<usize> = (0..now.buf.len()).filter(|&i| now.buf[i] != new.buf[i] && !on_grid(i)).collect();
+            let differs: Vec<usize> = now.bytes().iter().zip(new.bytes()).enumerate().filter(|&(i, (a, b))| a != b && !on_grid(i)).map(|(i, _)| i).collect();
             if differs.is_empty() {
                 break;
             }
             for i in differs {
                 // The other bits of the byte can belong to something pending.
-                let bits = now.buf[i] ^ new.buf[i];
-                save.buf[i] = save.buf[i] & !bits | new.buf[i] & bits;
+                let bits = now.bytes()[i] ^ new.bytes()[i];
+                save.bytes_mut()[i] = save.bytes()[i] & !bits | new.bytes()[i] & bits;
             }
             changed = true;
         }
@@ -536,7 +536,7 @@ impl Pending {
             return save.clone();
         }
         SHOWN.with_borrow_mut(|last| match last {
-            Some((s, p, shown)) if s.buf == save.buf && p == self => shown.clone(),
+            Some((s, p, shown)) if s.bytes() == save.bytes() && p == self => shown.clone(),
             _ => {
                 let shown = self.applied(save).unwrap_or_else(|_| save.clone());
                 *last = Some((save.clone(), self.clone(), shown.clone()));

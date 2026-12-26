@@ -25,7 +25,7 @@ fn drawing_every_tab_leaves_the_save_untouched() {
             for ch in 0..if tab == Tab::Characters { ffx_core::edit::CHARACTER_COUNT } else { 1 } {
                 t.app.chars.ch = ch;
                 t.shown();
-                assert!(t.app.opened().buf == before.buf && !t.app.unsaved(), "{} {ch}", tab.name());
+                assert!(t.app.opened().bytes() == before.bytes() && !t.app.unsaved(), "{} {ch}", tab.name());
             }
         }
     }
@@ -44,7 +44,7 @@ fn drawing_every_sphere_grid_leaves_the_save_untouched() {
             for _ in 0..2 {
                 draw(&ctx, vec2(1280.0, 860.0), vec![], |ui| sphere_window::show(ui, &mut st, &mut save));
             }
-            assert!(save.buf == before.buf, "standard {standard}, expert {expert}");
+            assert!(save.bytes() == before.bytes(), "standard {standard}, expert {expert}");
         }
     }
 }

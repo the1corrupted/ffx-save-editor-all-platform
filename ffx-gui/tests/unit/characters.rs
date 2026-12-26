@@ -22,7 +22,7 @@ fn a_click_sets_whether_an_aeon_was_summoned() {
         t.click("Summoned before");
         assert_eq!(changed(&start, t.app.opened()), [aeon::summoned_flag(ch).unwrap().0]);
         t.undo();
-        assert!(t.app.opened().buf == start.buf);
+        assert!(t.app.opened().bytes() == start.bytes());
     }
 }
 
@@ -35,7 +35,7 @@ fn max_stats_waits_on_the_grid() {
         let mut start = later();
         // An edited gauge maximum, which Max Stats puts back.
         edit::write_stat(&mut start, &edit::OVERDRIVE_GAUGE_MAX, chars[0], 255).unwrap();
-        let nodes = |s: &Save| s.buf[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
+        let nodes = |s: &Save| s.bytes()[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
         let (mut save, mut grid) = (start.clone(), Pending::default());
         assert!(max_stats(&mut save, &mut grid, chars));
         assert_eq!(nodes(&save), nodes(&start), "nothing on the grid is written yet");
@@ -45,7 +45,7 @@ fn max_stats_waits_on_the_grid() {
         chars.iter().for_each(|&ch| actions::max_stats(&mut want, ch).unwrap());
         let (mut saved, mut g) = (save.clone(), grid.clone());
         g.apply(&mut saved).unwrap();
-        assert!(saved.buf == want.buf, "the trails too");
+        assert!(saved.bytes() == want.bytes(), "the trails too");
 
         // A second click, and an ability queued after it, don't lose the old stats.
         max_stats(&mut save, &mut grid, chars);
@@ -89,7 +89,7 @@ fn max_stats_keeps_its_route_among_pending_changes() {
         actions::max_stats(&mut want, ch).unwrap();
     }
     max_stats(&mut save, &mut grid, &[0, 1]);
-    let links = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
+    let links = |s: &Save| s.bytes()[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
     grid.prune(&save);
     max_stats(&mut save, &mut grid, &[0, 1]);
@@ -106,32 +106,32 @@ fn saved_max_stats_survive_a_later_discard() {
     let (mut save, mut grid) = (later(), Pending::default());
     max_stats(&mut save, &mut grid, &[0]);
     grid.apply(&mut save).unwrap();
-    let saved = save.buf.clone();
+    let saved = save.bytes().to_vec();
     max_stats(&mut save, &mut grid, &[0]);
     let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap())).unwrap();
     grid.toggle(&save, node, 0);
     grid.discard(&mut save);
-    assert!(save.buf == saved);
+    assert!(save.bytes() == saved);
     // The same when the nodes got into the save through the grid window's Actions menu.
     let mut save = later();
     max_stats(&mut save, &mut grid, &[0]);
     sphere::activate_all(&mut save, Some(0)).unwrap();
-    let before = save.buf.clone();
+    let before = save.bytes().to_vec();
     grid.prune(&save);
     grid.discard(&mut save);
-    assert!(save.buf == before);
+    assert!(save.bytes() == before);
 }
 
 /// Lulu's Fury waits with the grid change that teaches its spell, and one always stays.
 #[test]
 fn a_fury_waits_with_its_spell() {
     let mut save = later();
-    let start = save.buf.clone();
+    let start = save.bytes().to_vec();
     let mut grid = Pending::default();
     let fury = |s: &Save, name: &str| overdrives::of(edit::LULU).any(|i| ffx_core::flags::OVERDRIVES[i].label == name && overdrives::is_on(s, i));
     let ultima: Vec<_> = abilities::all().iter().filter(|a| a.flag.label == "Ultima").copied().collect();
     set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true);
-    assert!(save.buf == start && fury(&grid.shown(&save), "Ultima Fury"));
+    assert!(save.bytes() == start && fury(&grid.shown(&save), "Ultima Fury"));
     grid.discard(&mut save);
     assert!(!fury(&grid.shown(&save), "Ultima Fury"));
     // The same from the node itself.
@@ -168,7 +168,7 @@ fn an_ability_and_its_node_change_alike() {
             assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on), "{what} waits for a save");
             map.toggle(&save, node, ch);
             let (here, map) = (here.applied(&save).unwrap(), map.applied(&save).unwrap());
-            assert!(here.buf == map.buf, "{what}");
+            assert!(here.bytes() == map.bytes(), "{what}");
             assert_eq!(edit::character_flag(&here, a.flag, ch), Ok(on), "{what}");
             assert_eq!(sphere::activated(&here, node, ch), Ok(on), "{what}");
         }
@@ -183,14 +183,14 @@ fn an_ability_and_its_node_change_alike() {
 #[test]
 fn abilities_wait_on_the_grid() {
     let mut save = early();
-    let start = save.buf.clone();
+    let start = save.bytes().to_vec();
     let mut grid = Pending::default();
     let a = abilities::all().iter().find(|a| a.flag.label == "Ultima").unwrap();
     let one = std::slice::from_ref(a);
     let (lulu, yojimbo) = (5, 14);
 
     assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true));
-    assert!(save.buf == start && grid.len() == 1);
+    assert!(save.bytes() == start && grid.len() == 1);
     let new = grid.applied(&save).unwrap();
     assert!(edit::character_flag(&new, a.flag, lulu).unwrap());
     let node = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i) == Ok(a.node)).unwrap();
@@ -243,7 +243,7 @@ fn the_ability_tabs_edit_their_own_kind() {
         t.tap(open.iter().rfind(|t| t.label == *new).expect("an entry in the picker").rect.center());
         let now = known(&t);
         assert!(now.contains(new) && now.len() == before.len() + 1);
-        assert_eq!(t.app.opened().buf == start.buf, ch == edit::TIDUS, "only the grid's wait");
+        assert_eq!(t.app.opened().bytes() == start.bytes(), ch == edit::TIDUS, "only the grid's wait");
         assert_eq!(t.app.sphere.pending.is_empty(), ch != edit::TIDUS);
 
         t.click("Learn all");
@@ -262,7 +262,7 @@ fn the_ability_tabs_edit_their_own_kind() {
             assert!(!known(&t).contains(&list[i]));
         }
         assert_eq!(known(&t), before);
-        assert!(t.app.opened().buf == start.buf && t.app.sphere.pending.is_empty(), "back where it began");
+        assert!(t.app.opened().bytes() == start.bytes() && t.app.sphere.pending.is_empty(), "back where it began");
     }
 }
 
@@ -286,7 +286,7 @@ fn discarding_abilities_leaves_other_changes() {
 
         ["×", "Learn all", "×", "Discard"].into_iter().for_each(|label| t.click(label));
         assert_eq!(t.app.sphere.pending.len(), 2);
-        assert!(t.app.opened().buf == want.buf);
+        assert!(t.app.opened().bytes() == want.bytes());
         assert!(!t.has("Discard"));
 
         // After a save, that is what Discard goes back to.
@@ -350,7 +350,7 @@ fn an_overdrive_mode_gets_its_count_back() {
     t.frame(vec![]);
     t.app.chars.ch = 0;
     t.click_start("Healer");
-    assert!(t.app.opened().buf == start.buf);
+    assert!(t.app.opened().bytes() == start.bytes());
 
     t.click_start("More");
     t.click("Get All Overdrive Modes");

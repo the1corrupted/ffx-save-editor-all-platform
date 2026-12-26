@@ -16,9 +16,9 @@ fn auto_build_leaves_the_grid_for_the_pending_changes() {
     assert!(!build.is_empty());
     let mut plain = save.clone();
     skip.chapter.apply(&mut plain);
-    assert!(skip.save.buf != plain.buf);
+    assert!(skip.save.bytes() != plain.bytes());
     skip.chapter.shortfall(&save).give(&mut plain).unwrap();
-    assert!(skip.save.buf == plain.buf, "only the supplies are added; grid and levels stay as they are");
+    assert!(skip.save.bytes() == plain.bytes(), "only the supplies are added; grid and levels stay as they are");
     // With the grid changes, everyone who has joined is where the chapter expects them. Kimahri ends one
     // short: he has a node more than the levels he spent, which stops counting once he spends more.
     let mut built = skip.save.clone();
@@ -69,7 +69,7 @@ fn a_skip_with_auto_build_is_one_step() {
     let rows: Vec<Pos2> = t.shown().iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
     let go = rows.iter().rev().find_map(|&at| t.tap(at).into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad")));
     t.tap(go.expect("a row for the highroad").rect.center());
-    assert!(t.app.opened().buf == before.buf, "it asks first");
+    assert!(t.app.opened().bytes() == before.bytes(), "it asks first");
     let button = t.shown().into_iter().rfind(|t| t.label == "Auto-build").unwrap();
     t.tap(button.rect.center());
     let place = chapter::current_place(t.app.opened());
@@ -80,7 +80,7 @@ fn a_skip_with_auto_build_is_one_step() {
     assert_eq!(t.app.sphere.pending.mismatched(t.app.opened()), [], "full HP and MP, the aeons too");
     assert_eq!(t.app.history.next(Move::Undo).unwrap().title, "Chapter Skip");
     t.undo();
-    assert!(t.app.opened().buf == before.buf && t.app.sphere.pending.is_empty());
+    assert!(t.app.opened().bytes() == before.bytes() && t.app.sphere.pending.is_empty());
 }
 
 /// The name box is on screen while the skip renames that character, and saving must not write its old text back.

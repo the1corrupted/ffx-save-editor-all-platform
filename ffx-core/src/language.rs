@@ -18,8 +18,6 @@ use crate::translate::tr;
 
 /// The save's language, in the header (outside the checksummed range).
 pub const LANGUAGE_OFFSET: usize = schema::LANGUAGE.offset;
-pub(crate) const ENGLISH_OPTION_BYTE: usize = schema::ENGLISH_OPTION.offset;
-pub(crate) const ENGLISH_OPTION_BIT: usize = schema::ENGLISH_OPTION_COPY.offset;
 
 /// The languages the Steam version offers.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -89,7 +87,7 @@ impl Language {
 
 /// The language byte stored in the save.
 pub fn stored(save: &Save) -> u8 {
-    save.buf[LANGUAGE_OFFSET]
+    save.language
 }
 
 /// The stored language's name, or its number if it isn't a known one.
@@ -123,13 +121,12 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
     if target == Platform::Ps2 || (!from_ps2 && stored(save) == lang.byte()) {
         return None;
     }
-    save.buf[LANGUAGE_OFFSET] = lang.byte();
-    save.buf[ENGLISH_OPTION_BYTE] = 0;
-    save.buf[ENGLISH_OPTION_BIT] &= !1;
+    save.language = lang.byte();
+    save.english_option = 0;
+    save.settings_3.0[0] &= !1;
 
     let mut custom = vec![];
     for ch in 0..CHARACTER_COUNT {
-        let slot = name_offset(ch);
         let marks = name_marks(save, ch).filter(|_| !from_ps2);
         let known = is_default_name(save, ch);
         let is_default = marks.is_some_and(|(_, default)| default) || known;
@@ -144,9 +141,9 @@ pub fn apply(save: &mut Save, source: Platform, target: Platform, choice: Option
         // A custom name keeps its own language if it has one: the game converts names between
         // the English and the Korean/Chinese character sets by it.
         if is_default || marks.is_none() {
-            save.buf[slot + NAME_LANGUAGE] = lang.byte();
+            save.names[ch].language = lang.byte();
         }
-        save.buf[slot + NAME_IS_DEFAULT] = is_default as u8;
+        save.names[ch].is_default = is_default as u8;
         if !is_default {
             custom.push(ch);
         }
@@ -260,7 +257,7 @@ fn name_in(lang: Language, ch: usize) -> Vec<u8> {
 
 /// A character's name as it is stored.
 fn name_bytes(save: &Save, ch: usize) -> &[u8] {
-    let slot = &save.buf[name_offset(ch)..][..NAME_LANGUAGE];
+    let slot = &save.bytes()[name_offset(ch)..][..NAME_LANGUAGE];
     &slot[..slot.iter().position(|&b| b == 0).unwrap_or(slot.len())]
 }
 
@@ -268,7 +265,7 @@ fn name_bytes(save: &Save, ch: usize) -> &[u8] {
 /// bytes hold something else: PS2 saves, and Steam files converted from one by older versions of this editor, have
 /// leftovers of other names there.
 pub(crate) fn name_marks(save: &Save, ch: usize) -> Option<(Language, bool)> {
-    let slot = &save.buf[name_offset(ch)..];
+    let slot = &save.bytes()[name_offset(ch)..];
     let language = Language::from_byte(slot[NAME_LANGUAGE])?;
     (slot[NAME_IS_DEFAULT] <= 1).then_some((language, slot[NAME_IS_DEFAULT] == 1))
 }
@@ -306,22 +303,21 @@ pub fn is_unnamed(save: &Save, ch: usize) -> bool {
 
 fn put_name(save: &mut Save, ch: usize, name: &[u8]) {
     let slot = name_offset(ch);
-    save.buf[slot..slot + name.len()].copy_from_slice(name);
-    save.buf[slot + name.len()] = 0;
+    save.bytes_mut()[slot..slot + name.len()].copy_from_slice(name);
+    save.bytes_mut()[slot + name.len()] = 0;
 }
 
 /// Turn "????" into the character's default name, or with `named` false the other way around. A name
 /// the player chose stays, and so does everything if the default name isn't known.
 pub(crate) fn set_named(save: &mut Save, ch: usize, named: bool) {
     let Some(default) = default_name(save, ch) else { return };
-    let slot = name_offset(ch);
     if named != is_unnamed(save, ch) || !is_default_name(save, ch) {
         return;
     }
     let unknown = unknown_name(Language::from_byte(stored(save)));
     put_name(save, ch, if named { &default } else { unknown });
     if name_marks(save, ch).is_some() {
-        save.buf[slot + NAME_IS_DEFAULT] = 1;
+        save.names[ch].is_default = 1;
     }
 }
 

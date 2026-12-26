@@ -87,11 +87,11 @@ impl Screen {
         let mut input = egui::RawInput { screen_rect: Some(rect), events, time: Some(self.time), ..Default::default() };
         input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().native_pixels_per_point = Some(self.scale);
         let (st, save) = (&mut self.st, &mut self.save);
-        let before = save.buf.clone();
+        let before = save.bytes().to_vec();
         self.shapes = self.ctx.run(input, |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| show(ui, st, save));
         }).shapes;
-        assert!(self.save.buf == before, "the map changed the save itself");
+        assert!(self.save.bytes() == before, "the map changed the save itself");
     }
 
     fn at(&self, node: usize) -> Pos2 {
@@ -140,11 +140,11 @@ fn a_type_picked_in_the_list_waits_for_a_save() {
     // `frame` checks that the save isn't marked as changed.
     s.click_text(name(sphere::node_type(&save, n).unwrap()));
     s.click_text(name(sphere::EMPTY_NODE));
-    assert!(s.save.buf == save.buf && s.st.pending.new_type(n) == Some(sphere::EMPTY_NODE));
+    assert!(s.save.bytes() == save.bytes() && s.st.pending.new_type(n) == Some(sphere::EMPTY_NODE));
     let new = s.st.pending.applied(&s.save).unwrap();
     assert_eq!((sphere::node_type(&new, n), who(&new, n)), (Ok(sphere::EMPTY_NODE), 0));
     s.st.pending.discard(&mut s.save);
-    assert!(s.st.pending.is_empty() && s.save.buf == save.buf);
+    assert!(s.st.pending.is_empty() && s.save.bytes() == save.bytes());
 }
 
 /// An empty node offers what the game's spheres make of it, HP and MP first, beside the map as in the menu. The list
@@ -288,7 +288,7 @@ fn the_right_click_menu() {
     assert_eq!(s.st.menu.as_ref().map(|m| m.node), Some(n), "a right click on another node opens its menu");
     s.frame(vec![egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
     assert!(s.st.menu.is_none());
-    assert!(s.save.buf == later().buf, "everything waits for a save");
+    assert!(s.save.bytes() == later().bytes(), "everything waits for a save");
 }
 
 /// The menu never places, moves or clears an ability.
@@ -332,7 +332,7 @@ fn an_ability_changes_as_a_whole_from_the_map_too() {
                     s.drag(PointerButton::Primary, at, &[]);
                 }
                 crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
-                assert!(s.st.pending == page.1 && page.0.buf == save.buf, "{nodes:?}, menu {by_menu}: {on}");
+                assert!(s.st.pending == page.1 && page.0.bytes() == save.bytes(), "{nodes:?}, menu {by_menu}: {on}");
                 assert!(nodes.iter().all(|&n| s.st.pending.active(&save, n, 0) == on), "{nodes:?}, menu {by_menu}: {on}");
             }
         }

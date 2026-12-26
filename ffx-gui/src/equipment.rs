@@ -103,7 +103,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut Strin
         for (by, descending, label, order) in sorts {
             let mut sorted = save.clone();
             let moves = arrange::sort(&mut sorted, by, descending);
-            let blocked = (sorted.buf == save.buf).then(|| tr("It is in this order already.").into());
+            let blocked = (sorted.bytes() == save.bytes()).then(|| tr("It is in this order already.").into());
             if widgets::menu_action(ui, label, order, vec![], tr("Items that tie keep their order. Everyone keeps wearing the same."), blocked) {
                 *save = sorted;
                 st.arranged(moves, tr!("Sorted the equipment: {order}", order), status);

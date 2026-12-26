@@ -34,7 +34,7 @@ fn real_saves_never_have_more_left_than_a_new_game() {
 #[test]
 fn forgetting_brings_the_count_back() {
     let (mut s, mut counts) = (later(), Counts::default());
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     let healer = 3;
     counts.set_learned(&mut s, 0, healer, true).unwrap();
     assert_eq!((count(&s, 0, healer), character_flag(&s, &OVERDRIVE_MODE_FLAGS[healer], 0)), (0, Ok(true)));
@@ -46,7 +46,7 @@ fn forgetting_brings_the_count_back() {
             counts.set_learned(&mut s, ch, i, false).unwrap();
         }
     }
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
 }
 
 #[test]

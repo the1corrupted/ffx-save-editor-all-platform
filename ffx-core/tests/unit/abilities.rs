@@ -22,7 +22,7 @@ fn unexpected_abilities_are_taken_away() {
         let found: Vec<_> = unexpected(&s).into_iter().map(|(ch, l)| (ch, l.iter().map(|a| a.flag.label).collect::<Vec<_>>())).collect();
         assert_eq!(found, [(14, vec!["Cure", "Ultima"]), (17, vec!["Steal"])]);
         remove_unexpected(&mut s).unwrap();
-        assert!(s.buf == want.buf);
+        assert!(s.bytes() == want.bytes());
     }
 }
 
@@ -52,7 +52,7 @@ fn abilities_go_back_where_the_game_has_them() {
         let types = |s: &Save| (0..sphere::NODE_SLOTS).map(|n| node_type(s, n).unwrap()).collect::<Vec<_>>();
         let list = |s: &Save| misplaced(s).into_iter().map(|m| (m.ability.flag.label, m.nodes, m.home)).collect::<Vec<_>>();
         let (ultima, holy, flare) = (node(&file, "Ultima"), node(&file, "Holy"), node(&file, "Flare"));
-        let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(node_type(&file, n).unwrap()) && file.buf[sphere::node_offset(n) + 1] == 0).unwrap();
+        let stat = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(node_type(&file, n).unwrap()) && file.bytes()[sphere::node_offset(n) + 1] == 0).unwrap();
         let mut s = file.clone();
         set(&mut s, 3, grid_ability("Flare"), true).unwrap();
         // A copy of Ultima, with Holy and Flare in each other's place.
@@ -95,9 +95,9 @@ fn every_ability_node_type_has_one_ability() {
 #[test]
 fn saves_from_the_game_already_match() {
     for mut s in [early(), later(), save(KEYSPHERE_AFTER)] {
-        let before = s.buf.clone();
+        let before = s.bytes().to_vec();
         assert_eq!(sync(&mut s).unwrap(), []);
-        assert!(s.buf == before);
+        assert!(s.bytes() == before);
     }
 }
 
@@ -128,28 +128,28 @@ fn sync_switches_on_whichever_side_is_missing() {
 #[test]
 fn either_side_changes_the_other() {
     let mut s = early();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     let n = node(&s, "Ultima");
     set(&mut s, 5, grid_ability("Ultima"), true).unwrap();
     assert!(sphere::activated(&s, n, 5).unwrap());
     set_activated(&mut s, n, 5, false);
     assert!(!knows(&s, 5, "Ultima"));
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
     set_activated(&mut s, n, 5, true);
     assert!(knows(&s, 5, "Ultima"));
     set(&mut s, 5, grid_ability("Ultima"), false).unwrap();
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
 }
 
 #[test]
 fn seymour_and_the_aeons_have_no_link() {
     for ch in [7, 14] {
         let mut s = early();
-        let grid = s.buf[sphere::NODES..sphere::LINKS].to_vec();
+        let grid = s.bytes()[sphere::NODES..sphere::LINKS].to_vec();
         set(&mut s, ch, grid_ability("Protect"), true).unwrap();
         assert!(knows(&s, ch, "Protect"));
         all().iter().for_each(|a| set(&mut s, ch, a, true).unwrap());
-        assert!(s.buf[sphere::NODES..sphere::LINKS] == grid);
+        assert!(s.bytes()[sphere::NODES..sphere::LINKS] == grid);
         assert_eq!(mismatches(&s), []);
     }
 }
@@ -192,8 +192,8 @@ fn a_changed_node_teaches_its_new_ability() {
 #[test]
 fn copying_from_another_save_keeps_both_sides() {
     let mine = |s: &Save| {
-        let known = (0..18).flat_map(|c| s.buf[22090 + 148 * c..22102 + 148 * c].to_vec());
-        s.buf[sphere::NODES..sphere::LINKS].iter().copied().chain(known).collect::<Vec<u8>>()
+        let known = (0..18).flat_map(|c| s.bytes()[22090 + 148 * c..22102 + 148 * c].to_vec());
+        s.bytes()[sphere::NODES..sphere::LINKS].iter().copied().chain(known).collect::<Vec<u8>>()
     };
     let start = later();
     let mut s = start.clone();

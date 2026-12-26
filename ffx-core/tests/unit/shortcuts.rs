@@ -70,7 +70,7 @@ fn a_piece_goes_into_a_free_slot_and_changes_nothing_else() {
         let record = p.add(&mut s).unwrap();
         assert_eq!(Record::read(&s, record).unwrap(), p.record, "{} {}", p.owner(), p.label);
         let o = eq::record_offset(record);
-        assert!(!Record { raw: before.buf[o..o + eq::RECORD_LEN].try_into().unwrap() }.occupied());
+        assert!(!Record { raw: before.bytes()[o..o + eq::RECORD_LEN].try_into().unwrap() }.occupied());
         assert!(changed(&before, &s).iter().all(|b| (o..o + eq::RECORD_LEN).contains(b)));
     }
 }
@@ -83,7 +83,7 @@ fn no_second_celestial_and_nothing_without_room() {
     assert!(all[0].blocked(&s).is_some() && all[1].blocked(&s).is_some() && all[2].blocked(&s).is_none());
     let blank = pieces(0).unwrap().remove(4);
     while blank.add(&mut s).is_ok() {}
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     assert!(everything().iter().all(|p| p.blocked(&s).is_some() && p.add(&mut s).is_err()));
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }

@@ -115,8 +115,8 @@ fn a_change_without_an_area_is_not_left_out() {
 fn unmapped_values_are_listed_one_by_one() {
     let before = later();
     let mut s = before.clone();
-    s.set(697, &[before.buf[697] ^ 1]).unwrap();
-    s.set(3300, &[before.buf[3300] ^ 0x10]).unwrap();
+    s.set(697, &[before.bytes()[697] ^ 1]).unwrap();
+    s.set(3300, &[before.bytes()[3300] ^ 0x10]).unwrap();
     // The Ultima Weapon's bit shares its byte with the Omega Ruins, which stay as they are.
     s.set_bit(1022, 1, !before.bit(1022, 1).unwrap()).unwrap();
     let c = between(&before, &s, &[]).unwrap();
@@ -131,19 +131,19 @@ fn a_comparison_accounts_for_every_byte() {
     let before = later();
     let mut after = before.clone();
     edit::write_stat(&mut after, stat("Strength"), 0, 83).unwrap();
-    after.set(697, &[before.buf[697] ^ 0b1000]).unwrap();
+    after.set(697, &[before.bytes()[697] ^ 0b1000]).unwrap();
     // Two bytes of one value make one line.
-    after.set(5196, &[before.buf[5196] ^ 1, before.buf[5197] ^ 1]).unwrap();
+    after.set(5196, &[before.bytes()[5196] ^ 1, before.bytes()[5197] ^ 1]).unwrap();
     // The Ultima Weapon's bit has a checkbox, bit 3 doesn't.
-    after.set(1022, &[before.buf[1022] ^ 0b1010]).unwrap();
+    after.set(1022, &[before.bytes()[1022] ^ 0b1010]).unwrap();
     after.set(language::LANGUAGE_OFFSET, &[3]).unwrap();
     // A copy of the option that goes with the language.
-    after.set(language::ENGLISH_OPTION_BYTE, &[before.buf[language::ENGLISH_OPTION_BYTE] ^ 1]).unwrap();
+    after.english_option ^= 1;
     after.finalize(true);
     let c = compare(&before, &after).unwrap();
     assert_eq!(c.changes.text(), "Tidus: 1 stat · 1 misc, language");
     let raw: Vec<_> = c.unmapped.iter().map(|r| (r.offset, r.size, r.bits)).collect();
-    assert_eq!(raw, [(language::ENGLISH_OPTION_BYTE, 1, 1), (697, 1, 0b1000), (1022, 1, 0b1000), (5196, 4, 0x101)]);
+    assert_eq!(raw, [(31, 1, 1), (697, 1, 0b1000), (1022, 1, 0b1000), (5196, 4, 0x101)]);
     assert!(c.unmapped[0].value.is_none());
     assert!(c.text().starts_with("Tidus:\n+ Strength 15 → 83\n"), "{}", c.text());
     assert!(c.text().contains("697 (0x02B9): ") && c.text().contains("; Calm Lands quests\n"));
@@ -210,7 +210,7 @@ fn a_new_field_is_listed_without_other_work() {
     let one = Field { offset: 3300, ..schema::GAMES_WON };
     let flag = Field { offset: 3304, kind: Kind::Bits(0b100), size: 1, shared: true, ..one };
     let each = Field { label: "Luck", offset: 22128 - 4, ..schema::LUCK };
-    let before = Save { buf: vec![0; SAVE_LEN] };
+    let before = Save::from_bytes(&vec![0; SAVE_LEN]).unwrap();
     let mut after = before.clone();
     after.set(3300, &[5, 0, 0, 0, 0b111]).unwrap();
     after.set(each.at(1), &[3]).unwrap();

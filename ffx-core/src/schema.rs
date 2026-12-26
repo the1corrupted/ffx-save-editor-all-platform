@@ -1,5 +1,5 @@
-//! Where every value of the editor is in a save, how it is stored and what range it takes. Each is written down once,
-//! here, and these follow from it:
+//! Every value of the editor: how it is stored, what range it takes and who changes it. Where it is, how many bytes it
+//! takes and how many there are comes from the struct in `layout`. Each is written down once, and these follow from it:
 //!
 //! * reading and writing it (`Field::read`, `Field::write`, and the functions of its own part of the editor)
 //! * the unsaved changes and Details › Compare (`changes`), which list a new field by its label without any other work
@@ -14,7 +14,8 @@
 //!
 //! What the values mean, and how sure that is, is in docs/DEVELOPMENT.md.
 
-use crate::flags::{self, Flag, CHARACTER_STRIDE};
+use crate::flags::{self, Flag};
+use crate::layout::{at, At};
 use crate::misc;
 use crate::misc_flags::KEY_ITEMS;
 use crate::monsters;
@@ -72,8 +73,8 @@ pub struct Field {
     pub shared: bool,
 }
 
-const fn field(label: &'static str, offset: usize, size: usize, kind: Kind, max: u32) -> Field {
-    Field { label, offset, size, kind, max, highest: max, rows: [(1, 0), (1, 0)], role: Role::Edited, shared: false }
+const fn field(label: &'static str, at: At, kind: Kind, max: u32) -> Field {
+    Field { label, offset: at.offset, size: at.size, kind, max, highest: max, rows: at.rows, role: Role::Edited, shared: false }
 }
 
 /// The highest number that fits.
@@ -81,47 +82,23 @@ const fn most(size: usize) -> u32 {
     if size < 4 { (1 << (8 * size)) - 1 } else { u32::MAX }
 }
 
-const fn number(label: &'static str, offset: usize, size: usize) -> Field {
-    field(label, offset, size, Kind::Number, most(size))
+const fn number(label: &'static str, at: At) -> Field {
+    field(label, at, Kind::Number, most(at.size))
 }
 
-const fn up_to(max: u32, label: &'static str, offset: usize, size: usize) -> Field {
-    field(label, offset, size, Kind::Number, max)
+const fn up_to(max: u32, label: &'static str, at: At) -> Field {
+    field(label, at, Kind::Number, max)
 }
 
-const fn code(label: &'static str, offset: usize, size: usize, table: &'static [Entry]) -> Field {
-    field(label, offset, size, Kind::Code(table), most(size))
+const fn code(label: &'static str, at: At, table: &'static [Entry]) -> Field {
+    field(label, at, Kind::Code(table), most(at.size))
 }
 
-const fn bits(offset: usize, size: usize, bits: u32) -> Field {
-    field("", offset, size, Kind::Bits(bits), bits)
+const fn bits(at: At, bits: u32) -> Field {
+    field("", at, Kind::Bits(bits), bits)
 }
 
 impl Field {
-    /// One for each of the 18 characters. The offset is Tidus's.
-    const fn per_character(self) -> Field {
-        self.rows(18, CHARACTER_STRIDE)
-    }
-
-    /// One for each of the 200 pieces of equipment.
-    const fn per_gear(self) -> Field {
-        self.rows(200, 22)
-    }
-
-    const fn rows(self, count: usize, step: usize) -> Field {
-        Field { rows: [(count, step), self.rows[1]], ..self }
-    }
-
-    /// So many right after each other.
-    const fn times(self, count: usize) -> Field {
-        self.rows(count, self.size)
-    }
-
-    /// So many right after each other in each row.
-    const fn places(self, count: usize) -> Field {
-        Field { rows: [self.rows[0], (count, self.size)], ..self }
-    }
-
     const fn role(self, role: Role) -> Field {
         Field { role, ..self }
     }
@@ -151,8 +128,7 @@ impl Field {
 
     /// The offset of each.
     pub fn offsets(self) -> impl Iterator<Item = usize> {
-        let [(count, _), (places, _)] = self.rows;
-        (0..count).flat_map(move |i| (0..places).map(move |place| self.at_place(i, place)))
+        At { offset: self.offset, size: self.size, rows: self.rows }.offsets()
     }
 
     /// From the first byte of the first to the last byte of the last.
@@ -207,178 +183,180 @@ macro_rules! fields {
 fields! {
     // What the load screen shows, and the file itself. The addresses in between are the game's (see `chapter`).
     /// Who is in the party.
-    HEADER_PARTY = number("", 5, 1).times(7).role(Role::Derived);
-    LANGUAGE = number("", 12, 1).role(Role::Apart);
-    HEADER_TIME = number("", 16, 4).role(Role::Derived);
-    HEADER_GIL = number("", 20, 4).role(Role::Derived);
-    CRC = number("", 26, 2).role(Role::Stamp);
+    HEADER_PARTY = number("", at!(header_party)).role(Role::Derived);
+    LANGUAGE = number("", at!(language)).role(Role::Apart);
+    HEADER_TIME = number("", at!(header_time)).role(Role::Derived);
+    HEADER_GIL = number("", at!(header_gil)).role(Role::Derived);
+    CRC = number("", at!(crc)).role(Role::Stamp);
     /// Two copies of an "English" option the PS2 version used. The HD Remaster writes 0 in both.
-    ENGLISH_OPTION = number("", 31, 1).role(Role::Apart);
-    ENGLISH_OPTION_COPY = number("", 15694, 1).role(Role::Apart);
-    DESCRIPTION = field("", 32, 16, Kind::Text, 0).role(Role::Stamp);
-    MARKER = number("", 16384, 1).role(Role::Stamp);
-    CRC_COPY = number("", 25844, 2).role(Role::Stamp);
+    ENGLISH_OPTION = number("", at!(english_option)).role(Role::Apart);
+    ENGLISH_OPTION_COPY = number("", at!(settings_3)).role(Role::Apart);
+    DESCRIPTION = field("", at!(description), Kind::Text, 0).role(Role::Stamp);
+    MARKER = number("", at!(marker)).role(Role::Stamp);
+    CRC_COPY = number("", at!(crc_copy)).role(Role::Stamp);
 
     // The place and the story.
-    ENTRANCE = number("Spawn Point", 248, 1);
-    ROOM = number("Room Number", 250, 2);
-    GAME_TIME = number("Play Time (seconds)", 252, 4);
-    STORY = number("Story Progress", 3116, 2);
-    OVERWORLD_CHARACTER = code("Overworld Character (Luca)", 887, 1, tables::PARTY_MEMBERS.split_at(PARTY).0);
+    ENTRANCE = number("Spawn Point", at!(entrance));
+    ROOM = number("Room Number", at!(room));
+    GAME_TIME = number("Play Time (seconds)", at!(game_time));
+    STORY = number("Story Progress", at!(story));
+    OVERWORLD_CHARACTER = code("Overworld Character (Luca)", at!(overworld_character), tables::PARTY_MEMBERS.split_at(PARTY).0);
 
     // Side quests. The best times take three fields each: minutes, seconds and hundredths.
-    WOBBLY_MIN = number("Wobbly: best time min", 724, 1);
-    WOBBLY_SEC = number("Wobbly: sec", 725, 1);
-    WOBBLY_HUNDREDTHS = number("Wobbly: 1/100 s", 726, 1);
-    DODGER_MIN = number("Dodger: best time min", 727, 1);
-    DODGER_SEC = number("Dodger: sec", 728, 1);
-    DODGER_HUNDREDTHS = number("Dodger: 1/100 s", 729, 1);
-    HYPER_DODGER_MIN = number("Hyper Dodger: best time min", 730, 1);
-    HYPER_DODGER_SEC = number("Hyper Dodger: sec", 731, 1);
-    HYPER_DODGER_HUNDREDTHS = number("Hyper Dodger: 1/100 s", 732, 1);
-    CATCHER_MIN = number("Catcher: best time min", 733, 1);
-    CATCHER_SEC = number("Catcher: sec", 734, 1);
-    CATCHER_HUNDREDTHS = number("Catcher: 1/100 s", 735, 1);
-    MUSIC_SPHERES = up_to(71, "Music Spheres", 895, 1);
-    MOVIE_SPHERES = up_to(50, "Movie Spheres", 896, 1);
-    MUSIC_SPHERES_COPY = number("", 906, 1).role(Role::Derived);
-    MOVIE_SPHERES_COPY = number("", 907, 1).role(Role::Derived);
-    LIGHTNING_STRUCK = number("Total Struck Towards", 1084, 2);
-    LIGHTNING_DODGED = number("Total Dodges", 1086, 2);
-    LIGHTNING_IN_A_ROW = number("Consecutive Dodges", 1088, 2);
-    OAKA_GIL = field("Gil Donated to O'aka", 3168, 4, Kind::Float, LARGEST_FLOAT);
+    WOBBLY_MIN = number("Wobbly: best time min", at!(wobbly_min));
+    WOBBLY_SEC = number("Wobbly: sec", at!(wobbly_sec));
+    WOBBLY_HUNDREDTHS = number("Wobbly: 1/100 s", at!(wobbly_hundredths));
+    DODGER_MIN = number("Dodger: best time min", at!(dodger_min));
+    DODGER_SEC = number("Dodger: sec", at!(dodger_sec));
+    DODGER_HUNDREDTHS = number("Dodger: 1/100 s", at!(dodger_hundredths));
+    HYPER_DODGER_MIN = number("Hyper Dodger: best time min", at!(hyper_dodger_min));
+    HYPER_DODGER_SEC = number("Hyper Dodger: sec", at!(hyper_dodger_sec));
+    HYPER_DODGER_HUNDREDTHS = number("Hyper Dodger: 1/100 s", at!(hyper_dodger_hundredths));
+    CATCHER_MIN = number("Catcher: best time min", at!(catcher_min));
+    CATCHER_SEC = number("Catcher: sec", at!(catcher_sec));
+    CATCHER_HUNDREDTHS = number("Catcher: 1/100 s", at!(catcher_hundredths));
+    MUSIC_SPHERES = up_to(71, "Music Spheres", at!(music_spheres));
+    MOVIE_SPHERES = up_to(50, "Movie Spheres", at!(movie_spheres));
+    MUSIC_SPHERES_COPY = number("", at!(music_spheres_copy)).role(Role::Derived);
+    MOVIE_SPHERES_COPY = number("", at!(movie_spheres_copy)).role(Role::Derived);
+    LIGHTNING_STRUCK = number("Total Struck Towards", at!(lightning_struck));
+    LIGHTNING_DODGED = number("Total Dodges", at!(lightning_dodged));
+    LIGHTNING_IN_A_ROW = number("Consecutive Dodges", at!(lightning_in_a_row));
+    OAKA_GIL = field("Gil Donated to O'aka", at!(oaka_gil), Kind::Float, LARGEST_FLOAT);
     /// How many Al Bhed Primers the party holds.
-    PRIMER_COUNT = number("", 3212, 1).role(Role::Derived);
-    JECHT_SPHERES = number("Number Found", 3263, 1);
-    CACTUAR_STATUS = code("Status", 3267, 1, tables::CACTUAR_QUEST_STATUS);
-    CACTUAR_MISSIONS = number("Successful Missions", 3269, 1);
-    YOJIMBO_COMPATIBILITY = number("Yojimbo Compatibility", 15844, 1);
-    YOJIMBO_MODE = code("Yojimbo Compatibility Mode", 15848, 1, tables::YOJIMBO_MODES);
+    PRIMER_COUNT = number("", at!(primer_count)).role(Role::Derived);
+    JECHT_SPHERES = number("Number Found", at!(jecht_spheres_found));
+    CACTUAR_STATUS = code("Status", at!(cactuar_status), tables::CACTUAR_QUEST_STATUS);
+    CACTUAR_MISSIONS = number("Successful Missions", at!(cactuar_missions));
+    YOJIMBO_COMPATIBILITY = number("Yojimbo Compatibility", at!(yojimbo_compatibility));
+    YOJIMBO_MODE = code("Yojimbo Compatibility Mode", at!(yojimbo_mode), tables::YOJIMBO_MODES);
 
     // Totals.
-    BATTLES_FOUGHT = up_to(99_999_999, "Battles Fought", 15700, 4).game_goes_to(999_999_999);
-    GIL = up_to(99_999_999, "Gil", 15752, 4).game_goes_to(999_999_999);
-    TIDUS_OVERDRIVES = number("Tidus Overdrive Count", 15852, 4);
-    STEALS = number("Rikku's Successful Steals", 15856, 4);
-    BRIBES = number("Gil Spent on Bribes", 15860, 4);
+    BATTLES_FOUGHT = up_to(99_999_999, "Battles Fought", at!(battles_fought)).game_goes_to(999_999_999);
+    GIL = up_to(99_999_999, "Gil", at!(gil)).game_goes_to(999_999_999);
+    TIDUS_OVERDRIVES = number("Tidus Overdrive Count", at!(tidus_overdrives));
+    STEALS = number("Rikku's Successful Steals", at!(steals));
+    BRIBES = number("Gil Spent on Bribes", at!(bribes));
 
     // Blitzball, for each of the 60 players or 6 teams.
-    TEAM_SIZE = number("", 3252, 1).times(6).role(Role::Derived);
+    TEAM_SIZE = number("", at!(team_size)).role(Role::Derived);
     /// Techniques 1 to 30, then 31 to 60, in bits 1 to 30.
-    TECHS_KNOWN = bits(4652, 4, TECH_BITS).rows(2, 4 * 60).places(60);
+    TECHS_KNOWN = bits(at!(techs_known), TECH_BITS);
     /// Tech Finds.
-    TECHS_FOUND = bits(6732, 4, TECH_BITS).rows(2, 4 * 60).places(60);
-    TECHS_EQUIPPED = up_to(60, "", 5266, 1).rows(60, 5).places(5);
+    TECHS_FOUND = bits(at!(techs_found), TECH_BITS);
+    TECHS_EQUIPPED = up_to(60, "", at!(techs_equipped));
     /// How many technique slots are open.
-    TECH_SLOTS_OPEN = number("", 5566, 1).times(60).role(Role::Derived);
-    PLAYER_LEVEL = up_to(99, "Level", 5626, 1).times(60);
-    ROSTERS = up_to(60, "", 5702, 1).rows(6, 8).places(8);
+    TECH_SLOTS_OPEN = number("", at!(tech_slots_open)).role(Role::Derived);
+    PLAYER_LEVEL = up_to(99, "Level", at!(player_level));
+    ROSTERS = up_to(60, "", at!(rosters));
     /// Six teams, then the winners.
-    BRACKET = code("", 5784, 1, tables::BLITZ_TEAMS).times(14);
+    BRACKET = code("", at!(bracket), tables::BLITZ_TEAMS);
     /// A league is ten games.
-    LEAGUE_WINS = up_to(10, "Won", 5798, 1).times(6);
-    LEAGUE_LOSSES = up_to(10, "Lost", 5804, 1).times(6);
-    LEAGUE_ROUND = code("", 5810, 1, tables::BLITZ_LEAGUE_STATUS);
-    TOURNAMENT_STATUS = code("", 5855, 1, tables::BLITZ_TOURNAMENT_STATUS);
+    LEAGUE_WINS = up_to(10, "Won", at!(league_wins));
+    LEAGUE_LOSSES = up_to(10, "Lost", at!(league_losses));
+    LEAGUE_ROUND = code("", at!(league_round), tables::BLITZ_LEAGUE_STATUS);
+    TOURNAMENT_STATUS = code("", at!(tournament_status), tables::BLITZ_TOURNAMENT_STATUS);
     /// Lines drawn on the bracket for matches already won.
-    BRACKET_MARKERS = number("", 5958, 1).times(14).role(Role::Derived);
+    BRACKET_MARKERS = number("", at!(bracket_markers)).role(Role::Derived);
     /// Follows from the total games won.
-    BLITZ_RANK = number("", 5973, 1).role(Role::Derived);
-    PLAYER_CONTRACT = number("Contract (games left)", 5974, 1).times(60);
+    BLITZ_RANK = number("", at!(blitz_rank)).role(Role::Derived);
+    PLAYER_CONTRACT = number("Contract (games left)", at!(player_contract));
     /// Over every league and tournament.
-    GAMES_WON = number("Games Won", 6034, 2);
-    PLAYER_EXPERIENCE = up_to(9999, "Experience", 6036, 2).times(60);
-    PLAYER_LEAGUE_GOALS = number("League goals", 6356, 2).times(60);
-    PLAYER_TOURNAMENT_GOALS = number("Tournament goals", 6476, 2).times(60);
-    PLAYER_SALARY = number("Salary per game", 6596, 2).times(60);
+    GAMES_WON = number("Games Won", at!(games_won));
+    PLAYER_EXPERIENCE = up_to(9999, "Experience", at!(player_experience));
+    PLAYER_LEAGUE_GOALS = number("League goals", at!(player_league_goals));
+    PLAYER_TOURNAMENT_GOALS = number("Tournament goals", at!(player_tournament_goals));
+    PLAYER_SALARY = number("Salary per game", at!(player_salary));
     /// Places 1 to 3 of the league, then of the tournament, then the top scorers.
-    BLITZ_PRIZES = code("", 6716, 2, tables::BLITZ_PRIZES).times(8);
+    BLITZ_PRIZES = code("", at!(blitz_prizes), tables::BLITZ_PRIZES);
 
     // The sphere grid.
-    NODE_TYPES = code("", 8748, 1, tables::SPHERE_GRID_NODES).rows(860, 2);
+    NODE_TYPES = code("", at!(Node: kind), tables::SPHERE_GRID_NODES);
     /// Who activated the node, one bit for each party member.
-    NODE_ACTIVATED = bits(8749, 1, 0x7F).rows(860, 2);
+    NODE_ACTIVATED = bits(at!(Node: activated), 0x7F);
     /// Who walked along the link, with the same bits.
-    LINKS = bits(11308, 1, 0x7F).times(881).role(Role::Derived);
-    GRID_POSITIONS = up_to(859, "", 12588, 2).times(7);
+    LINKS = bits(at!(links), 0x7F).role(Role::Derived);
+    GRID_POSITIONS = up_to(859, "", at!(grid_positions));
     /// Which grid it is: bit 6 Standard, bit 7 Expert, neither Original. The rest of the byte is from the Config menu.
-    GRID_VERSION = bits(15693, 1, 0b1100_0000).role(Role::Apart).shared();
+    GRID_VERSION = bits(at!(settings_2), 0b1100_0000).role(Role::Apart).shared();
 
     // The party and its items.
-    AFFECTION = number("", 108, 4).times(7);
-    PARTY_ORDER = code("", 15768, 1, tables::PARTY_MEMBERS).times(18);
-    ITEM_CODES = code("", 16140, 2, tables::ITEMS).times(112);
-    ITEM_QUANTITIES = up_to(99, "", 16652, 1).times(112);
+    AFFECTION = number("", at!(affection));
+    PARTY_ORDER = code("", at!(party_order), tables::PARTY_MEMBERS);
+    ITEM_CODES = code("", at!(item_codes), tables::ITEMS);
+    ITEM_QUANTITIES = up_to(99, "", at!(item_quantities));
 
     // Equipment. Two-byte codes have their low byte first.
     /// A place in the owner's table of names, then 0x50 (0 for "-").
-    GEAR_NAME = number("", 17628, 2).per_gear();
+    GEAR_NAME = number("", at!(Gear: name));
     /// Bit 0 says so. The other bits aren't known.
-    GEAR_OCCUPIED = number("", 17630, 1).per_gear();
+    GEAR_OCCUPIED = number("", at!(Gear: occupied));
     /// The editor never writes it.
-    GEAR_ITEM_KIND = number("", 17631, 1).per_gear();
-    GEAR_OWNER = code("", 17632, 1, tables::PARTY_MEMBERS).per_gear();
+    GEAR_ITEM_KIND = number("", at!(Gear: item_kind));
+    GEAR_OWNER = code("", at!(Gear: owner), tables::PARTY_MEMBERS);
     /// 0 weapon, 1 armor.
-    GEAR_ARMOR = number("", 17633, 1).per_gear();
-    GEAR_EQUIPPED_ON = code("", 17634, 1, tables::PARTY_MEMBERS).per_gear();
+    GEAR_ARMOR = number("", at!(Gear: armor));
+    GEAR_EQUIPPED_ON = code("", at!(Gear: equipped_on), tables::PARTY_MEMBERS);
     /// The editor never writes it.
-    GEAR_UNKNOWN = number("", 17635, 1).per_gear();
-    GEAR_FORMULA = code("", 17636, 1, tables::DAMAGE_FORMULAS).per_gear();
-    GEAR_ATTACK_POWER = number("", 17637, 1).per_gear();
-    GEAR_CRITICAL = number("", 17638, 1).per_gear();
-    GEAR_CAPACITY = up_to(4, "", 17639, 1).per_gear();
-    GEAR_LOOK = code("", 17640, 2, tables::EQUIPMENT_APPEARANCE).per_gear();
-    GEAR_ABILITIES = code("", 17642, 2, tables::AUTO_ABILITIES).per_gear().places(4);
+    GEAR_ALWAYS_ZERO = number("", at!(Gear: zero_7));
+    GEAR_FORMULA = code("", at!(Gear: formula), tables::DAMAGE_FORMULAS);
+    GEAR_ATTACK_POWER = number("", at!(Gear: attack_power));
+    GEAR_CRITICAL = number("", at!(Gear: critical));
+    GEAR_CAPACITY = up_to(4, "", at!(Gear: capacity));
+    GEAR_LOOK = code("", at!(Gear: look), tables::EQUIPMENT_APPEARANCE);
+    GEAR_ABILITIES = code("", at!(Gear: abilities), tables::AUTO_ABILITIES);
 
     // Each character's numbers.
-    BASE_HP = up_to(HP_CAP_BREAK, "Base HP", 22032, 4).per_character();
-    BASE_MP = up_to(MP_CAP_BREAK, "Base MP", 22036, 4).per_character();
-    STRENGTH = number("Strength", 22040, 1).per_character();
-    DEFENSE = number("Defense", 22041, 1).per_character();
-    MAGIC = number("Magic", 22042, 1).per_character();
-    MAGIC_DEFENSE = number("Magic Defense", 22043, 1).per_character();
-    AGILITY = number("Agility", 22044, 1).per_character();
-    LUCK = number("Luck", 22045, 1).per_character();
-    EVASION = number("Evasion", 22046, 1).per_character();
-    ACCURACY = number("Accuracy", 22047, 1).per_character();
-    TOTAL_AP = up_to(999_999_999, "Total AP Earned", 22048, 4).per_character();
-    ABILITY_POINTS = up_to(999_999, "Ability Points", 22052, 4).per_character();
-    CURRENT_HP = up_to(HP_CAP_BREAK, "Current HP", 22056, 4).per_character();
-    CURRENT_MP = up_to(MP_CAP_BREAK, "Current MP", 22060, 4).per_character();
+    BASE_HP = up_to(HP_CAP_BREAK, "Base HP", at!(Character: base_hp));
+    BASE_MP = up_to(MP_CAP_BREAK, "Base MP", at!(Character: base_mp));
+    STRENGTH = number("Strength", at!(Character: strength));
+    DEFENSE = number("Defense", at!(Character: defense));
+    MAGIC = number("Magic", at!(Character: magic));
+    MAGIC_DEFENSE = number("Magic Defense", at!(Character: magic_defense));
+    AGILITY = number("Agility", at!(Character: agility));
+    LUCK = number("Luck", at!(Character: luck));
+    EVASION = number("Evasion", at!(Character: evasion));
+    ACCURACY = number("Accuracy", at!(Character: accuracy));
+    TOTAL_AP = up_to(999_999_999, "Total AP Earned", at!(Character: total_ap));
+    ABILITY_POINTS = up_to(999_999, "Ability Points", at!(Character: ability_points));
+    CURRENT_HP = up_to(HP_CAP_BREAK, "Current HP", at!(Character: current_hp));
+    CURRENT_MP = up_to(MP_CAP_BREAK, "Current MP", at!(Character: current_mp));
     /// With nodes and armor. The game works them out again when it loads a save.
-    MAX_HP = up_to(HP_CAP_BREAK, "Max HP", 22064, 4).per_character().role(Role::Derived);
-    MAX_MP = up_to(MP_CAP_BREAK, "Max MP", 22068, 4).per_character().role(Role::Derived);
-    ACTIVATION = code("", 22072, 1, tables::ACTIVATION).per_character();
+    MAX_HP = up_to(HP_CAP_BREAK, "Max HP", at!(Character: max_hp)).role(Role::Derived);
+    MAX_MP = up_to(MP_CAP_BREAK, "Max MP", at!(Character: max_mp)).role(Role::Derived);
+    ACTIVATION = code("", at!(Character: activation), tables::ACTIVATION);
     /// The number of the weapon and of the armor among the equipment.
-    WORN = number("", 22073, 1).per_character().places(2).role(Role::Derived);
+    WORN = number("", at!(Character: worn)).role(Role::Derived);
     /// Strength to Accuracy again, with everything added.
-    STAT_TOTALS = number("", 22075, 1).per_character().places(8).role(Role::Derived);
-    POISON_DAMAGE = number("Poison Damage %", 22083, 1).per_character();
-    OVERDRIVE_MODE = code("", 22084, 1, tables::OVERDRIVE_MODES).per_character();
-    OVERDRIVE_GAUGE = up_to(100, "Overdrive Gauge", 22085, 1).per_character();
-    OVERDRIVE_GAUGE_MAX = number("Overdrive Gauge Max", 22086, 1).per_character();
-    SPHERE_LEVEL = up_to(99, "Sphere Level", 22087, 1).per_character();
-    SPHERE_LEVELS_USED = number("Sphere Levels Used", 22088, 1).per_character();
-    ABILITIES = field("", 22090, 12, Kind::Flags(flags::CHARACTER_ABILITIES), 0).per_character();
-    BATTLES_JOINED = up_to(999_999, "Battles Fought", 22108, 4).per_character();
-    ENEMIES_DEFEATED = up_to(999_999, "Enemies Defeated", 22112, 4).per_character();
-    KNOCKED_OUT = up_to(999_999, "Times Knocked Out", 22116, 4).per_character();
-    OVERDRIVES_CHARGED = up_to(999_999, "Overdrives Charged", 22120, 4).per_character();
+    STAT_TOTALS = number("", at!(Character: stat_totals)).role(Role::Derived);
+    POISON_DAMAGE = number("Poison Damage %", at!(Character: poison_damage));
+    OVERDRIVE_MODE = code("", at!(Character: overdrive_mode), tables::OVERDRIVE_MODES);
+    OVERDRIVE_GAUGE = up_to(100, "Overdrive Gauge", at!(Character: overdrive_gauge));
+    OVERDRIVE_GAUGE_MAX = number("Overdrive Gauge Max", at!(Character: overdrive_gauge_max));
+    SPHERE_LEVEL = up_to(99, "Sphere Level", at!(Character: sphere_level));
+    SPHERE_LEVELS_USED = number("Sphere Levels Used", at!(Character: sphere_levels_used));
+    ABILITIES = field("", at!(Character: abilities), Kind::Flags(flags::CHARACTER_ABILITIES), 0);
+    BATTLES_JOINED = up_to(999_999, "Battles Fought", at!(Character: battles_joined));
+    ENEMIES_DEFEATED = up_to(999_999, "Enemies Defeated", at!(Character: enemies_defeated));
+    KNOCKED_OUT = up_to(999_999, "Times Knocked Out", at!(Character: knocked_out));
+    OVERDRIVES_CHARGED = up_to(999_999, "Overdrives Charged", at!(Character: overdrives_charged));
     /// By the number of the mode, unlike `flags::OVERDRIVE_MODE_COUNTERS`.
-    MODE_COUNTERS = number("", 22124, 2).per_character().places(20);
-    MODES_LEARNED = field("", 22164, 3, Kind::Flags(flags::OVERDRIVE_MODE_FLAGS), 0).per_character();
+    MODE_COUNTERS = number("", at!(Character: mode_counters));
+    MODES_LEARNED = field("", at!(Character: modes_learned), Kind::Flags(flags::OVERDRIVE_MODE_FLAGS), 0);
     /// For each aeon, among the bits for the commands they used in battle: the one for "Summon Aeon".
-    SUMMONED_BEFORE = bits(25076, 1, 0b1).rows(8, 44).shared();
+    SUMMONED_BEFORE = bits(SUMMON_AEON, 0b1).shared();
     /// With two more bytes about the name, see `misc`.
-    NAMES = field("", 25484, 20, Kind::Text, 0).times(18);
+    NAMES = field("", at!(names), Kind::Text, 0);
 }
 
 /// The largest whole number up to which a 32-bit float holds each one exactly.
 const LARGEST_FLOAT: u32 = 16_777_216;
+/// Command 256, Summon Aeon, for each aeon: bit 0 of byte 32 of the 44 they have.
+const SUMMON_AEON: At = At { offset: at!(moves_used).nth(crate::edit::FIRST_AEON).offset + 32, size: 1, rows: [(8, 44), (1, 0)] };
 /// Bits 1 to 30. Bits 0 and 31 are not techniques.
 const TECH_BITS: u32 = 0x7FFF_FFFE;
 /// How many of each fiend were captured. The fiends of `monsters::ARENA` are the fields, because two of the numbers have none.
-pub(crate) const CAPTURED: Field = up_to(monsters::MOST, "", 16972, 1).times(monsters::FIENDS);
+pub(crate) const CAPTURED: Field = up_to(monsters::MOST, "", at!(captured));
 
 /// Every field.
 pub fn fields() -> impl Iterator<Item = &'static Field> {

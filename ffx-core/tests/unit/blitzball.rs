@@ -25,7 +25,7 @@ fn finished() -> Save {
 #[test]
 fn an_import_copies_every_byte_java_does() {
     let mut s = later();
-    let other = Save { buf: s.buf.iter().map(|b| !b).collect() };
+    let other = Save::from_bytes(&s.bytes().iter().map(|b| !b).collect::<Vec<_>>()).unwrap();
     let before = s.clone();
     import_players(&mut s, &other).unwrap();
     let ranges = [3252..3258, 4652..5132, 5266..5686, 5702..5750, 5974..6034, 6036..6156, 6356..6716, 6732..7212];
@@ -80,7 +80,7 @@ fn restoring_techniques_refills_their_slot() {
     set_found(&mut s, TIDUS, 5, true).unwrap();
     assert!(techs_differ(&s, &from, TIDUS) && !techs_differ(&s, &from, WAKKA));
     restore_techs(&mut s, &from, TIDUS).unwrap();
-    assert!(s.buf == from.buf);
+    assert!(s.bytes() == from.bytes());
 
     // Sphere Shot, which he knew all along, was picked instead.
     set_known(&mut s, TIDUS, 1, false).unwrap();
@@ -91,7 +91,7 @@ fn restoring_techniques_refills_their_slot() {
     let mut s = from.clone();
     equip(&mut s, TIDUS, 0, 23).unwrap();
     restore_techs(&mut s, &from, TIDUS).unwrap();
-    assert!(s.buf == from.buf);
+    assert!(s.bytes() == from.bytes());
     // A slot emptied by hand stays empty.
     equip(&mut s, TIDUS, 0, 0).unwrap();
     learn_all(&mut s, TIDUS..TIDUS + 1).unwrap();
@@ -159,7 +159,7 @@ fn edits_stay_in_their_bytes() {
         let mut t = s.clone();
         t.finalize(true);
         assert!(changed(&s, &t).iter().all(|i| (26..48).contains(i) || *i == 16384 || (25844..25846).contains(i)));
-        if !seen.insert(s.buf[4652..7212].to_vec()) {
+        if !seen.insert(s.bytes()[4652..7212].to_vec()) {
             continue;
         }
         let check = |own: Vec<Range<usize>>, edit: &dyn Fn(&mut Save) -> R| {
@@ -290,7 +290,7 @@ fn rosters_stay_whole() {
 fn no_signing_breaks_a_real_state() {
     let mut seen = std::collections::HashSet::new();
     for s in states() {
-        if !seen.insert(s.buf[ROSTERS..ROSTERS + 48].to_vec()) {
+        if !seen.insert(s.bytes()[ROSTERS..ROSTERS + 48].to_vec()) {
             continue;
         }
         for team in 0..TEAMS.len() {
@@ -367,7 +367,7 @@ fn bulk_actions_match_java() {
     let mut u = early();
     let before = u.clone();
     import_players(&mut u, &t).unwrap();
-    assert_eq!(u.buf[4652..5132], t.buf[4652..5132]);
+    assert_eq!(u.bytes()[4652..5132], t.bytes()[4652..5132]);
     assert_eq!(games_won(&u), games_won(&before));
     assert!(problems(&u).is_empty());
     assert!(changed(&before, &u).iter().all(|&i| (3252..3258).contains(&i) || (4652..7212).contains(&i)));

@@ -6,12 +6,10 @@
 //! Most names are from Karifean/FFXDataParser (MIT), which reads them from the game's scripts. Its offsets are 64
 //! lower. The others come from comparing saves and other research; docs/DEVELOPMENT.md has the details.
 
-use crate::actions;
-use crate::bits::RUSTY_SWORD_FLAGS;
-use crate::blitzball::LEAGUE_TEAMS;
 use crate::chapter;
 use crate::edit::{self, CHARACTERS, CHARACTER_COUNT};
 use crate::flags::CHARACTER_STRIDE;
+use crate::layout::{self, at, At, State, Switch, OMEGA_RUINS_CHESTS, OMEGA_RUINS_SWITCH};
 use crate::monsters;
 use crate::save::{Save, SAVE_LEN};
 use crate::schema;
@@ -124,8 +122,8 @@ const PARTY: usize = 6;
 const RECORDS: usize = 7;
 
 /// One bit for each monster, by the number of its file.
-const MET: usize = 17484;
-const DEFEATED: usize = 17548;
+const MET: At = at!(monsters_met);
+const DEFEATED: At = at!(monsters_defeated);
 
 const FIRST_CHARACTER: usize = edit::CHARACTERS_OFFSET;
 const CHARACTERS_END: usize = FIRST_CHARACTER + CHARACTER_STRIDE * CHARACTER_COUNT;
@@ -151,9 +149,7 @@ pub static GROUPS: &[Group] = &[
 /// A named value, or a row of `count` alike.
 pub(crate) struct Named {
     group: usize,
-    offset: usize,
-    size: usize,
-    count: usize,
+    at: At,
     /// "#" stands for the number in the row, from 1.
     pub(crate) name: &'static str,
     pub(crate) note: &'static str,
@@ -161,22 +157,16 @@ pub(crate) struct Named {
     float: bool,
 }
 
-const fn partly(group: usize, offset: usize, size: usize, name: &'static str, note: &'static str) -> Named {
-    Named { group, offset, size, count: 1, name, note, sure: Sure::Partly, float: false }
+const fn partly(group: usize, at: At, name: &'static str, note: &'static str) -> Named {
+    Named { group, at, name, note, sure: Sure::Partly, float: false }
 }
 
-const fn guess(group: usize, offset: usize, size: usize, name: &'static str, note: &'static str) -> Named {
-    Named { sure: Sure::Guess, ..partly(group, offset, size, name, note) }
+const fn guess(group: usize, at: At, name: &'static str, note: &'static str) -> Named {
+    Named { sure: Sure::Guess, ..partly(group, at, name, note) }
 }
 
-const fn float(group: usize, offset: usize, name: &'static str) -> Named {
-    Named { float: true, ..partly(group, offset, 4, name, "") }
-}
-
-impl Named {
-    const fn times(self, count: usize) -> Named {
-        Named { count, ..self }
-    }
+const fn float(group: usize, at: At, name: &'static str) -> Named {
+    Named { float: true, ..partly(group, at, name, "") }
 }
 
 const SWITCHES: &str = "Each bit is a switch. Which one does what isn't known.";
@@ -185,147 +175,148 @@ const MAP: &str = "Each bit is one square of the map, on when you have been ther
 const EXTRA_BIT: &str = "One of its bits is changed along with a checkbox elsewhere in the editor.";
 
 pub(crate) static NAMED: &[Named] = &[
-    partly(PLACES, 559, 1, "Moonflow, part 1", SWITCHES),
-    partly(PLACES, 560, 1, "Moonflow, part 2", SWITCHES),
-    partly(PLACES, 561, 1, "Via Purifico, part 1", SWITCHES),
-    partly(PLACES, 562, 1, "Via Purifico, part 2", "Each bit is a switch. Bit 7 is a chest at Besaid Falls."),
-    partly(PLACES, 563, 1, "Moonflow, part 3", SWITCHES),
-    partly(PLACES, 702, 1, "Mushroom Rock Road", SWITCHES),
-    partly(PLACES, 705, 1, "Calm Lands treasure", CHESTS),
-    partly(PLACES, 762, 1, "Bikanel treasure, part #", CHESTS).times(3),
-    partly(PLACES, 833, 1, "Besaid Village treasure", CHESTS),
-    partly(PLACES, 1004, 1, "Kilika Forest treasure", CHESTS),
-    partly(PLACES, 1009, 1, "Besaid treasure", CHESTS),
-    partly(PLACES, 1017, 1, "Macalania treasure", CHESTS),
-    partly(PLACES, actions::OMEGA_TREASURE, 1, "Omega Ruins, part 1", "Reset Omega Ruins Treasure clears bits 3 to 7."),
-    partly(PLACES, actions::OMEGA_TREASURE + 1, 1, "Omega Ruins, part 2", "Reset Omega Ruins Treasure clears bits 0 and 1."),
-    partly(PLACES, 1024, 1, "Home", SWITCHES),
-    partly(PLACES, 1073, 1, "Thunder Plains", SWITCHES),
-    partly(PLACES, 1169, 1, "Places visited by airship", SWITCHES),
-    partly(PLACES, actions::AIRSHIP_DESTINATIONS, 1, "Airship destinations, part 1", "Probably bit 4 is Besaid Ruins 1, 5 Mushroom Rock, 6 Besaid Ruins 2, 7 Besaid Falls."),
-    partly(PLACES, actions::AIRSHIP_DESTINATIONS + 1, 1, "Airship destinations, part 2", "Probably bit 0 is Mi'ihen Ruins, 1 Battle Site, 2 Sanubia Sands."),
-    partly(PLACES, 3268, 1, "Between the talk with Djose's fayth and boarding the airship", "0 or 1."),
+    partly(PLACES, at!(moonflow_1), "Moonflow, part 1", SWITCHES),
+    partly(PLACES, at!(moonflow_2), "Moonflow, part 2", SWITCHES),
+    partly(PLACES, at!(via_purifico_1), "Via Purifico, part 1", SWITCHES),
+    partly(PLACES, at!(via_purifico_2), "Via Purifico, part 2", "Each bit is a switch. Bit 7 is a chest at Besaid Falls."),
+    partly(PLACES, at!(moonflow_3), "Moonflow, part 3", SWITCHES),
+    partly(PLACES, at!(mushroom_rock_road), "Mushroom Rock Road", SWITCHES),
+    partly(PLACES, at!(calm_lands_treasure), "Calm Lands treasure", CHESTS),
+    partly(PLACES, at!(bikanel_treasure), "Bikanel treasure, part #", CHESTS),
+    partly(PLACES, at!(besaid_village_treasure), "Besaid Village treasure", CHESTS),
+    partly(PLACES, at!(kilika_forest_treasure), "Kilika Forest treasure", CHESTS),
+    partly(PLACES, at!(besaid_treasure), "Besaid treasure", CHESTS),
+    partly(PLACES, at!(macalania_treasure), "Macalania treasure", CHESTS),
+    partly(PLACES, at!(omega_ruins_1), "Omega Ruins, part 1", "Bits 3 to 7 are probably chests, and Reset Omega Ruins Treasure clears them. What bit 0 does isn't known."),
+    partly(PLACES, at!(omega_ruins_2), "Omega Ruins, part 2", "Bits 0 and 1 are probably chests, and Reset Omega Ruins Treasure clears them."),
+    partly(PLACES, at!(home), "Home", SWITCHES),
+    partly(PLACES, at!(thunder_plains), "Thunder Plains", SWITCHES),
+    partly(PLACES, at!(airship_visited), "Places visited by airship", SWITCHES),
+    partly(PLACES, at!(airship_destinations_1), "Airship destinations, part 1", "Probably bit 4 is Besaid Ruins 1, 5 Mushroom Rock, 6 Besaid Ruins 2, 7 Besaid Falls."),
+    partly(PLACES, at!(airship_destinations_2), "Airship destinations, part 2", "Probably bit 0 is Mi'ihen Ruins, 1 Battle Site, 2 Sanubia Sands."),
+    partly(PLACES, at!(after_djose_fayth), "Between the talk with Djose's fayth and boarding the airship", "0 or 1."),
 
-    partly(QUESTS, 684, 1, "Riding a chocobo", SWITCHES),
-    partly(QUESTS, RUSTY_SWORD_FLAGS[0].offset, 1, "Rusty Sword, part 1", EXTRA_BIT),
-    partly(QUESTS, 697, 1, "Calm Lands quests", SWITCHES),
-    partly(QUESTS, RUSTY_SWORD_FLAGS[1].offset, 1, "Rusty Sword, part 2, and Catcher Chocobo", EXTRA_BIT),
-    partly(QUESTS, 710, 1, "Celestial Mirror", "Ticking the Celestial Mirror sets bits 2 to 4."),
-    partly(QUESTS, 711, 1, "Fights with Belgemine", SWITCHES),
-    partly(QUESTS, 712, 1, "Answer given when hiring Yojimbo", ""),
-    partly(QUESTS, 715, 1, "Unlocking the Monster Arena", SWITCHES),
-    partly(QUESTS, 716, 1, "Monster Arena, Area and Species Conquest, part #", SWITCHES).times(4),
-    partly(QUESTS, 720, 1, "Monster Arena, Original Creations, part #", SWITCHES).times(4),
-    guess(QUESTS, 741, 1, "Second Catcher Chocobo switch", EXTRA_BIT),
-    partly(QUESTS, actions::SANDRAGORAS, 1, "Sandragoras on Bikanel, part 1", "Reset Bikanel Island Sandragoras clears bits 0 and 1."),
-    partly(QUESTS, actions::SANDRAGORAS + 1, 1, "Sandragoras on Bikanel, part 2", "Reset Bikanel Island Sandragoras sets it to 0."),
-    partly(QUESTS, 816, 1, "Energy Blast", "Progress towards Valefor's second overdrive."),
-    partly(QUESTS, 832, 1, "Remiem Temple", SWITCHES),
-    guess(QUESTS, actions::DARK_VALEFOR_GLITCH, 1, "How far the talk with a Besaid villager is, part #", "Fix Dark Valefor Glitch writes this.").times(actions::DARK_VALEFOR_FIX.len()),
-    partly(QUESTS, 959, 1, "Skip the Jecht intro scenes", "Left over from the developers. 0 or 1."),
-    guess(QUESTS, 961, 1, "Second Geosgaeno switch", EXTRA_BIT),
-    partly(QUESTS, actions::LIGHTNING_PRIZES[0], 1, "Lightning dodging prizes", "Get all prizes under Lightning Dodging changes bits 1 to 3."),
-    partly(QUESTS, 1144, 1, "Wakka's blitzball power", ""),
-    partly(QUESTS, 1152, 1, "Blitzball movement", "0 is Auto, 1 is Manual A, 2 is Manual B."),
-    partly(QUESTS, 3172, 1, "Prices chosen for O'aka in Macalania", ""),
-    partly(QUESTS, 3177, 1, "How well Belgemine knows you", ""),
-    partly(QUESTS, 3184, 1, "Aeons beaten at Remiem Temple", ""),
-    partly(QUESTS, 3190, 1, "Save sphere tips", "Only bits 0 to 2 are known."),
-    partly(QUESTS, 3193, 1, "Celestial weapons found", "The game's scripts never use bit 7."),
-    float(QUESTS, 3196, "Calm Lands chocobo, X position"),
-    float(QUESTS, 3200, "Calm Lands chocobo, Y position"),
-    float(QUESTS, 3204, "Calm Lands chocobo, Z position"),
-    float(QUESTS, 3208, "Calm Lands chocobo, direction"),
-    partly(QUESTS, 3228, 1, "Seals for Anima", SWITCHES),
-    partly(QUESTS, 3244, 1, "Celestial weapons with the crest", "The game's scripts never use bit 7."),
-    partly(QUESTS, 3245, 1, "Celestial weapons with crest and sigil", "The game's scripts never use bit 7."),
-    partly(QUESTS, 3247, 1, "Fight started by a red butterfly", "0 or 1."),
-    partly(QUESTS, 3259, 1, "Optional aeons", "What bit 3 does isn't known. It is set along with Yojimbo's."),
-    partly(QUESTS, 3260, 1, "Jecht's Spheres found, part 1", "Probably bit 0 is Besaid, 2 Moonflow, 3 Mi'ihen, 5 S.S. Liki."),
-    guess(QUESTS, 3261, 1, "Jecht's Spheres found, part 2", "Probably bit 0 is Mushroom Rock Road."),
-    guess(QUESTS, 3262, 1, "Jecht's Spheres found, part 3", "0 in every save checked."),
-    partly(QUESTS, 3264, 1, "Key items that strengthen aeons", "Bit 0 is Summoner's Soul, 1 Aeon's Soul. The key items have their own bits too."),
-    partly(QUESTS, 3270, 1, "Al Bhed Primer instructions seen", "0 or 1."),
-    partly(QUESTS, 3271, 1, "Remiem race treasure", "Bit 1 is changed along with the two mirrors."),
-    partly(QUESTS, 3273, 1, "Dark Valefor", SWITCHES),
-    partly(QUESTS, 3274, 1, "Dark Ifrit", SWITCHES),
-    partly(QUESTS, 3275, 1, "Dark Ixion", SWITCHES),
-    partly(QUESTS, 3276, 1, "Dark Shiva", SWITCHES),
-    partly(QUESTS, 3277, 1, "Dark Bahamut", SWITCHES),
-    partly(QUESTS, 3278, 1, "Dark Yojimbo", SWITCHES),
-    partly(QUESTS, 3279, 1, "Dark Anima", SWITCHES),
-    partly(QUESTS, 3280, 1, "Dark Magus Sisters", SWITCHES),
-    partly(QUESTS, 3281, 1, "Unlocking Penance", ""),
+    partly(QUESTS, at!(riding_chocobo), "Riding a chocobo", SWITCHES),
+    partly(QUESTS, at!(rusty_sword_1), "Rusty Sword, part 1", EXTRA_BIT),
+    partly(QUESTS, at!(calm_lands_quests), "Calm Lands quests", SWITCHES),
+    partly(QUESTS, at!(rusty_sword_2), "Rusty Sword, part 2, and Catcher Chocobo", EXTRA_BIT),
+    partly(QUESTS, at!(celestial_mirror_story), "Celestial Mirror", "Ticking the Celestial Mirror sets bits 2 to 4."),
+    partly(QUESTS, at!(belgemine_fights), "Fights with Belgemine", SWITCHES),
+    partly(QUESTS, at!(yojimbo_answer), "Answer given when hiring Yojimbo", ""),
+    partly(QUESTS, at!(monster_arena_unlocked), "Unlocking the Monster Arena", SWITCHES),
+    partly(QUESTS, at!(arena_conquests), "Monster Arena, Area and Species Conquest, part #", SWITCHES),
+    partly(QUESTS, at!(arena_originals), "Monster Arena, Original Creations, part #", SWITCHES),
+    guess(QUESTS, at!(catcher_2), "Second Catcher Chocobo switch", EXTRA_BIT),
+    partly(QUESTS, at!(sandragoras_1), "Sandragoras on Bikanel, part 1", "Reset Bikanel Island Sandragoras clears bits 0 and 1."),
+    partly(QUESTS, at!(sandragoras_2), "Sandragoras on Bikanel, part 2", "Reset Bikanel Island Sandragoras sets it to 0."),
+    partly(QUESTS, at!(energy_blast), "Energy Blast", "Progress towards Valefor's second overdrive."),
+    partly(QUESTS, at!(remiem_temple), "Remiem Temple", SWITCHES),
+    guess(QUESTS, at!(besaid_villager_talk), "How far the talk with a Besaid villager is, part #", "Fix Dark Valefor Glitch writes this."),
+    partly(QUESTS, at!(skip_jecht_intro), "Skip the Jecht intro scenes", "Left over from the developers. 0 or 1."),
+    guess(QUESTS, at!(geosgaeno_2), "Second Geosgaeno switch", EXTRA_BIT),
+    partly(QUESTS, at!(lightning_prizes), "Lightning dodging prizes", "Get all prizes under Lightning Dodging changes bits 1 to 3."),
+    partly(QUESTS, at!(wakka_blitzball_power), "Wakka's blitzball power", ""),
+    partly(QUESTS, at!(blitzball_movement), "Blitzball movement", "0 is Auto, 1 is Manual A, 2 is Manual B."),
+    partly(QUESTS, at!(oaka_prices), "Prices chosen for O'aka in Macalania", ""),
+    partly(QUESTS, at!(belgemine_knows_you), "How well Belgemine knows you", ""),
+    partly(QUESTS, at!(remiem_aeons_beaten), "Aeons beaten at Remiem Temple", ""),
+    partly(QUESTS, at!(save_sphere_tips), "Save sphere tips", "Only bits 0 to 2 are known."),
+    partly(QUESTS, at!(celestial_weapons_found), "Celestial weapons found", "The game's scripts never use bit 7."),
+    float(QUESTS, at!(chocobo_x), "Calm Lands chocobo, X position"),
+    float(QUESTS, at!(chocobo_y), "Calm Lands chocobo, Y position"),
+    float(QUESTS, at!(chocobo_z), "Calm Lands chocobo, Z position"),
+    float(QUESTS, at!(chocobo_direction), "Calm Lands chocobo, direction"),
+    partly(QUESTS, at!(anima_seals), "Seals for Anima", SWITCHES),
+    partly(QUESTS, at!(celestial_crests), "Celestial weapons with the crest", "The game's scripts never use bit 7."),
+    partly(QUESTS, at!(celestial_sigils), "Celestial weapons with crest and sigil", "The game's scripts never use bit 7."),
+    partly(QUESTS, at!(butterfly_fight), "Fight started by a red butterfly", "0 or 1."),
+    partly(QUESTS, at!(optional_aeons), "Optional aeons", "What bit 3 does isn't known. It is set along with Yojimbo's."),
+    partly(QUESTS, at!(jecht_spheres_1), "Jecht's Spheres found, part 1", "Probably bit 0 is Besaid, 2 Moonflow, 3 Mi'ihen, 5 S.S. Liki."),
+    guess(QUESTS, at!(jecht_spheres_2), "Jecht's Spheres found, part 2", "Probably bit 0 is Mushroom Rock Road."),
+    guess(QUESTS, at!(jecht_spheres_3), "Jecht's Spheres found, part 3", "0 in every save checked."),
+    partly(QUESTS, at!(aeon_key_items), "Key items that strengthen aeons", "Bit 0 is Summoner's Soul, 1 Aeon's Soul. The key items have their own bits too."),
+    partly(QUESTS, at!(primer_help_seen), "Al Bhed Primer instructions seen", "0 or 1."),
+    partly(QUESTS, at!(remiem_race_treasure), "Remiem race treasure", "Bit 1 is changed along with the two mirrors."),
+    partly(QUESTS, at!(dark_valefor), "Dark Valefor", SWITCHES),
+    partly(QUESTS, at!(dark_ifrit), "Dark Ifrit", SWITCHES),
+    partly(QUESTS, at!(dark_ixion), "Dark Ixion", SWITCHES),
+    partly(QUESTS, at!(dark_shiva), "Dark Shiva", SWITCHES),
+    partly(QUESTS, at!(dark_bahamut), "Dark Bahamut", SWITCHES),
+    partly(QUESTS, at!(dark_yojimbo), "Dark Yojimbo", SWITCHES),
+    partly(QUESTS, at!(dark_anima), "Dark Anima", SWITCHES),
+    partly(QUESTS, at!(dark_magus_sisters), "Dark Magus Sisters", SWITCHES),
+    partly(QUESTS, at!(penance), "Unlocking Penance", ""),
 
-    partly(LOCATION, chapter::PLACE_NAMES[0], 2, "Place name on the load screen", ""),
-    guess(LOCATION, 30, 1, "Load screen", ""),
-    partly(LOCATION, chapter::ROOMS[1], 2, "Room, second copy", ""),
-    guess(LOCATION, chapter::ROOMS_BEFORE[1], 2, "Room before this one, second copy", ""),
-    guess(LOCATION, chapter::MAP_ROOMS[1], 2, "Room's number on the area map, second copy", ""),
-    guess(LOCATION, chapter::MAP_ROOMS_BEFORE[1], 2, "Room before this one on the area map, second copy", ""),
-    partly(LOCATION, chapter::PLACE_NAMES[1], 2, "Place name, second copy", ""),
-    partly(LOCATION, chapter::ROOMS[2], 2, "Room, third copy", ""),
-    guess(LOCATION, chapter::ROOMS_BEFORE[0], 2, "Room before this one", ""),
-    guess(LOCATION, chapter::MAP_ROOMS[0], 2, "Room's number on the area map", ""),
-    guess(LOCATION, chapter::MAP_ROOMS_BEFORE[0], 2, "Room before this one on the area map", ""),
-    guess(LOCATION, chapter::OPENING_PLAYED, 1, "Set by the opening", "0 in a new game, 7 once the story is at Baaj Temple."),
-    partly(LOCATION, 3220, 2, "Room of the last save sphere used", ""),
-    partly(LOCATION, 3224, 1, "Entrance of the last save sphere used", ""),
-    partly(LOCATION, 3232, 4, "Where the airship is", "Set from the last save sphere used."),
-    partly(LOCATION, 3240, 4, "Notes about a battle", "Used for several fights, such as Evrae Altana's HP."),
-    partly(LOCATION, 3248, 4, "Music to go back to after resting", ""),
+    partly(LOCATION, at!(place_name), "Place name on the load screen", ""),
+    guess(LOCATION, at!(load_screen), "Load screen", ""),
+    partly(LOCATION, at!(room_copy_2), "Room, second copy", ""),
+    guess(LOCATION, at!(room_before_copy), "Room before this one, second copy", ""),
+    guess(LOCATION, at!(map_room_copy), "Room's number on the area map, second copy", ""),
+    guess(LOCATION, at!(map_room_before_copy), "Room before this one on the area map, second copy", ""),
+    partly(LOCATION, at!(place_name_copy), "Place name, second copy", ""),
+    partly(LOCATION, at!(room_copy_3), "Room, third copy", ""),
+    guess(LOCATION, at!(room_before), "Room before this one", ""),
+    guess(LOCATION, at!(map_room), "Room's number on the area map", ""),
+    guess(LOCATION, at!(map_room_before), "Room before this one on the area map", ""),
+    guess(LOCATION, at!(opening_played), "Set by the opening", "0 in a new game, 7 once the story is at Baaj Temple."),
+    partly(LOCATION, at!(save_sphere_room), "Room of the last save sphere used", ""),
+    partly(LOCATION, at!(save_sphere_entrance), "Entrance of the last save sphere used", ""),
+    partly(LOCATION, at!(airship_place), "Where the airship is", "Set from the last save sphere used."),
+    partly(LOCATION, at!(battle_notes), "Notes about a battle", "Used for several fights, such as Evrae Altana's HP."),
+    partly(LOCATION, at!(music_after_resting), "Music to go back to after resting", ""),
 
-    guess(TALK, 3351, 1, "Battle lines heard, part #", SWITCHES).times(120),
-    guess(TALK, 3471, 1, "How much Tidus talks in battle", ""),
-    guess(TALK, 3472, 1, "How much Wakka talks in battle", ""),
-    guess(TALK, 3473, 1, "How much Yuna talks in battle", ""),
-    guess(TALK, 3474, 1, "How much Lulu talks in battle", ""),
-    guess(TALK, 3475, 1, "How much Rikku talks in battle", ""),
-    guess(TALK, 3476, 1, "How much Auron talks in battle", ""),
-    guess(TALK, 3477, 1, "How much Kimahri talks in battle", "Seems to be unused."),
+    guess(TALK, at!(battle_lines), "Battle lines heard, part #", SWITCHES),
+    guess(TALK, at!(talk_tidus), "How much Tidus talks in battle", ""),
+    guess(TALK, at!(talk_wakka), "How much Wakka talks in battle", ""),
+    guess(TALK, at!(talk_yuna), "How much Yuna talks in battle", ""),
+    guess(TALK, at!(talk_lulu), "How much Lulu talks in battle", ""),
+    guess(TALK, at!(talk_rikku), "How much Rikku talks in battle", ""),
+    guess(TALK, at!(talk_auron), "How much Auron talks in battle", ""),
+    guess(TALK, at!(talk_kimahri), "How much Kimahri talks in battle", "Seems to be unused."),
 
-    guess(MATCH, 5132, 4, "Techniques 1 to 30 being learned, player #", "").times(16),
-    guess(MATCH, 5196, 4, "Techniques 31 to 60 being learned, player #", "").times(16),
-    partly(MATCH, 5686, 1, "Experience to add after the match, player #", "").times(16),
-    partly(MATCH, 5758, 1, "Aurochs' score", ""),
-    partly(MATCH, 5759, 1, "Opponent's score", ""),
-    partly(MATCH, 5760, 1, "Second half", "0 or 1."),
-    partly(MATCH, 5761, 1, "Marked player #", "").times(16),
-    partly(MATCH, 5777, 1, "Opponent", "Teams: 0 Goers, 1 Beasts, 2 Psyches, 3 Fangs, 4 Glories, 5 Aurochs."),
-    partly(MATCH, LEAGUE_TEAMS, 1, "League line-up, team #", "").times(6),
-    partly(MATCH, 5811, 1, "Current matches, team #", "In pairs.").times(6),
-    partly(MATCH, 5817, 1, "Which match is the Aurochs'", ""),
-    partly(MATCH, 5818, 1, "Kind of game", "0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data."),
-    partly(MATCH, 5857, 1, "Goals in the match", ""),
-    partly(MATCH, 5858, 1, "Goal #, who scored", "").times(100),
-    partly(MATCH, 5972, 1, "Aurochs listed on the left", "0 or 1."),
-    partly(MATCH, 6156, 2, "Goal #, when", "").times(100),
+    guess(MATCH, at!(techs_learning_1), "Techniques 1 to 30 being learned, player #", ""),
+    guess(MATCH, at!(techs_learning_2), "Techniques 31 to 60 being learned, player #", ""),
+    partly(MATCH, at!(match_experience), "Experience to add after the match, player #", ""),
+    partly(MATCH, at!(aurochs_score), "Aurochs' score", ""),
+    partly(MATCH, at!(opponent_score), "Opponent's score", ""),
+    partly(MATCH, at!(second_half), "Second half", "0 or 1."),
+    partly(MATCH, at!(marked_players), "Marked player #", ""),
+    partly(MATCH, at!(opponent), "Opponent", "Teams: 0 Goers, 1 Beasts, 2 Psyches, 3 Fangs, 4 Glories, 5 Aurochs."),
+    partly(MATCH, at!(league_teams), "League line-up, team #", ""),
+    partly(MATCH, at!(current_matches), "Current matches, team #", "In pairs."),
+    partly(MATCH, at!(aurochs_match), "Which match is the Aurochs'", ""),
+    partly(MATCH, at!(kind_of_game), "Kind of game", "0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data."),
+    partly(MATCH, at!(goals_in_match), "Goals in the match", ""),
+    partly(MATCH, at!(goal_scorers), "Goal #, who scored", ""),
+    partly(MATCH, at!(aurochs_on_left), "Aurochs listed on the left", "0 or 1."),
+    partly(MATCH, at!(goal_times), "Goal #, when", ""),
 
-    guess(MONSTERS, monsters::CAPTURED + 43, 1, "Captured monster without a name", "The finished game has no fiend with this number."),
-    partly(MONSTERS, monsters::CAPTURED + 59, 1, "Captured Piranha", "The Monster Arena doesn't list it."),
-    partly(MONSTERS, MET, 1, "Monsters met, part #", "One bit for each kind of monster.").times(64),
-    partly(MONSTERS, DEFEATED, 1, "Monsters defeated, part #", "One bit for each kind of monster.").times(64),
+    guess(MONSTERS, at!(captured).nth(43), "Captured monster without a name", "The finished game has no fiend with this number."),
+    partly(MONSTERS, at!(captured).nth(59), "Captured Piranha", "The Monster Arena doesn't list it."),
+    partly(MONSTERS, at!(monsters_met), "Monsters met, part #", "One bit for each kind of monster."),
+    partly(MONSTERS, at!(monsters_defeated), "Monsters defeated, part #", "One bit for each kind of monster."),
 
-    guess(RECORDS, 1580, 1, "Soundtrack", "Probably 0 is arranged and 1 is original."),
-    guess(RECORDS, 136, 4, "Affection of Seymour", "0 in every save checked."),
-    partly(RECORDS, 140, 1, "Rooms where affection was gained, part #", "One bit for each room, counted from room 0.").times(80),
-    partly(RECORDS, 13644, 1, "Explored part of the map, Sea of Sorrow, part #", MAP).times(512),
-    guess(RECORDS, 14156, 1, "Explored part of the map, City of Dying Dreams, part #", MAP).times(512),
-    partly(RECORDS, 14668, 1, "Explored part of the map, Omega Ruins, part #", MAP).times(1024),
-    partly(RECORDS, 15692, 1, "Settings, part 1", "Bit 2 is the controller setting, 3 hiragana."),
-    guess(RECORDS, 15693, 1, "Settings, part 2", "Bit 0 is voices. Bit 3 is probably the aeon animations, full when set. Bit 5 is the PS2 hard disk."),
-    partly(RECORDS, 15756, 4, "Random seed", ""),
-    partly(RECORDS, 15884, 1, "Help messages shown, part #", "One bit for each message. Which one isn't known.").times(256),
-    guess(RECORDS, 16908, 1, "Items ever obtained, part #", "One bit for each item number. Some items you own can be missing.").times(32),
-    guess(RECORDS, 16940, 1, "Items ever used, part #", "One bit for each item number.").times(32),
-    partly(RECORDS, 24692, 4, "Moves used, part #", "11 parts for each character, in the order of the characters. One bit for each move.").times(198),
+    guess(RECORDS, at!(soundtrack), "Soundtrack", "Probably 0 is arranged and 1 is original."),
+    guess(RECORDS, at!(affection_of_seymour), "Affection of Seymour", "0 in every save checked."),
+    partly(RECORDS, at!(affection_rooms), "Rooms where affection was gained, part #", "One bit for each room, counted from room 0."),
+    partly(RECORDS, at!(explored_sea_of_sorrow), "Explored part of the map, Sea of Sorrow, part #", MAP),
+    guess(RECORDS, at!(explored_dying_dreams), "Explored part of the map, City of Dying Dreams, part #", MAP),
+    partly(RECORDS, at!(explored_omega_ruins), "Explored part of the map, Omega Ruins, part #", MAP),
+    partly(RECORDS, at!(settings_1), "Settings, part 1", "Bit 2 is the controller setting, 3 hiragana."),
+    guess(RECORDS, at!(settings_2), "Settings, part 2", "Bit 0 is voices. Bit 3 is probably the aeon animations, full when set. Bit 5 is the PS2 hard disk."),
+    partly(RECORDS, at!(random_seed), "Random seed", ""),
+    partly(RECORDS, at!(help_shown), "Help messages shown, part #", "One bit for each message. Which one isn't known."),
+    guess(RECORDS, at!(items_ever_held), "Items ever obtained, part #", "One bit for each item number. Some items you own can be missing."),
+    guess(RECORDS, at!(items_ever_used), "Items ever used, part #", "One bit for each item number."),
+    partly(RECORDS, at!(moves_used), "Moves used, part #", "11 parts for each character, in the order of the characters. One bit for each move."),
 ];
 
-/// Named values that every character has, with Tidus's offset.
+/// Named values that every character has.
 pub(crate) static PER_CHARACTER: &[Named] = &[
-    partly(PARTY, edit::EFFECTS_OFFSET, 1, "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
-    partly(PARTY, 22103, 1, "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
-    partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."),
+    guess(PARTY, at!(Character: name_in_list), "Place in a list of names", "Where the original name starts in a list of all names, one after the other."),
+    partly(PARTY, at!(Character: worn_effects_1), "Effects of worn abilities, part 1", "The game works it out again. Bit 0 is Sensor."),
+    partly(PARTY, at!(Character: worn_effects_2), "Effects of worn abilities, part 2", "The game works it out again. Bit 3 is Auto-Med, 4 Auto-Phoenix, 5 Piercing."),
+    partly(PARTY, at!(Character: worn_effects_3), "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."),
 ];
 
 /// Every value the rest of the editor doesn't cover, in order of address. No two overlap.
@@ -333,6 +324,11 @@ pub fn values() -> &'static [Value] {
     // The names and notes are in the user's language.
     static VALUES: PerLanguage<Vec<Value>> = PerLanguage::new();
     VALUES.get(build)
+}
+
+/// The name of a bit without a checkbox, if it has one.
+pub fn switch(offset: usize, bit: usize) -> Option<&'static Switch> {
+    OMEGA_RUINS_CHESTS.iter().chain([&OMEGA_RUINS_SWITCH]).find(|s| (s.offset, s.bit) == (offset, bit))
 }
 
 /// The value a byte belongs to, or `None` if the editor covers all of that byte.
@@ -348,23 +344,23 @@ fn build() -> Vec<Value> {
     let mut all = vec![];
     let mut taken = vec![false; SAVE_LEN];
     let mut add = |n: &Named, offset: usize, name: String| {
-        taken[offset..offset + n.size].fill(true);
-        all.push(Value { offset, size: n.size, name, note: tr(n.note).into(), sure: n.sure, float: n.float, mapped: mask(offset, n.size), group: n.group });
+        taken[offset..offset + n.at.size].fill(true);
+        all.push(Value { offset, size: n.at.size, name, note: tr(n.note).into(), sure: n.sure, float: n.float, mapped: mask(offset, n.at.size), group: n.group });
     };
     for n in NAMED {
-        for i in 0..n.count {
+        for (i, offset) in n.at.offsets().enumerate() {
             let name = tr(n.name).replace('#', &(i + 1).to_string());
-            add(n, n.offset + n.size * i, name);
+            add(n, offset, name);
         }
     }
-    for (ch, who) in CHARACTERS.iter().enumerate() {
-        for n in PER_CHARACTER {
-            add(n, n.offset + CHARACTER_STRIDE * ch, tr!("{who}: {name}", who = tr(who), name = tr(n.name)));
+    for n in PER_CHARACTER {
+        for (offset, who) in n.at.offsets().zip(CHARACTERS) {
+            add(n, offset, tr!("{who}: {name}", who = tr(who), name = tr(n.name)));
         }
     }
 
     for v in &mut all {
-        let list = [MET, DEFEATED].into_iter().find(|start| (*start..start + 64).contains(&v.offset));
+        let list = [MET, DEFEATED].map(|at| at.offset).into_iter().find(|start| (*start..start + 64).contains(&v.offset));
         if let Some(start) = list {
             v.note = match monsters::names_of_bits(v.offset - start) {
                 names if names.is_empty() => tr("No monster has these numbers.").into(),
@@ -374,6 +370,7 @@ fn build() -> Vec<Value> {
     }
 
     let story = chapter::first_changes();
+    let zero: Vec<Range<usize>> = layout::parts().into_iter().filter(|p| p.state == State::AlwaysZero).map(|p| p.offset..p.offset + p.size).collect();
     for (group, g) in GROUPS.iter().enumerate() {
         for offset in g.unnamed.clone().filter(|&o| !taken[o] && mapped[o] != 0xFF) {
             let note = match &story[offset] {
@@ -383,6 +380,7 @@ fn build() -> Vec<Value> {
                 }
                 Some((1, _)) => tr("Changes with the story, or is set from the start.").into(),
                 Some((chapter, place)) => tr!("Changes with the story, first at chapter {chapter} ({place}).", chapter, place),
+                None if zero.iter().any(|z| z.contains(&offset)) => tr("0 in every save checked.").into(),
                 None => String::new(),
             };
             all.push(Value { offset, size: 1, name: String::new(), note, sure: Sure::Unknown, float: false, mapped: mask(offset, 1), group });

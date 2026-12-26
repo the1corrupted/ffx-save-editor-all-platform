@@ -24,5 +24,6 @@ pub fn later() -> Save {
 
 /// Where two saves have different bytes.
 pub fn changed(before: &Save, after: &Save) -> Vec<usize> {
-    (0..SAVE_LEN).filter(|&i| before.buf[i] != after.buf[i]).collect()
+    let (before, after) = (before.bytes(), after.bytes());
+    (0..SAVE_LEN).filter(|&i| before[i] != after[i]).collect()
 }

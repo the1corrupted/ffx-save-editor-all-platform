@@ -137,10 +137,10 @@ fn a_stat_that_is_too_high_is_flagged_and_nothing_changes() {
     let mut s = later();
     assert!(edit::BASE_STATS.iter().all(|st| too_high(&s, 0, st).is_none()));
     edit::write_stat(&mut s, &edit::STRENGTH, 0, 250).unwrap();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     let Some(TooHigh::Sum(t)) = too_high(&s, 0, &edit::STRENGTH) else { panic!() };
     assert_eq!((t.base, t.nodes, t.limit, t.uncut()), (250, 6, 255, 256));
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
     edit::write_stat(&mut s, &edit::STRENGTH, 0, 249).unwrap();
     assert_eq!(too_high(&s, 0, &edit::STRENGTH), Some(TooHigh::Recommended(255 - 172)));
     edit::write_stat(&mut s, &BASE_HP, 0, 9700).unwrap();

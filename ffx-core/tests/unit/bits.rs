@@ -16,7 +16,7 @@ fn multi_bit_flags_write_every_bit_and_nothing_else() {
     assert!(!changed.is_empty() && changed.iter().all(|&i| primer.bits.iter().any(|b| b.offset == i)));
     primer.write(&mut s, was == FlagState::On).unwrap();
     if was != FlagState::Mixed {
-        assert_eq!(s.buf, before.buf);
+        assert_eq!(s.bytes(), before.bytes());
     }
 }
 
@@ -69,12 +69,12 @@ fn handlers_match_conditional_checkbox_panel() {
 #[test]
 fn unchanged_box_writes_nothing() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     for f in KEY_ITEMS.iter().chain(OPTIONAL_BOSSES) {
         let cur = f.is_on(&s).unwrap();
         assert!(!f.write(&mut s, cur).unwrap());
     }
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }
 
 #[test]

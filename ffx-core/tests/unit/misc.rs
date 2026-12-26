@@ -39,7 +39,7 @@ fn theater_spheres_go_in_both_copies() {
     let before = s.clone();
     assert_eq!(SPHERE_THEATER.fields[0].write(&mut s, 2).unwrap(), 2);
     assert_eq!(SPHERE_THEATER.fields[1].write(&mut s, 200).unwrap(), 50);
-    assert_eq!([895, 896, 906, 907].map(|o| s.buf[o]), [2, 50, 2, 50]);
+    assert_eq!([895, 896, 906, 907].map(|o| s.bytes()[o]), [2, 50, 2, 50]);
     assert_eq!(changed(&before, &s).len(), 4);
 }
 
@@ -52,7 +52,7 @@ fn renaming_stays_inside_its_slot() {
     // 16 characters + terminator: bytes 0..=16 at most, and the "default name" mark.
     let mark = name_offset(17) + NAME_IS_DEFAULT;
     assert!(changed(&before, &s).into_iter().all(|i| (name_offset(17)..name_offset(17) + 17).contains(&i) || i == mark));
-    assert_eq!(s.buf[mark], 0);
+    assert_eq!(s.bytes()[mark], 0);
     assert_eq!(character_name(&s, 17).unwrap(), "Abcdefghijklmnop");
     assert_eq!(character_name(&s, 16).unwrap(), "Sandy");
 }
@@ -65,8 +65,8 @@ fn oaka_donation_is_a_float() {
     assert_eq!(f.read(&later).unwrap(), 10001);
     let mut s = early.clone();
     assert_eq!(f.write(&mut s, 700).unwrap(), 700);
-    assert!(s.buf == early.buf, "writing the same value must give the same bytes");
+    assert!(s.bytes() == early.bytes(), "writing the same value must give the same bytes");
     f.write(&mut s, 1001).unwrap();
-    assert_eq!(&s.buf[3168..3172], &1001f32.to_le_bytes());
+    assert_eq!(&s.bytes()[3168..3172], &1001f32.to_le_bytes());
     assert_eq!(f.read(&s).unwrap(), 1001);
 }

@@ -12,6 +12,7 @@ use crate::edit::{self, char_offset, ABILITIES_LEN, ABILITIES_OFFSET, BASE_HP, B
 use crate::equipment as eq;
 use crate::flags::{Flag, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::format::Format;
+use crate::layout::at;
 use crate::language::{Language, LANGUAGE_OFFSET};
 use crate::misc::{self, name_offset, NAME_IS_DEFAULT, NAME_LANGUAGE};
 use crate::overdrive_modes;
@@ -40,7 +41,7 @@ struct Start {
     known: [u8; ABILITIES_LEN],
     /// Effects of what they wear.
     effects: [u8; 6],
-    /// An unknown number from the game's own character data.
+    /// An unknown number from the game's own character data, `Character::fixed_2`.
     unknown: u16,
 }
 
@@ -264,7 +265,7 @@ fn write_equipment(s: &mut Save) -> Result<(), String> {
 }
 
 fn write_items(s: &mut Save) -> Result<(), String> {
-    s.set_uint(misc::GIL, 4, GIL)?;
+    s.gil.set(GIL);
     // The list goes on past the lines the game uses, up to the quantities.
     for off in (edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET).step_by(2) {
         s.set(off, &edit::EMPTY_SLOT)?;
@@ -278,9 +279,7 @@ fn write_items(s: &mut Save) -> Result<(), String> {
     Ok(())
 }
 
-const ITEMS_HELD: usize = 16908;
-/// For Tidus, like the offsets in `edit`. Where the game's list of names has the character's, then the unknown number.
-const NAME_IN_LIST: usize = 22028;
+const ITEMS_HELD: usize = at!(items_ever_held).offset;
 
 fn write_characters(s: &mut Save) -> Result<(), String> {
     let mut name_at = 0;
@@ -304,9 +303,9 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
         s.set(at(edit::OVERDRIVE_GAUGE_MAX.offset), &[edit::overdrive_gauge_max(ch) as u8])?;
         edit::set_overdrive_mode(s, ch, if aeon { edit::AEON_OVERDRIVE_MODE } else { STOIC })?;
         write_overdrive_modes(s, ch)?;
-        s.set_uint(at(NAME_IN_LIST), 2, name_at)?;
-        s.set_uint(at(NAME_IN_LIST + 2), 2, start.unknown as u32)?;
-        name_at += misc::character_name(s, ch)?.len() as u32 + 1;
+        s.characters[ch].name_in_list.0.set(name_at);
+        s.characters[ch].fixed_2.0 = start.unknown.to_le_bytes();
+        name_at += misc::character_name(s, ch)?.len() as u16 + 1;
     }
     // The totals, once Yuna has her stats.
     let own = OwnStats::read(s);
@@ -338,7 +337,7 @@ fn write_overdrive_modes(s: &mut Save, ch: usize) -> Result<(), String> {
 
 /// The new save as a file of the Steam version.
 pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
-    let mut file = build(grid)?.buf;
+    let mut file = build(grid)?.bytes().to_vec();
     file.resize(Format::Pc.file_len(), 0);
     Ok(file)
 }

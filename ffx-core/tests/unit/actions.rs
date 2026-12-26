@@ -11,7 +11,7 @@ fn only_tidus_in_party_matches_the_games_solo_saves() {
         let mut s = later();
         edit::set_activation(&mut s, 0, 0).unwrap();
         edit::set_activation(&mut s, SEYMOUR, seymour).unwrap();
-        let mut want = s.buf.clone();
+        let mut want = s.bytes().to_vec();
         only_tidus_in_party(&mut s).unwrap();
         // The party order, and its copy in the header.
         for start in [PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + 18, 5..12] {
@@ -21,7 +21,7 @@ fn only_tidus_in_party_matches_the_games_solo_saves() {
         for (ch, v) in [17, 0, 0, 0, 0, 0, 0, after].into_iter().enumerate() {
             want[22072 + CHARACTER_STRIDE * ch] = v;
         }
-        assert_eq!(s.buf, want, "nothing else changes");
+        assert_eq!(s.bytes(), want, "nothing else changes");
     }
 }
 
@@ -71,7 +71,7 @@ fn fixing_hp_or_mp_resets_the_base() {
             edit::write_stat(&mut want, stat, ch, start).unwrap();
             stat_caps::fill(&mut want, ch).unwrap();
             fix_stat(&mut s, ch, stat).unwrap();
-            assert!(s.buf == want.buf && stat_caps::over_now(&s, ch, stat).is_none());
+            assert!(s.bytes() == want.bytes() && stat_caps::over_now(&s, ch, stat).is_none());
         }
     }
     // With every node too, where the nodes stay and pass the limit on their own.
@@ -107,17 +107,17 @@ fn fixing_a_stat_with_too_many_nodes() {
     assert_eq!((edit::read_stat(&most, strength, 0), stat_caps::too_high(&most, 0, strength)), (Ok(15), None));
     (0..100).for_each(|n| s.set(sphere::node_offset(n), &[5, 1]).unwrap());
     assert_eq!(stat_caps::over_base_max(&s, 0, strength), None, "no base stat would do");
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     assert!(fix_stat(&mut s, 0, strength).is_err());
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }
 
 #[test]
 fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     get_all_overdrive_modes(&mut s, &mut Counts::default(), FIRST_AEON).unwrap();
-    assert_eq!(s.buf, before, "one aeon");
+    assert_eq!(s.bytes(), before, "one aeon");
     get_all_overdrive_modes_everyone(&mut s, &mut Counts::default()).unwrap();
     let mut want = before;
     for ch in 0..FIRST_AEON {
@@ -126,7 +126,7 @@ fn all_overdrive_modes_go_to_everyone_but_the_aeons() {
         want[b + 22164..b + 22166].fill(0xFF);
         want[b + 22166] |= 1;
     }
-    assert_eq!(s.buf, want);
+    assert_eq!(s.bytes(), want);
 }
 
 #[test]
@@ -225,9 +225,9 @@ fn leaving_a_party_slot_inactivates() {
     // The same choice again, or the last one in the party, changes nothing.
     change_party_slot(&mut s, 1, 5).unwrap();
     change_party_slot(&mut s, 1, NO).unwrap();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     assert!(change_party_slot(&mut s, 0, NO).is_err());
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }
 
 #[test]
@@ -245,8 +245,8 @@ fn the_party_order_and_the_activation_change_together() {
     set_party(&mut s, with(&[2, 3])).unwrap();
     assert_eq!((on(&s), edit::activation(&s, 2), edit::activation(&s, SEYMOUR)), (vec![3], Ok(16), Ok(16)));
     assert_eq!(edit::activation(&s, 8), aeon);
-    let before = s.buf.clone();
-    assert!(set_party(&mut s, with(&[])).is_err() && s.buf == before);
+    let before = s.bytes().to_vec();
+    assert!(set_party(&mut s, with(&[])).is_err() && s.bytes() == before);
 }
 
 #[test]
@@ -299,15 +299,15 @@ fn set_activation_everyone_keeps_someone_in_the_party() {
 #[test]
 fn apply_syncs_already_hold_on_real_saves() {
     for mut s in [early(), later()] {
-        let before = s.buf.clone();
+        let before = s.bytes().to_vec();
         sync_copies(&mut s).unwrap();
         sync_wetsuit(&mut s).unwrap();
-        assert_eq!(s.buf, before, "gil, primer count and time copy already match what the game wrote");
+        assert_eq!(s.bytes(), before, "gil, primer count and time copy already match what the game wrote");
     }
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     sync_party_header(&mut s).unwrap();
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }
 
 #[test]
@@ -315,9 +315,9 @@ fn max_stats_without_a_grid_matches_java_but_for_the_real_maximum() {
     for ch in sphere::PARTY..CHARACTER_COUNT {
         let total = |stat: &Stat| edit::read_stat(&later(), &aeon::total_stat(stat), ch).unwrap();
         let mut s = later();
-        let mut want = s.buf.clone();
+        let mut want = s.bytes().to_vec();
         // An edited gauge maximum is put back.
-        s.buf[CHARACTER_STRIDE * ch + 22086] = 255;
+        s.bytes_mut()[CHARACTER_STRIDE * ch + 22086] = 255;
         max_stats(&mut s, ch).unwrap();
         let b = CHARACTER_STRIDE * ch;
         // The aeons have Break HP Limit and Break MP Limit armor; Seymour doesn't.
@@ -340,7 +340,7 @@ fn max_stats_without_a_grid_matches_java_but_for_the_real_maximum() {
         want[b + 22085] = if ch >= FIRST_AEON { 20 } else { 100 };
         want[b + 22087] = 99;
         want[b + 22088] = 101;
-        assert_eq!(s.buf, want, "character {ch}");
+        assert_eq!(s.bytes(), want, "character {ch}");
     }
 }
 
@@ -372,9 +372,9 @@ fn max_stats_counts_the_sphere_grid() {
             }
             let stored = |o| s.uint(CHARACTER_STRIDE * ch + o, 4).unwrap();
             assert_eq!((stored(22056), stored(22060)), stat_caps::maximum(&s, ch).unwrap());
-            let once = s.buf.clone();
+            let once = s.bytes().to_vec();
             max_stats(&mut s, ch).unwrap();
-            assert_eq!(s.buf, once, "a second click changes nothing");
+            assert_eq!(s.bytes(), once, "a second click changes nothing");
         }
     }
     // The standard grid's own nodes, as a check on the numbers.
@@ -425,8 +425,8 @@ fn get_key_items_leaves_the_others() {
         get_key_items(&mut s, items).unwrap();
         assert!(has_key_items(&s, items).unwrap());
         let bits = |o: usize| items.iter().flat_map(|f| f.bits).filter(|b| b.offset == o).fold(0u8, |m, b| m | 1 << b.bit);
-        for o in 0..s.buf.len() {
-            assert_eq!(s.buf[o], before.buf[o] | bits(o), "byte {o}");
+        for o in 0..s.bytes().len() {
+            assert_eq!(s.bytes()[o], before.bytes()[o] | bits(o), "byte {o}");
         }
         sync_copies(&mut s).unwrap();
         let primers = PRIMERS.iter().filter(|f| f.is_on(&s).unwrap()).count();

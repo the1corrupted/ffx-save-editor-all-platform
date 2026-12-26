@@ -65,7 +65,7 @@ fn every_edited_field_is_listed_when_it_changes() {
             let mut after = before.clone();
             // The name's mark for the default name isn't shown.
             let bits = if f.kind == Kind::Text { vec![1] } else { f.bits() };
-            after.buf[at..].iter_mut().zip(bits).for_each(|(byte, bits)| *byte ^= bits);
+            after.bytes_mut()[at..].iter_mut().zip(bits).for_each(|(byte, bits)| *byte ^= bits);
             let c = changes::between(&before, &after, &[]).unwrap();
             let (text, names) = (c.text(), c.names(usize::MAX));
             assert!(!text.is_empty() && !text.contains("other changes") && !text.contains("unmapped"), "{:?} at {at}: {text}", f.label);

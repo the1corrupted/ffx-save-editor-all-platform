@@ -108,7 +108,7 @@ fn a_fury_follows_its_spell() {
             if learn_by_node { by_node(&mut s, true) } else { by_list(&mut s, true) }
             assert!(is_on(&s, at("Ultima Fury")) && knows(&s, ultima.flag));
             if forget_by_node { by_node(&mut s, false) } else { by_list(&mut s, false) }
-            assert!(s.buf == later().buf);
+            assert!(s.bytes() == later().bytes());
         }
     }
     // What the node teaches can change too.
@@ -150,5 +150,5 @@ fn unearned_furies_are_found_and_removed() {
     assert_eq!(unearned(&s).iter().map(|f| f.label).collect::<Vec<_>>(), ["Drain Fury", "Ultima Fury"]);
     assert!(!is_earned(&s, at("Drain Fury")));
     remove_unearned(&mut s).unwrap();
-    assert!(s.buf == later().buf);
+    assert!(s.bytes() == later().bytes());
 }

@@ -29,9 +29,9 @@ fn opening_matches_abilities_and_grid() {
     assert!(s.dirty);
     assert_eq!(s.opened_note().unwrap(), "Switched on to match abilities and sphere grid: Tidus Cheer, Lulu Focus");
     assert_eq!(std::fs::read(&s.path).unwrap(), KEYSPHERE_BEFORE);
-    assert!(s.on_disk.buf[..] == KEYSPHERE_BEFORE[..s.on_disk.buf.len()], "kept as it is in the file");
+    assert!(s.on_disk.bytes()[..] == KEYSPHERE_BEFORE[..s.on_disk.bytes().len()], "kept as it is in the file");
     s.save().unwrap();
-    assert!(s.on_disk.buf == s.saved.buf);
+    assert!(s.on_disk.bytes() == s.saved.bytes());
     let again = reopen(&s);
     assert!(!again.dirty && again.opened_note().is_none());
 }
@@ -42,7 +42,7 @@ fn opening_adds_no_trails() {
     for file in [AEON_SOUL_BEFORE, LATER] {
         let (_dir, s) = opened(file);
         assert!(!s.dirty && s.opened_note().is_none());
-        assert!(s.opened.save.buf == s.on_disk.buf);
+        assert!(s.opened.save.bytes() == s.on_disk.bytes());
     }
 }
 
@@ -57,7 +57,7 @@ fn open_edit_save_reload_with_backup() {
 
     let mut again = reopen(&s);
     assert_eq!(GIL_FIELD.read(&again.opened.save).unwrap(), 12345);
-    assert!(is_valid(&again.opened.save.buf));
+    assert!(is_valid(again.opened.save.bytes()));
     // a second save must not replace the first backup
     assert!(!again.save().unwrap().iter().any(|m| m.starts_with("Backup")));
     assert_eq!(std::fs::read(dir.join("ffx_000.bak")).unwrap(), EARLY);
@@ -92,7 +92,7 @@ fn the_backup_and_revert_dont_come_from_the_disk() {
 fn revert_is_like_opening_the_file_again() {
     for file in [EARLY, LATER, KEYSPHERE_BEFORE, &LATER[..SAVE_LEN], &LATER[..crate::format::PS_LEN]] {
         let (dir, mut s) = opened(file);
-        let state = |s: &Session| (s.opened.save.buf.clone(), s.saved.buf.clone(), s.on_disk.buf.clone(), s.synced.clone(), s.language, s.dirty);
+        let state = |s: &Session| (s.opened.save.bytes().to_vec(), s.saved.bytes().to_vec(), s.on_disk.bytes().to_vec(), s.synced.clone(), s.language, s.dirty);
         let start = state(&s);
         GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
         s.revert().unwrap();
@@ -119,7 +119,7 @@ fn ps2_saves_keep_having_or_not_having_a_checksum() {
         s.save().unwrap();
         let back = reopen(&s);
         assert!(back.opened.detection.suspect.is_none());
-        let status = crc_status(&back.opened.save.buf);
+        let status = crc_status(back.opened.save.bytes());
         assert!(if has { matches!(status, CrcStatus::Valid(_)) } else { status == CrcStatus::Unset }, "{status:?}");
         // Steam always needs one.
         let ex = back.export(Platform::Steam).unwrap();
@@ -145,7 +145,7 @@ fn picked_language_is_written() {
     assert!(!s.dirty && !s.language_changed());
     let back = reopen(&s);
     assert_eq!(back.language, Some(Language::Japanese));
-    assert!(is_valid(&back.opened.save.buf));
+    assert!(is_valid(back.opened.save.bytes()));
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn save_as_never_writes_a_quantity_on_an_empty_slot() {
     use crate::edit::{inventory, inventory_slot, ITEM_QUANTITIES_OFFSET};
     let (dir, mut s) = opened(LATER);
     let empty = inventory(&s.opened.save).unwrap().iter().position(|x| x.is_empty()).unwrap();
-    s.opened.save.buf[ITEM_QUANTITIES_OFFSET + empty] = 99;
+    s.opened.save.bytes_mut()[ITEM_QUANTITIES_OFFSET + empty] = 99;
     // Export clears it in its copy too.
     let ex = s.export(Platform::Switch).unwrap();
     let reopened = detect::open(ex.bytes, ex.file_name, Some(Platform::Switch)).unwrap();
@@ -241,5 +241,5 @@ fn save_as_never_writes_a_quantity_on_an_empty_slot() {
     assert!(msgs.iter().any(|m| m.contains(&format!("slot(s) {}", empty + 1))), "{msgs:?}");
     let back = reopen(&s);
     assert_eq!(inventory_slot(&back.opened.save, empty).unwrap().quantity, 0);
-    assert!(is_valid(&back.opened.save.buf));
+    assert!(is_valid(back.opened.save.bytes()));
 }

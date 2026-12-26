@@ -53,7 +53,7 @@ fn sorting_keeps_every_item_and_who_wears_it() {
             // Once more changes nothing.
             let again = s.clone();
             sort(&mut s, SortBy::Type, descending).unwrap();
-            assert_eq!(s.buf, again.buf);
+            assert_eq!(s.bytes(), again.bytes());
         }
     }
 }

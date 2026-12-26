@@ -18,7 +18,7 @@ fn each_aeon_has_a_summoned_flag_and_the_sisters_share_one() {
     set_summoned_before(&mut s, CINDY + 2, true).unwrap();
     assert!((CINDY..CHARACTER_COUNT).all(|ch| summoned_before(&s, ch) == Ok(true)));
     set_summoned_before(&mut s, CINDY, false).unwrap();
-    assert!(s.buf == later().buf, "nothing else changes");
+    assert!(s.bytes() == later().bytes(), "nothing else changes");
     assert!(set_summoned_before(&mut s, YUNA, true).is_err());
 }
 
@@ -27,7 +27,7 @@ fn each_aeon_has_a_summoned_flag_and_the_sisters_share_one() {
 fn a_chapter_skip_keeps_who_was_summoned() {
     use crate::{chapter, new_save, sphere::Grid};
     // The commands everyone used, 44 bytes each.
-    let all = |s: &Save| s.buf[24692..][..44 * CHARACTER_COUNT].to_vec();
+    let all = |s: &Save| s.bytes()[24692..][..44 * CHARACTER_COUNT].to_vec();
     let chapters = chapter::all();
     for start in [new_save::build(Grid::Standard).unwrap(), new_save::build(Grid::Expert).unwrap(), later()] {
         for flip in [false, true] {
@@ -188,7 +188,7 @@ fn bonuses_stop_at_the_limit_and_come_back() {
                 write_bonus(&mut s, &own, ch, stat, was.0).unwrap();
             }
         }
-        assert!(s.buf == start.buf);
+        assert!(s.bytes() == start.bytes());
     }
 }
 
@@ -208,9 +208,9 @@ fn maxed_bonuses_count_on_a_raised_yuna() {
             }
         }
         assert_eq!(too_high(&s), []);
-        let once = s.buf.clone();
+        let once = s.bytes().to_vec();
         (FIRST_AEON..CHARACTER_COUNT).for_each(|ch| max_bonuses(&mut s, ch).unwrap());
-        assert!(s.buf == once, "a second time changes nothing");
+        assert!(s.bytes() == once, "a second time changes nothing");
     }
 }
 

@@ -14,7 +14,7 @@ fn bulk_actions_leave_empty_nodes_alone() {
     for &i in &empties {
         s.set(node_offset(i) + 1, &[0x55]).unwrap();
     }
-    let before: Vec<u8> = empties.iter().map(|&i| s.buf[node_offset(i) + 1]).collect();
+    let before: Vec<u8> = empties.iter().map(|&i| s.bytes()[node_offset(i) + 1]).collect();
     activate_all(&mut s, Some(0)).unwrap();
     deactivate_all(&mut s, Some(1)).unwrap();
     activate_all(&mut s, None).unwrap();
@@ -23,10 +23,10 @@ fn bulk_actions_leave_empty_nodes_alone() {
         set_category(&mut s, Some(2), lo, hi, true).unwrap();
         set_category(&mut s, None, lo, hi, false).unwrap();
     }
-    let after: Vec<u8> = empties.iter().map(|&i| s.buf[node_offset(i) + 1]).collect();
+    let after: Vec<u8> = empties.iter().map(|&i| s.bytes()[node_offset(i) + 1]).collect();
     assert_eq!(before, after);
     // Other nodes were still cleared.
-    assert!((0..NODE_SLOTS).filter(|i| !empties.contains(i)).all(|i| s.buf[node_offset(i) + 1] == 0));
+    assert!((0..NODE_SLOTS).filter(|i| !empties.contains(i)).all(|i| s.bytes()[node_offset(i) + 1] == 0));
 }
 
 /// The game's lists are what its own new save has, and all that differs in later ones is what a player can do.
@@ -63,10 +63,10 @@ fn a_reset_changes_only_types() {
             reset_nodes(&mut s).unwrap();
             assert_eq!(changed_nodes(&s), Ok(BTreeMap::new()));
             for i in 0..NODE_SLOTS {
-                assert_eq!(s.buf[node_offset(i) + 1], before.buf[node_offset(i) + 1], "{grid:?} node {i}");
+                assert_eq!(s.bytes()[node_offset(i) + 1], before.bytes()[node_offset(i) + 1], "{grid:?} node {i}");
             }
-            assert!(s.buf[LINKS..LINKS + LINK_COUNT] == before.buf[LINKS..LINKS + LINK_COUNT]);
-            assert!(s.buf[POSITIONS..POSITIONS + 2 * PARTY] == before.buf[POSITIONS..POSITIONS + 2 * PARTY]);
+            assert!(s.bytes()[LINKS..LINKS + LINK_COUNT] == before.bytes()[LINKS..LINKS + LINK_COUNT]);
+            assert!(s.bytes()[POSITIONS..POSITIONS + 2 * PARTY] == before.bytes()[POSITIONS..POSITIONS + 2 * PARTY]);
             for a in abilities::all() {
                 let home = (0..grid.node_count()).find(|&i| node_type(&s, i) == Ok(a.node));
                 let Some(home) = home else { continue };
@@ -82,7 +82,7 @@ fn a_reset_changes_only_types() {
 fn scramble_shuffles_only_matching_type_bytes() {
     for (lo, hi) in [(2u8, 38u8), (42, 126)] {
         let mut s = later();
-        let before = s.buf.clone();
+        let before = s.bytes().to_vec();
         let mut rng = SplitMix(12345);
         scramble(&mut s, lo, hi, &mut |n| rng.below(n)).unwrap();
         let mut a = Vec::new();
@@ -90,7 +90,7 @@ fn scramble_shuffles_only_matching_type_bytes() {
         let mut moved = 0;
         // What characters know follows their activated nodes (tested in `abilities`), and Lulu's Furies follow that.
         let known = |o: usize| (22090..22090 + 148 * PARTY).contains(&o) && (o - 22090) % 148 < 12 || (15791..=15793).contains(&o);
-        for (o, (x, y)) in before.iter().zip(s.buf.iter()).enumerate() {
+        for (o, (x, y)) in before.iter().zip(s.bytes().iter()).enumerate() {
             if x != y && !known(o) {
                 assert!((NODES..NODES + 2 * NODE_SLOTS).contains(&o) && (o - NODES).is_multiple_of(2), "offset {o} changed");
                 assert!((*x as i8) >= lo as i8 && (*x as i8) <= hi as i8);
@@ -101,7 +101,7 @@ fn scramble_shuffles_only_matching_type_bytes() {
             let o = node_offset(i);
             if (before[o] as i8) >= lo as i8 && (before[o] as i8) <= hi as i8 {
                 a.push(before[o]);
-                b.push(s.buf[o]);
+                b.push(s.bytes()[o]);
             }
         }
         assert!(moved > 0, "a real save has more than one distinct type in range");

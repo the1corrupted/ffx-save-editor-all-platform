@@ -28,8 +28,8 @@ fn reads_real_saves() {
     // Nodes switched on in an editor count, although the game's own count stays.
     let mut s = early();
     for n in 0..10 {
-        s.buf[sphere::node_offset(n)] = 2;
-        s.buf[sphere::node_offset(n) + 1] |= 1;
+        s.bytes_mut()[sphere::node_offset(n)] = 2;
+        s.bytes_mut()[sphere::node_offset(n) + 1] |= 1;
     }
     assert_eq!(party(&s)[0].spent, 10);
 }
@@ -55,9 +55,9 @@ fn everyone_catches_up_to_the_same_level() {
 #[test]
 fn tidus_alone_sets_the_pace_before_wakka_joins() {
     let mut s = early();
-    s.buf[SPENT] = 9;
-    s.buf[char_offset(SPENT, WAKKA)] = start_levels(WAKKA) as u8;
-    s.buf[char_offset(SPHERE_LEVEL, WAKKA)] = 0;
+    s.characters[TIDUS].sphere_levels_used = 9;
+    s.characters[WAKKA].sphere_levels_used = start_levels(WAKKA) as u8;
+    s.characters[WAKKA].sphere_level = 0;
     edit::set_activation(&mut s, WAKKA, 0).unwrap();
     let g = goal(&s);
     assert!(!g.joined[WAKKA]);
@@ -68,13 +68,12 @@ fn tidus_alone_sets_the_pace_before_wakka_joins() {
 fn goals_rise_past_the_cap_and_never_fall() {
     let mut capped = later();
     for c in 0..PARTY {
-        capped.buf[char_offset(SPENT, c)] = SPENT_CAP as u8;
-        capped.buf[char_offset(SPHERE_LEVEL, c)] = 0;
+        capped.characters[c].sphere_levels_used = SPENT_CAP as u8;
+        capped.characters[c].sphere_level = 0;
     }
     let mut more = capped.clone();
-    let fresh = (0..NODE_SLOTS).filter(|&n| sphere_for(more.buf[sphere::node_offset(n)]).is_some() && more.buf[sphere::node_offset(n) + 1] == 0).take(10);
-    for n in fresh.collect::<Vec<_>>() {
-        more.buf[sphere::node_offset(n) + 1] = 127;
+    for node in more.nodes.iter_mut().filter(|n| sphere_for(n.kind).is_some() && n.activated.0[0] == 0).take(10) {
+        node.activated.0[0] = 127;
     }
     let goals = Goal::along(&[&later(), &capped, &more, &early()]);
     assert_eq!(goals.iter().map(|g| g.level).collect::<Vec<_>>(), [30, 101, 111, 111]);
@@ -93,13 +92,13 @@ fn only_spheres_with_room_are_offered() {
     assert_eq!(c.levels, all.levels, "levels don't take inventory room");
     assert_eq!(c.spheres.iter().map(|x| x.0).collect::<Vec<_>>(), ["Mana Sphere"]);
     assert!(c.no_room.iter().any(|x| x.0 == "Power Sphere"));
-    let codes = |s: &Save| s.buf[edit::ITEM_CODES_OFFSET..][..2 * edit::INVENTORY_SLOTS].to_vec();
+    let codes = |s: &Save| s.bytes()[edit::ITEM_CODES_OFFSET..][..2 * edit::INVENTORY_SLOTS].to_vec();
     let before = codes(&s);
     c.give(&mut s).unwrap();
     assert!(codes(&s) == before, "no item is replaced");
     // One free slot takes one more kind.
     edit::empty_slot(&mut s, 7).unwrap();
-    s.buf[SPHERE_LEVEL] = 0;
+    s.characters[TIDUS].sphere_level = 0;
     let c = CatchUp::new(&s, &goal(&later()));
     assert!(c.spheres.iter().any(|x| x.0 == "Power Sphere"));
     assert!(c.no_room.iter().all(|x| x.0 != "Power Sphere"));
@@ -111,7 +110,7 @@ fn only_spheres_with_room_are_offered() {
 fn finished() -> Save {
     let mut s = later();
     for n in 0..300 {
-        s.buf[sphere::node_offset(n) + 1] = 127;
+        s.bytes_mut()[sphere::node_offset(n) + 1] = 127;
     }
     s
 }
@@ -132,7 +131,7 @@ fn never_more_than_99_of_a_kind() {
         assert!(lines.len() <= 1 && lines.iter().all(|&q| q <= 99), "{name}: {lines:?}");
     }
     // Asking again adds no more.
-    s.buf[SPHERE_LEVEL] = 0;
+    s.characters[TIDUS].sphere_level = 0;
     let again = CatchUp::new(&s, &goal(&finished()));
     assert_eq!((find(&again.spheres), again.over_limit), (None, true));
 }
@@ -141,13 +140,13 @@ fn never_more_than_99_of_a_kind() {
 #[test]
 fn levels_spent_past_the_cap_still_count() {
     let mut s = later();
-    s.buf[SPENT] = SPENT_CAP as u8;
+    s.characters[TIDUS].sphere_levels_used = SPENT_CAP as u8;
     for l in 0..110 {
         sphere::set_travelled(&mut s, l, 0, true).unwrap();
     }
     let links = (0..sphere::LINK_COUNT).filter(|&l| sphere::travelled(&s, l, 0).unwrap()).count() as u32;
     assert_eq!((party(&s)[0].spent, player(&s)[0].spent), (SPENT_CAP, links));
-    s.buf[SPENT] = 50;
+    s.characters[TIDUS].sphere_levels_used = 50;
     assert_eq!(party(&s), player(&s), "only past the cap");
 }
 
@@ -158,7 +157,7 @@ fn level_counts_stop_where_the_game_does() {
     assert_eq!((spent(&s, 0), unspent(&s, 0)), (90, 0));
     change_levels(&mut s, 0, 90, 200);
     assert_eq!((spent(&s, 0), unspent(&s, 0)), (SPENT_CAP, MAX_LEVELS));
-    s.buf[SPENT] = 200;
+    s.characters[TIDUS].sphere_levels_used = 200;
     change_levels(&mut s, 0, 1, -9);
     assert_eq!((spent(&s, 0), unspent(&s, 0)), (200, 90));
 }
@@ -168,7 +167,7 @@ fn having_more_than_needed_of_one_kind_is_fine() {
     let mut s = early();
     edit::add_item(&mut s, item("Power Sphere"), 99).unwrap();
     let mut target = later();
-    target.buf[SPHERE_LEVEL] = 0;
+    target.characters[TIDUS].sphere_level = 0;
     let c = CatchUp::new(&s, &goal(&target));
     assert!(!c.is_empty() && c.spheres.iter().all(|x| x.0 != "Power Sphere"));
 }

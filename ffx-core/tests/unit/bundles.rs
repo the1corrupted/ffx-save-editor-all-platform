@@ -52,7 +52,7 @@ fn without_room_for_all_of_it_nothing_is_added() {
     clear(&mut s, 111);
     let before = s.clone();
     assert!(blocked(&s, bundle.items).is_some() && add(&mut s, bundle.items).is_err());
-    assert!(s.buf == before.buf);
+    assert!(s.bytes() == before.bytes());
     // With a slot for each, both fit.
     clear(&mut s, 110);
     assert!(blocked(&s, bundle.items).is_none());
@@ -66,5 +66,5 @@ fn a_bundle_says_when_there_is_nothing_to_add() {
     crate::actions::get_99_of_every_item(&mut s).unwrap();
     let before = s.clone();
     assert!(BUNDLES.iter().chain(&MISC).all(|b| add(&mut s, b.items).is_err()));
-    assert!(s.buf == before.buf);
+    assert!(s.bytes() == before.bytes());
 }

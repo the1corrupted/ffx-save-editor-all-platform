@@ -22,7 +22,7 @@ fn drawing_changes_nothing() {
             for _ in 0..2 {
                 draw(&ctx, vec2(1280.0, 860.0), vec![], |ui| show(ui, &mut st, &mut now, &s));
             }
-            assert_eq!(now.buf, s.buf);
+            assert_eq!(now.bytes(), s.bytes());
         }
     }
 }
@@ -75,8 +75,8 @@ fn the_technique_tabs_edit_their_own_list() {
     }
     t.click("×");
     let mut end = t.app.opened().clone();
-    end.buf[blitz::equipped_offset(blitz::TIDUS, 0)] = 1;
-    assert!(end.buf == start.buf, "back where it began, but for the slot");
+    end.bytes_mut()[blitz::equipped_offset(blitz::TIDUS, 0)] = 1;
+    assert!(end.bytes() == start.bytes(), "back where it began, but for the slot");
 }
 
 /// Tidus starts with Sphere Shot in a slot that isn't open yet. It has to be there when the slot opens,

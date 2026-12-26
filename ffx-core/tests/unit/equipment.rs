@@ -124,7 +124,7 @@ fn a_risky_attack_power_is_apart_from_the_odd_values() {
 #[test]
 fn odd_combat_values_are_found_and_reset() {
     let mut s = later();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     for i in 0..3 {
         set_critical(&mut s, i, 100).unwrap();
         set_attack_power(&mut s, i, 99).unwrap();
@@ -133,7 +133,7 @@ fn odd_combat_values_are_found_and_reset() {
     assert_eq!((odd_items(&s, Record::odd_attack_or_critical).len(), odd_items(&s, Record::odd_formula).len()), (3, 3));
     reset_attack_and_critical(&mut s).unwrap();
     reset_damage_formulas(&mut s).unwrap();
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
     set_damage_formula(&mut s, 0, 2).unwrap();
     let r = read(&s, 0);
     assert!(!r.odd_attack_or_critical() && !r.odd_formula(), "only a celestial formula is unexpected");
@@ -144,13 +144,13 @@ fn zeros_in_ability_slots_are_found_and_emptied() {
     let mut s = later();
     with_abilities(&mut s, 5, ["Sensor", "Empty", "Empty", "Empty"]);
     set_capacity(&mut s, 5, 4).unwrap();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     with_abilities(&mut s, 5, ["Sensor", "Nothing", "Empty", "Nothing"]);
     let found = odd_items(&s, Record::odd_zero_ability);
     assert_eq!(found.iter().map(|e| e.record).collect::<Vec<_>>(), [5]);
     empty_zero_abilities(&mut s).unwrap();
     assert!(odd_items(&s, Record::odd_zero_ability).is_empty());
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn equipping_updates_the_item_and_the_character() {
         assert_worn_gear_agrees(&s);
         assert_eq!(changed(&before, &s).len(), 3, "only the two items and the character's index");
         set_equipped_on(&mut s, old, 0).unwrap();
-        assert!(s.buf == before.buf, "putting the old item back restores the save");
+        assert!(s.bytes() == before.bytes(), "putting the old item back restores the save");
     }
 }
 
@@ -179,7 +179,7 @@ fn armor_comes_off_but_a_weapon_must_be_replaced() {
     assert_eq!(s.u8(worn_offset(0, true)).unwrap(), NOBODY);
     assert_worn_gear_agrees(&s);
 
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     let weapon = worn(&s, 0, false);
     assert!(set_equipped_on(&mut s, weapon, NOBODY).is_err());
     assert!(set_equipped_on(&mut s, weapon, 4).is_err());
@@ -195,7 +195,7 @@ fn armor_comes_off_but_a_weapon_must_be_replaced() {
     assert!(set_armor_linked(&mut s, weapon, true).is_err());
     assert!(set_appearance_linked(&mut s, weapon, first_look(0, true).unwrap()).is_err());
     assert!(set_name_linked(&mut s, weapon, &tables::EQUIPMENT_TIDUS[FIRST_ARMOR_NAME as usize]).is_err());
-    assert!(s.buf == before, "a refused edit writes nothing");
+    assert!(s.bytes() == before, "a refused edit writes nothing");
 }
 
 #[test]
@@ -219,23 +219,23 @@ fn changing_the_owner_takes_worn_armor_off_but_keeps_a_worn_weapon() {
 
         let mut s = start.clone();
         assert!(edit(&mut s, weapon, look("Ball Standard")).is_err());
-        assert!(s.buf == start.buf, "a refused edit writes nothing");
+        assert!(s.bytes() == start.bytes(), "a refused edit writes nothing");
     }
     // Picking the owner it already has changes nothing.
     let mut s = start.clone();
     set_owner(&mut s, weapon, 0).unwrap();
-    assert!(s.buf == start.buf);
+    assert!(s.bytes() == start.bytes());
 }
 
 #[test]
 fn an_item_worn_by_the_wrong_character_can_be_put_right() {
     // Tidus's worn weapon, marked as Wakka's.
     let mut s = later();
-    let good = s.buf.clone();
+    let good = s.bytes().to_vec();
     let weapon = worn(&s, 0, false);
     set_byte(&mut s, weapon, OWNER, 4).unwrap();
     set_owner(&mut s, weapon, 0).unwrap();
-    assert!(s.buf == good, "giving it back to its wearer keeps it worn");
+    assert!(s.bytes() == good, "giving it back to its wearer keeps it worn");
 }
 
 #[test]

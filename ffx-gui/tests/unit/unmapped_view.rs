@@ -23,7 +23,7 @@ fn search_finds_names_and_addresses() {
 #[test]
 fn drawing_every_group_leaves_the_save_untouched() {
     let mut save = later();
-    let before = save.buf.clone();
+    let before = save.bytes().to_vec();
     let ctx = egui::Context::default();
     let mut st = State { step: Step::Open, ..Default::default() };
     for g in 0..GROUPS.len() {
@@ -32,7 +32,7 @@ fn drawing_every_group_leaves_the_save_untouched() {
             draw(&ctx, vec2(1280.0, 860.0), vec![], |ui| show(ui, &mut st, &mut save));
         }
     }
-    assert!(save.buf == before);
+    assert!(save.bytes() == before);
 }
 
 /// It takes four clicks from the Misc / Flags tab to reach an unmapped value. Editing one shows as unsaved, and

@@ -28,7 +28,7 @@ fn unmodified_save_roundtrips_after_finalize() {
     let mut op = detect::open(RAW.to_vec(), "ffx_000.work", None).unwrap();
     // The editor rewrites the marker byte and the block at offset 32 on every save.
     op.save.finalize(true);
-    assert_eq!(crc_status(&op.save.buf), CrcStatus::Valid(op.save.computed_crc()));
+    assert_eq!(crc_status(op.save.bytes()), CrcStatus::Valid(op.save.computed_crc()));
     assert_eq!(op.container.render_in_place(&op.save).len(), 26880);
 }
 
@@ -59,9 +59,9 @@ fn export_applies_the_java_stamp_and_a_valid_crc() {
         let switch = export_bytes(raw, name, Platform::Switch);
         let back = detect::open(switch, "ffx_001", None).unwrap();
         assert_eq!(back.platform, Platform::Switch);
-        assert_eq!(back.save.buf[16384], 0xFE);
-        assert_eq!(&back.save.buf[32..48], &ffx_core::save::KEY);
-        assert_eq!(crc_status(&back.save.buf), CrcStatus::Valid(back.save.computed_crc()));
+        assert_eq!(back.save.bytes()[16384], 0xFE);
+        assert_eq!(&back.save.bytes()[32..48], &ffx_core::save::KEY);
+        assert_eq!(crc_status(back.save.bytes()), CrcStatus::Valid(back.save.computed_crc()));
     }
 }
 

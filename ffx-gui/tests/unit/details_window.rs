@@ -69,7 +69,7 @@ fn comparing_two_saves_writes_nothing() {
         assert!(!spent(&t), "the other direction");
         t.click("Swap");
         assert!(spent(&t));
-        assert!(t.app.opened().buf == save.buf && t.app.unsaved() == unsaved);
+        assert!(t.app.opened().bytes() == save.bytes() && t.app.unsaved() == unsaved);
     }
     assert!(lengths[0] > 0 && lengths[0] == lengths[1]);
 
@@ -131,7 +131,7 @@ fn unsaved_changes_are_listed_under_the_file_details() {
 fn cloning_a_value_is_an_unsaved_edit() {
     let mut t = Test::new();
     compare(&mut t, "ffx_012", "ffx_000");
-    let now = |t: &Test| t.app.now().applied().buf;
+    let now = |t: &Test| t.app.now().applied().bytes().to_vec();
     let (start, unsaved) = (now(&t), t.app.unsaved());
     let sources: Vec<_> = result(&t.app.details).unwrap().changes.groups().iter().flat_map(|(_, lines)| lines.iter().filter_map(|l| l.source)).collect();
     let mut steps = 0;
@@ -143,19 +143,19 @@ fn cloning_a_value_is_an_unsaved_edit() {
         t.app.details.wanted = Some(what);
         t.frame(vec![]);
         if let Err(why) = can {
-            assert!(now(&t) == before.buf && t.app.status.contains(&why), "{what:?}");
+            assert!(now(&t) == before.bytes() && t.app.status.contains(&why), "{what:?}");
             continue;
         }
-        assert!(now(&t) == wanted.buf, "{what:?}");
-        if wanted.buf == before.buf {
+        assert!(now(&t) == wanted.bytes(), "{what:?}");
+        if wanted.bytes() == before.bytes() {
             continue;
         }
         steps += 1;
         assert!(t.app.unsaved());
         t.app.go(Move::Undo);
-        assert!(now(&t) == before.buf, "{what:?}: one step");
+        assert!(now(&t) == before.bytes(), "{what:?}: one step");
         t.app.go(Move::Redo);
-        assert!(now(&t) == wanted.buf, "{what:?}: again");
+        assert!(now(&t) == wanted.bytes(), "{what:?}: again");
     }
     assert!(steps > 20, "{steps}");
     t.app.revert();

@@ -3,11 +3,11 @@
 use super::*;
 
 fn sample() -> Save {
-    Save { buf: (0..SAVE_LEN).map(|i| (i % 251) as u8).collect() }
+    Save::from_bytes(&(0..SAVE_LEN).map(|i| (i % 251) as u8).collect::<Vec<_>>()).unwrap()
 }
 
 fn ps2_container() -> Container {
-    Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample().buf, data_off: 0, had_crc: false }
+    Container { format: Format::Ps2Raw, platform: Platform::Ps2, raw: sample().bytes().to_vec(), data_off: 0, had_crc: false }
 }
 
 #[test]
@@ -17,7 +17,7 @@ fn pc_roundtrip() {
     assert_eq!(pc.len(), 26880);
     let (c2, s2) = Container::open(pc, Format::Pc, Platform::Steam).unwrap();
     assert_eq!(c2.format, Format::Pc);
-    assert_eq!(s2.buf, s.buf);
+    assert_eq!(s2.bytes(), s.bytes());
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn switch_and_ps_sizes() {
     assert_eq!(sw[8 + SAVE_LEN], 0xFF);
     assert_eq!(&sw[..8], &SWITCH_HEADER_FFXED);
     let (_, s2) = Container::open(sw, Format::Switch, Platform::Switch).unwrap();
-    assert_eq!(s2.buf, s.buf);
+    assert_eq!(s2.bytes(), s.bytes());
     assert_eq!(c.render_as(Format::PsDecrypted, &s, None).unwrap().len(), 26872);
 }
 
@@ -51,7 +51,7 @@ fn psu_entry_is_found() {
     raw[1536] = 0xAB;
     let (c, s) = Container::open(raw, Format::Psu, Platform::Ps2).unwrap();
     assert_eq!(c.format, Format::Psu);
-    assert_eq!(s.buf[0], 0xAB);
+    assert_eq!(s.bytes()[0], 0xAB);
 }
 
 #[test]
