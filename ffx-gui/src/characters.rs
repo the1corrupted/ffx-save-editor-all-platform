@@ -130,7 +130,6 @@ fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: 
 
 /// `saved` is the save as last opened or saved. `grid` holds the sphere grid changes that wait for a save. Abilities on the grid are changed there.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &mut Pending) {
-
     // ---------------------------------------------------------------- party order
     // The party order is one list for the whole save (18 bytes from PARTY_ORDER_OFFSET), not
     // per character, so it sits in its own strip above the character list. It scrolls sideways

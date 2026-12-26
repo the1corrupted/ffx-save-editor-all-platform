@@ -33,33 +33,17 @@ pub static BUNDLES: [Bundle; 4] = [
     Bundle {
         name: msg!("Healing"),
         about: msg!("To restore HP and MP"),
-        items: &[
-            ("Potion", 10),
-            ("Hi-Potion", 10),
-            ("X-Potion", 10),
-            ("Al Bhed Potion", 10),
-            ("Mega-Potion", 10),
-            ("Healing Water", 10),
-            ("Tetra Elemental", 10),
-            ("Ether", 10),
-            ("Turbo Ether", 10),
-            ("Elixir", 10),
-            ("Megalixir", 10),
-        ],
+        items: &ten_each::<11>(&[
+            "Potion", "Hi-Potion", "X-Potion", "Al Bhed Potion", "Mega-Potion", "Healing Water", "Tetra Elemental", "Ether",
+            "Turbo Ether", "Elixir", "Megalixir",
+        ]),
     },
     Bundle {
         name: msg!("Remedies"),
         about: msg!("To revive and to cure ailments"),
-        items: &[
-            ("Phoenix Down", 10),
-            ("Mega Phoenix", 10),
-            ("Antidote", 10),
-            ("Eye Drops", 10),
-            ("Echo Screen", 10),
-            ("Soft", 10),
-            ("Holy Water", 10),
-            ("Remedy", 10),
-        ],
+        items: &ten_each::<8>(&[
+            "Phoenix Down", "Mega Phoenix", "Antidote", "Eye Drops", "Echo Screen", "Soft", "Holy Water", "Remedy",
+        ]),
     },
     Bundle { name: msg!("Attack items"), about: msg!("To damage or weaken enemies"), items: &ten_each::<31>(ITEM_GROUPS[1].items) },
     Bundle {
@@ -106,7 +90,9 @@ pub static MISC: [Bundle; 2] = [
     Bundle {
         name: msg!("Distillers and other"),
         about: msg!("Items with one narrow use"),
-        items: &[("Power Distiller", 10), ("Mana Distiller", 10), ("Speed Distiller", 10), ("Ability Distiller", 10), ("Hypello Potion", 10)],
+        items: &ten_each::<5>(&[
+            "Power Distiller", "Mana Distiller", "Speed Distiller", "Ability Distiller", "Hypello Potion",
+        ]),
     },
 ];
 

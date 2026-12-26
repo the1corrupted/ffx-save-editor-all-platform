@@ -57,7 +57,8 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings |
 | `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
-| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window`, `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `pending` | changes to the sphere grid that wait for a save |
 | `history` | undo and redo |
 | `languages` | which language the editor is in |
 | `widgets` | small parts used everywhere, such as number fields and lists |
@@ -885,7 +886,7 @@ These carry a `+`. They write what Java's `ConditionalCheckboxPanel` does:
 ## Sphere grid
 
 The button beside the tabs is named after the grid the save uses (Original, Standard or Expert) and opens the editor in its own window.
-`ffx_core::sphere` has the data, `ffx-gui/src/sphere_window.rs` the window. For the addresses, see the [Byte map](#byte-map).
+`ffx_core::sphere` has the data, `ffx-gui/src/sphere_window.rs` the window and `sphere_map.rs` the map in it. For the addresses, see the [Byte map](#byte-map).
 
 ### Nodes, locks and links
 
@@ -930,7 +931,7 @@ seven party members, so the editor keeps them the same:
 
 ### Pending changes
 
-Changes to the grid are staged in `sphere_window::Pending` until the save. It belongs to the app, not the window: closing and reopening the grid
+Changes to the grid are staged in `pending::Pending` until the save. It belongs to the app, not the window: closing and reopening the grid
 window keeps them, and the main window's Sphere Grid button shows how many are waiting.
 
 * `Pending::stage` works for any edit to the grid: it runs the edit on a copy and stages the node types, activations and positions that differ.
@@ -1305,7 +1306,7 @@ starts from where they stand, their activated nodes and the links they have trav
 * **Locks** are opened only on the way to someone else's abilities, or when nothing else is left, up to the number
   of Key Spheres the chapter's goal has for each level, shared by the party. The player's own spheres are not used.
 * **Written:** node bits, opened locks (type 1), link bits, position, levels spent (22088, stops at 101) and
-  unspent (22087), and the abilities that go with the nodes. In the app all of it waits in `sphere_window::Pending`
+  unspent (22087), and the abilities that go with the nodes. In the app all of it waits in `pending::Pending`
   until the save.
 * **HP and MP.** Everyone who gets new nodes also has current HP and MP filled up, see [Stats and totals](#stats-and-totals). These values go into the
   open save right away, as with Max Stats, and Discard puts the old ones back.

@@ -3,7 +3,7 @@
 
 use crate::pending::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
-use ffx_core::bits::{FlagState, MultiFlag};
+use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
 use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
@@ -640,13 +640,13 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
     if state == FlagState::Mixed {
         tip.push(tr("Mixed: these bits currently disagree. Ticking sets all of them.").into());
     }
-    if let Some(note) = f.handler_note() {
+    if let Some(note) = f.side_effect.map(SideEffect::note) {
         tip.push(note.to_string());
     }
     ui.horizontal(|ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
-        if let Some(note) = f.handler_note() {
+        if let Some(note) = f.side_effect.map(SideEffect::note) {
             ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
         }
         if r.changed() {

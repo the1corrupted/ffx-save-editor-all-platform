@@ -598,11 +598,11 @@ mod tests {
             assert_eq!((0..CHARACTER_COUNT).filter(|&c| s.bit(activation(c), 0).unwrap()).collect::<Vec<_>>(), [0]);
             for (i, f) in KEY_ITEMS.iter().enumerate() {
                 let primer = (22..=47).contains(&i);
-                assert_eq!(f.java_checked(&s).unwrap(), primer && f.java_checked(&from).unwrap(), "{}", f.label);
+                assert_eq!(f.is_on(&s).unwrap(), primer && f.is_on(&from).unwrap(), "{}", f.label);
             }
             assert_eq!(s.buf[15696..15700], from.buf[15696..15700]);
             crate::actions::sync_copies(&mut s).unwrap();
-            assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.java_checked(&from).unwrap()).count());
+            assert_eq!(s.buf[3212] as usize, PRIMERS.iter().filter(|f| f.is_on(&from).unwrap()).count());
             // Nothing outside what a skip covers.
             let covered = covered();
             assert_eq!([6, 11].map(|c| character_name(&s, c).unwrap()), ["????", "????"]);

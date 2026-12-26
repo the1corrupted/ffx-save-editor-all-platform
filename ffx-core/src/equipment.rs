@@ -290,7 +290,6 @@ fn is_ability(code: [u8; 2]) -> bool {
     code == ability_code(code[0])
 }
 
-/// "Strength" and 5 for "Strength +5%". None for an ability that isn't a percentage.
 fn set_byte(save: &mut Save, record: usize, field: usize, v: u8) -> Result<(), String> {
     save.set(record_offset(record) + field, &[v])
 }
@@ -313,7 +312,6 @@ pub fn set_armor(save: &mut Save, record: usize, armor: bool) -> Result<(), Stri
     set_byte(save, record, KIND, armor as u8)
 }
 
-/// `equipped_on` when nobody wears the item, and the character's index byte for an empty slot.
 /// Whether "equipped on" can be set to this value: the item's own character, or `NOBODY`. Every
 /// worn item in the real saves is worn by its own character.
 pub fn can_equip_on(r: &Record, character: u8) -> bool {

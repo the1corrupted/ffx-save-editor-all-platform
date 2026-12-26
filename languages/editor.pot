@@ -449,7 +449,7 @@ msgid "{who} {node}"
 msgstr ""
 
 #: ffx-core/src/changes.rs
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 #, python-brace-format
 msgid "Node {n}"
 msgstr ""
@@ -2709,17 +2709,17 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 #, python-brace-format
+msgid "{item} was taken off {who}: it belongs to another character now"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
 msgid "Kept in step: {item} is now {who}'s armor, look {look}"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
 #, python-brace-format
 msgid "Kept in step: {item} is now {who}'s weapon, look {look}"
-msgstr ""
-
-#: ffx-gui/src/equipment.rs
-#, python-brace-format
-msgid "{item} was taken off {who}: it belongs to another character now"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs
@@ -3401,6 +3401,26 @@ msgstr ""
 msgid "Aeon and Yojimbo commands; their early-game meaning is unverified."
 msgstr ""
 
+#: ffx-gui/src/pending.rs
+msgid "locked"
+msgstr ""
+
+#: ffx-gui/src/pending.rs
+msgid "unlocked (saved)"
+msgstr ""
+
+#: ffx-gui/src/pending.rs
+msgid "will unlock"
+msgstr ""
+
+#: ffx-gui/src/pending.rs
+msgid "will lock"
+msgstr ""
+
+#: ffx-gui/src/pending.rs
+msgid "could not apply the pending sphere grid changes"
+msgstr ""
+
 #: ffx-gui/src/questions.rs
 msgid "You have edits that aren't saved. Are you sure you want to quit?"
 msgstr ""
@@ -3431,14 +3451,6 @@ msgid "Export written"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
-msgid "The saves directory is full"
-msgstr ""
-
-#: ffx-gui/src/questions.rs
-msgid "You can still replace a save or pick another folder."
-msgstr ""
-
-#: ffx-gui/src/questions.rs
 msgid "Continue to Save As"
 msgstr ""
 
@@ -3447,15 +3459,23 @@ msgid "OK"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
+msgid "The saves directory is full"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "You can still replace a save or pick another folder."
+msgstr ""
+
+#: ffx-gui/src/questions.rs
 msgid "This save may be damaged"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
-msgid "If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept)."
+msgid "Open anyway"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
-msgid "Open anyway"
+msgid "If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept)."
 msgstr ""
 
 #: ffx-gui/src/questions.rs
@@ -3468,16 +3488,20 @@ msgid "This inventory isn't right"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
-msgid "This save has the same item on more than one line:"
+msgid "Leave as they are"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
-msgid "Leave as they are"
+msgid "This save has the same item on more than one line:"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
 #: ffx-gui/src/warnings.rs
 msgid "Combined the duplicate inventory lines"
+msgstr ""
+
+#: ffx-gui/src/questions.rs
+msgid "Create New Game+"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
@@ -3495,10 +3519,6 @@ msgstr ""
 #: ffx-gui/src/questions.rs
 #, python-brace-format
 msgid "The copy is a new file. {name} stays as it is."
-msgstr ""
-
-#: ffx-gui/src/questions.rs
-msgid "Create New Game+"
 msgstr ""
 
 #: ffx-gui/src/questions.rs
@@ -3550,74 +3570,143 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
-msgid "locked"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "unlocked (saved)"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "will unlock"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "will lock"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "St"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Ma"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Df"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "MD"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Ag"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Lk"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Ev"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "Ac"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "H"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
+#: ffx-gui/src/sphere_map.rs
 msgctxt "on a sphere grid node"
 msgid "M"
 msgstr ""
 
-#: ffx-gui/src/sphere_window.rs
-msgid "could not apply the pending sphere grid changes"
+#: ffx-gui/src/sphere_map.rs
+msgid "Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Zoom"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "Wheel events seen by the map: {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Zoom out (- key)"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Zoom in (+ key)"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Fit"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Fit the whole grid in the view"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Click a node to unlock / lock it for the selected character. Right-click it for more. Drag: pan. Wheel: zoom."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Lock removed (like a Key Sphere): it becomes an empty node."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Lock put back."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "{who} is here"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "{name}  ·  map node {n}"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "The path to {who} stops here. Click to open the lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Nobody can stand on a lock."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "Walk {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "No path leads here."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "Walk here and open {n} lock"
+msgid_plural "Walk here and open {n} locks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ffx-gui/src/sphere_map.rs
+#, python-brace-format
+msgid "Teleport {who} here"
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Like the game's Teleport Sphere: no trail, and locks don't matter. The next walk starts here."
+msgstr ""
+
+#: ffx-gui/src/sphere_map.rs
+msgid "Unlock for:"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
@@ -3905,95 +3994,6 @@ msgid "Show this node on the map"
 msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
-msgid "Mouse wheel over the map zooms toward the cursor; + and - keys and these buttons zoom too."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Zoom"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "Wheel events seen by the map: {n}"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Zoom out (- key)"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Zoom in (+ key)"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Fit"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Fit the whole grid in the view"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Click a node to unlock / lock it for the selected character. Right-click it for more. Drag: pan. Wheel: zoom."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "{who} is here"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "{name}  ·  map node {n}"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "The path to {who} stops here. Click to open the lock."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Lock removed (like a Key Sphere): it becomes an empty node."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Lock put back."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Nobody can stand on a lock."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "Walk {who} here"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "No path leads here."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "Walk here and open {n} lock"
-msgid_plural "Walk here and open {n} locks"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ffx-gui/src/sphere_window.rs
-#, python-brace-format
-msgid "Teleport {who} here"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Like the game's Teleport Sphere: no trail, and locks don't matter. The next walk starts here."
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
-msgid "Unlock for:"
-msgstr ""
-
-#: ffx-gui/src/sphere_window.rs
 #, python-brace-format
 msgid "Change back to {node}"
 msgstr ""
@@ -4221,6 +4221,10 @@ msgid "Show them…"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
+msgid "I understand, show them"
+msgstr ""
+
+#: ffx-gui/src/unmapped_view.rs
 msgid "We only kind of know what these do"
 msgstr ""
 
@@ -4229,10 +4233,6 @@ msgid ""
 "These are raw values from the save. Some have a name from the game's scripts, some are guesses, and for most nobody knows what they do.\n"
 "\n"
 "A wrong one can break quests, lock you out of places or stop the save from loading. Use Save As to try a change on a copy."
-msgstr ""
-
-#: ffx-gui/src/unmapped_view.rs
-msgid "I understand, show them"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs

@@ -90,7 +90,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             }
             held.into_iter().flatten().try_for_each(|item| amount(from, to, item))
         }
-        Source::KeyItem(f) => f.write(to, f.java_checked(from)?).map(drop),
+        Source::KeyItem(f) => f.write(to, f.is_on(from)?).map(drop),
         Source::Equipment(record) => gear(from, to, record),
         Source::Field(f) => f.write(to, f.read(from)?).map(drop),
     }

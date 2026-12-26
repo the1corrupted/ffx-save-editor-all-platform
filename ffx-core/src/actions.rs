@@ -364,7 +364,7 @@ pub fn get_key_items(s: &mut Save, items: &[MultiFlag]) -> R {
 
 pub fn has_key_items(s: &Save, items: &[MultiFlag]) -> Result<bool, String> {
     for f in items {
-        if !f.java_checked(s)? {
+        if !f.is_on(s)? {
             return Ok(false);
         }
     }
@@ -467,7 +467,7 @@ pub fn sync_copies(s: &mut Save) -> R {
 fn sync_primer_count(s: &mut Save) -> R {
     let mut n = 0u8;
     for f in PRIMERS {
-        n += f.java_checked(s)? as u8;
+        n += f.is_on(s)? as u8;
     }
     byte(s, PRIMER_COUNT, n)
 }
@@ -935,8 +935,8 @@ mod tests {
         let mut s = early();
         get_all_key_items(&mut s).unwrap();
         sync_copies(&mut s).unwrap();
-        assert!(!KEY_ITEMS[0].java_checked(&s).unwrap());
-        assert!(KEY_ITEMS[1].java_checked(&s).unwrap());
+        assert!(!KEY_ITEMS[0].is_on(&s).unwrap());
+        assert!(KEY_ITEMS[1].is_on(&s).unwrap());
         assert_eq!(s.u8(3212).unwrap(), 26);
     }
 
@@ -956,7 +956,7 @@ mod tests {
                 assert_eq!(s.buf[o], before.buf[o] | bits(o), "byte {o}");
             }
             sync_copies(&mut s).unwrap();
-            let primers = PRIMERS.iter().filter(|f| f.java_checked(&s).unwrap()).count();
+            let primers = PRIMERS.iter().filter(|f| f.is_on(&s).unwrap()).count();
             assert_eq!(s.u8(PRIMER_COUNT).unwrap() as usize, primers);
         }
     }

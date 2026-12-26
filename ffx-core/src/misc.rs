@@ -121,87 +121,94 @@ static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
 // The lists below aren't from the Java editor. They hold only what several saves and another source agree on. The bits
 // next to them that are less certain are in `unmapped`.
 
-static LIGHTNING_PRIZES: &[MultiFlag] = &[
-    MultiFlag::new("Prize earned: 5 dodges", &[Bit::new(1076, 0, true)], None),
-    MultiFlag::new("Prize earned: 10 dodges", &[Bit::new(1076, 1, true)], None),
-    MultiFlag::new("Prize earned: 20 dodges", &[Bit::new(1076, 2, true)], None),
-    MultiFlag::new("Prize earned: 50 dodges", &[Bit::new(1076, 3, true)], None),
-    MultiFlag::new("Prize earned: 100 dodges", &[Bit::new(1076, 4, true)], None),
-    MultiFlag::new("Prize earned: 150 dodges", &[Bit::new(1076, 5, true)], None),
-    MultiFlag::new("Prize earned: struck 30 times", &[Bit::new(1076, 6, true)], None),
-    MultiFlag::new("Prize earned: struck 80 times", &[Bit::new(1076, 7, true)], None),
-    MultiFlag::new("Prize taken: 5 dodges", &[Bit::new(1090, 0, true)], None),
-    MultiFlag::new("Prize taken: 10 dodges", &[Bit::new(1090, 1, true)], None),
-    MultiFlag::new("Prize taken: 20 dodges", &[Bit::new(1090, 2, true)], None),
-    MultiFlag::new("Prize taken: 50 dodges", &[Bit::new(1090, 3, true)], None),
-    MultiFlag::new("Prize taken: 100 dodges", &[Bit::new(1090, 4, true)], None),
-    MultiFlag::new("Prize taken: 150 dodges", &[Bit::new(1090, 5, true)], None),
-    MultiFlag::new("Prize taken: struck 30 times", &[Bit::new(1090, 6, true)], None),
-    MultiFlag::new("Prize taken: struck 80 times", &[Bit::new(1090, 7, true)], None),
+/// Checkboxes for one bit each: the label, the byte and the bit.
+macro_rules! one_bit {
+    ($($label:literal: $offset:literal, $bit:literal;)*) => {
+        &[$(MultiFlag::new($label, &[Bit::new($offset, $bit, true)], None)),*]
+    };
+}
+
+static LIGHTNING_PRIZES: &[MultiFlag] = one_bit![
+    "Prize earned: 5 dodges": 1076, 0;
+    "Prize earned: 10 dodges": 1076, 1;
+    "Prize earned: 20 dodges": 1076, 2;
+    "Prize earned: 50 dodges": 1076, 3;
+    "Prize earned: 100 dodges": 1076, 4;
+    "Prize earned: 150 dodges": 1076, 5;
+    "Prize earned: struck 30 times": 1076, 6;
+    "Prize earned: struck 80 times": 1076, 7;
+    "Prize taken: 5 dodges": 1090, 0;
+    "Prize taken: 10 dodges": 1090, 1;
+    "Prize taken: 20 dodges": 1090, 2;
+    "Prize taken: 50 dodges": 1090, 3;
+    "Prize taken: 100 dodges": 1090, 4;
+    "Prize taken: 150 dodges": 1090, 5;
+    "Prize taken: struck 30 times": 1090, 6;
+    "Prize taken: struck 80 times": 1090, 7;
 ];
 
 /// Three for each party member, as `celestial::steps` expects. The game's scripts have the bits: the weapons' chests, and the
 /// spring in Macalania Woods for the other two.
-static WEAPON_STEPS: &[MultiFlag] = &[
-    MultiFlag::new("Tidus: weapon found", &[Bit::new(3193, 0, true)], None),
-    MultiFlag::new("Tidus: crest used", &[Bit::new(3244, 0, true)], None),
-    MultiFlag::new("Tidus: crest and sigil used", &[Bit::new(3245, 0, true)], None),
-    MultiFlag::new("Yuna: weapon found", &[Bit::new(3193, 1, true)], None),
-    MultiFlag::new("Yuna: crest used", &[Bit::new(3244, 1, true)], None),
-    MultiFlag::new("Yuna: crest and sigil used", &[Bit::new(3245, 1, true)], None),
-    MultiFlag::new("Auron: weapon found", &[Bit::new(3193, 3, true)], None),
-    MultiFlag::new("Auron: crest used", &[Bit::new(3244, 2, true)], None),
-    MultiFlag::new("Auron: crest and sigil used", &[Bit::new(3245, 2, true)], None),
-    MultiFlag::new("Kimahri: weapon found", &[Bit::new(3193, 4, true)], None),
-    MultiFlag::new("Kimahri: crest used", &[Bit::new(3244, 3, true)], None),
-    MultiFlag::new("Kimahri: crest and sigil used", &[Bit::new(3245, 3, true)], None),
-    MultiFlag::new("Wakka: weapon found", &[Bit::new(3193, 2, true)], None),
-    MultiFlag::new("Wakka: crest used", &[Bit::new(3244, 4, true)], None),
-    MultiFlag::new("Wakka: crest and sigil used", &[Bit::new(3245, 4, true)], None),
-    MultiFlag::new("Lulu: weapon found", &[Bit::new(3193, 5, true)], None),
-    MultiFlag::new("Lulu: crest used", &[Bit::new(3244, 5, true)], None),
-    MultiFlag::new("Lulu: crest and sigil used", &[Bit::new(3245, 5, true)], None),
-    MultiFlag::new("Rikku: weapon found", &[Bit::new(3193, 6, true)], None),
-    MultiFlag::new("Rikku: crest used", &[Bit::new(3244, 6, true)], None),
-    MultiFlag::new("Rikku: crest and sigil used", &[Bit::new(3245, 6, true)], None),
+static WEAPON_STEPS: &[MultiFlag] = one_bit![
+    "Tidus: weapon found": 3193, 0;
+    "Tidus: crest used": 3244, 0;
+    "Tidus: crest and sigil used": 3245, 0;
+    "Yuna: weapon found": 3193, 1;
+    "Yuna: crest used": 3244, 1;
+    "Yuna: crest and sigil used": 3245, 1;
+    "Auron: weapon found": 3193, 3;
+    "Auron: crest used": 3244, 2;
+    "Auron: crest and sigil used": 3245, 2;
+    "Kimahri: weapon found": 3193, 4;
+    "Kimahri: crest used": 3244, 3;
+    "Kimahri: crest and sigil used": 3245, 3;
+    "Wakka: weapon found": 3193, 2;
+    "Wakka: crest used": 3244, 4;
+    "Wakka: crest and sigil used": 3245, 4;
+    "Lulu: weapon found": 3193, 5;
+    "Lulu: crest used": 3244, 5;
+    "Lulu: crest and sigil used": 3245, 5;
+    "Rikku: weapon found": 3193, 6;
+    "Rikku: crest used": 3244, 6;
+    "Rikku: crest and sigil used": 3245, 6;
 ];
 
-static AEONS_OBTAINED: &[MultiFlag] = &[
-    MultiFlag::new("Anima obtained", &[Bit::new(3259, 0, true)], None),
-    MultiFlag::new("Yojimbo obtained", &[Bit::new(3259, 1, true)], None),
-    MultiFlag::new("Magus Sisters obtained", &[Bit::new(3259, 2, true)], None),
+static AEONS_OBTAINED: &[MultiFlag] = one_bit![
+    "Anima obtained": 3259, 0;
+    "Yojimbo obtained": 3259, 1;
+    "Magus Sisters obtained": 3259, 2;
 ];
 
-static SPHERES_FOUND: &[MultiFlag] = &[
-    MultiFlag::new("Thunder Plains", &[Bit::new(3260, 1, true)], None),
-    MultiFlag::new("Luca", &[Bit::new(3260, 4, true)], None),
-    MultiFlag::new("Mt. Gagazet", &[Bit::new(3260, 6, true)], None),
-    MultiFlag::new("Macalania Woods", &[Bit::new(3260, 7, true)], None),
+static SPHERES_FOUND: &[MultiFlag] = one_bit![
+    "Thunder Plains": 3260, 1;
+    "Luca": 3260, 4;
+    "Mt. Gagazet": 3260, 6;
+    "Macalania Woods": 3260, 7;
 ];
 
-static AIRSHIP_DESTINATIONS: &[MultiFlag] = &[
-    MultiFlag::new("Baaj Temple", &[Bit::new(3265, 0, true)], None),
-    MultiFlag::new("Sin", &[Bit::new(3265, 1, true)], None),
-    MultiFlag::new("Omega Ruins", &[Bit::new(3265, 2, true)], None),
-    MultiFlag::new("Highbridge", &[Bit::new(3265, 3, true)], None),
+static AIRSHIP_DESTINATIONS: &[MultiFlag] = one_bit![
+    "Baaj Temple": 3265, 0;
+    "Sin": 3265, 1;
+    "Omega Ruins": 3265, 2;
+    "Highbridge": 3265, 3;
 ];
 
 /// From the Config menu.
-static CONFIG: &[MultiFlag] = &[
-    MultiFlag::new("Stereo sound", &[Bit::new(15692, 0, true)], None),
-    MultiFlag::new("Cursor memory", &[Bit::new(15692, 1, true)], None),
-    MultiFlag::new("Vibration", &[Bit::new(15692, 4, true)], None),
-    MultiFlag::new("Speaker names", &[Bit::new(15692, 5, true)], None),
-    MultiFlag::new("Map", &[Bit::new(15692, 6, true)], None),
-    MultiFlag::new("Subtitles", &[Bit::new(15693, 1, true)], None),
-    MultiFlag::new("Help", &[Bit::new(15693, 2, true)], None),
+static CONFIG: &[MultiFlag] = one_bit![
+    "Stereo sound": 15692, 0;
+    "Cursor memory": 15692, 1;
+    "Vibration": 15692, 4;
+    "Speaker names": 15692, 5;
+    "Map": 15692, 6;
+    "Subtitles": 15693, 1;
+    "Help": 15693, 2;
 ];
 
 /// Only the messages: what they announce unlocks without them.
-static TIPS: &[MultiFlag] = &[
-    MultiFlag::new("Level 1", &[Bit::new(3190, 0, true)], None),
-    MultiFlag::new("Level 2: Play Blitzball", &[Bit::new(3190, 1, true)], None),
-    MultiFlag::new("Level 3: Board Airship", &[Bit::new(3190, 2, true)], None),
+static TIPS: &[MultiFlag] = one_bit![
+    "Level 1": 3190, 0;
+    "Level 2: Play Blitzball": 3190, 1;
+    "Level 3: Board Airship": 3190, 2;
 ];
 
 /// The numbers in the row at the top of the Misc / Flags tab.

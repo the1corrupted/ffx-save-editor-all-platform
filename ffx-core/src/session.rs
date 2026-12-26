@@ -379,7 +379,7 @@ mod tests {
             if let Some(n) = primers {
                 PRIMERS.iter().enumerate().try_for_each(|(i, f)| f.write(&mut s.opened.save, i < n).map(|_| ())).unwrap();
             }
-            let held = PRIMERS.iter().filter(|f| f.java_checked(&s.opened.save).unwrap()).count();
+            let held = PRIMERS.iter().filter(|f| f.is_on(&s.opened.save).unwrap()).count();
             assert!(primers.is_none_or(|n| n == held));
             let ex = s.export(Platform::Switch).unwrap();
             check(&detect::open(ex.bytes, ex.file_name, Some(Platform::Switch)).unwrap().save, held as u8);

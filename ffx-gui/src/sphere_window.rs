@@ -3,7 +3,7 @@
 use crate::pending::{Pending, Unlock};
 use crate::sphere_map::{self, ring, Map, Menu, Press};
 use crate::widgets::{self, card, offset_tip, Combo, ACCENT, MUTED, WARN};
-use eframe::egui::{self, Color32, Pos2, RichText, Ui, Vec2};
+use eframe::egui::{self, Color32, RichText, Ui, Vec2};
 use ffx_core::abilities;
 use ffx_core::edit::{self, CHARACTERS};
 use ffx_core::save::Save;
@@ -525,7 +525,7 @@ mod tests {
     use crate::fixtures;
     use crate::pending::tests::free_node;
     use crate::sphere_map::{CLICK_ROOM, MAX_ZOOM, MIN_ZOOM};
-    use eframe::egui::PointerButton;
+    use eframe::egui::{PointerButton, Pos2};
     use std::collections::BTreeMap;
 
     /// The list of pending changes takes one line, however long it gets, and stays clear of the legend at the top. A click

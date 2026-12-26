@@ -166,7 +166,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["actions::get_99_of_every_item"], actions::get_99_of_every_item),
         in_save(&["edit::clear_inventory"], edit::clear_inventory),
         in_save(&["bundles::add", "edit::add_items"], |s| bundles::add(s, bundles::BUNDLES[0].items)),
-        edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].java_checked(s)?))),
+        edit("A key item", &["bits::write"], |a| change(a, |s| misc_flags::KEY_ITEMS[8].write(s, !misc_flags::KEY_ITEMS[8].is_on(s)?))),
         in_save(&["actions::get_all_key_items"], actions::get_all_key_items),
         // The save holds every primer, so take one away first.
         edit("A primer taken away", &["bits::write"], |a| change(a, |s| actions::PRIMERS[0].write(s, false))),
@@ -255,7 +255,7 @@ pub fn one_of_each() -> Vec<Edit> {
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| change(a, |s| misc::GIL_FIELD.write(s, 123_456))),
         edit("Game time", &[], |a| change(a, |s| misc::PLAY_TIME_FIELD.write(s, 654_321))),
-        edit("A story flag", &[], |a| change(a, |s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].java_checked(s)?))),
+        edit("A story flag", &[], |a| change(a, |s| misc_flags::STORY[0].write(s, !misc_flags::STORY[0].is_on(s)?))),
         edit("An overdrive", &["overdrives::set_on"], |a| change(a, |s| overdrives::set_on(s, &flags::OVERDRIVES[2], !s.bit(flags::OVERDRIVES[2].offset, flags::OVERDRIVES[2].bit)?))),
         edit("An unmapped value", &["unmapped::write"], |a| {
             change(a, |s| {
@@ -636,7 +636,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std:
         }
     }
     for f in misc_flags::KEY_ITEMS.iter().chain(misc::GROUPS.iter().flat_map(|g| g.flags)) {
-        let on = !f.java_checked(s).unwrap();
+        let on = !f.is_on(s).unwrap();
         each(s, 0..0, &|s| drop(f.write(s, on)));
         if all {
             each(s, 0..0, &|s| drop(f.write(s, !on)));

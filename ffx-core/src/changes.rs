@@ -329,9 +329,9 @@ impl Diff<'_> {
         for b in f.bits {
             changed |= self.bit(b.offset, b.bit as usize);
         }
-        if changed && f.java_handler.is_some() {
+        if changed && f.side_effect.is_some() {
             let mut only = self.before.clone();
-            let on = f.java_checked(self.after).unwrap_or(false);
+            let on = f.is_on(self.after).unwrap_or(false);
             if f.write(&mut only, on).is_ok() {
                 for (seen, (a, b)) in self.seen.iter_mut().zip(only.buf.iter().zip(&self.before.buf)) {
                     *seen |= a ^ b;
@@ -392,7 +392,7 @@ impl RawChange {
 
     /// "697 (0x02B9)", as `Value::address` writes it.
     pub fn address(&self) -> String {
-        format!("{} (0x{:04X})", self.offset, self.offset)
+        unmapped::address(self.offset)
     }
 
     /// "bit 3 on, bit 5 off"
@@ -1032,7 +1032,7 @@ mod tests {
         for before in [early(), later()] {
             for f in KEY_ITEMS.iter().chain(misc::GROUPS.iter().flat_map(|g| g.flags)) {
                 let mut after = before.clone();
-                let on = !f.java_checked(&before).unwrap();
+                let on = !f.is_on(&before).unwrap();
                 f.write(&mut after, on).unwrap();
                 let t = between(&before, &after, &[]).unwrap().text();
                 assert!(!t.is_empty() && !t.contains("other"), "{}: {t}", f.label);

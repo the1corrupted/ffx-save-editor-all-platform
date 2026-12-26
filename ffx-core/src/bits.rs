@@ -3,7 +3,7 @@
 //! A Java checkbox can drive several bits at once (for example a key item's own bit plus a story
 //! bit). Each bit has a polarity: `set_when_on = false` means the box is ticked when the bit is 0
 //! ("Nemesis Disabled", "Penance Disabled"). The editor writes every bit of a flag together, exactly
-//! like `BitFieldAccessor.a(boolean)`, after the panel's special handler (if any).
+//! like `BitFieldAccessor.a(boolean)`, after the flag's `SideEffect` (if any).
 
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
@@ -36,10 +36,24 @@ impl Bit {
 pub struct MultiFlag {
     pub label: &'static str,
     pub bits: &'static [Bit],
-    /// The extra number a Java `ConditionalCheckboxPanel` was built with. It selects one of the
-    /// side effects in `ConditionalCheckboxPanel.b()`, ported in `apply_handler`. 8 is different:
-    /// it only enables or disables the box (equipment "Slot Occupied"), see `equipment`.
-    pub java_handler: Option<u8>,
+    pub side_effect: Option<SideEffect>,
+}
+
+/// What else changes along with a flag, before its own bits are written: the numbered cases of Java's
+/// `ConditionalCheckboxPanel.b()`. (Its case 8 only disables the box "Slot Occupied", see `equipment`.)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SideEffect {
+    /// Unticking it clears the whole byte its first bit is in.
+    ClearWhenUnticked,
+    /// Ticking it clears the whole byte its first bit is in.
+    ClearWhenTicked,
+    RustySword,
+    /// A second flag about the same fight.
+    Fight,
+    /// A second flag about the same race.
+    Race,
+    CloudyMirror,
+    CelestialMirror,
 }
 
 /// State of a multi-bit flag. `Mixed` means the bits disagree (some ticked, some not).
@@ -53,8 +67,8 @@ pub enum FlagState {
 }
 
 impl MultiFlag {
-    pub const fn new(label: &'static str, bits: &'static [Bit], java_handler: Option<u8>) -> MultiFlag {
-        MultiFlag { label, bits, java_handler }
+    pub const fn new(label: &'static str, bits: &'static [Bit], side_effect: Option<SideEffect>) -> MultiFlag {
+        MultiFlag { label, bits, side_effect }
     }
 
     pub fn state(&self, save: &Save) -> Result<FlagState, String> {
@@ -69,39 +83,25 @@ impl MultiFlag {
         })
     }
 
-    /// What the Java checkbox would show: ticked only when every bit matches.
-    pub fn java_checked(&self, save: &Save) -> Result<bool, String> {
+    /// Ticked, which it only is when every bit matches.
+    pub fn is_on(&self, save: &Save) -> Result<bool, String> {
         Ok(self.state(save)? == FlagState::On)
     }
 
     /// Tick or untick, exactly like `ConditionalCheckboxPanel.b()` / `CheckboxPanel.b()`:
-    /// nothing happens unless the box actually changes, then the handler's side effect runs,
+    /// nothing happens unless the box actually changes, then the side effect runs,
     /// then every bit is written. Returns true if anything was written.
     pub fn write(&self, save: &mut Save, on: bool) -> Result<bool, String> {
-        if self.java_checked(save)? == on {
+        if self.is_on(save)? == on {
             return Ok(false);
         }
-        if let Some(h) = self.java_handler {
-            apply_handler(save, h, self.bits[0], on)?;
+        if let Some(effect) = self.side_effect {
+            effect.apply(save, self.bits[0], on)?;
         }
         for b in self.bits {
             b.write(save, on)?;
         }
         Ok(true)
-    }
-
-    /// One-line description of the handler's side effect, for tooltips.
-    pub fn handler_note(&self) -> Option<&'static str> {
-        Some(match self.java_handler? {
-            1 => tr("Unticking also clears the flags stored next to this one."),
-            2 => tr("Ticking also clears the flags stored next to this one."),
-            3 => tr("Also updates two story flags about the sword."),
-            4 => tr("Also sets or clears a second flag about this fight."),
-            5 => tr("Also sets or clears a second flag about this race."),
-            6 => tr("Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held."),
-            7 => tr("Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."),
-            _ => return None,
-        })
     }
 }
 
@@ -110,38 +110,50 @@ pub(crate) const RUSTY_SWORD_FLAGS: [Bit; 2] = [Bit::new(694, 3, true), Bit::new
 /// Set while the Cloudy or the Celestial Mirror is held.
 const EITHER_MIRROR: Bit = Bit::new(3271, 1, true);
 
-/// The side effects of `ConditionalCheckboxPanel.b()`, run before the flag's own bits are written.
-/// `first` is the flag's first bit (Java `this.a[0]`).
-fn apply_handler(save: &mut Save, handler: u8, first: Bit, on: bool) -> Result<(), String> {
-    match handler {
-        1 if !on => save.set(first.offset, &[0])?,
-        2 if on => save.set(first.offset, &[0])?,
-        3 => {
-            let [before, after] = RUSTY_SWORD_FLAGS;
-            if on {
-                after.write(save, true)?;
-                before.write(save, false)?;
-            } else {
-                let v = save.bit(3193, 3)?;
-                before.write(save, v)?;
-                after.write(save, v)?;
-            }
+impl SideEffect {
+    /// One line about it for a hover text.
+    pub fn note(self) -> &'static str {
+        match self {
+            SideEffect::ClearWhenUnticked => tr("Unticking also clears the flags stored next to this one."),
+            SideEffect::ClearWhenTicked => tr("Ticking also clears the flags stored next to this one."),
+            SideEffect::RustySword => tr("Also updates two story flags about the sword."),
+            SideEffect::Fight => tr("Also sets or clears a second flag about this fight."),
+            SideEffect::Race => tr("Also sets or clears a second flag about this race."),
+            SideEffect::CloudyMirror => tr("Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held."),
+            SideEffect::CelestialMirror => tr("Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."),
         }
-        4 => save.set_bit(961, 0, on)?,
-        5 => save.set_bit(741, 0, on)?,
-        6 | 7 => {
-            let [cloudy, celestial] = [0, 1].map(|i| KEY_ITEMS[i].bits[0]);
-            let other = if handler == 6 { celestial } else { cloudy };
-            if on || !other.is_on(save)? {
-                EITHER_MIRROR.write(save, on)?;
+    }
+
+    /// `first` is the flag's first bit (Java `this.a[0]`).
+    fn apply(self, save: &mut Save, first: Bit, on: bool) -> Result<(), String> {
+        match self {
+            SideEffect::ClearWhenUnticked if !on => save.set(first.offset, &[0]),
+            SideEffect::ClearWhenTicked if on => save.set(first.offset, &[0]),
+            SideEffect::ClearWhenUnticked | SideEffect::ClearWhenTicked => Ok(()),
+            SideEffect::RustySword => {
+                let [before, after] = RUSTY_SWORD_FLAGS;
+                let found = save.bit(3193, 3)?;
+                before.write(save, !on && found)?;
+                after.write(save, on || found)
             }
-            if on && handler == 7 {
-                for b in 2..=4 {
-                    save.set_bit(710, b, true)?;
+            SideEffect::Fight => save.set_bit(961, 0, on),
+            SideEffect::Race => save.set_bit(741, 0, on),
+            SideEffect::CloudyMirror => either_mirror(save, on, 1),
+            SideEffect::CelestialMirror => {
+                either_mirror(save, on, 0)?;
+                if on {
+                    (2..=4).try_for_each(|b| save.set_bit(710, b, true))?;
                 }
+                Ok(())
             }
         }
-        _ => {}
+    }
+}
+
+/// Switch the flag both mirrors share. It stays on as long as the `other` one, by its place in `KEY_ITEMS`, is held.
+fn either_mirror(save: &mut Save, on: bool, other: usize) -> Result<(), String> {
+    if on || !KEY_ITEMS[other].bits[0].is_on(save)? {
+        EITHER_MIRROR.write(save, on)?;
     }
     Ok(())
 }
@@ -194,7 +206,7 @@ mod tests {
         assert_eq!(s.u8(3280).unwrap(), 0);
         // 4: Geosgaeno also writes 961.0.
         let g = by("Geosgaeno Defeated");
-        let now = g.java_checked(&s).unwrap();
+        let now = g.is_on(&s).unwrap();
         g.write(&mut s, !now).unwrap();
         assert_eq!(s.bit(961, 0).unwrap(), s.bit(954, 0).unwrap());
         // 7 then 6: mirrors share 3271.1.
@@ -220,7 +232,7 @@ mod tests {
         let mut s = later();
         let before = s.buf.clone();
         for f in KEY_ITEMS.iter().chain(OPTIONAL_BOSSES) {
-            let cur = f.java_checked(&s).unwrap();
+            let cur = f.is_on(&s).unwrap();
             assert!(!f.write(&mut s, cur).unwrap());
         }
         assert_eq!(s.buf, before);
