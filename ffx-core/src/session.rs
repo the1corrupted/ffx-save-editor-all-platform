@@ -73,6 +73,13 @@ impl Session {
         Ok(s)
     }
 
+    /// Let `change` edit the open save, and note whether it did. It also gets the save as last opened or saved.
+    pub fn edit(&mut self, change: impl FnOnce(&mut Save, &Save)) {
+        let before = self.opened.save.clone();
+        change(&mut self.opened.save, &self.saved);
+        self.dirty |= self.opened.save.buf != before.buf;
+    }
+
     /// `open` matched something that isn't in the file yet.
     pub fn changed_by_opening(&self) -> bool {
         !self.synced.is_empty()

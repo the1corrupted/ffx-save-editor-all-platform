@@ -2,7 +2,8 @@
 //! The other compares it with another save.
 
 use crate::misc_tab::clock;
-use crate::sphere_window::{cat, Pending};
+use crate::pending::Pending;
+use crate::sphere_window::cat;
 use crate::unmapped_view;
 use crate::widgets::{card_fill_with_note, file_dialog, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
@@ -126,7 +127,7 @@ fn unsaved_changes(ui: &mut Ui, unsaved: &Changes, scroll_here: bool) {
     }
     ui.separator();
     let count: usize = unsaved.groups().iter().map(|(_, lines)| lines.len()).sum();
-    let heading = ui.label(RichText::new(tr!("Unsaved changes ({n})", n = count)).strong().color(WARN));
+    let heading = ui.label(RichText::new(tr!("Unsaved changes ({n})", n = count)).color(WARN));
     if scroll_here {
         heading.scroll_to_me(Some(egui::Align::Min));
     }

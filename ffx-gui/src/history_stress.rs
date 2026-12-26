@@ -33,7 +33,7 @@ fn in_save<T>(covers: &'static [&'static str], run: impl Fn(&mut Save) -> Result
 }
 
 /// An edit that waits on the sphere grid.
-fn on_grid(covers: &'static [&'static str], run: impl Fn(&mut crate::sphere_window::Pending, &mut Save) + 'static) -> Edit {
+fn on_grid(covers: &'static [&'static str], run: impl Fn(&mut crate::pending::Pending, &mut Save) + 'static) -> Edit {
     edit(covers[0], covers, move |a| run(&mut a.sphere.pending, &mut a.session.as_mut().unwrap().opened.save))
 }
 
@@ -398,7 +398,8 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 13] = [
+const NO_EDIT: [(&str, &str); 15] = [
+    ("session::edit", "hands the save to whatever edits it"),
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
     ("actions::sync_copies", "runs when the file is written"),
@@ -411,6 +412,7 @@ const NO_EDIT: [(&str, &str); 13] = [
     ("sphere::set_position", "writes the pending changes when the file is written"),
     ("sphere::set_travelled", "writes the pending changes when the file is written"),
     ("pending::apply", "writes the pending changes when the file is written"),
+    ("pending::yield_to", "goes along with an edit in the sphere grid's Actions menu"),
     ("pending::prune", "forgets pending changes that the save has by now"),
 ];
 
@@ -437,7 +439,7 @@ fn nothing_is_left_out() {
             found.extend(functions(&name, code.split("#[cfg(test)]\nmod tests").next().unwrap(), "&mut Save"));
         }
     }
-    let code = std::fs::read_to_string(source.join("sphere_window.rs")).unwrap().replace("\r\n", "\n");
+    let code = std::fs::read_to_string(source.join("pending.rs")).unwrap().replace("\r\n", "\n");
     let pending = code.split("\nimpl Pending {").nth(1).unwrap().split("\n}").next().unwrap();
     found.extend(functions("pending", pending, "&mut self"));
     assert!(found.len() > 100, "the source code moved: {found:?}");

@@ -1,7 +1,7 @@
 //! Items tab: the 112 inventory slots listed by position (like the Java editor, whether used or
 //! not) and the key-item flags. Only the lists to pick an item from are sorted by type.
 
-use crate::widgets::{self, card, number, offset_tip, MUTED};
+use crate::widgets::{self, card, number, offset_tip, Combo, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::bundles::{self, Bundle, BUNDLES, MISC};
 use ffx_core::chapter::{self, Chapter};
@@ -46,19 +46,16 @@ enum Confirm {
     Clear,
 }
 
-/// A list of items to pick from, under a heading for each type. "Nothing" comes first and the battle moves last;
-/// `keep` can leave entries out.
-#[allow(clippy::too_many_arguments)]
-fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, mem: &[u8], current: String, width: f32, filter: &mut String, tip: String, none: &str, keep: impl Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
+/// List the items under a heading for each type. "Nothing" comes first and the battle moves last.
+fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, combo: Combo, keep: &dyn Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
     let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
-    let groups: Vec<widgets::Group> = titles.map(|title| widgets::Group { title, warn: None }).collect();
+    let groups: Vec<_> = titles.map(|title| widgets::Group { title, warn: None }).collect();
     let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
-        _ if !keep(e) => (usize::MAX, 0),
         Some((group, place)) => (group + 1, place),
         None if e.matches_memory(&edit::EMPTY_SLOT) => (0, 0),
         None => (ITEM_GROUPS.len() + 1, 0),
     };
-    widgets::grouped_core(ui, id, tables::ITEMS, mem, current, width, filter, tip, none, &groups, place)
+    combo.keep(keep).grouped(&groups, &place).show(ui, id)
 }
 
 /// The space at the left of each column of the inventory.
@@ -82,7 +79,6 @@ pub struct State {
     hide_empty: bool,
     search: String,
     key_filter: String,
-    combo_filter: String,
     confirm: Option<Confirm>,
     /// Quantity for the "Add item" row.
     add_qty: u8,
@@ -99,7 +95,6 @@ impl Default for State {
             hide_empty: true,
             search: String::new(),
             key_filter: String::new(),
-            combo_filter: String::new(),
             confirm: None,
             add_qty: 1,
             add_msg: String::new(),
@@ -115,11 +110,9 @@ impl State {
         self.search = name;
     }
 
-    /// Note the result of an action. True if it changed the save.
-    fn did(&mut self, r: Result<(), String>, done: String) -> bool {
-        let changed = r.is_ok();
+    /// Note the result of an action.
+    fn did(&mut self, r: Result<(), String>, done: String) {
         self.action_msg = Some(r.map(|()| done));
-        changed
     }
 
     /// Undo or redo changed the save: the last edit's message no longer applies.
@@ -137,13 +130,12 @@ fn amount(name: &str, n: u32) -> String {
 }
 
 /// A bundle in its submenu: all of it, then each item, from left to right and then down, like the inventory. There are up to
-/// three columns, which fit in the smallest window, and one is enough for `rows` items. Returns true if the save was changed.
-fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, rows: usize) -> bool {
+/// three columns, which fit in the smallest window, and one is enough for `rows` items.
+fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, rows: usize) {
     const COLUMN_W: f32 = 160.0;
     let columns = bundle.items.len().div_ceil(rows).min(3);
-    let mut dirty = false;
     if widgets::menu_action(ui, tr("All of these"), tr(bundle.about), vec![], tr(ADDS), bundles::blocked(save, bundle.items)) {
-        dirty |= st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
+        st.did(bundles::add(save, bundle.items), tr!("Added: {what}", what = tr(bundle.name)));
     }
     ui.separator();
     ui.horizontal_top(|ui| {
@@ -154,19 +146,17 @@ fn bundle_menu(ui: &mut Ui, st: &mut State, save: &mut Save, bundle: &Bundle, ro
                     let label = amount(name, item.1.into());
                     let have = tr!("You have {n}", n = supplies::held(save, name));
                     if widgets::menu_action(ui, &label, &have, vec![], tr("Adds to what you have, up to 99."), bundles::blocked(save, one)) {
-                        dirty |= st.did(bundles::add(save, one), tr!("Added: {what}", what = label));
+                        st.did(bundles::add(save, one), tr!("Added: {what}", what = label));
                     }
                 }
             });
         }
     });
-    dirty
 }
 
 /// The Actions menu: what changes the whole inventory, sorting, the bundles, then what the party lacks at its point of the
-/// story. Returns true if the save was changed.
-fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let mut dirty = false;
+/// story.
+fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
     let mut item = |ui: &mut Ui, label: &str, tip: &str| {
         let clicked = ui.button(label).on_hover_text(tip).clicked();
         if clicked {
@@ -179,7 +169,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         st.confirm = Some(Confirm::Fill);
     }
     if item(ui, tr("Set owned items to 99"), tr("Fills up what you have, without adding anything new")) {
-        dirty |= edit::max_owned_quantities(save).is_ok();
+        edit::max_owned_quantities(save).ok();
     }
     if item(ui, tr("Clear Inventory"), tr("Empties all 112 slots. Key items stay.")) {
         st.confirm = Some(Confirm::Clear);
@@ -193,13 +183,13 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         for (label, about, descending) in ways {
             let blocked = edit::is_sorted_by_type(save, descending).then(|| tr("It is in this order already.").to_string());
             if widgets::menu_action(ui, label, about, vec![], tr("Moves the items to other slots in the save. Empty slots go last."), blocked) {
-                dirty |= st.did(edit::sort_by_type(save, descending), tr("Sorted the inventory by type").into());
+                st.did(edit::sort_by_type(save, descending), tr("Sorted the inventory by type").into());
             }
         }
     });
     ui.separator();
     for bundle in &BUNDLES {
-        ui.menu_button(tr(bundle.name), |ui| dirty |= bundle_menu(ui, st, save, bundle, 10));
+        ui.menu_button(tr(bundle.name), |ui| bundle_menu(ui, st, save, bundle, 10));
     }
     ui.menu_button(tr("Misc"), |ui| {
         for (i, bundle) in MISC.iter().enumerate() {
@@ -207,7 +197,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 ui.separator();
             }
             ui.label(RichText::new(tr(bundle.name)).color(widgets::ACCENT));
-            dirty |= bundle_menu(ui, st, save, bundle, 5);
+            bundle_menu(ui, st, save, bundle, 5);
         }
     });
     ui.separator();
@@ -220,18 +210,16 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
         let about = tr!("What you lack at chapter {number}, {place}, by the Chapter Skip table", number = c.number, place = c.place());
         if widgets::menu_action(ui, tr("Add suggested missing items"), &about, items, tr(ADDS), missing.items_blocked(save)) {
             let done = tr!("Added what was missing at {place}", place = c.place());
-            dirty |= st.did(missing.give(save), done);
+            st.did(missing.give(save), done);
         }
     }
-    dirty
 }
 
-/// The Actions menu of the key items. Returns true if the save was changed.
-fn key_items_menu(ui: &mut Ui, save: &mut Save) -> bool {
-    let mut dirty = false;
+/// The Actions menu of the key items.
+fn key_items_menu(ui: &mut Ui, save: &mut Save) {
     let about = tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror.");
     if widgets::menu_action(ui, tr("Get All Key Items"), about, vec![], tr("The Rusty Sword depends on the save's story flags."), None) {
-        dirty |= actions::get_all_key_items(save).is_ok();
+        actions::get_all_key_items(save).ok();
     }
     let groups = [
         (tr("Get All Al Bhed Primers"), tr("All 26, so the game translates all Al Bhed."), actions::PRIMERS),
@@ -240,26 +228,23 @@ fn key_items_menu(ui: &mut Ui, save: &mut Save) -> bool {
     for (label, about, items) in groups {
         let blocked = actions::has_key_items(save, items).unwrap_or(true).then(|| tr("You have all of them already.").to_string());
         if widgets::menu_action(ui, label, about, vec![], tr("Other key items stay as they are."), blocked) {
-            dirty |= actions::get_key_items(save, items).is_ok();
+            actions::get_key_items(save, items).ok();
         }
     }
-    dirty
 }
 
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let mut dirty = false;
-
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
     // A fixed width that fits the longest key item (Al Bhed Primer XXIV) and the scroll bar.
     egui::SidePanel::right("key_items").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Key Items")).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text(tr("Filter…")).desired_width(f32::INFINITY));
-        widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= key_items_menu(ui, save));
+        widgets::drop_menu(ui, tr("Actions"), |ui| key_items_menu(ui, save));
         ui.separator();
         let q = st.key_filter.to_lowercase();
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             for f in KEY_ITEMS.iter().filter(|f| q.is_empty() || tr(f.label).to_lowercase().contains(&q)) {
-                dirty |= widgets::multi_flag(ui, save, f);
+                widgets::multi_flag(ui, save, f);
             }
         });
     });
@@ -269,22 +254,17 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             Confirm::Fill => (tr("Replace the inventory?"), tr("This puts item 1 to 112 (Potion onwards) in slots 1 to 112, 99 of each, replacing what's there."), tr("Replace inventory")),
             Confirm::Clear => (tr("Clear the inventory?"), tr("This removes every item. Key items stay."), tr("Clear Inventory")),
         };
-        widgets::dialog(ui.ctx(), title, |ui| {
-            ui.label(text);
-            ui.horizontal(|ui| {
-                if ui.button(yes).clicked() {
-                    let r = match what {
-                        Confirm::Fill => actions::get_99_of_every_item(save),
-                        Confirm::Clear => edit::clear_inventory(save),
-                    };
-                    dirty |= r.is_ok();
-                    st.confirm = None;
-                }
-                if ui.button(tr("Cancel")).clicked() {
-                    st.confirm = None;
-                }
-            });
-        });
+        let answer = widgets::ask(ui.ctx(), title, &[(yes, true), (tr("Cancel"), false)], |ui| drop(ui.label(text)));
+        if answer == Some(true) {
+            let done = match what {
+                Confirm::Fill => actions::get_99_of_every_item(save),
+                Confirm::Clear => edit::clear_inventory(save),
+            };
+            done.ok();
+        }
+        if answer.is_some() {
+            st.confirm = None;
+        }
     }
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
@@ -297,7 +277,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.label(RichText::new(tr!("{used} / {INVENTORY_SLOTS} slots used", used, INVENTORY_SLOTS)).color(MUTED));
         });
         ui.horizontal_wrapped(|ui| {
-            widgets::drop_menu(ui, tr("Actions"), |ui| dirty |= actions_menu(ui, st, save));
+            widgets::drop_menu(ui, tr("Actions"), |ui| actions_menu(ui, st, save));
             match &st.action_msg {
                 Some(Ok(done)) => drop(ui.colored_label(widgets::ACCENT, done)),
                 Some(Err(why)) => drop(ui.colored_label(widgets::WARN, why)),
@@ -312,7 +292,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr!("⚠ On more than one line: {items}", items = doubles.iter().map(Double::text).collect::<Vec<_>>().join("; "))).color(widgets::WARN)).on_hover_text(tr(ONE_LINE));
                 if ui.button(tr("Combine duplicates")).on_hover_text(tr(COMBINE_TIP)).clicked() {
-                    dirty |= edit::combine_duplicates(save).is_ok();
+                    edit::combine_duplicates(save).ok();
                 }
             });
         }
@@ -352,11 +332,12 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                             tr("Items on other lines aren't listed.").to_string(),
                         ]
                         .join("\n");
-                        if let Some(e) = item_combo(ui, ("item", i), &[slot.index, slot.kind], widgets::entry_label(tables::ITEMS, &[slot.index, slot.kind]), item_w, &mut st.combo_filter, tip, "", |e| e.matches_memory(&[slot.index, slot.kind]) || !held(e)) {
-                            dirty |= edit::set_slot_item(save, i, e).is_ok();
+                        let code = [slot.index, slot.kind];
+                        if let Some(e) = item_combo(ui, ("item", i), Combo::new(tables::ITEMS, &code, item_w, tip), &|e| e.matches_memory(&code) || !held(e)) {
+                            edit::set_slot_item(save, i, e).ok();
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
-                            dirty |= edit::set_slot_quantity(save, i, v as u8).is_ok();
+                            edit::set_slot_quantity(save, i, v as u8).ok();
                         }
                         column = (column + 1) % columns;
                         if column == 0 {
@@ -373,10 +354,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                     ui.label(RichText::new("  +").monospace().color(widgets::ACCENT));
                     ui.add_enabled_ui(free > 0, |ui| {
                         let tip = tr("Fills the first empty slot. Items you already have aren't listed: change the quantity on their own line.").to_string();
-                        if let Some(e) = item_combo(ui, "add_item", &[], tr("Add item…").to_owned(), item_w, &mut st.combo_filter, tip, tr("No match. Items you already\nhave aren't listed."), |e| e.code.first() == Some(&0x20) && !held(e)) {
+                        let combo = Combo::adding(tables::ITEMS, tr("Add item…"), tr("No match. Items you already\nhave aren't listed."), item_w, tip);
+                        if let Some(e) = item_combo(ui, "add_item", combo, &|e| e.code.first() == Some(&0x20) && !held(e)) {
                             match edit::add_item(save, e, st.add_qty) {
                                 Ok(i) => {
-                                    dirty = true;
                                     st.add_msg = tr!("{item} ×{quantity} in slot {slot}", item = tr(e.name), quantity = st.add_qty, slot = i + 1);
                                 }
                                 Err(err) => st.add_msg = err,
@@ -405,7 +386,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             });
         });
     });
-    dirty
 }
 
 #[cfg(test)]

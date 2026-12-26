@@ -2,7 +2,8 @@
 //! module that draws what is in it; here they are opened, given what they need, and closed.
 
 use crate::save_check::{Beside, Write};
-use crate::sphere_window::{self, Pending};
+use crate::pending::Pending;
+use crate::sphere_window;
 use crate::widgets::SaveAll;
 use crate::{about, blitzball_window, chapter_window, characters, details_window, help, history, App};
 use eframe::egui;
@@ -82,7 +83,7 @@ impl App {
             let st = &mut self.sphere;
             (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
             let close = window(ctx, SPHERE_GRID, &tr!("Sphere Grid ({grid})", grid = grid.name()), [1300.0, 900.0], None, |ui| {
-                s.dirty |= sphere_window::show(ui, st, &mut s.opened.save);
+                s.edit(|save, _| sphere_window::show(ui, st, save));
             });
             st.open &= !close;
         } else {
@@ -104,7 +105,7 @@ impl App {
             let st = &mut self.blitz;
             (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
             let close = window(ctx, BLITZBALL, tr("Blitzball"), [1060.0, 760.0], Some([760.0, 420.0]), |ui| {
-                s.dirty |= blitzball_window::show(ui, st, &mut s.opened.save, &s.saved);
+                s.edit(|save, saved| blitzball_window::show(ui, st, save, saved));
             });
             st.open &= !close;
         } else {
@@ -189,7 +190,7 @@ mod tests {
     fn chapter_skip_counts_pending_grid_changes() {
         use ffx_core::{sphere, strength};
         let save = fixtures::save(fixtures::EARLY);
-        let mut pending = sphere_window::Pending::default();
+        let mut pending = Pending::default();
         let stat = |n: &usize| sphere::node_type(&save, *n).is_ok_and(sphere::is_stat) && !sphere::activated(&save, *n, 0).unwrap();
         for n in (0..sphere::NODE_SLOTS).filter(stat).take(20) {
             pending.toggle(&save, n, 0);
@@ -215,7 +216,7 @@ mod tests {
             let _ = ctx.run(Default::default(), |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
                     let s = app.session.as_mut().unwrap();
-                    s.dirty |= sphere_window::show(ui, &mut app.sphere, &mut s.opened.save);
+                    s.edit(|save, _| sphere_window::show(ui, &mut app.sphere, save));
                 });
             });
         };
