@@ -46,6 +46,5 @@ pub mod translate;
 pub mod unmapped;
 
 #[cfg(test)]
-mod fixtures;
-#[cfg(test)]
-mod templates;
+#[path = "../tests/unit/mod.rs"]
+mod tests;

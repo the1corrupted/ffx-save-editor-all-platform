@@ -74,15 +74,34 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
   says why, and the error goes to `ffx-save-editor-error.log` in the temp folder.
 * **Closing with unsaved edits** asks in a system alert. On Linux that needs `zenity`; without it the app asks in its own window.
 
-### Tests worth knowing about
+### Tests
 
-* A GUI test draws every tab against both real saves in `ffx-core/tests/fixtures` and checks that
-  no byte changes.
-* Only a save may write to disk. `ffx-gui/src/write_tests.rs` clicks through every tab and window,
-  apart from the buttons that save, and checks that the file and its folder stay untouched. A new tab
-  or window goes in its `VIEWS`.
-* `history_stress.rs` and `memory_tests.rs` fail when a new field or function is missing from undo. See [Undo and redo](#undo-and-redo).
-* `text_tests.rs` checks text sizes, and `no_text_stays_english` finds text that can't be translated. See [Languages](#languages).
+Tests are in `tests/unit` of each crate, one file for each source file, with the same name. The source file ends with a pointer to it:
+
+```rust
+#[cfg(test)]
+#[path = "../tests/unit/items.rs"]
+mod tests;
+```
+
+That makes them part of the source file's module, so they reach what is private in it. Tests of the whole app have files of
+their own there, listed in `mod.rs`. `ffx-core/tests/real_steam_save.rs` uses the crate from outside, as the app does.
+
+Shared by the tests:
+
+* `fixtures.rs` of each crate: the saves to test with, `changed` for the places where two saves differ, and in `ffx-core` also `Folder`,
+  an empty folder that is deleted again.
+* `ffx-gui/tests/unit/app.rs`: `Test` runs the whole app without a window. It clicks and types, and reads what is on screen:
+  `Test::new()` has the later save open, and `t.click("Equipment")` clicks the button with that text.
+
+Worth knowing about:
+
+* Drawing never changes a save: the tests in `mod.rs` draw every tab and sphere grid with both real saves and compare every byte.
+* Only a save may write to disk. `ffx-gui/tests/unit/write.rs` clicks through every tab and window,
+  apart from the buttons that save, and checks that the file and its folder stay untouched. It then undoes and redoes all it
+  clicked. A new tab or window goes in its `VIEWS`.
+* `history_stress.rs` and `memory.rs` fail when a new field or function is missing from undo. See [Undo and redo](#undo-and-redo).
+* `text.rs` checks text sizes, and `no_text_stays_english` finds text that can't be translated. See [Languages](#languages).
 
 ### README screenshots
 
@@ -96,7 +115,7 @@ Retake them the same way when the UI changes.
 Four tabs under a top bar. Drag a save onto the window to open it; Ctrl+S saves.
 
 1. The first row has the files at the left (Open, New, Save, Save As, Export), and at the right Undo and Redo, then Revert, then
-   Help and About. Each group is set apart so that a click can't land on the wrong one (`history_tests` checks the gaps).
+   Help and About. Each group is set apart so that a click can't land on the wrong one (`history.rs` in the tests checks the gaps).
 2. The second is the open save: name, platform, state, Details, play time and language.
 3. The third is the tabs, with the editors that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right.
 
@@ -108,7 +127,7 @@ Text has three sizes, set in `startup.rs` from the constants in `widgets.rs`: sm
 Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the sphere grid has other sizes, as its text follows the zoom.
 
 One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
-`.strong()` is only brighter. `text_tests.rs` checks the sizes and that no colored text is italic.
+`.strong()` is only brighter. `text.rs` checks the sizes and that no colored text is italic.
 
 ### Languages
 
@@ -218,9 +237,9 @@ step. It keeps the last 1,000 (`MAX_STEPS`). If they take more than 100 MB it dr
 thing; `App::edit_name` overrides both. All changes during one drag, or while one field has the focus, are one step. Saving
 isn't a step. Any byte that differs makes a step, even one `changes::between` leaves out, except for what `Save::finalize`
 writes into every file. A window calls `history::shortcuts` before it draws and `history::watch` after (`window` in `extra_windows.rs` does).
-`click_everything` in `write_tests.rs` undoes and redoes all it clicked, so a new tab or window in `VIEWS` is tested too.
+`write.rs` undoes and redoes all it clicked, so a new tab or window in its `VIEWS` is tested too.
 
-`history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
+`tests/unit/history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
 again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:
 
 * A new public function that takes `&mut Save`, or a new one of `Pending` that takes `&mut self`, belongs in `one_of_each`, or in `NO_EDIT` with the reason.
@@ -238,7 +257,7 @@ It does every value of every field, random sequences checked against a record of
 is full, and random clicking in a real window. It also prints the memory in use, and fails if anything keeps taking more. The dearest step is the whole
 sphere grid pending for everyone, and about 380 of those fill the 100 MB.
 
-`memory_tests.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
+`memory.rs` counts the bytes the app holds. After Revert only the history may be left over, and after opening another save not even that.
 Anything new that is kept for the open save belongs in `App::show_session`, which resets it.
 
 ### Lookup tables and generators

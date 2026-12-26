@@ -1,0 +1,58 @@
+//! Tests of `ffx-gui/src/widgets.rs`.
+
+use super::*;
+use crate::tests::app::{button, draw, key};
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, Pos2};
+
+#[test]
+fn markdown_headings_keep_to_the_font_sizes() {
+    assert_eq!(two_headings("# A\n\n## B\ntext # c\n\n### C\n- d"), "# A\n\n# B\ntext # c\n\n**C**\n- d");
+}
+
+/// Gil above what can be entered, but not above what the game allows, looks like any other number and stays until it is edited.
+#[test]
+fn high_gil_is_no_warning() {
+    let show = |value: u32, typed: Option<&str>| {
+        let ctx = egui::Context::default();
+        let (mut new, mut warned, mut at) = (None, false, Pos2::ZERO);
+        for step in 0..5 {
+            let events = match (step, typed) {
+                (1, Some(_)) => vec![Event::PointerMoved(at), button(at, true)],
+                (2, Some(_)) => vec![button(at, false)],
+                (3, Some(text)) => vec![Event::Text(text.into())],
+                (4, Some(_)) => key(Modifiers::NONE, Key::Enter).into(),
+                _ => vec![],
+            };
+            let out = draw(&ctx, vec2(400.0, 100.0), events, |ui| {
+                at = ui.cursor().min + vec2(8.0, 8.0);
+                new = new.or(amount(ui, value, 99_999_999, 999_999_999, 0));
+            });
+            warned |= out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.override_text_color == Some(WARN) || t.galley.job.sections.iter().any(|s| s.format.color == WARN)));
+        }
+        (new, warned)
+    };
+    assert_eq!(show(999_982_003, None), (None, false));
+    assert_eq!(show(1_000_000_000, None), (None, true));
+    assert_eq!(show(999_982_003, Some("500,000,000")), (Some(99_999_999), false));
+    assert_eq!(show(999_982_003, Some("")), (None, false), "a click alone leaves it");
+    assert_eq!(show(5, Some("1234567")), (Some(1_234_567), false));
+}
+
+/// Clicking a list row far from its text, near the right edge of its cell, still selects it.
+#[test]
+fn list_rows_are_clickable_across_their_cell() {
+    let ctx = egui::Context::default();
+    let pos = pos2(190.0, 15.0);
+    let mut clicked = false;
+    for events in [vec![], vec![Event::PointerMoved(pos), button(pos, true)], vec![button(pos, false)]] {
+        draw(&ctx, vec2(400.0, 100.0), events, |ui| {
+            ui.horizontal(|ui| {
+                ui.set_max_width(200.0);
+                let row = list_row(ui, false, "Ifrit");
+                assert_eq!(row.rect.width(), 200.0);
+                clicked |= row.clicked();
+            });
+        });
+    }
+    assert!(clicked);
+}

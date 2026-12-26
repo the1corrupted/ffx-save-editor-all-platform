@@ -610,3 +610,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
             .on_hover_text(tr("List weapon and armor abilities on every item, not just the ones for this item's type."));
     });
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/equipment.rs"]
+mod tests;

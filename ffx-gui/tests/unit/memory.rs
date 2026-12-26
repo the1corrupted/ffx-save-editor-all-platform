@@ -1,9 +1,9 @@
 //! What stays in memory after Revert and after opening another save. Counts every byte the test's own thread holds.
 
 use crate::history::{History, Move};
-use crate::history_endurance::{attempt, large_edit, look_around, LARGEST};
-use crate::history_stress::one_of_each;
-use crate::history_tests::Test;
+use crate::tests::history_endurance::{attempt, large_edit, look_around, LARGEST};
+use crate::tests::history_stress::one_of_each;
+use crate::tests::app::Test;
 use crate::{characters, details_window, App, Changes};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -63,8 +63,8 @@ fn settle(t: &mut Test) {
 }
 
 /// The save open and nothing ever edited, once every tab and window has been shown.
-fn at_the_start(name: &str) -> Test {
-    let mut t = Test::new(name);
+fn at_the_start() -> Test {
+    let mut t = Test::new();
     for i in 0..128 {
         look_around(&mut t.app, i);
         t.frame(vec![]);
@@ -94,20 +94,20 @@ fn revert_and_look(t: &mut Test) {
 
 #[test]
 fn revert_leaves_only_the_history_in_memory() {
-    let start = size(&mut at_the_start("memory-revert").app);
-    let mut t = at_the_start("memory-reverted");
+    let start = size(&mut at_the_start().app);
+    let mut t = at_the_start();
     revert_and_look(&mut t);
 
     assert!(t.app.sphere.pending.is_empty(), "pending sphere grid changes");
     assert!(t.app.chars.mode_counts == Default::default(), "remembered overdrive mode counts");
-    assert!(!characters::name_pending(&t.app.chars, &t.app.session.as_ref().unwrap().opened.save), "a name being typed");
+    assert!(!characters::name_pending(&t.app.chars, t.app.opened()), "a name being typed");
     assert!(t.app.status_seen.1 == Changes::default(), "the list of unsaved changes");
     assert!(!t.app.unsaved());
 
     // Everything can still be undone. Without that, the app is as it was.
     let steps = t.app.history.len(Move::Undo);
     assert!(steps > 100);
-    let now = t.app.snapshot().unwrap();
+    let now = t.app.now();
     let history = freed(std::mem::replace(&mut t.app.history, History::new(now)));
     assert!(history > steps as isize * 25_000);
     let left = size(&mut t.app) - start;
@@ -117,16 +117,15 @@ fn revert_leaves_only_the_history_in_memory() {
 
 #[test]
 fn opening_another_save_clears_the_history_from_memory() {
-    let start = size(&mut at_the_start("memory-open").app);
-    let mut t = at_the_start("memory-opened");
+    let start = size(&mut at_the_start().app);
+    let mut t = at_the_start();
     edit_everything(&mut t);
     // Some to redo as well.
     (0..20).for_each(|_| t.app.go(Move::Undo));
-    let (file, other) = (t.folder.dir.join("ffx_012"), t.folder.dir.join("ffx_000"));
-    t.app.open(&other);
+    t.open("ffx_000");
     assert!(t.app.history.next(Move::Undo).is_none() && t.app.history.next(Move::Redo).is_none());
     // The first one again, as the names in another save take more or less room.
-    t.app.open(&file);
+    t.open("ffx_012");
     settle(&mut t);
     let left = size(&mut t.app) - start;
     eprintln!("the app: {start} bytes, left over: {left} bytes");
@@ -136,11 +135,10 @@ fn opening_another_save_clears_the_history_from_memory() {
 /// egui keeps its buffers for the next frame. They count here too, and none of it adds up.
 #[test]
 fn editing_and_reverting_again_takes_no_more_memory() {
-    let mut t = at_the_start("memory-again");
-    let file = t.folder.dir.join("ffx_012");
+    let mut t = at_the_start();
     let mut round = || {
         revert_and_look(&mut t);
-        t.app.open(&file);
+        t.open("ffx_012");
         settle(&mut t);
         held()
     };
@@ -153,9 +151,8 @@ fn editing_and_reverting_again_takes_no_more_memory() {
 /// The save chosen in Compare stays on purpose: it is no edit, and Revert reads the open file again, not that one.
 #[test]
 fn revert_keeps_the_save_chosen_to_compare_with() {
-    let mut t = Test::new("memory-compare");
-    let other = t.folder.dir.join("ffx_000");
-    details_window::tests::compare_with(&mut t.app.details, &other);
+    let mut t = Test::new();
+    details_window::tests::compare_with(&mut t.app.details, &t.folder.path("ffx_000"));
     t.frame(vec![]);
     large_edit(&mut t.app, 1, 0);
     t.app.revert();

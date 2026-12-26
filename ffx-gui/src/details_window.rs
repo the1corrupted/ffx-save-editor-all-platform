@@ -54,13 +54,6 @@ impl State {
         self.wanted = None;
     }
 
-    /// Compare with a save that isn't in a file.
-    #[cfg(test)]
-    pub fn set_other(&mut self, save: Save) {
-        self.tab = Tab::Compare;
-        self.compare.other = Some(Other { path: PathBuf::new(), save, suspect: None });
-    }
-
     /// The save the open one is being compared with.
     pub fn other(&self) -> Option<&Save> {
         self.compare.other.as_ref().filter(|_| self.tab == Tab::Compare).map(|o| &o.save)
@@ -420,31 +413,5 @@ fn raw_tip(ui: &mut Ui, r: &RawChange) {
 }
 
 #[cfg(test)]
-pub mod tests {
-    use super::*;
-
-    /// Open the window at the comparison with `path`.
-    pub fn compare_with(st: &mut State, path: &Path) {
-        *st = State { open: true, tab: Tab::Compare, ..Default::default() };
-        st.compare.choose(path);
-    }
-
-    /// Choose another file to compare with, as in the file dialog.
-    pub fn choose(st: &mut State, path: &Path) {
-        st.compare.choose(path);
-    }
-
-    pub fn result(st: &State) -> Option<&Comparison> {
-        st.compare.made.as_ref()?.result.as_ref().ok()
-    }
-
-    /// Whether anything of the other save is in memory.
-    pub fn loaded(st: &State) -> bool {
-        let c = &st.compare;
-        c.other.is_some() || c.made.is_some() || c.error.is_some()
-    }
-
-    pub fn error(st: &State) -> Option<&str> {
-        st.compare.error.as_deref()
-    }
-}
+#[path = "../tests/unit/details_window.rs"]
+pub mod tests;

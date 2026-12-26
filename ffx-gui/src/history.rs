@@ -94,15 +94,6 @@ impl History {
         .map(|s| &s.name)
     }
 
-    /// How many steps there are to undo or redo.
-    #[cfg(test)]
-    pub fn len(&self, m: Move) -> usize {
-        match m {
-            Move::Undo => self.undo.len(),
-            Move::Redo => self.redo.len(),
-        }
-    }
-
     /// Whether the open save is byte for byte as last recorded.
     pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>, counts: &Counts) -> bool {
         self.now.as_ref().is_some_and(|n| n.save.buf == save.buf && n.pending == *pending && n.language == language && n.counts == *counts)
@@ -322,3 +313,7 @@ pub fn watch(ctx: &egui::Context) {
 pub fn take_input(ctx: &egui::Context) -> Input {
     ctx.data_mut(|d| d.remove_temp(input_id())).unwrap_or_default()
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/history.rs"]
+pub mod tests;

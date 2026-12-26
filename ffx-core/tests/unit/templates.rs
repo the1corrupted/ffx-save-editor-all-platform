@@ -74,11 +74,6 @@ fn read_source(file: &str, tokens: TokenStream, out: &mut Texts) {
     let mut i = 0;
     while i < tokens.len() {
         let is = |at: usize, what: &str| tokens.get(at).is_some_and(|t| t.to_string() == what);
-        // The tests of a module.
-        if is(i, "#") && is(i + 1, "[cfg (test)]") && is(i + 2, "mod") {
-            i += 5;
-            continue;
-        }
         let macro_call = is(i + 1, "!");
         if let (TokenTree::Ident(name), Some(TokenTree::Group(g))) = (&tokens[i], tokens.get(i + 1 + usize::from(macro_call))) {
             let defined = i > 0 && is(i - 1, "fn");
@@ -119,7 +114,7 @@ fn editor() -> Texts {
         for path in files {
             let name = path.file_name().unwrap().to_str().unwrap();
             // The command line is in English.
-            if name.ends_with("_tests.rs") || dir == "ffx-core/src" && matches!(name, "main.rs" | "templates.rs") {
+            if dir == "ffx-core/src" && name == "main.rs" {
                 continue;
             }
             let source = fs::read_to_string(&path).unwrap();
@@ -303,10 +298,6 @@ fn marked_text_is_found() {
             g(tr("Save"), tr(name), tr!("{who} here", who = tr("Tidus")));
             h(|| trn!(list.len(), "{n} byte", "{n} bytes", n));
             tr_in("list", "None");
-        }
-        #[cfg(test)]
-        mod tests {
-            fn t() { tr("not this"); }
         }
         fn g() { tr("After"); }
     "##;
