@@ -74,8 +74,8 @@ fn more_battles_make_the_aeons_stronger() {
 fn missing_items_leave_gil_and_battles_alone() {
     let c = &chapter::all()[81];
     let mut s = early();
-    (0..crate::sphere::PARTY).for_each(|ch| s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, ch)] = 0);
-    s.buf[edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)] = 90;
+    (0..crate::sphere::PARTY).for_each(|ch| s.bytes_mut()[edit::char_offset(edit::SPHERE_LEVEL.offset, ch)] = 0);
+    s.bytes_mut()[edit::char_offset(edit::SPHERE_LEVEL.offset, edit::TIDUS)] = 90;
     let had = Supplies::read(&s);
     let short = c.missing_items(&s);
     assert!(short.items_blocked(&s).is_none());
@@ -110,5 +110,5 @@ fn items_without_a_slot_are_reported() {
     edit::set_slot_quantity(&mut s, 3, 99).unwrap();
     let full = s.clone();
     assert!(Shortfall { gil: 1, items: vec![("Remedy", 1)], ..Shortfall::default() }.give(&mut s).is_err());
-    assert!(s.buf == full.buf && s.buf != before.buf, "all or nothing");
+    assert!(s.bytes() == full.bytes() && s.bytes() != before.bytes(), "all or nothing");
 }

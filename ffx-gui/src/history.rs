@@ -53,7 +53,7 @@ impl Patch {
         // Taken apart so that something new in a snapshot has to be added here too.
         let Snapshot { save, pending, language, counts } = to;
         Patch {
-            save: Bytes::between(&from.save.buf, &save.buf),
+            save: Bytes::between(from.save.bytes(), save.bytes()),
             pending: pending::Patch::between(&from.pending, pending),
             language: *language,
             counts: (from.counts != *counts).then(|| counts.clone()),
@@ -62,7 +62,7 @@ impl Patch {
 
     /// Turn one into the other, and this into the way back.
     fn swap(&mut self, s: &mut Snapshot) {
-        self.save.swap(&mut s.save.buf);
+        self.save.swap(s.save.bytes_mut());
         self.pending.swap(&mut s.pending);
         std::mem::swap(&mut self.language, &mut s.language);
         if let Some(counts) = &mut self.counts {
@@ -139,7 +139,7 @@ impl History {
 
     /// Whether the open save is byte for byte as last recorded.
     pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>, counts: &Counts) -> bool {
-        self.now.as_ref().is_some_and(|n| n.save.buf == save.buf && n.pending == *pending && n.language == language && n.counts == *counts)
+        self.now.as_ref().is_some_and(|n| n.save.bytes() == save.bytes() && n.pending == *pending && n.language == language && n.counts == *counts)
     }
 
     /// Note which drag or typing is going on, if any. It makes one step however often it changes the value.

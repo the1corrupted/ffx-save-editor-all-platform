@@ -28,7 +28,7 @@ fn stamp_text_decodes() {
 
 #[test]
 fn bits_and_ints_roundtrip() {
-    let mut s = Save { buf: vec![0; SAVE_LEN] };
+    let mut s = Save::from_bytes(&vec![0; SAVE_LEN]).unwrap();
     s.set_bit(100, 9, true).unwrap();
     assert_eq!(s.u8(101).unwrap(), 2);
     assert!(s.bit(100, 9).unwrap());
@@ -38,20 +38,20 @@ fn bits_and_ints_roundtrip() {
 
 #[test]
 fn only_what_finalize_writes_is_no_content() {
-    let old = Save { buf: vec![7; SAVE_LEN] };
+    let old = Save::from_bytes(&vec![7; SAVE_LEN]).unwrap();
     let mut new = old.clone();
     new.finalize(true);
-    assert!(new.buf != old.buf && new.same_content(&old));
-    for i in (0..SAVE_LEN).filter(|&i| new.buf[i] == old.buf[i]) {
+    assert!(new.bytes() != old.bytes() && new.same_content(&old));
+    for i in (0..SAVE_LEN).filter(|&i| new.bytes()[i] == old.bytes()[i]) {
         let mut edited = new.clone();
-        edited.buf[i] ^= 1;
+        edited.bytes_mut()[i] ^= 1;
         assert!(!edited.same_content(&old), "byte {i}");
     }
 }
 
 #[test]
 fn finalize_makes_crc_self_consistent() {
-    let mut s = Save { buf: vec![7; SAVE_LEN] };
+    let mut s = Save::from_bytes(&vec![7; SAVE_LEN]).unwrap();
     s.finalize(true);
     let (a, b) = s.stored_crc();
     assert_eq!(a, b);

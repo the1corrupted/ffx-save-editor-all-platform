@@ -12,7 +12,7 @@ fn trail(s: &Save, ch: usize) -> Vec<(usize, usize)> {
 }
 
 fn all_trails(s: &Save) -> Vec<u8> {
-    s.buf[LINKS..][..LINK_COUNT].to_vec()
+    s.bytes()[LINKS..][..LINK_COUNT].to_vec()
 }
 
 /// Unlocking and locking draw no trail and take none away, however it is done. Nor does emptying a node, or
@@ -32,9 +32,9 @@ fn a_change_to_the_nodes_leaves_the_trails_alone() {
     for start in [early(), later()] {
         let mut s = start.clone();
         for op in ops {
-            let nodes = s.buf[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
+            let nodes = s.bytes()[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
             op(&mut s).unwrap();
-            assert!(s.buf[sphere::NODES..][..2 * NODE_SLOTS] != nodes);
+            assert!(s.bytes()[sphere::NODES..][..2 * NODE_SLOTS] != nodes);
             assert!(all_trails(&s) == all_trails(&start));
         }
     }

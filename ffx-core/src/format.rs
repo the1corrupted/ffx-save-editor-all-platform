@@ -121,7 +121,7 @@ impl Container {
         // Everything around the save stays as it was in the file, but the padding of a Steam save is all zeros.
         let mut r = if self.format == Format::Pc { vec![0; self.raw.len()] } else { self.raw.clone() };
         let end = self.data_off + SAVE_LEN;
-        r[self.data_off..end].copy_from_slice(&save.buf);
+        r[self.data_off..end].copy_from_slice(save.bytes());
         if self.format == Format::Switch {
             r[end] = 0xFF;
         }
@@ -133,7 +133,7 @@ impl Container {
     fn render_as(&self, target: Format, save: &Save, switch_header: Option<[u8; 8]>) -> Result<Vec<u8>, String> {
         let mut r = Vec::with_capacity(target.file_len());
         match target {
-            Format::Ps2Raw | Format::Pc => r.extend_from_slice(&save.buf),
+            Format::Ps2Raw | Format::Pc => r.extend_from_slice(save.bytes()),
             Format::Switch => {
                 let source_header = if self.format == Format::Switch {
                     <[u8; 8]>::try_from(&self.raw[..8]).ok()
@@ -141,11 +141,11 @@ impl Container {
                     None
                 };
                 r.extend_from_slice(&switch_header.or(source_header).unwrap_or(SWITCH_HEADER_FFXED));
-                r.extend_from_slice(&save.buf);
+                r.extend_from_slice(save.bytes());
                 r.push(0xFF);
             }
             Format::PsDecrypted => {
-                r.extend_from_slice(&save.buf);
+                r.extend_from_slice(save.bytes());
                 if self.format == Format::PsDecrypted {
                     r.extend_from_slice(&self.raw[SAVE_LEN..SAVE_LEN + 40]);
                 }

@@ -87,7 +87,7 @@ fn the_jecht_shot_without_its_flag_gets_a_gray_warning() {
     assert!(in_window && warning.is_some_and(|w| w.soft));
     t.app.fix(Fix::JechtShot);
     assert_eq!(shown(&mut t), (false, None));
-    assert!(t.app.opened().buf == start.buf);
+    assert!(t.app.opened().bytes() == start.bytes());
 }
 
 /// A celestial weapon from the Actions menu has none of its story flags, so the list offers to turn them on.
@@ -162,7 +162,7 @@ fn the_warnings_menu_fixes_what_it_lists_and_writes_nothing() {
     let odd = odd_save();
     let (strength, soft) = (&edit::STRENGTH, &edit::DEFENSE);
     let top = soft.max - stat_caps::grid_total(&odd, soft);
-    let mut t = Test::nothing_open(&[("ffx_012", &odd.buf)]);
+    let mut t = Test::nothing_open(&[("ffx_012", odd.bytes())]);
     t.app.show_session(Session::open(&t.folder.path("ffx_012"), None).unwrap());
     t.app.warn_duplicates = false;
     let warned = |t: &Test| list(&t.app.sphere.pending.applied(t.app.opened()).unwrap());

@@ -52,8 +52,8 @@ fn a_flag_without_the_weapon_is_left_alone() {
     for f in CELESTIAL_WEAPONS.flags {
         f.write(&mut s, true).unwrap();
     }
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     assert!(unmarked(&s).is_empty());
     mark(&mut s).unwrap();
-    assert_eq!(s.buf, before);
+    assert_eq!(s.bytes(), before);
 }

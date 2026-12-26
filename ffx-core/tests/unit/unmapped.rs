@@ -33,6 +33,14 @@ fn known_places() {
     assert_eq!(at(15693).unwrap().mapped, 0b1100_0110, "subtitles, help and the two grid bits");
 }
 
+/// The chests and the switch in the Omega Ruins are the bits there that no checkbox has.
+#[test]
+fn omega_ruins_switches() {
+    let named: Vec<_> = [1022, 1023].into_iter().flat_map(|o| (0..8).filter(move |&bit| switch(o, bit).is_some()).map(move |bit| (o, bit))).collect();
+    assert_eq!(named, [(1022, 0), (1022, 3), (1022, 4), (1022, 5), (1022, 6), (1022, 7), (1023, 0), (1023, 1)]);
+    assert!(named.iter().all(|&(o, bit)| schema::covered()[o] >> bit & 1 == 0));
+}
+
 #[test]
 fn a_write_leaves_the_bits_of_other_fields() {
     // Bits 1 and 2 are the Ultima and Omega Weapon.

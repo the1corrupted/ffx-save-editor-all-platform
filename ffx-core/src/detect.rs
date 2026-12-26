@@ -203,7 +203,7 @@ pub fn open(raw: Vec<u8>, file_name: &str, forced: Option<Platform>) -> Result<O
     }
     let (format, platform) = detection.resolve(forced)?;
     let (container, save) = Container::open(raw, format, platform)?;
-    if !makes_sense(&save.buf) {
+    if !makes_sense(save.bytes()) {
         return Err(tr(NO_SAVE).into());
     }
     detection.suspect = plausibility(&save, format.has_crc());
@@ -220,7 +220,7 @@ const SENSE: usize = 50;
 /// How many of the item codes, and of the equipment's ability codes, in some save data are ones the game has, in
 /// percent. Zeros count as neither, so a blank file has none.
 fn sense(data: &[u8]) -> [usize; 2] {
-    let s = Save { buf: data.to_vec() };
+    let s = Save::from_bytes(data).expect("a whole save");
     let percent = |table: &'static [tables::Entry], codes: Vec<[u8; 2]>| {
         let known = codes.iter().filter(|&code| *code != [0, 0] && tables::find_memory(table, code).is_some()).count();
         (100 * known).checked_div(codes.iter().filter(|&code| *code != [0, 0]).count()).unwrap_or(0)
@@ -239,7 +239,7 @@ fn makes_sense(data: &[u8]) -> bool {
 /// Real saves are never without a matching CRC, but for a PS2 save that has both CRC fields at zero, which proves
 /// nothing either way.
 fn plausibility(save: &Save, has_crc: bool) -> Option<String> {
-    let b = &save.buf;
+    let b = save.bytes();
     match crc_status(b) {
         CrcStatus::Mismatch { stored, .. } if !has_crc => {
             Some(tr!("The checksum fields of this PS2 save hold {stored}, which don't match its data. The save may be damaged.", stored = both(stored, 0).0))

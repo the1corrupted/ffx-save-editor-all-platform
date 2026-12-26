@@ -194,7 +194,7 @@ impl Random {
                 self.states[self.at] = app.now();
                 let s = app.session.as_ref().unwrap();
                 let file = Session::open(&s.path, None).unwrap();
-                assert!(file.on_disk.buf == s.opened.save.buf, "what is in the file");
+                assert!(file.on_disk.bytes() == s.opened.save.bytes(), "what is in the file");
                 self.done[5] += 1;
             }
             997 => {
@@ -268,7 +268,7 @@ fn endurance_every_value() {
 fn every_value(worker: usize, workers: usize) {
     let mut t = Test::new();
     let start = t.app.now();
-    let mut kept: VecDeque<Vec<u8>> = [start.save.buf.clone()].into();
+    let mut kept: VecDeque<Vec<u8>> = [start.save.bytes().to_vec()].into();
     let (mut seen, mut steps, mut drawn) = (0, 0, 0);
     let (time, mut slowest) = (Instant::now(), Duration::ZERO);
     let mut s = start.save.clone();
@@ -279,18 +279,18 @@ fn every_value(worker: usize, workers: usize) {
             return;
         }
         run(s);
-        if *kept.back().unwrap() == s.buf {
+        if *kept.back().unwrap() == s.bytes() {
             return;
         }
         t.app.change(|open| {
-            open.buf.copy_from_slice(&s.buf);
+            open.bytes_mut().copy_from_slice(s.bytes());
             Ok(())
         });
         let one = Instant::now();
         t.app.record(Default::default());
         slowest = slowest.max(one.elapsed());
         steps += 1;
-        kept.push_back(s.buf.clone());
+        kept.push_back(s.bytes().to_vec());
         if kept.len() > MAX_STEPS + 1 {
             kept.pop_front();
         }
@@ -321,12 +321,12 @@ fn check(t: &mut Test, kept: &mut VecDeque<Vec<u8>>, start: &Snapshot) {
     assert!(left + 2 >= kept.len());
     for want in kept.iter().rev().skip(1).take(left) {
         t.app.go(Move::Undo);
-        assert!(t.app.opened().buf == *want);
+        assert!(t.app.opened().bytes() == *want);
     }
     assert!(t.app.history.next(Move::Undo).is_none());
     for want in kept.iter().skip(kept.len() - left) {
         t.app.go(Move::Redo);
-        assert!(t.app.opened().buf == *want);
+        assert!(t.app.opened().bytes() == *want);
     }
     // Start over from here, without the Revert that could be redone.
     t.app.history = History::new(t.app.now());

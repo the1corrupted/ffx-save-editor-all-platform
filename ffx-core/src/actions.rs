@@ -12,6 +12,7 @@ use crate::aeon;
 use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
 use crate::edit::{self, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::OVERDRIVES;
+use crate::layout::{at, OMEGA_RUINS_CHESTS};
 use crate::misc;
 use crate::overdrives;
 use crate::misc_flags::KEY_ITEMS;
@@ -374,12 +375,11 @@ pub fn has_key_items(s: &Save, items: &[MultiFlag]) -> Result<bool, String> {
 
 // ------------------------------------------------------------------ misc
 
-// Where the actions below write, for `unmapped` too: other bits there have no field in the editor.
-pub(crate) const LIGHTNING_PRIZES: [usize; 3] = [1075, 1076, 1090];
-pub(crate) const AIRSHIP_DESTINATIONS: usize = 3265;
-pub(crate) const OMEGA_TREASURE: usize = 1022;
-pub(crate) const SANDRAGORAS: usize = 765;
-pub(crate) const DARK_VALEFOR_GLITCH: usize = 837;
+// Where the actions below write.
+const LIGHTNING_PRIZES: [usize; 3] = [at!(lightning_prizes).offset, at!(lightning_prizes_earned).offset, at!(lightning_prizes_taken).offset];
+const AIRSHIP_DESTINATIONS: usize = at!(airship_destinations_1).offset;
+const SANDRAGORAS: usize = at!(sandragoras_1).offset;
+const DARK_VALEFOR_GLITCH: usize = at!(besaid_villager_talk).offset;
 
 /// Java action 9 ("Get All Prizes", lightning dodging).
 fn lightning_prizes(s: &mut Save) -> R {
@@ -404,11 +404,7 @@ pub(crate) fn capture_all_monsters(s: &mut Save) -> R {
 
 /// Java action 24 ("Reset Omega Ruins Treasure").
 fn reset_omega_treasure(s: &mut Save) -> R {
-    for b in 3..=7 {
-        s.set_bit(OMEGA_TREASURE, b, false)?;
-    }
-    s.set_bit(OMEGA_TREASURE + 1, 0, false)?;
-    s.set_bit(OMEGA_TREASURE + 1, 1, false)
+    OMEGA_RUINS_CHESTS.iter().try_for_each(|chest| s.set_bit(chest.offset, chest.bit, false))
 }
 
 /// Java action 25 ("Get All Luca Theater Spheres").
@@ -424,7 +420,7 @@ fn reset_sandragoras(s: &mut Save) -> R {
 }
 
 /// Java action 57 ("Fix Dark Valefor Glitch"): writes `FFXSaveEditor.aE` forwards at 837.
-pub(crate) const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
+const DARK_VALEFOR_FIX: [u8; 24] = [16, 1, 13, 1, 2, 1, 20, 13, 20, 1, 1, 3, 19, 6, 1, 22, 2, 1, 1, 1, 21, 19, 15, 2];
 fn fix_dark_valefor(s: &mut Save) -> R {
     s.set(DARK_VALEFOR_GLITCH, &DARK_VALEFOR_FIX)
 }
@@ -442,10 +438,6 @@ pub static PRIMERS: &[MultiFlag] = KEY_ITEMS.split_at(22).1.split_at(26).0;
 pub(crate) const PRIMER_COUNT: usize = schema::PRIMER_COUNT.offset;
 /// Who the load screen shows in the party.
 pub(crate) const HEADER_PARTY: Range<usize> = schema::HEADER_PARTY.span();
-/// The load screen's copy of `misc::GAME_TIME`.
-pub(crate) const HEADER_TIME: usize = schema::HEADER_TIME.offset;
-/// The load screen's copy of the gil.
-pub(crate) const HEADER_GIL: usize = schema::HEADER_GIL.offset;
 
 fn in_wetsuit(s: &Save) -> Result<bool, String> {
     s.bit(273, 0)
@@ -456,10 +448,8 @@ fn in_wetsuit(s: &Save) -> Result<bool, String> {
 /// it, so it doesn't matter what changed the original: a field, a chapter skip, or a value cloned from another save.
 /// `sync_party_header` isn't part of it, as many saves of the game don't follow that rule.
 pub fn sync_copies(s: &mut Save) -> R {
-    for (from, to) in [(misc::GAME_TIME, HEADER_TIME), (misc::GIL, HEADER_GIL)] {
-        let v = s.uint(from, 4)?;
-        s.set_uint(to, 4, v)?;
-    }
+    s.header_time = s.game_time;
+    s.header_gil = s.gil;
     sync_primer_count(s)
 }
 

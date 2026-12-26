@@ -1123,6 +1123,7 @@ dependencies = [
 name = "ffx-core"
 version = "0.2.1"
 dependencies = [
+ "bytemuck",
  "miniz_oxide 0.8.9",
  "proc-macro2",
  "syn 2.0.119",

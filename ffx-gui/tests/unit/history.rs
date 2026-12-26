@@ -165,7 +165,7 @@ fn a_button_that_does_a_lot_is_one_step() {
     assert!(name.detail.starts_with("Tidus: ") && name.detail.contains("sphere grid"), "{}", name.detail);
     assert!(!t.app.sphere.pending.is_empty());
     t.undo();
-    assert!(t.app.sphere.pending.is_empty() && t.app.now().save.buf == start.save.buf);
+    assert!(t.app.sphere.pending.is_empty() && t.app.now().save.bytes() == start.save.bytes());
     assert!(!t.app.unsaved());
     assert_eq!(t.app.status, "Undone: Max Stats");
     t.redo();

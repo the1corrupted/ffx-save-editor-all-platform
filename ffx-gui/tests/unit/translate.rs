@@ -76,7 +76,7 @@ struct Crawl {
 impl Crawl {
     /// Nothing open yet, in a folder with two of the game's saves and an odd one.
     fn new() -> Crawl {
-        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd_save().buf)]);
+        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd_save().bytes())]);
         // Hover texts come up at once.
         t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
         Crawl { t, seen: Default::default() }

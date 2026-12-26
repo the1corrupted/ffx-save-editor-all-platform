@@ -973,6 +973,38 @@ msgstr ""
 msgid "written as {language} save data; set the game to the same language, or it resets the characters' names"
 msgstr ""
 
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 1"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 2"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 3"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 4"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 5"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 6"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins chest 7"
+msgstr ""
+
+#: ffx-core/src/layout.rs
+msgid "Omega Ruins switch"
+msgstr ""
+
 #: ffx-core/src/new_save.rs
 #, python-brace-format
 msgid "Every save number that the game lists, {first} to {last}, is taken. Move a save you don't need to another folder first."
@@ -1283,6 +1315,10 @@ msgstr ""
 #: ffx-core/src/unmapped.rs
 #, python-brace-format
 msgid "Changes with the story, first at chapter {chapter} ({place})."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "0 in every save checked."
 msgstr ""
 
 #: ffx-gui/src/about.rs
@@ -6006,7 +6042,7 @@ msgid "Omega Ruins, part 1"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Reset Omega Ruins Treasure clears bits 3 to 7."
+msgid "Bits 3 to 7 are probably chests, and Reset Omega Ruins Treasure clears them. What bit 0 does isn't known."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6014,7 +6050,7 @@ msgid "Omega Ruins, part 2"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Reset Omega Ruins Treasure clears bits 0 and 1."
+msgid "Bits 0 and 1 are probably chests, and Reset Omega Ruins Treasure clears them."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6239,10 +6275,6 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "Jecht's Spheres found, part 3"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "0 in every save checked."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6607,6 +6639,14 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "11 parts for each character, in the order of the characters. One bit for each move."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Place in a list of names"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Where the original name starts in a list of all names, one after the other."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

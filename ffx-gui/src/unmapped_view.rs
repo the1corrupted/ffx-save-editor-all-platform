@@ -3,6 +3,7 @@
 
 use crate::widgets::{self, list_row, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Ui};
+use ffx_core::layout;
 use ffx_core::save::Save;
 use ffx_core::translate::{msg, thousands, tr};
 use ffx_core::unmapped::{self, Sure, Value, GROUPS};
@@ -198,7 +199,12 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) {
                     let mut on = old >> bit & 1 == 1;
                     let mapped = v.mapped >> bit & 1 == 1;
                     let r = ui.add_enabled(!mapped, egui::Checkbox::without_text(&mut on));
-                    let r = r.on_hover_text(widgets::bit_tip(v.offset, bit)).on_disabled_hover_text(tr("This bit has a field elsewhere in the editor."));
+                    let mut tip = widgets::bit_tip(v.offset, bit);
+                    if let Some(s) = unmapped::switch(v.offset, bit) {
+                        let sure = if s.state == layout::State::Likely { Sure::Guess } else { Sure::Unknown };
+                        tip = format!("{} ({})\n{tip}", tr(s.name), sure.name());
+                    }
+                    let r = r.on_hover_text(tip).on_disabled_hover_text(tr("This bit has a field elsewhere in the editor."));
                     if r.changed() {
                         new ^= 1 << bit;
                     }

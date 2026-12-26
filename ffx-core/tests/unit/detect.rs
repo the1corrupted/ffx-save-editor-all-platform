@@ -5,20 +5,20 @@ use crate::tests::fixtures::{EARLY, LATER};
 use crate::format::SWITCH_HEADER_FFXED;
 
 fn finalized() -> Save {
-    let mut s = Save { buf: LATER[..SAVE_LEN].to_vec() };
+    let mut s = Save::from_bytes(&LATER[..SAVE_LEN].to_vec()).unwrap();
     s.finalize(true);
     s
 }
 
 fn steam_file(s: &Save) -> Vec<u8> {
-    let mut r = s.buf.clone();
+    let mut r = s.bytes().to_vec();
     r.extend_from_slice(&[0u8; 1032]);
     r
 }
 
 fn switch_file(s: &Save) -> Vec<u8> {
     let mut r = SWITCH_HEADER_FFXED.to_vec();
-    r.extend_from_slice(&s.buf);
+    r.extend_from_slice(s.bytes());
     r.push(0xFF);
     r.extend_from_slice(&[0u8; 1023]);
     r
@@ -41,13 +41,13 @@ fn random_data_is_refused() {
         }
         for (len, name) in EACH_LAYOUT {
             // Behind the header of a real save, and with everything around the save as it should be.
-            let mut s = Save { buf: noise(seed, SAVE_LEN) };
-            s.buf[..64].copy_from_slice(&LATER[..64]);
-            let bad = s.buf.clone();
+            let mut s = Save::from_bytes(&noise(seed, SAVE_LEN)).unwrap();
+            s.bytes_mut()[..64].copy_from_slice(&LATER[..64]);
+            let bad = s.bytes().to_vec();
             s.finalize(true);
-            let good = s.buf.clone();
+            let good = s.bytes().to_vec();
             s.finalize(false);
-            for (crc, data) in [("wrong", bad), ("right", good), ("no", s.buf)] {
+            for (crc, data) in [("wrong", bad), ("right", good), ("no", s.bytes().to_vec())] {
                 let mut raw = data;
                 raw.resize(len, 0);
                 for forced in [None, Some(Platform::Steam), Some(Platform::Ps2)] {
@@ -69,29 +69,29 @@ fn random_data_is_refused() {
 fn a_damaged_save_still_opens() {
     let mut noticed = 0;
     for real in [EARLY, LATER] {
-        let s = Save { buf: real[..SAVE_LEN].to_vec() };
-        assert_eq!(sense(&s.buf), [100, 100]);
+        let s = Save::from_bytes(&real[..SAVE_LEN].to_vec()).unwrap();
+        assert_eq!(sense(s.bytes()), [100, 100]);
         let blocks = (64..SAVE_LEN - 1000).step_by(500).map(|at| at..at + 1000);
         let one_byte = 16000..16001;
         for damage in blocks.chain(std::iter::once(one_byte)) {
-            let mut s = Save { buf: s.buf.clone() };
-            s.buf[damage.clone()].copy_from_slice(&noise(4, damage.len()));
-            let ps = [&s.buf[..], &[0; 1024]].concat();
-            for (raw, name, platform) in [(steam_file(&s), "ffx_001", Platform::Steam), (switch_file(&s), "ffx_001", Platform::Switch), (s.buf.clone(), "ffx_001", Platform::Ps2), (ps, "SAVES", Platform::Ps3)] {
+            let mut s = Save::from_bytes(s.bytes()).unwrap();
+            s.bytes_mut()[damage.clone()].copy_from_slice(&noise(4, damage.len()));
+            let ps = [&s.bytes()[..], &[0; 1024]].concat();
+            for (raw, name, platform) in [(steam_file(&s), "ffx_001", Platform::Steam), (switch_file(&s), "ffx_001", Platform::Switch), (s.bytes().to_vec(), "ffx_001", Platform::Ps2), (ps, "SAVES", Platform::Ps3)] {
                 let op = open(raw, name, None).unwrap();
                 assert_eq!(op.platform, platform, "{damage:?}");
                 // The game's checksum is weak and misses some of the damage.
-                let missed = is_valid(crc_status(&s.buf));
+                let missed = is_valid(crc_status(s.bytes()));
                 noticed += usize::from(!missed);
                 assert_eq!(op.detection.suspect.is_none(), missed, "{damage:?}");
-                assert!(op.save.buf == s.buf);
+                assert!(op.save.bytes() == s.bytes());
             }
         }
         // Fine, and so is a PS2 save without a checksum.
         assert_eq!(open(real.to_vec(), "ffx_001", None).unwrap().detection.suspect, None);
         let mut s = s;
         s.finalize(false);
-        assert_eq!(open(s.buf, "ffx_001", None).unwrap().detection.suspect, None);
+        assert_eq!(open(s.bytes().to_vec(), "ffx_001", None).unwrap().detection.suspect, None);
     }
     assert!(noticed > 300, "{noticed}");
 }
@@ -117,7 +117,7 @@ fn unverifiable_26880_file_is_ambiguous_and_needs_from() {
 #[test]
 fn ps_decrypted_uses_file_name_and_flags_encryption() {
     let s = finalized();
-    let mut raw = s.buf.clone();
+    let mut raw = s.bytes().to_vec();
     raw.extend_from_slice(&[0u8; 1024]);
     assert_eq!(detect(&raw, "SAVES").unwrap().platforms, vec![Platform::Ps3]);
     assert_eq!(detect(&raw, "data0001.bin").unwrap().platforms, vec![Platform::Vita]);

@@ -19,6 +19,10 @@ path = "src/main.rs"
 name = "chapter_table"
 test = true
 
+[dependencies]
+# Reads the bytes of a save as the struct in src/layout.rs and back, without copying or unsafe code.
+bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+
 [dev-dependencies]
 # Reads the zlib-compressed blocks of the game's own archive (examples/chapter_table).
 miniz_oxide = "0.8"

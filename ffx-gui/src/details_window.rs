@@ -186,7 +186,7 @@ fn clone_button(ui: &mut Ui, what: Source, from: &Save, open: &Open, wanted: &mu
         ui.spacing_mut().interact_size.y = row.height();
         let mut new = open.save.clone();
         let copied = copying::copy(what, from, &mut new, &mut open.counts.clone());
-        if copied.is_ok() && new.buf == open.save.buf {
+        if copied.is_ok() && new.bytes() == open.save.bytes() {
             ui.label(RichText::new("✔").color(MUTED)).on_hover_text(tr("The open save has the other save's value."));
             return;
         }
@@ -292,7 +292,7 @@ impl Compare {
             let (a, b) = (Side { path: &other.path, save: &other.save, open: false }, Side { path: &s.path, save: &s.on_disk, open: true });
             // From the earlier one to the later one, so that "+" is what was gained in between.
             let (from, to) = if (a.seconds() <= b.seconds()) != self.swapped { (a, b) } else { (b, a) };
-            if self.made.as_ref().is_none_or(|m| m.before.buf != from.save.buf || m.after.buf != to.save.buf) {
+            if self.made.as_ref().is_none_or(|m| m.before.bytes() != from.save.bytes() || m.after.bytes() != to.save.bytes()) {
                 self.made = Some(Made { before: from.save.clone(), after: to.save.clone(), result: changes::compare(from.save, to.save) });
             }
             ui.horizontal_wrapped(|ui| {

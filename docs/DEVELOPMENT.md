@@ -39,7 +39,8 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 |---|---|
 | `session`, `save`, `text` | the open file, its 25,848 bytes, and the game's text encoding |
 | `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
-| `schema` | where every value is, how it is stored and its range, once for all the others (see [The schema](#the-schema)) |
+| `layout` | the whole save as a struct, with a place for every byte (see [The struct](#the-struct)) |
+| `schema` | how every value is stored and its range, once for all the others (see [The schema](#the-schema)) |
 | `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `item_groups` | the types of items, and their order in lists |
@@ -179,14 +180,39 @@ When the English text changes, its translation no longer fits and that text show
 Japanese, Chinese and Korean also need a font, because the ones in the app don't have their characters. Such a font takes several MB, while a pack
 takes a few hundred KB. `App::new` is the place to add it.
 
+### The struct
+
+`SaveData` in `ffx-core/src/layout.rs` is a save in memory: one field after the other, for all 25,848 bytes. `Save` holds one, so
+`save.gil.set(500)` and `save.characters[0].strength = 12` work. `Save::bytes` is the same memory as plain bytes, which is what
+files, checksums and undo use. Nothing is converted on the way, so a save is written exactly as it was read.
+
+It is the only list of offsets. The number in front of each field is checked by the compiler, and `at!(gil)` gives a field's place,
+size and count to the schema and to [Unmapped values](#unmapped-values). A field's type says how sure we are of it:
+
+| Type | Meaning | Bytes |
+|---|---|---|
+| a plain one, such as `U32` or `Flags<1>` | known | 12,146 |
+| `Likely<…>` | we have an idea, which `unmapped::NAMED` explains | 4,226 |
+| `AlwaysZero<…>` | 0 in every save we have | 8,778 |
+| `NeverChanges<…>` | the same in every save we have, but not 0 | 374 |
+| `Unknown<…>` | differs, and nobody knows why | 324 |
+
+The last three come from comparing 180 different saves in December 2026: players' saves and developer saves of the Steam version, saves this editor
+wrote, and six PS2 saves. Many are from the same playthrough, so another one may still show something else. Then change the type; nothing
+depends on those bytes being what they were, and nothing resets them. Fields without a name are called after their offset, such as
+`unknown_686`, and in a `Character` or `Gear` after the byte in the record.
+
+A bit nobody has a checkbox for can have a name in `layout` too, as the [Omega Ruins](#omega-ruins) switches do. The tests in `tests/unit/layout.rs` fail if
+a byte is missing, or if the types don't agree with `schema` and `unmapped` or with the test saves.
+
 ### The schema
 
-`ffx-core/src/schema.rs` has one line for every value the editor knows: offset, size, kind (number, float, code from a table, bits,
-flags, text), limit, how many there are and how far apart, and who changes it (`Role`). The offsets elsewhere, in
+`ffx-core/src/schema.rs` has one line for every value the editor knows: its field in the struct, kind (number, float, code from a table, bits,
+flags, text), limit, and who changes it (`Role`). Offset, size and count follow from the field. The offsets elsewhere, in
 constants such as `edit::PARTY_ORDER_OFFSET` or `equipment::OWNER`, are taken from it. Single switches stay in the tables `flags`, `misc_flags` and
 `misc`, and `schema::switches` collects them.
 
-These follow from it, so a new line in `fields!` is all they need:
+These follow from it, so a new line in `fields!`, for a field that has a name in the struct, is all they need:
 
 * `Field::read` and `Field::write`, with the limit.
 * The unsaved changes and Details › Compare. A field without an area of its own there is listed under Misc by its label.
@@ -483,7 +509,7 @@ The PS2 region isn't in the save itself: it is in the name of the memory card fo
 
 ### Byte map
 
-Every single field that isn't here is in `schema`, `misc_flags` and `flags`.
+Every byte is in `layout`, and every single switch in `misc_flags` and `flags`.
 
 | Bytes | What |
 |-------|------|
@@ -575,7 +601,7 @@ under their own part below. Names for many more values are in `unmapped.rs`.
 | 3190.2 | save sphere tip, Level 3: Board airship | not tried by itself. Same pattern: off up to story 2400, on from 2970 |
 | 3220, 3224 | room and entrance of the last save sphere used | went from 0 to 95 and 2, which match |
 | 3265.2 | Omega Ruins on the airship's list | on at developer save 105, and the ruins were on Cid's list right away |
-| 14668-15179 | explored part of the first Omega Ruins floor (map 590) | all 0 before going there, 29 bits in a filled circle around the entrance after. 64 x 64 bits, 8 bytes a row, lowest bit first |
+| 14668-15179 | explored part of the first Omega Ruins floor (map 590) | all 0 before going there, 29 bits in a filled circle around the entrance after. 64 x 64 bits, 8 bytes a row, lowest bit first. The second part, 15180-15691, is the same kind of map: drawn that way, three late PS2 saves all show the same corridors in both |
 | 17615.7 | Aeon's Soul | works with only this bit set. Its second switch, 3264.1, isn't needed and stayed 0 after using it |
 | 24692 on | commands used, 44 bytes per character, one bit per command. Summon Aeon is command 256, bit 0 of byte 32 in each block, so Ifrit's is 25120.0 and Ixion's 25164.0. For an aeon it means summoned before | with Ifrit's bit off and Ixion's on, Ifrit got the long summoning animation and Ixion the short one. Ifrit's bit was on in the save made afterwards |
 
@@ -628,9 +654,9 @@ shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting 
 * The list is worked out, not written down: it is every bit that `schema::covered` leaves over. Checksums, editor stamp and language are
   in the schema too, and spare bits of a field belong to it unless it is `shared`. So a new field in `schema.rs` leaves the list by itself. If it
   covers a whole entry of `NAMED`, delete that entry; a test says so.
-* `NAMED` and `PER_CHARACTER` hold what someone has an idea about. "Partly understood" means that FFXDataParser names
+* `NAMED` and `PER_CHARACTER` hold what someone has an idea about, which is `Likely` in [the struct](#the-struct). "Partly understood" means that FFXDataParser names
   it without a question mark, or that real saves show it. "Guess" covers its names with a question mark and
-  everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte. For bytes
+  everything inferred here, such as how far a list goes. Everything else is "Unknown", one row for each byte, with a note if it is 0 in every save. For bytes
   a chapter skip writes, the note says at which chapter they first change.
 * If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
 * A bit or value becomes a normal field only if several saves and another source agree on it. If there is one source, it stays
@@ -1257,6 +1283,11 @@ entrance 2, map 590 and what else changed on arrival. They come from comparing a
 wrote after flying there from it. What the walk and a battle had changed is left out: position (220-233), affection, explored map,
 battles, gil, AP and fiends met. [What we found out about addresses](#what-we-found-out-about-addresses) says what is
 known about 76, 82, 244, 246, 268, 1166, 3136 and 3471-3477. A save skipped here loads in the game and can leave to the airship.
+
+Bytes 1022 and 1023 are the ruins' switches: bits 1 and 2 of the first are the Ultima and the Omega Weapon. Bits 3 to 7 and the lowest two
+of the second are probably the chests, as Java's "Reset Omega Ruins Treasure" clears them, but which is which isn't known. So `layout::OMEGA_RUINS_CHESTS`
+just numbers them 1 to 7. Bit 0 of the first is on in every save from when the airship can go there (story 2970), and unknown.
+A save from before and after opening one chest would tell.
 
 Its story progress is lower than that of 106 to 110, so `Chapter::bonus` marks it, and `closest` only picks it for a
 save in the ruins (rooms 258 and 271).

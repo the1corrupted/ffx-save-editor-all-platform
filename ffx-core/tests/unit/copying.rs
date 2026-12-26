@@ -37,7 +37,7 @@ fn every_source_copies_its_value_and_nothing_else() {
         let mut end = to.clone();
         for (text, what) in &all {
             let new = copied(*what, &from, &to);
-            assert!(copied(*what, &from, &new).buf == new.buf, "{text}: twice");
+            assert!(copied(*what, &from, &new).bytes() == new.bytes(), "{text}: twice");
             let changes = between(&to, &new, &[]).unwrap();
             let names: Vec<_> = changes.groups().into_iter().map(|(title, _)| title).collect();
             let area = text.split(':').next().unwrap();
@@ -46,7 +46,7 @@ fn every_source_copies_its_value_and_nothing_else() {
             copy(*what, &from, &mut end, &mut Counts::default()).unwrap();
         }
         for (text, what) in all {
-            assert!(copied(what, &from, &end).buf == end.buf, "{text}: undone by another copy");
+            assert!(copied(what, &from, &end).bytes() == end.bytes(), "{text}: undone by another copy");
         }
         assert!(crate::edit::duplicate_slots(&end).unwrap().is_empty());
         assert_eq!(edit::inventory(&end).unwrap().iter().filter(|s| !s.is_empty()).count(), edit::inventory(&from).unwrap().iter().filter(|s| !s.is_empty()).count());
@@ -136,8 +136,8 @@ fn what_cant_be_right_is_refused() {
 fn numbers_stop_at_the_open_saves_limits() {
     let mut from = later();
     let ch = FIRST_AEON;
-    from.buf[edit::CHARACTERS_OFFSET..edit::CHARACTERS_OFFSET + 148 * 18].fill(0xFF);
-    from.buf[edit::ITEM_QUANTITIES_OFFSET] = 0xFF;
+    from.bytes_mut()[edit::CHARACTERS_OFFSET..edit::CHARACTERS_OFFSET + 148 * 18].fill(0xFF);
+    from.bytes_mut()[edit::ITEM_QUANTITIES_OFFSET] = 0xFF;
     let to = later();
     for stat in edit::CHARACTER_STATS {
         for ch in [0, ch] {
@@ -160,7 +160,7 @@ fn a_damaged_save_does_no_harm() {
     let (mut done, mut refused) = (0, 0);
     for one_in in [1, 4, 40] {
         let mut from = early();
-        for b in from.buf.iter_mut() {
+        for b in from.bytes_mut() {
             if random.below(one_in) == 0 {
                 *b = random.below(256) as u8;
             }

@@ -6,17 +6,17 @@ use crate::tests::fixtures::{early, later};
 use crate::misc::set_character_name;
 
 fn marks(s: &Save, ch: usize) -> [u8; 2] {
-    [s.buf[name_offset(ch) + NAME_LANGUAGE], s.buf[name_offset(ch) + NAME_IS_DEFAULT]]
+    [s.bytes()[name_offset(ch) + NAME_LANGUAGE], s.bytes()[name_offset(ch) + NAME_IS_DEFAULT]]
 }
 
 /// The fixture with what PS2-size saves have in these places.
 fn ps2() -> Save {
     let mut s = later();
-    s.buf[LANGUAGE_OFFSET] = 0;
-    s.buf[ENGLISH_OPTION_BYTE] = 1;
-    s.buf[ENGLISH_OPTION_BIT] |= 1;
+    s.bytes_mut()[LANGUAGE_OFFSET] = 0;
+    s.english_option = 1;
+    s.settings_3.0[0] |= 1;
     for ch in 0..CHARACTER_COUNT {
-        s.buf[name_offset(ch) + NAME_LANGUAGE..][..2].copy_from_slice(&[0x74, 0x75]);
+        s.bytes_mut()[name_offset(ch) + NAME_LANGUAGE..][..2].copy_from_slice(&[0x74, 0x75]);
     }
     s
 }
@@ -50,7 +50,7 @@ fn same_language_or_ps2_target_changes_nothing() {
     ] {
         let mut s = later();
         assert_eq!(apply(&mut s, source, target, l), None);
-        assert!(s.buf == later().buf);
+        assert!(s.bytes() == later().bytes());
     }
 }
 
@@ -58,7 +58,7 @@ fn same_language_or_ps2_target_changes_nothing() {
 fn ps2_save_becomes_what_the_game_writes_in_english() {
     let mut s = ps2();
     assert_eq!(apply(&mut s, Platform::Ps2, Platform::Steam, Some(Language::English)), Some(vec![]));
-    assert!(s.buf == later().buf);
+    assert!(s.bytes() == later().bytes());
 }
 
 #[test]
@@ -76,21 +76,21 @@ fn names_decide_the_language_of_a_ps2_save() {
     assert_eq!(detected(&s, Platform::Ps2), Some(Language::Japanese), "nothing says English");
     assert_eq!(detected(&in_language(Language::Japanese), Platform::Ps2), Some(Language::Japanese));
     let mut s = ps2();
-    s.buf[LANGUAGE_OFFSET] = 7;
+    s.bytes_mut()[LANGUAGE_OFFSET] = 7;
     assert_eq!((detected(&s, Platform::Ps2), detected_name(&s, Platform::Ps2)), (None, stored_name(&s)));
 }
 
 #[test]
 fn japanese_default_names_become_english() {
     let mut s = later();
-    s.buf[LANGUAGE_OFFSET] = 0;
+    s.bytes_mut()[LANGUAGE_OFFSET] = 0;
     for (ch, name) in JAPANESE_NAMES.iter().enumerate() {
         let slot = name_offset(ch);
-        s.buf[slot..slot + name.len()].copy_from_slice(name);
+        s.bytes_mut()[slot..slot + name.len()].copy_from_slice(name);
         if !name.is_empty() {
-            s.buf[slot + name.len()] = 0;
+            s.bytes_mut()[slot + name.len()] = 0;
         }
-        s.buf[slot + NAME_LANGUAGE] = 0;
+        s.bytes_mut()[slot + NAME_LANGUAGE] = 0;
     }
     assert_eq!(apply(&mut s, Platform::Steam, Platform::Steam, Some(Language::English)), Some(vec![]));
     for (ch, name) in CHARACTERS.iter().enumerate() {
@@ -102,11 +102,11 @@ fn japanese_default_names_become_english() {
 /// The names of a save in `lang`, as the game stores them. Shiva has none yet.
 fn in_language(lang: Language) -> Save {
     let mut s = later();
-    s.buf[LANGUAGE_OFFSET] = lang.byte();
+    s.bytes_mut()[LANGUAGE_OFFSET] = lang.byte();
     for ch in 0..CHARACTER_COUNT {
         let name = if ch == SHIVA { unknown_name(Some(lang)).to_vec() } else { name_in(lang, ch) };
         put_name(&mut s, ch, &name);
-        s.buf[name_offset(ch) + NAME_LANGUAGE] = lang.byte();
+        s.bytes_mut()[name_offset(ch) + NAME_LANGUAGE] = lang.byte();
     }
     s
 }

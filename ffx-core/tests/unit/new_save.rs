@@ -36,7 +36,7 @@ fn it_is_a_steam_save_the_editor_finds_nothing_wrong_with() {
 #[test]
 fn it_starts_like_a_real_save() {
     let (new, real) = (build(Grid::Standard).unwrap(), early());
-    let same = |what: &str, r: std::ops::Range<usize>| assert_eq!(new.buf[r.clone()], real.buf[r], "{what}");
+    let same = |what: &str, r: std::ops::Range<usize>| assert_eq!(new.bytes()[r.clone()], real.bytes()[r], "{what}");
     same("sphere grid nodes, with those of known abilities activated", sphere::NODES..sphere::LINKS);
     same("sphere grid links and positions", sphere::LINKS..sphere::POSITIONS + 2 * sphere::PARTY);
     same("language", LANGUAGE_OFFSET..LANGUAGE_OFFSET + 4);
@@ -63,7 +63,7 @@ fn it_starts_like_a_real_save() {
         same("equipment", off + 4..off + 6);
         same("equipment", off + 7..off + eq::RECORD_LEN);
         // Byte 3 has lost its bit 1 for those who have joined since.
-        assert!([0, 2].contains(&(g.waiting ^ real.buf[off + 3])));
+        assert!([0, 2].contains(&(g.waiting ^ real.bytes()[off + 3])));
     }
 }
 
@@ -115,7 +115,7 @@ fn new_game_plus_makes_a_copy() {
         assert_eq!(chapter::story(&new.save), 0);
         // What the note in the app says stays: gil, battles, items, and stats with levels. Primers have a test in `chapter`.
         for (off, len) in [(misc::GIL, 4), (misc::BATTLES_FOUGHT, 4), (edit::ITEM_CODES_OFFSET, 224), (edit::ITEM_QUANTITIES_OFFSET, 112), (22028, 62)] {
-            assert_eq!(new.save.buf[off..off + len], old.buf[off..off + len], "{off}");
+            assert_eq!(new.save.bytes()[off..off + len], old.bytes()[off..off + len], "{off}");
         }
     }
 }

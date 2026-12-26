@@ -47,11 +47,11 @@ fn saving_corrects_nothing_by_itself() {
     }
     odd.finalize(true);
     want.finalize(true);
-    let mut t = Test::with(&odd.buf);
+    let mut t = Test::with(odd.bytes());
     t.app.save();
     assert!(!t.app.unsaved(), "{}", t.app.status);
     t.open("ffx_012");
-    assert!(t.app.opened().buf == odd.buf);
+    assert!(t.app.opened().bytes() == odd.bytes());
 
     let list = |t: &Test| warnings::list(t.app.opened());
     let found: Vec<_> = list(&t).into_iter().filter_map(|w| Some((w.fix?, w.soft))).collect();
@@ -60,7 +60,7 @@ fn saving_corrects_nothing_by_itself() {
     assert!(list(&t).is_empty() && t.app.unsaved());
     t.app.save();
     t.open("ffx_012");
-    assert!(t.app.opened().buf == want.buf);
+    assert!(t.app.opened().bytes() == want.bytes());
 }
 
 /// Files of random data are refused by Open and by Compare, and what is open stays as it was, unsaved edits and all.
@@ -73,10 +73,10 @@ fn random_data_is_refused() {
     let mut files: Vec<(String, Vec<u8>)> = [0, 1, 4096, 25_848, 25_848, 26_872, 26_872, 26_880, 26_880, 30_000].into_iter().enumerate().map(|(i, len)| (format!("random_{i}"), noise(len))).collect();
     // Behind a real header, with a checksum that fits.
     let mut s = later();
-    let len = s.buf.len();
-    s.buf[64..].copy_from_slice(&noise(len - 64));
+    let len = s.bytes().len();
+    s.bytes_mut()[64..].copy_from_slice(&noise(len - 64));
     s.finalize(true);
-    let mut raw = s.buf;
+    let mut raw = s.bytes().to_vec();
     files.push(("header_ps2".into(), raw.clone()));
     raw.resize(26_880, 0);
     files.push(("header_steam".into(), raw));
@@ -101,7 +101,7 @@ fn random_data_is_refused() {
         assert!(error(&t.app.details).is_some_and(|e| e.starts_with("Could not read")), "{name}");
         assert!(*result(&t.app.details).unwrap() == compared, "{name}: the comparison from before");
         let now = t.app.now();
-        assert!(now.save.buf == before.save.buf && now.pending == before.pending && t.app.unsaved(), "{name}");
+        assert!(now.save.bytes() == before.save.bytes() && now.pending == before.pending && t.app.unsaved(), "{name}");
         assert!(t.app.session.as_ref().unwrap().path.ends_with("ffx_012"));
         assert!(t.app.history.next(Move::Undo).is_some(), "{name}: the edit can still be undone");
     }
@@ -247,7 +247,7 @@ fn changed_files() -> Vec<(&'static str, Option<Vec<u8>>)> {
     let with_checksum = |mut raw: Vec<u8>| {
         let mut s = crate::tests::fixtures::save(&raw);
         s.finalize(true);
-        raw[..s.buf.len()].copy_from_slice(&s.buf);
+        raw[..s.bytes().len()].copy_from_slice(s.bytes());
         raw
     };
     let mut wrong_checksum = LATER.to_vec();
@@ -298,11 +298,11 @@ fn revert_takes_nothing_from_a_changed_file() {
         write_or_remove(&path, &file);
         t.click("Revert");
         let now = t.app.now();
-        assert!(now.save.buf == start.save.buf && now.pending == start.pending && !t.app.unsaved(), "{name}");
+        assert!(now.save.bytes() == start.save.bytes() && now.pending == start.pending && !t.app.unsaved(), "{name}");
         assert!(t.app.suspect.is_none() && t.app.session.as_ref().unwrap().opened.platform == Platform::Steam, "{name}");
         t.undo();
         let now = t.app.now();
-        assert!(now.save.buf == edited.save.buf && now.pending == edited.pending && t.app.unsaved(), "{name}");
+        assert!(now.save.bytes() == edited.save.bytes() && now.pending == edited.pending && t.app.unsaved(), "{name}");
         assert!(std::fs::read(&path).ok() == file, "{name}: Revert and Undo write nothing");
     }
 }
@@ -317,7 +317,7 @@ fn revert_goes_back_to_the_last_save() {
     std::fs::write(t.folder.path("ffx_012"), b"junk").unwrap();
     t.app.change(|s| GIL_FIELD.write(s, 4321));
     t.click("Revert");
-    assert!(t.app.now().save.buf == saved.save.buf && !t.app.unsaved());
+    assert!(t.app.now().save.bytes() == saved.save.bytes() && !t.app.unsaved());
 }
 
 /// Save asks before it replaces what something else wrote. The first backup is the save as it was opened, and one that

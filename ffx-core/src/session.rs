@@ -100,7 +100,7 @@ impl Session {
     pub fn edit(&mut self, change: impl FnOnce(&mut Save, &Save)) {
         let before = self.opened.save.clone();
         change(&mut self.opened.save, &self.saved);
-        self.dirty |= self.opened.save.buf != before.buf;
+        self.dirty |= self.opened.save.bytes() != before.bytes();
     }
 
     /// `open` matched something that isn't in the file yet.

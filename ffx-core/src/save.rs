@@ -1,10 +1,12 @@
 //! The decoded 25,848-byte save buffer and typed access to it.
 
 use crate::crc::ffx_crc16;
+use crate::layout::SaveData;
 use crate::schema;
 use crate::text;
+use std::ops::{Deref, DerefMut};
 
-pub const SAVE_LEN: usize = 25848;
+pub const SAVE_LEN: usize = size_of::<SaveData>();
 pub const CRC_FIELD_A: usize = schema::CRC.offset;
 pub const CRC_FIELD_B: usize = schema::CRC_COPY.offset;
 pub const MARKER_OFFSET: usize = schema::MARKER.offset;
@@ -58,22 +60,46 @@ pub fn crc_status(buf: &[u8]) -> CrcStatus {
     }
 }
 
+/// The save in memory. Its fields are those of `SaveData`: `save.gil.get()`.
 #[derive(Clone)]
 pub struct Save {
-    pub buf: Vec<u8>,
+    data: Box<SaveData>,
+}
+
+impl Deref for Save {
+    type Target = SaveData;
+
+    fn deref(&self) -> &SaveData {
+        &self.data
+    }
+}
+
+impl DerefMut for Save {
+    fn deref_mut(&mut self) -> &mut SaveData {
+        &mut self.data
+    }
 }
 
 impl Save {
+    /// Every byte, as in a file.
+    pub fn bytes(&self) -> &[u8] {
+        bytemuck::bytes_of(&*self.data)
+    }
+
+    pub fn bytes_mut(&mut self) -> &mut [u8] {
+        bytemuck::bytes_of_mut(&mut *self.data)
+    }
+
     pub fn from_bytes(b: &[u8]) -> Result<Self, String> {
         if b.len() != SAVE_LEN {
             return Err(format!("save buffer must be {SAVE_LEN} bytes, got {}", b.len()));
         }
-        Ok(Save { buf: b.to_vec() })
+        Ok(Save { data: Box::new(bytemuck::pod_read_unaligned(b)) })
     }
 
     fn check(&self, off: usize, len: usize) -> Result<(), String> {
-        if off.checked_add(len).is_none_or(|e| e > self.buf.len()) {
-            Err(format!("range {off}+{len} is outside the save ({} bytes)", self.buf.len()))
+        if off.checked_add(len).is_none_or(|e| e > self.bytes().len()) {
+            Err(format!("range {off}+{len} is outside the save ({} bytes)", self.bytes().len()))
         } else {
             Ok(())
         }
@@ -81,12 +107,12 @@ impl Save {
 
     pub fn get(&self, off: usize, len: usize) -> Result<&[u8], String> {
         self.check(off, len)?;
-        Ok(&self.buf[off..off + len])
+        Ok(&self.bytes()[off..off + len])
     }
 
     pub fn set(&mut self, off: usize, data: &[u8]) -> Result<(), String> {
         self.check(off, data.len())?;
-        self.buf[off..off + data.len()].copy_from_slice(data);
+        self.bytes_mut()[off..off + data.len()].copy_from_slice(data);
         Ok(())
     }
 
@@ -125,7 +151,7 @@ impl Save {
 
     pub fn text(&self, off: usize) -> Result<String, String> {
         self.check(off, 1)?;
-        Ok(text::decode(&self.buf, off))
+        Ok(text::decode(self.bytes(), off))
     }
 
     /// Write an encoded, zero-terminated string.
@@ -138,36 +164,41 @@ impl Save {
     /// Whether two saves hold the same, byte for byte, apart from what `finalize` puts into every file it writes.
     pub fn same_content(&self, other: &Save) -> bool {
         let content = |s: &Save| {
-            let mut buf = without_crc(&s.buf);
-            buf[MARKER_OFFSET] = 0;
-            buf[KEY_OFFSET..KEY_OFFSET + KEY.len()].fill(0);
-            buf
+            let mut data = s.data.clone();
+            data.stamp(0, [0; 16], 0);
+            data
         };
         content(self) == content(other)
     }
 
     /// CRC as the game computes it: the two CRC slots are zero while hashing.
     pub fn computed_crc(&self) -> u16 {
-        ffx_crc16(&without_crc(&self.buf))
+        ffx_crc16(&without_crc(self.bytes()))
     }
 
     pub fn stored_crc(&self) -> (u16, u16) {
-        stored_crc(&self.buf)
+        stored_crc(self.bytes())
     }
 
     /// Mirrors what the original does before every write: clear the CRC slots, set the
     /// marker byte and description text, then store the fresh CRC if `with_crc`
     /// (the original does so for PC/Switch/Vita only; see `Container::writes_crc`).
     pub fn finalize(&mut self, with_crc: bool) {
-        self.buf = without_crc(&self.buf);
-        self.buf[MARKER_OFFSET] = 0xFE;
-        self.buf[KEY_OFFSET..KEY_OFFSET + 16].copy_from_slice(&KEY);
+        self.stamp(0xFE, KEY, 0);
         if with_crc {
-            let crc = ffx_crc16(&self.buf).to_le_bytes();
-            for o in CRC_FIELDS {
-                self.buf[o..o + 2].copy_from_slice(&crc);
-            }
+            let crc = ffx_crc16(self.bytes());
+            self.stamp(0xFE, KEY, crc);
         }
+    }
+}
+
+impl SaveData {
+    /// Set what every written file gets.
+    fn stamp(&mut self, marker: u8, description: [u8; 16], crc: u16) {
+        self.marker = marker;
+        self.description.0 = description;
+        self.crc.set(crc);
+        self.crc_copy.set(crc);
     }
 }
 

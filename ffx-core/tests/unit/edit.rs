@@ -40,7 +40,7 @@ fn empty_slots_never_keep_a_quantity() {
     set_slot_item(&mut s, 0, nothing).unwrap();
     assert_eq!(inventory_slot(&s, 0).unwrap(), InventorySlot { index: 0xFF, kind: 0, quantity: 0 });
     // A stray quantity already in the bytes is cleared before a write.
-    s.buf[ITEM_QUANTITIES_OFFSET + empty] = 7;
+    s.bytes_mut()[ITEM_QUANTITIES_OFFSET + empty] = 7;
     assert_eq!(clear_empty_slot_quantities(&mut s).unwrap(), vec![empty]);
     assert_eq!(inventory_slot(&s, empty).unwrap().quantity, 0);
     assert!(clear_empty_slot_quantities(&mut s).unwrap().is_empty());
@@ -119,14 +119,14 @@ fn add_item_refuses_a_full_inventory() {
 fn an_item_cannot_be_put_on_a_second_line() {
     let mut s = later();
     let empty = inventory(&s).unwrap().iter().position(|x| x.is_empty()).unwrap();
-    let before = s.buf.clone();
+    let before = s.bytes().to_vec();
     // Potion is in slot 1.
     assert_eq!(set_slot_item(&mut s, empty, item("Potion")).unwrap_err(), "Potion is already in slot 1");
     assert!(set_slot_item(&mut s, 1, item("Potion")).is_err());
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
     // Picking what the slot already holds changes nothing, and any number of slots can be empty.
     set_slot_item(&mut s, 0, item("Potion")).unwrap();
-    assert!(s.buf == before);
+    assert!(s.bytes() == before);
     let nothing = tables::find_memory(tables::ITEMS, &EMPTY_SLOT).unwrap();
     set_slot_item(&mut s, 0, nothing).unwrap();
     set_slot_item(&mut s, 1, nothing).unwrap();
@@ -216,7 +216,7 @@ fn wrong_gauges_are_found_and_fixed() {
         assert_eq!(found.iter().map(WrongGauge::is_over).collect::<Vec<_>>(), [true, false, false]);
         assert!(!found.iter().any(WrongGauge::is_short));
         assert_eq!(fix_gauges(&mut s).unwrap(), found);
-        assert!(s.buf == want.buf && wrong_gauges(&s).is_empty());
+        assert!(s.bytes() == want.bytes() && wrong_gauges(&s).is_empty());
     }
 }
 
@@ -262,7 +262,7 @@ fn flag_toggle_changes_exactly_one_bit() {
     assert_eq!(changed(&before, &s).len(), 1);
     assert!(character_flag(&s, f, 2).unwrap());
     set_character_flag(&mut s, f, 2, false).unwrap();
-    assert_eq!(s.buf, before.buf);
+    assert_eq!(s.bytes(), before.bytes());
 }
 
 #[test]

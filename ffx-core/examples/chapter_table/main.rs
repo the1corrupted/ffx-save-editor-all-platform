@@ -59,13 +59,13 @@ fn table(saves: &[Save]) -> String {
     out += &format!("mix {}\n", goals[0].mix_line());
     for (n, (s, goal)) in saves.iter().zip(&goals).enumerate() {
         out += &format!("{} time {} {}\n", n + 1, minutes(s), goal.line());
-        let changed = covered.iter().filter(|&&i| s.buf[i] != if n == 0 { 0 } else { saves[n - 1].buf[i] });
+        let changed = covered.iter().filter(|&&i| s.bytes()[i] != if n == 0 { 0 } else { saves[n - 1].bytes()[i] });
         let mut last = None;
         for &i in changed {
             if last.is_none_or(|l| l + 1 != i) {
                 out += &format!("{} {i}", if last.is_some() { "\n" } else { "" });
             }
-            out += &format!(" {}", s.buf[i]);
+            out += &format!(" {}", s.bytes()[i]);
             last = Some(i);
         }
         out.push('\n');

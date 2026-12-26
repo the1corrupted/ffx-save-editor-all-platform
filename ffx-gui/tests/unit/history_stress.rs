@@ -85,7 +85,7 @@ pub fn faulty() -> Vec<u8> {
     let stat = (0..sphere::NODE_SLOTS).rfind(|&n| sphere::is_stat(sphere::node_type(&s, n).unwrap())).unwrap();
     s.set(sphere::node_offset(stat), &[abilities::all()[5].node]).unwrap();
     s.finalize(true);
-    file[..SAVE_LEN].copy_from_slice(&s.buf);
+    file[..SAVE_LEN].copy_from_slice(s.bytes());
     file
 }
 
@@ -369,7 +369,7 @@ fn clone_one(a: &mut App, kind: fn(Source) -> bool) {
     let found = ffx_core::changes::compare(&other, &now).unwrap().changes;
     let differs = |&what: &Source| {
         let mut new = now.clone();
-        ffx_core::copying::copy(what, &other, &mut new, &mut a.chars.mode_counts.clone()).is_ok() && new.buf != now.buf
+        ffx_core::copying::copy(what, &other, &mut new, &mut a.chars.mode_counts.clone()).is_ok() && new.bytes() != now.bytes()
     };
     let what = found.groups().iter().flat_map(|(_, lines)| lines.iter()).filter_map(|l| l.source).filter(|&w| kind(w)).find(differs);
     a.details.set_other(other);
@@ -466,7 +466,7 @@ fn only_set_party_writes_the_party_order() {
 
 /// What differs, for a message. Nothing if the two are the same, byte for byte.
 pub fn difference(a: &Snapshot, b: &Snapshot) -> Option<String> {
-    let bytes: Vec<usize> = if a.save.buf == b.save.buf { vec![] } else { (0..SAVE_LEN).filter(|&i| a.save.buf[i] != b.save.buf[i]).collect() };
+    let bytes: Vec<usize> = if a.save.bytes() == b.save.bytes() { vec![] } else { (0..SAVE_LEN).filter(|&i| a.save.bytes()[i] != b.save.bytes()[i]).collect() };
     let mut out = vec![];
     if !bytes.is_empty() {
         out.push(format!("{} bytes from {} on", bytes.len(), bytes[0]));
@@ -561,7 +561,7 @@ pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, Rang
                         switch(s, at, bit, bytes.clone(), all, &mut each);
                     }
                 }
-                Kind::Text => each(s, bytes.clone(), &|s| s.buf[bytes.clone()].iter_mut().for_each(|b| *b = !*b)),
+                Kind::Text => each(s, bytes.clone(), &|s| s.bytes_mut()[bytes.clone()].iter_mut().for_each(|b| *b = !*b)),
             }
         }
     }
@@ -615,12 +615,12 @@ fn every_field_comes_back_after_revert() {
     let mut touched = vec![false; SAVE_LEN];
     let (mut edits, mut states) = (0, vec![]);
     every_field(&mut s, false, |s, field, run| {
-        let before = s.buf.clone();
+        let before = s.bytes().to_vec();
         run(s);
-        assert!(s.buf != before, "an edit at {field:?} did nothing");
+        assert!(s.bytes() != before, "an edit at {field:?} did nothing");
         touched[field].fill(true);
         // Whole blocks first: comparing every byte after each of the edits is slow without optimization.
-        for ((touched, a), b) in touched.chunks_mut(128).zip(before.chunks(128)).zip(s.buf.chunks(128)).filter(|((_, a), b)| a != b) {
+        for ((touched, a), b) in touched.chunks_mut(128).zip(before.chunks(128)).zip(s.bytes().chunks(128)).filter(|((_, a), b)| a != b) {
             for (touched, (a, b)) in touched.iter_mut().zip(a.iter().zip(b)) {
                 *touched |= a != b;
             }
@@ -651,13 +651,13 @@ fn every_field_comes_back_after_revert() {
     let mut kept: Vec<_> = states.iter().rev().take(MAX_STEPS).collect();
     for want in &kept[1..] {
         t.app.go(Move::Undo);
-        assert!(t.app.opened().buf == want.buf);
+        assert!(t.app.opened().bytes() == want.bytes());
     }
     assert!(t.app.history.next(Move::Undo).is_none() && t.app.unsaved(), "what came before is only in the file");
     kept.pop();
     for want in kept.iter().rev() {
         t.app.go(Move::Redo);
-        assert!(t.app.opened().buf == want.buf);
+        assert!(t.app.opened().bytes() == want.bytes());
     }
     t.app.go(Move::Redo);
     assert_same(&t.app.now(), &start, "redoing Revert");

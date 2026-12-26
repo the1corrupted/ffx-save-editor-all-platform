@@ -50,7 +50,7 @@ fn an_item_is_not_offered_an_ability_it_has() {
         eq::set_auto_ability(&mut save, 0, slot, entry(name)).unwrap();
     }
     save.finalize(true);
-    let mut t = Test::with(&save.buf);
+    let mut t = Test::with(save.bytes());
     t.app.tab = Tab::Equipment;
     for all in [false, true] {
         let check = t.at("Show all abilities");

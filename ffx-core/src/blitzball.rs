@@ -11,6 +11,7 @@
 use crate::save::Save;
 use crate::bits::FlagState;
 use crate::chapter;
+use crate::layout::at;
 use crate::misc_flags::JECHT_SHOT_CHALLENGE;
 use crate::schema;
 use crate::tables::{BLITZ_PLAYERS, BLITZ_TEAMS, BLITZ_TECHNIQUES};
@@ -66,7 +67,7 @@ pub const GAMES_WON: usize = schema::GAMES_WON.offset;
 pub const RANK: usize = schema::BLITZ_RANK.offset;
 pub const LEAGUE_ROUND: usize = schema::LEAGUE_ROUND.offset;
 /// The league's six teams in order. All 0 in a save where no league has started.
-pub(crate) const LEAGUE_TEAMS: usize = 5778;
+const LEAGUE_TEAMS: usize = at!(league_teams).offset;
 pub const TOURNAMENT_STATUS: usize = schema::TOURNAMENT_STATUS.offset;
 const BRACKET: usize = schema::BRACKET.offset;
 /// Lines drawn on the bracket for matches already won.

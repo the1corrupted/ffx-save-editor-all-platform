@@ -9,16 +9,14 @@
 //! So each chapter has one level for the whole party, set by Tidus and Wakka, and catching up means
 //! bringing everyone who has joined to it.
 
-use crate::edit::{self, char_offset, TIDUS, WAKKA};
+use crate::edit::{self, TIDUS, WAKKA};
 use crate::new_save::{start_levels, start_nodes};
 use crate::save::Save;
-use crate::sphere::{self, NODE_SLOTS, PARTY};
+use crate::sphere::{self, PARTY};
 use crate::supplies::{self, held, Shortfall, Supplies, MAX_HELD};
 use crate::translate::msg;
 
-const SPHERE_LEVEL: usize = edit::SPHERE_LEVEL.offset;
 const MAX_LEVELS: u32 = edit::SPHERE_LEVEL.max;
-const SPENT: usize = edit::SPHERE_LEVELS_USED.offset;
 /// The game stops counting spent levels here.
 pub const SPENT_CAP: u32 = 101;
 
@@ -64,11 +62,10 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
     for (c, s) in out.iter_mut().enumerate() {
         s.unspent = unspent(save, c);
     }
-    for n in 0..NODE_SLOTS {
-        let o = sphere::node_offset(n);
-        if let Some(k) = sphere_for(save.buf[o]) {
+    for node in &save.nodes {
+        if let Some(k) = sphere_for(node.kind) {
             for (c, s) in out.iter_mut().enumerate() {
-                s.by_sphere[k] += (save.buf[o + 1] >> c & 1) as u32;
+                s.by_sphere[k] += (node.activated.0[0] >> c & 1) as u32;
             }
         }
     }
@@ -82,18 +79,18 @@ pub fn party(save: &Save) -> [Strength; PARTY] {
 
 /// The game's own count of levels a character has spent.
 pub fn spent(save: &Save, ch: usize) -> u32 {
-    save.buf[char_offset(SPENT, ch)] as u32
+    save.characters[ch].sphere_levels_used as u32
 }
 
 pub fn unspent(save: &Save, ch: usize) -> u32 {
-    save.buf[char_offset(SPHERE_LEVEL, ch)] as u32
+    save.characters[ch].sphere_level as u32
 }
 
 /// Count more levels as spent, and add or take unspent ones, within what the game holds.
 pub fn change_levels(save: &mut Save, ch: usize, spent_more: u32, unspent_more: i32) {
     let (now, left) = (spent(save, ch), unspent(save, ch));
-    save.buf[char_offset(SPENT, ch)] = (now + spent_more).min(SPENT_CAP.max(now)) as u8;
-    save.buf[char_offset(SPHERE_LEVEL, ch)] = left.saturating_add_signed(unspent_more).min(MAX_LEVELS.max(left)) as u8;
+    save.characters[ch].sphere_levels_used = (now + spent_more).min(SPENT_CAP.max(now)) as u8;
+    save.characters[ch].sphere_level = left.saturating_add_signed(unspent_more).min(MAX_LEVELS.max(left)) as u8;
 }
 
 /// `party` for the player's save. Past the cap the game's count says nothing more, so the links they have
@@ -101,7 +98,7 @@ pub fn change_levels(save: &mut Save, ch: usize, spent_more: u32, unspent_more: 
 pub fn player(save: &Save) -> [Strength; PARTY] {
     let mut out = party(save);
     for (c, s) in out.iter_mut().enumerate().filter(|(_, s)| s.spent >= SPENT_CAP) {
-        let walked = save.buf[sphere::LINKS..][..sphere::LINK_COUNT].iter().filter(|&&b| b >> c & 1 == 1).count();
+        let walked = save.links.iter().filter(|l| l.0[0] >> c & 1 == 1).count();
         s.spent = s.spent.max(start_levels(c) + walked as u32);
     }
     out

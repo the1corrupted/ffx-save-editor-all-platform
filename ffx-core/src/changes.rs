@@ -290,13 +290,13 @@ impl Diff<'_> {
     /// Whether a range differs.
     fn bytes(&mut self, off: usize, len: usize) -> bool {
         self.seen[off..off + len].fill(0xFF);
-        self.before.buf[off..off + len] != self.after.buf[off..off + len]
+        self.before.bytes()[off..off + len] != self.after.bytes()[off..off + len]
     }
 
     fn bit(&mut self, off: usize, bit: usize) -> bool {
         let (off, mask) = (off + bit / 8, 1 << (bit % 8));
         self.seen[off] |= mask;
-        (self.before.buf[off] ^ self.after.buf[off]) & mask != 0
+        (self.before.bytes()[off] ^ self.after.bytes()[off]) & mask != 0
     }
 
     /// A stored number, before and after, if it differs.
@@ -306,7 +306,7 @@ impl Diff<'_> {
 
     /// The names of a stored code, before and after, if it differs.
     fn code(&mut self, table: &'static [Entry], off: usize, size: usize) -> Option<(String, String)> {
-        self.bytes(off, size).then(|| (label(table, &self.before.buf[off..off + size]), label(table, &self.after.buf[off..off + size])))
+        self.bytes(off, size).then(|| (label(table, &self.before.bytes()[off..off + size]), label(table, &self.after.bytes()[off..off + size])))
     }
 
     /// What changed in number `i` of a field, by how it is stored. The name is put together only if there is a change.
@@ -324,7 +324,8 @@ impl Diff<'_> {
 
     /// Whether any of these bits, one mask for each byte from `off` on, differs and wasn't looked at.
     fn is_new(&self, off: usize, bits: &[u8]) -> bool {
-        bits.iter().zip(off..).any(|(bits, i)| (self.before.buf[i] ^ self.after.buf[i]) & !self.seen[i] & bits != 0)
+        let (before, after) = (self.before.bytes(), self.after.bytes());
+        bits.iter().zip(off..).any(|(bits, i)| (before[i] ^ after[i]) & !self.seen[i] & bits != 0)
     }
 
     fn flag(&mut self, f: &Flag, ch: usize) -> bool {
@@ -341,7 +342,7 @@ impl Diff<'_> {
             let mut only = self.before.clone();
             let on = f.is_on(self.after).unwrap_or(false);
             if f.write(&mut only, on).is_ok() {
-                for (seen, (a, b)) in self.seen.iter_mut().zip(only.buf.iter().zip(&self.before.buf)) {
+                for (seen, (a, b)) in self.seen.iter_mut().zip(only.bytes().iter().zip(self.before.bytes())) {
                     *seen |= a ^ b;
                 }
             }
@@ -353,7 +354,7 @@ impl Diff<'_> {
 
     /// Whether anything differs that no area looked at.
     fn rest(&self) -> bool {
-        self.before.buf.iter().zip(&self.after.buf).zip(&self.seen).any(|((a, b), seen)| (a ^ b) & !seen != 0)
+        self.before.bytes().iter().zip(self.after.bytes()).zip(&self.seen).any(|((a, b), seen)| (a ^ b) & !seen != 0)
     }
 }
 
@@ -364,10 +365,10 @@ impl Diff<'_> {
 /// always change together.
 pub fn between(before: &Save, after: &Save, synced: &[(usize, &'static str)]) -> Result<Changes, String> {
     let mut out = Changes::default();
-    if before.buf == after.buf && synced.is_empty() {
+    if before.bytes() == after.bytes() && synced.is_empty() {
         return Ok(out);
     }
-    let mut d = Diff { before, after, seen: vec![0; before.buf.len()] };
+    let mut d = Diff { before, after, seen: vec![0; before.bytes().len()] };
     fields(&mut d, synced, &mut out)?;
     let unmapped = unmapped_values(&mut d);
     out.add(About::Unmapped, unmapped);
@@ -454,7 +455,7 @@ impl Comparison {
 /// values one by one even when there are many. The checksum, the editor stamp and values that only follow from
 /// another one are left out.
 pub fn compare(before: &Save, after: &Save) -> Result<Comparison, String> {
-    let mut d = Diff { before, after, seen: vec![0; before.buf.len()] };
+    let mut d = Diff { before, after, seen: vec![0; before.bytes().len()] };
     let mut changes = Changes::default();
     fields(&mut d, &[], &mut changes)?;
     if d.bytes(language::LANGUAGE_OFFSET, 1) {
@@ -462,8 +463,8 @@ pub fn compare(before: &Save, after: &Save) -> Result<Comparison, String> {
         changes.add(About::Language, vec![line]);
     }
     let mut unmapped: Vec<RawChange> = vec![];
-    for i in 0..before.buf.len() {
-        let bits = (before.buf[i] ^ after.buf[i]) & !d.seen[i];
+    for (i, (a, b)) in before.bytes().iter().zip(after.bytes()).enumerate() {
+        let bits = (a ^ b) & !d.seen[i];
         if bits == 0 {
             continue;
         }
@@ -833,7 +834,8 @@ const MOST_UNMAPPED: usize = 50;
 
 /// The values under Misc / Flags › Advanced.
 fn unmapped_values(d: &mut Diff) -> Vec<Change> {
-    let differs = |i: usize| (d.before.buf[i] ^ d.after.buf[i]) & !d.seen[i] != 0;
+    let (before, after) = (d.before.bytes(), d.after.bytes());
+    let differs = |i: usize| (before[i] ^ after[i]) & !d.seen[i] != 0;
     let changed: Vec<&Value> = unmapped::values().iter().filter(|v| (v.offset..v.offset + v.size).any(differs)).collect();
     if changed.len() > MOST_UNMAPPED {
         return vec![];

@@ -14,6 +14,7 @@ use crate::actions::{self, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
+use crate::layout::at;
 use crate::save::{Save, SAVE_LEN};
 use crate::schema;
 use crate::strength::{CatchUp, Goal};
@@ -25,15 +26,15 @@ static TABLE: &str = include_str!("chapters.txt");
 
 // The place, with the copies the game keeps. The first of each is the one in use, except that the load screen shows
 // the first `PLACE_NAMES`.
-pub(crate) const PLACE_NAMES: [usize; 2] = [24, 78];
-pub(crate) const ROOMS: [usize; 3] = [schema::ROOM.offset, 64, 256];
+pub(crate) const PLACE_NAMES: [usize; 2] = [at!(place_name).offset, at!(place_name_copy).offset];
+pub(crate) const ROOMS: [usize; 3] = [schema::ROOM.offset, at!(room_copy_2).offset, at!(room_copy_3).offset];
 /// The room's number in the area map.
-pub(crate) const MAP_ROOMS: [usize; 2] = [260, 68];
-pub(crate) const ROOMS_BEFORE: [usize; 2] = [258, 66];
-pub(crate) const MAP_ROOMS_BEFORE: [usize; 2] = [262, 70];
+pub(crate) const MAP_ROOMS: [usize; 2] = [at!(map_room).offset, at!(map_room_copy).offset];
+pub(crate) const ROOMS_BEFORE: [usize; 2] = [at!(room_before).offset, at!(room_before_copy).offset];
+pub(crate) const MAP_ROOMS_BEFORE: [usize; 2] = [at!(map_room_before).offset, at!(map_room_before_copy).offset];
 pub(crate) const ENTRANCE: usize = schema::ENTRANCE.offset;
 /// 0 in a new game, set by the opening.
-pub(crate) const OPENING_PLAYED: usize = 1068;
+pub(crate) const OPENING_PLAYED: usize = at!(opening_played).offset;
 const ROOM: usize = ROOMS[0];
 pub(crate) const STORY: usize = schema::STORY.offset;
 
@@ -48,8 +49,8 @@ const COPIED: [Range<usize>; 6] = [
 ];
 const PARTY_ORDER: Range<usize> = PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + CHARACTER_COUNT;
 /// Location, then story, area, chest and side quest flags.
-pub(crate) const FLAGS: Range<usize> = 256..BLITZBALL.start;
-pub(crate) const BLITZBALL: Range<usize> = 4652..7212;
+pub(crate) const FLAGS: Range<usize> = at!(room_copy_3).offset..BLITZBALL.start;
+pub(crate) const BLITZBALL: Range<usize> = schema::TECHS_KNOWN.offset..schema::TECHS_FOUND.span().end;
 /// The Luca tournament is over from this story value on.
 pub(crate) const AFTER_TOURNAMENT: u32 = 610;
 /// Who is called "????" at first, and the story value of the first chapter that has their name. The
@@ -181,11 +182,11 @@ impl Chapter {
 
     /// Move `save` to this chapter.
     pub fn apply(&self, save: &mut Save) {
-        let from = &self.save.buf;
+        let from = self.save.bytes();
         // Teams and players the user built up in blitzball stay, unless either side of the skip is
         // before the end of the Luca tournament, which the story itself plays with them.
         let keep_blitzball = story(save) >= AFTER_TOURNAMENT && self.story() >= AFTER_TOURNAMENT;
-        let to = &mut save.buf;
+        let to = save.bytes_mut();
         for r in COPIED.into_iter().chain((!keep_blitzball).then_some(BLITZBALL)) {
             to[r.clone()].copy_from_slice(&from[r]);
         }
@@ -196,7 +197,7 @@ impl Chapter {
         // Who isn't in the party can be disabled or inactivated, and the aeons join too. The load screen gets what the game
         // wrote there, as the rule for it isn't known.
         for i in HEADER_PARTY.chain((0..CHARACTER_COUNT).map(activation)) {
-            save.buf[i] = from[i];
+            save.bytes_mut()[i] = from[i];
         }
         for (ch, story) in NAMED_FROM {
             language::set_named(save, ch, self.story() >= story);
@@ -228,18 +229,19 @@ pub fn covered() -> Vec<usize> {
 /// with `tests/chapter_checksums.txt`, which was made from the original saves.
 pub fn checksum(save: &Save, minutes: u32, goal: &Goal) -> u64 {
     let head = format!("{minutes} {} {}", goal.line(), goal.mix_line());
-    let bytes = covered().into_iter().map(|i| save.buf[i]).chain(head.into_bytes());
+    let bytes = save.bytes();
+    let bytes = covered().into_iter().map(|i| bytes[i]).chain(head.into_bytes());
     bytes.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// Story progress of a save, 0 to 3400 in normal play.
 pub fn story(save: &Save) -> u32 {
-    save.uint(STORY, 2).unwrap_or(0)
+    save.story.get().into()
 }
 
 /// Where a load puts the player.
 pub fn current_place(save: &Save) -> &'static str {
-    place(save.uint(ROOM, 2).unwrap_or(0))
+    place(save.room.get().into())
 }
 
 /// The chapter `save` most likely is at, as an index into `chapters` (in story order, bonus areas last). A bonus
@@ -250,7 +252,7 @@ pub fn current_place(save: &Save) -> &'static str {
 /// the first. `None` only if there are no chapters.
 pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
     let mine = story(save);
-    let room = save.uint(ROOM, 2).unwrap_or(0);
+    let room = save.room.get().into();
     if let Some(i) = chapters.iter().position(|c| c.bonus && c.place() == place(room)) {
         return Some(i);
     }
@@ -259,7 +261,7 @@ pub fn closest(chapters: &[Chapter], save: &Save) -> Option<usize> {
     let end = next.unwrap_or(chapters.len());
     let Some(last) = end.checked_sub(1) else { return next };
     let start = chapters.iter().position(|c| c.story() == chapters[last].story()).unwrap_or(last);
-    let differing = |c: &Chapter| save.buf[FLAGS].iter().zip(&c.save.buf[FLAGS]).filter(|(a, b)| a != b).count();
+    let differing = |c: &Chapter| save.bytes()[FLAGS].iter().zip(&c.save.bytes()[FLAGS]).filter(|(a, b)| a != b).count();
     let best = (start..end).min_by_key(|&i| (chapters[i].room() != room, differing(&chapters[i])))?;
     let just_short = next.filter(|&n| chapters[best].room() != room && chapters[n].room() == room);
     Some(just_short.unwrap_or(best))
@@ -288,7 +290,7 @@ pub(crate) fn first_changes() -> Vec<Option<(usize, &'static str)>> {
     let chapters = all();
     let mut first = vec![None; SAVE_LEN];
     for i in covered() {
-        first[i] = chapters.iter().find(|c| c.save.buf[i] != 0).map(|c| (c.number, c.place()));
+        first[i] = chapters.iter().find(|c| c.save.bytes()[i] != 0).map(|c| (c.number, c.place()));
     }
     first
 }
@@ -311,7 +313,7 @@ pub fn new_game_plus(save: &mut Save) -> Result<(), String> {
     for b in PRIMERS.iter().flat_map(|p| p.bits).filter(|b| KEY_ITEM_BYTES.contains(&b.offset)) {
         primers[b.offset - KEY_ITEM_BYTES.start] |= 1 << b.bit;
     }
-    for (b, primer) in new.buf[KEY_ITEM_BYTES].iter_mut().zip(primers) {
+    for (b, primer) in new.bytes_mut()[KEY_ITEM_BYTES].iter_mut().zip(primers) {
         *b &= primer;
     }
     *save = new;

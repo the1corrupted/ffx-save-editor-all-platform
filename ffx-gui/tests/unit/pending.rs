@@ -104,7 +104,7 @@ fn trails_can_be_cleared() {
     // Another change to the grid keeps it.
     p.stage(&save, |s| sphere::activate_all(s, Some(3))).unwrap();
     assert_eq!(trail(&p, &save, 0), again);
-    assert!(save.buf == before.buf);
+    assert!(save.bytes() == before.bytes());
     p.apply(&mut save).unwrap();
     assert_eq!(trail(&p, &save, 0), again);
     assert!(p.is_empty());
@@ -115,7 +115,7 @@ fn trails_can_be_cleared() {
 fn what_is_shown_follows_every_change() {
     let mut save = later();
     let mut p = Pending::default();
-    let check = |p: &Pending, s: &Save| (0..2).for_each(|_| assert!(p.shown(s).buf == p.applied(s).unwrap().buf));
+    let check = |p: &Pending, s: &Save| (0..2).for_each(|_| assert!(p.shown(s).bytes() == p.applied(s).unwrap().bytes()));
     check(&p, &save);
     p.move_to(&save, 0, 100, false);
     check(&p, &save);
@@ -144,12 +144,12 @@ fn a_reset_leaves_who_has_a_node_alone() {
     // Known without a node.
     abilities::all().iter().try_for_each(|a| abilities::set(&mut save, 2, a, true)).unwrap();
     let before = save.clone();
-    let bits = |s: &Save| s.buf[sphere::NODES..][..2 * NODE_SLOTS].iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
+    let bits = |s: &Save| s.bytes()[sphere::NODES..][..2 * NODE_SLOTS].iter().skip(1).step_by(2).copied().collect::<Vec<_>>();
     assert!([lock, empty].iter().all(|&n| sphere::activated(&save, n, 4) == Ok(true)));
 
     let mut p = Pending::default();
     p.reset(&save).unwrap();
-    assert!(save.buf == before.buf && p.act.is_empty());
+    assert!(save.bytes() == before.bytes() && p.act.is_empty());
     p.prune(&save);
     let once = p.clone();
     p.reset(&save).unwrap();
@@ -228,18 +228,18 @@ fn an_edit_is_split_between_the_grid_and_the_save() {
     });
     assert_eq!(changed, Ok(true));
     let new = p.applied(&save).unwrap();
-    assert!((0..new.buf.len()).all(|i| on_grid(i) || new.buf[i] == made.as_ref().unwrap().buf[i]));
+    assert!((0..new.bytes().len()).all(|i| on_grid(i) || new.bytes()[i] == made.as_ref().unwrap().bytes()[i]));
     let knows = |s: &Save, a: &abilities::GridAbility, ch| edit::character_flag(s, a.flag, ch).unwrap();
     assert!(knows(&save, &flare, edit::LULU) && !knows(&save, &ultima, edit::LULU) && !knows(&save, &holy, 0), "only Flare can't wait");
     // Discard leaves what was written to the save, as if it had been typed in.
     p.discard(&mut save);
     assert_eq!([&edit::STRENGTH, &edit::SPHERE_LEVEL].map(|s| edit::read_stat(&save, s, 0)), [Ok(77), Ok(55)]);
     assert!(p.is_empty() && !on_grid(edit::char_offset(edit::SPHERE_LEVEL.offset, 0)));
-    assert!((0..save.buf.len()).filter(|&i| on_grid(i)).all(|i| save.buf[i] == start.buf[i]));
+    assert!((0..save.bytes().len()).filter(|&i| on_grid(i)).all(|i| save.bytes()[i] == start.bytes()[i]));
     // An error changes nothing.
     let before = (save.clone(), p.clone());
     assert!(p.edit(&mut save, |s| edit::write_stat(s, &edit::STRENGTH, 0, 1).and(Err("no".into()))).is_err());
-    assert!(save.buf == before.0.buf && p == before.1);
+    assert!(save.bytes() == before.0.bytes() && p == before.1);
 }
 
 /// The same as in the game: an MP Sphere on empty node 69 changes its type and nothing else.
@@ -250,7 +250,7 @@ fn filling_and_clearing_a_node() {
     let empty = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(sphere::EMPTY_NODE)).unwrap();
     p.set_contents(&save, empty, 36);
     let new = p.applied(&save).unwrap();
-    assert_eq!((0..save.buf.len()).filter(|&i| save.buf[i] != new.buf[i]).collect::<Vec<_>>(), [sphere::node_offset(empty)]);
+    assert_eq!((0..save.bytes().len()).filter(|&i| save.bytes()[i] != new.bytes()[i]).collect::<Vec<_>>(), [sphere::node_offset(empty)]);
     p.toggle(&save, empty, 4);
     assert!(p.active(&save, empty, 4), "a filled node can be unlocked");
     p.put_back(&save, empty);
@@ -261,7 +261,7 @@ fn filling_and_clearing_a_node() {
     let n = (0..NODE_SLOTS).find(|&n| sphere::node_type(&save, n).is_ok_and(sphere::is_stat) && had(n) > 0).unwrap();
     p.set_contents(&save, n, sphere::EMPTY_NODE);
     let new = p.applied(&save).unwrap();
-    assert_eq!(new.buf[sphere::node_offset(n)..][..2], [sphere::EMPTY_NODE, 0]);
+    assert_eq!(new.bytes()[sphere::node_offset(n)..][..2], [sphere::EMPTY_NODE, 0]);
     p.put_back(&save, n);
     assert!(p.is_empty());
 }
@@ -274,7 +274,7 @@ fn p_can(save: &Save, n: usize, ch: usize) -> bool {
 #[test]
 fn a_move_draws_the_way_and_unlocks_nothing() {
     let save = later();
-    let nodes = |s: &Save| s.buf[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
+    let nodes = |s: &Save| s.bytes()[sphere::NODES..][..2 * NODE_SLOTS].to_vec();
     let mut passed = 0;
     for to in (0..NODE_SLOTS).step_by(7).filter(|&n| sphere::node_type(&save, n).is_ok_and(|t| t != 0xFF && !sphere::is_lock(t))) {
         let mut p = Pending::default();
@@ -292,7 +292,7 @@ fn a_move_draws_the_way_and_unlocks_nothing() {
 #[test]
 fn a_click_on_a_node_leaves_the_trails_alone() {
     let save = later();
-    let trails = |s: &Save| s.buf[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
+    let trails = |s: &Save| s.bytes()[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
     let mut p = Pending::default();
     for (n, ch) in (0..NODE_SLOTS).flat_map(|n| (0..PARTY).map(move |ch| (n, ch))).filter(|&(n, ch)| p_can(&save, n, ch)) {
         // Every node they have, and some of the others.
@@ -301,16 +301,16 @@ fn a_click_on_a_node_leaves_the_trails_alone() {
         }
         p.toggle(&save, n, ch);
         let new = p.applied(&save).unwrap();
-        assert!(new.buf != save.buf && trails(&new) == trails(&save));
+        assert!(new.bytes() != save.bytes() && trails(&new) == trails(&save));
         p.toggle(&save, n, ch);
-        assert!(p.is_empty() && p.applied(&save).unwrap().buf == save.buf);
+        assert!(p.is_empty() && p.applied(&save).unwrap().bytes() == save.bytes());
     }
 }
 
 #[test]
 fn pending_changes_wait_for_save() {
     let mut save = later();
-    let before = save.buf.clone();
+    let before = save.bytes().to_vec();
     let mut p = Pending::default();
     // Node 6 (Flee): Tidus has it in this save.
     let (n, tidus, yuna) = (6, 0, 1);
@@ -323,7 +323,7 @@ fn pending_changes_wait_for_save() {
     assert_eq!(p.state(&save, n, yuna), if y0 { Unlock::TurningOff } else { Unlock::TurningOn });
     assert_eq!(p.state(&save, n, tidus), if t0 { Unlock::TurningOff } else { Unlock::TurningOn });
     assert_eq!(p.state(&save, n, 2), if sphere::activated(&save, n, 2).unwrap() { Unlock::On } else { Unlock::Off });
-    assert!(save.buf == before, "staging must not touch the save");
+    assert!(save.bytes() == before, "staging must not touch the save");
     p.toggle(&save, n, tidus);
     assert_eq!(p.len(), 1, "toggling back drops the change");
     p.move_to(&save, yuna, 6, true);
@@ -334,7 +334,7 @@ fn pending_changes_wait_for_save() {
     assert_eq!(sphere::position(&save, yuna).unwrap(), 6);
     // Only node 6's activation byte, Yuna's Flee and her position changed.
     let flee = 22090 + 148 + 3;
-    let diff: Vec<usize> = (0..save.buf.len()).filter(|&i| save.buf[i] != before[i]).collect();
+    let diff: Vec<usize> = (0..save.bytes().len()).filter(|&i| save.bytes()[i] != before[i]).collect();
     let pos = sphere::POSITIONS + 2;
     assert!(diff.iter().all(|&i| i == sphere::node_offset(n) + 1 || i == flee || i == pos || i == pos + 1), "{diff:?}");
 }
@@ -352,14 +352,14 @@ fn staging_a_change_ends_up_as_the_change() {
         |s| sphere::set_node_type(s, 300, abilities::all()[60].node).and_then(|_| sphere::change_nodes(s, &BTreeMap::new(), &[((300, 4), true)].into())),
     ];
     let save = later();
-    let start = save.buf.clone();
+    let start = save.bytes().to_vec();
     let (mut p, mut direct) = (Pending::default(), save.clone());
     for op in ops {
         p.stage(&save, op).unwrap();
         op(&mut direct).unwrap();
         p.prune(&save);
-        assert!(save.buf == start);
-        assert!(p.applied(&save).unwrap().buf == direct.buf);
+        assert!(save.bytes() == start);
+        assert!(p.applied(&save).unwrap().bytes() == direct.bytes());
         assert_eq!(abilities::sync(&mut direct.clone()).unwrap(), []);
     }
     // Staging the way back leaves nothing pending.
@@ -381,7 +381,7 @@ fn empty_nodes_cannot_be_toggled() {
 #[test]
 fn key_sphere_turns_a_lock_into_an_empty_node() {
     let mut save = later();
-    let before = save.buf.clone();
+    let before = save.bytes().to_vec();
     let n = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i).unwrap() == 39).expect("a Lv. 1 Lock");
     let mut p = Pending::default();
     // The activation bits of a lock aren't the lock: they can't be toggled.
@@ -390,14 +390,14 @@ fn key_sphere_turns_a_lock_into_an_empty_node() {
     assert!(p.toggle_lock(&save, n));
     assert!(p.unlocking(n));
     assert_eq!(p.node_type(&save, n), Some(sphere::EMPTY_NODE));
-    assert!(save.buf == before, "staging must not touch the save");
+    assert!(save.bytes() == before, "staging must not touch the save");
     p.toggle_lock(&save, n);
     assert!(p.is_empty(), "clicking again keeps the lock");
     p.toggle_lock(&save, n);
     assert!(p.apply(&mut save).unwrap());
     assert_eq!(sphere::node_type(&save, n).unwrap(), sphere::EMPTY_NODE);
     // Only the type byte changed; the activation byte is as saved.
-    let diff: Vec<usize> = (0..save.buf.len()).filter(|&i| save.buf[i] != before[i]).collect();
+    let diff: Vec<usize> = (0..save.bytes().len()).filter(|&i| save.bytes()[i] != before[i]).collect();
     assert_eq!(diff, vec![sphere::node_offset(n)]);
     // Not a lock any more: nothing to convert.
     assert!(!p.toggle_lock(&save, n));
@@ -415,7 +415,7 @@ fn key_sphere_matches_the_game() {
     let mut want = game.clone();
     sphere::change_nodes(&mut want, &BTreeMap::new(), &[((1, 0), false)].into()).unwrap();
     let nodes = sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS;
-    assert!(game.buf[nodes.clone()] != want.buf[nodes.clone()] && save.buf[nodes.clone()] == want.buf[nodes]);
+    assert!(game.bytes()[nodes.clone()] != want.bytes()[nodes.clone()] && save.bytes()[nodes.clone()] == want.bytes()[nodes]);
 }
 
 #[test]
@@ -466,9 +466,9 @@ fn auto_build_waits_for_save() {
     pending.prune(&open);
     let mut saved = open.clone();
     assert_eq!(pending.clone().apply(&mut saved), Ok(true));
-    assert!(saved.buf == built.buf);
+    assert!(saved.bytes() == built.bytes());
     assert!(pending.discard(&mut open) && pending.is_empty());
-    assert!(open.buf == save.buf, "Discard takes back HP and MP too");
+    assert!(open.bytes() == save.bytes(), "Discard takes back HP and MP too");
 }
 
 /// The warning counts pending changes, and filling HP and MP is undone with them.
@@ -490,14 +490,14 @@ fn current_hp_mismatch_follows_the_grid() {
     assert_eq!(names(&p, &save), [(3, true, false)]);
     p.toggle(&save, hp, 3);
     p.discard(&mut save);
-    assert!(save.buf == start.buf);
+    assert!(save.bytes() == start.bytes());
 
     // Turning a node off.
     p.toggle(&save, node(34, 0, true), 0);
     assert_eq!(names(&p, &save), [(0, true, false)]);
     p.fix_hp_mp(&mut save).unwrap();
     p.discard(&mut save);
-    assert!(save.buf == start.buf);
+    assert!(save.bytes() == start.bytes());
 
     // Without pending changes there is nothing for Discard to take back.
     save.set_uint(22056, 4, 1).unwrap();
