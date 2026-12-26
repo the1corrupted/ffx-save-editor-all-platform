@@ -1,7 +1,7 @@
 //! Stress tests for undo and redo: every kind of edit and every field, then Revert, then all of it back.
 //!
-//! A new function that changes a save has to be listed in `one_of_each`, and a new field has to be changed by
-//! `every_field`. `nothing_is_left_out` and `every_field_comes_back_after_revert` fail until they are.
+//! A new function that changes a save has to be listed in `one_of_each`, and `nothing_is_left_out` fails until it is.
+//! `every_field` takes the fields from `ffx_core::schema`, so a new one there is tested without doing anything.
 
 use crate::history::{History, Move, Snapshot, MAX_STEPS, MEMORY, MIN_STEPS};
 use crate::tests::app::Test;
@@ -13,9 +13,11 @@ use ffx_core::edit::{AURON, TIDUS, VALEFOR, YOJIMBO, YUNA};
 use ffx_core::equipment::{self as eq, Record};
 use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
+use ffx_core::schema::{self, Field, Kind, Role};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, arrange, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, monsters, overdrives, shortcuts, sphere, unmapped};
+use ffx_core::{abilities, arrange, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, overdrives, shortcuts, sphere, unmapped};
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 pub struct Edit {
     pub name: String,
@@ -256,7 +258,7 @@ pub fn one_of_each() -> Vec<Edit> {
         }),
         // Blitzball.
         in_save(&["blitzball::set_level"], |s| blitz::set_level(s, 5, 42)),
-        edit("Blitzball experience", &["blitzball::write"], |a| a.change(|s| blitz::EXPERIENCE.write(s, 5, 4321))),
+        edit("Blitzball experience", &["schema::write"], |a| a.change(|s| blitz::EXPERIENCE.write(s, 5, 4321))),
         in_save(&["blitzball::set_found"], |s| blitz::set_found(s, 5, 9, !blitz::found(s, 5, 9))),
         in_save(&["blitzball::set_known"], |s| blitz::set_known(s, 5, 9, !blitz::knows(s, 5, 9))),
         in_save(&["blitzball::equip"], |s| blitz::equip(s, 5, 0, 12)),
@@ -455,7 +457,7 @@ fn only_set_party_writes_the_party_order() {
                 continue;
             }
             let code = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
-            let writes = |l: &&str| l.contains("PARTY_ORDER_OFFSET") && [".set(", "byte(", "set_uint(", "set_bit("].iter().any(|w| l.contains(w));
+            let writes = |l: &&str| l.contains("PARTY_ORDER") && [".set(", ".write(", "byte(", "set_uint(", "set_bit("].iter().any(|w| l.contains(w));
             found.extend(code.lines().filter(writes).map(|l| format!("{name}: {}", l.trim())));
         }
     }
@@ -536,163 +538,70 @@ fn every_kind_of_edit_comes_back_after_revert() {
     assert!(t.app.history.next(Move::Redo).is_none() && t.folder.untouched());
 }
 
-/// Changes every field, one at a time. `each` runs an edit and is told which bytes belong to the field, as a number
-/// with a limit can't change its highest byte.
+/// Changes everything in a save, one value at a time: every field and switch of `schema`, then every unmapped value. `each` runs
+/// an edit and is told which bytes belong to the value, as a number with a limit can't change its highest byte. What
+/// `Save::finalize` writes into every file is left out.
 ///
-/// With `all`, every value a field can take gets its turn. For numbers over 255 those are the powers of two, the
-/// numbers beside them, and the limit.
-pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, std::ops::Range<usize>, &dyn Fn(&mut Save))) {
-    let mut number = |s: &mut Save, off: usize, size: usize, max: u32, write: &dyn Fn(&mut Save, u32)| {
-        let now = s.uint(off, size).unwrap();
-        let values = match all {
-            false => vec![if now == max { max - 1 } else { max }],
-            true if max < 256 => (0..=max).collect(),
-            true => (0..32).map(|b| 1 << b).flat_map(|n: u32| [n - 1, n, n + 1]).filter(|&n| n < max).chain([max]).collect(),
-        };
-        for v in values {
-            each(s, off..off + size, &|s| write(s, v));
-        }
-    };
-    // The characters' numbers, and what stands for them in the save.
-    for ch in 0..edit::CHARACTER_COUNT {
-        for st in edit::CHARACTER_STATS {
-            number(s, edit::char_offset(st.offset, ch), st.size, edit::stat_limit(st, ch), &|s, v| drop(edit::write_stat(s, st, ch, v)));
-        }
-        number(s, edit::char_offset(edit::OVERDRIVE_GAUGE_MAX.offset, ch), 1, 255, &|s, v| drop(edit::write_gauge_max(s, ch, v)));
-        if ch < edit::AFFECTION_CHARACTERS {
-            number(s, edit::AFFECTION_OFFSET + 4 * ch, 4, u32::MAX, &|s, v| edit::set_affection(s, ch, v).unwrap());
-        }
-        for (i, c) in flags::OVERDRIVE_MODE_COUNTERS.iter().enumerate() {
-            number(s, edit::char_offset(c.offset, ch), c.size, 65535, &|s, v| ffx_core::overdrive_modes::Counts::default().set_count(s, ch, i, v).unwrap());
-        }
-        number(s, edit::char_offset(edit::ACTIVATION_OFFSET, ch), 1, 17, &|s, v| edit::set_activation(s, ch, v as u8).unwrap());
-        number(s, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1, 19, &|s, v| edit::set_overdrive_mode(s, ch, v as u8).unwrap());
-        number(s, edit::PARTY_ORDER_OFFSET + ch, 1, 17, &|s, v| s.set(edit::PARTY_ORDER_OFFSET + ch, &[v as u8]).unwrap());
-    }
-    for (i, f) in misc::GROUPS.iter().chain(monsters::ARENA).flat_map(|g| g.fields).enumerate() {
-        number(s, f.offset, f.size(), f.max().min(1000 + i as u32), &|s, v| drop(f.write(s, v)));
-    }
-    for i in 0..edit::INVENTORY_SLOTS {
-        number(s, edit::ITEM_QUANTITIES_OFFSET + i, 1, 99, &|s, v| s.set(edit::ITEM_QUANTITIES_OFFSET + i, &[v as u8]).unwrap());
-    }
-    for p in 0..blitz::PLAYERS {
-        for st in [blitz::LEVEL, blitz::EXPERIENCE, blitz::CONTRACT, blitz::SALARY, blitz::LEAGUE_GOALS, blitz::TOURNAMENT_GOALS] {
-            number(s, st.offset(p), st.size, st.max, &|s, v| st.write(s, p, v).unwrap());
-        }
-        for slot in 0..blitz::TECH_SLOTS {
-            number(s, blitz::equipped_offset(p, slot), 1, 60, &|s, v| s.set(blitz::equipped_offset(p, slot), &[v as u8]).unwrap());
-        }
-    }
-    for t in 0..blitz::TEAMS.len() {
-        for st in [blitz::WINS, blitz::LOSSES] {
-            number(s, st.offset(t), st.size, st.max, &|s, v| st.write(s, t, v).unwrap());
-        }
-        for place in 0..blitz::ROSTER {
-            number(s, blitz::member_offset(t, place), 1, 60, &|s, v| s.set(blitz::member_offset(t, place), &[v as u8]).unwrap());
-        }
-    }
-    let codes = blitz::PRIZES.map(|(_, off)| (off, 2)).into_iter().chain([(blitz::LEAGUE_ROUND, 1), (blitz::TOURNAMENT_STATUS, 1)]);
-    for (off, size) in codes.chain((0..6).map(|i| (blitz::bracket_offset(i), 1))).chain(blitz::Match::ALL.map(|m| (m.offset(), 1))) {
-        number(s, off, size, 29, &|s, v| s.set_uint(off, size, v).unwrap());
-    }
-    for ch in 0..sphere::PARTY {
-        number(s, sphere::POSITIONS + 2 * ch, 2, 859, &|s, v| sphere::set_position(s, ch, v).unwrap());
-    }
-    for v in unmapped::values() {
-        number(s, v.offset, v.size, v.max(), &|s, new| v.write(s, if v.mapped == 0 { new } else if all { new & v.max() } else { !v.read(s) }).unwrap());
-    }
-
-    // Switches.
-    let mut switch = |s: &mut Save, off: usize, bit: usize, run: &dyn Fn(&mut Save, bool)| {
-        let on = !s.bit(off, bit).unwrap();
-        each(s, off..off, &|s| run(s, on));
-        if all {
-            each(s, off..off, &|s| run(s, !on));
-        }
-    };
-    for ch in 0..edit::CHARACTER_COUNT {
-        for f in flags::CHARACTER_ABILITIES.iter().chain(flags::OVERDRIVE_MODE_FLAGS) {
-            switch(s, edit::char_offset(f.offset, ch), f.bit, &|s, on| edit::set_character_flag(s, f, ch, on).unwrap());
-        }
-    }
-    for f in flags::OVERDRIVES.iter().chain(flags::SPECIAL_ABILITIES) {
-        switch(s, f.offset, f.bit, &|s, on| s.set_bit(f.offset, f.bit, on).unwrap());
-    }
-    for (p, t) in (0..blitz::PLAYERS).flat_map(|p| (1..=blitz::TECHS).map(move |t| (p, t))) {
-        for found in [false, true] {
-            let (off, bit) = blitz::tech_flag(p, t, found);
-            switch(s, off, bit, &|s, on| if found { blitz::set_found(s, p, t, on) } else { blitz::set_known(s, p, t, on) }.unwrap());
-        }
-    }
-    for f in misc_flags::KEY_ITEMS.iter().chain(misc::GROUPS.iter().flat_map(|g| g.flags)) {
-        let on = !f.is_on(s).unwrap();
-        each(s, 0..0, &|s| drop(f.write(s, on)));
-        if all {
-            each(s, 0..0, &|s| drop(f.write(s, !on)));
-        }
-    }
-
-    // Lists.
-    for (i, e) in (0..edit::INVENTORY_SLOTS).zip(tables::ITEMS.iter().filter(|e| e.code[0] == 0x20).cycle()) {
-        each(s, edit::ITEM_CODES_OFFSET + 2 * i..edit::ITEM_CODES_OFFSET + 2 * i + 2, &|s| s.set(edit::ITEM_CODES_OFFSET + 2 * i, &[!e.id(), 0x20]).unwrap());
-    }
-    for i in 0..eq::RECORDS {
-        let start = eq::record_offset(i);
-        for byte in start..start + eq::RECORD_LEN {
-            each(s, byte..byte, &|s| s.set_bit(byte, 0, !s.bit(byte, 0).unwrap()).unwrap());
-            for v in (0..=255).filter(|_| all) {
-                each(s, byte..byte, &|s| s.set(byte, &[v]).unwrap());
+/// With `all`, every value gets its turn. For numbers over 255 those are the powers of two, the numbers beside them,
+/// and the limit, and for a code all of its table.
+pub fn every_field(s: &mut Save, all: bool, mut each: impl FnMut(&mut Save, Range<usize>, &dyn Fn(&mut Save))) {
+    for f in schema::fields().filter(|f| f.role != Role::Stamp) {
+        for at in f.offsets() {
+            let bytes = at..at + f.size;
+            match f.kind {
+                Kind::Number | Kind::Float | Kind::Code(_) => {
+                    let one = Field { offset: at, rows: [(1, 0); 2], ..*f };
+                    for v in numbers(&one, s, all) {
+                        each(s, bytes.clone(), &|s| assert_eq!(one.write(s, 0, v), Ok(v)));
+                    }
+                }
+                Kind::Bits(_) | Kind::Flags(_) => {
+                    let bits = f.bits();
+                    for bit in (0..8 * f.size).filter(|bit| bits[bit / 8] >> (bit % 8) & 1 == 1) {
+                        switch(s, at, bit, bytes.clone(), all, &mut each);
+                    }
+                }
+                Kind::Text => each(s, bytes.clone(), &|s| s.buf[bytes.clone()].iter_mut().for_each(|b| *b = !*b)),
             }
         }
     }
-    for ch in 0..edit::CHARACTER_COUNT {
-        let name = misc::name_offset(ch);
-        each(s, name..name + misc::NAME_SLOT, &|s| misc::set_character_name(s, ch, "ABCDEFGHIJKLMNOP").unwrap());
-        for armor in [false, true] {
-            let off = eq::worn_offset(ch, armor);
-            each(s, off..off, &|s| s.set(off, &[!s.u8(off).unwrap()]).unwrap());
+    for (at, bit) in schema::switches() {
+        switch(s, at, bit, at..at, all, &mut each);
+    }
+    for v in unmapped::values() {
+        let bytes = v.offset..v.offset + v.size;
+        let new = if all { some_numbers(v.max()) } else { vec![!v.read(s) & v.max()] };
+        for n in new {
+            each(s, bytes.clone(), &|s| v.write(s, n).unwrap());
         }
-        for total in edit::BASE_STATS.iter().map(aeon::total_stat) {
-            let off = edit::char_offset(total.offset, ch);
-            each(s, off..off + total.size, &|s| s.set_uint(off, total.size, !s.uint(off, total.size).unwrap()).unwrap());
-        }
-    }
-    for n in 0..sphere::NODE_SLOTS {
-        let off = sphere::node_offset(n);
-        each(s, off..off + 2, &|s| s.set(off, &[s.u8(off).unwrap() % 100 + 2, s.u8(off + 1).unwrap() ^ 0x7F]).unwrap());
-    }
-    for (byte, v) in (0..2 * sphere::NODE_SLOTS).flat_map(|b| (0..=255).map(move |v| (sphere::NODES + b, v))).filter(|_| all) {
-        each(s, byte..byte, &|s| s.set(byte, &[v]).unwrap());
-    }
-    for i in (0..edit::INVENTORY_SLOTS).filter(|_| all) {
-        for e in tables::ITEMS.iter().filter(|e| e.code.len() == 2) {
-            each(s, 0..0, &|s| s.set(edit::ITEM_CODES_OFFSET + 2 * i, &e.memory_bytes()).unwrap());
-        }
-    }
-    for link in 0..sphere::LINK_COUNT {
-        each(s, 0..0, &|s| s.set(sphere::LINKS + link, &[s.u8(sphere::LINKS + link).unwrap() ^ 0x7F]).unwrap());
     }
 }
 
-/// Bytes no field changes by itself, because the editor works them out from other fields or writes them with the file.
-const WORKED_OUT: [(std::ops::Range<usize>, &str); 16] = [
-    (5..12, "the party on the load screen"),
-    (12..13, "the language, which `one_of_each` picks"),
-    (16..20, "the game time on the load screen"),
-    (20..24, "the gil on the load screen"),
-    (26..28, "the CRC"),
-    (31..32, "written with the language"),
-    (32..48, "the description"),
-    (3212..3213, "how many Al Bhed primers there are"),
-    (3252..3258, "the size of each blitzball team"),
-    (5566..5626, "the technique slots of each player, from the level"),
-    (5794..5796, "the teams of the consolation match"),
-    (5958..5972, "lines on the tournament's bracket"),
-    (15693..15694, "which sphere grid it is"),
-    (15694..15695, "written with the language"),
-    (16384..16385, "the editor's marker"),
-    (25844..25846, "the CRC again"),
-];
+/// What to put in a number or code.
+fn numbers(f: &Field, s: &Save, all: bool) -> Vec<u32> {
+    match f.kind {
+        Kind::Code(table) if all && f.size > 1 => table.iter().filter(|e| e.code.len() == f.size).map(|e| e.memory_bytes().iter().rev().fold(0, |n, &b| n << 8 | u32::from(b))).collect(),
+        _ if all => some_numbers(f.max),
+        _ => vec![if f.read(s, 0) == f.max { f.max - 1 } else { f.max }],
+    }
+}
+
+/// All numbers up to a small `max`, or some up to a high one.
+fn some_numbers(max: u32) -> Vec<u32> {
+    if max < 256 {
+        return (0..=max).collect();
+    }
+    (0..32).map(|b| 1 << b).flat_map(|n: u32| [n - 1, n, n + 1]).filter(|&n| n < max).chain([max]).collect()
+}
+
+/// Switch a bit, and with `all` back again.
+fn switch(s: &mut Save, at: usize, bit: usize, bytes: Range<usize>, all: bool, each: &mut impl FnMut(&mut Save, Range<usize>, &dyn Fn(&mut Save))) {
+    let on = s.bit(at, bit).unwrap();
+    each(s, bytes.clone(), &|s| s.set_bit(at, bit, !on).unwrap());
+    if all {
+        each(s, bytes, &|s| s.set_bit(at, bit, on).unwrap());
+    }
+}
 
 /// Every field of the editor changed, one after the other, which is far more than the history holds. Revert still
 /// comes back whole, and so do as many steps as are kept.
@@ -727,9 +636,9 @@ fn every_field_comes_back_after_revert() {
         }
     });
 
-    let worked_out = |i| WORKED_OUT.iter().any(|(r, _)| r.contains(&i));
-    let left: Vec<usize> = (0..SAVE_LEN).filter(|&i| !touched[i] && !worked_out(i)).collect();
-    assert!(left.is_empty(), "`every_field` doesn't change the bytes at {left:?}: is there a new field?");
+    let stamp = |i| schema::fields().any(|f| f.role == Role::Stamp && f.span().contains(&i));
+    let left: Vec<usize> = (0..SAVE_LEN).filter(|&i| !touched[i] && !stamp(i)).collect();
+    assert!(left.is_empty(), "the bytes at {left:?} are neither in `schema` nor among the unmapped values");
 
     assert!(edits > 30_000 && states.len() > MAX_STEPS);
     assert_eq!(t.app.history.len(Move::Undo), MAX_STEPS);

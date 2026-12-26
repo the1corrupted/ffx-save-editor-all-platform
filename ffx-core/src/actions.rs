@@ -16,6 +16,7 @@ use crate::misc;
 use crate::overdrives;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
+use crate::schema;
 use crate::monsters;
 use crate::overdrive_modes::Counts;
 use crate::sphere;
@@ -412,7 +413,7 @@ fn reset_omega_treasure(s: &mut Save) -> R {
 
 /// Java action 25 ("Get All Luca Theater Spheres").
 fn luca_theater_spheres(s: &mut Save) -> R {
-    misc::SPHERE_THEATER.fields.iter().try_for_each(|f| f.write(s, f.max()).map(drop))
+    misc::SPHERE_THEATER.fields.iter().try_for_each(|f| f.write(s, f.max).map(drop))
 }
 
 /// Java action 56 ("Reset Bikanel Island Sandragoras").
@@ -438,13 +439,13 @@ pub static CRESTS_AND_SIGILS: &[MultiFlag] = KEY_ITEMS.split_at(8).1.split_at(14
 /// The 26 Al Bhed Primers.
 pub static PRIMERS: &[MultiFlag] = KEY_ITEMS.split_at(22).1.split_at(26).0;
 
-pub(crate) const PRIMER_COUNT: usize = 3212;
+pub(crate) const PRIMER_COUNT: usize = schema::PRIMER_COUNT.offset;
 /// Who the load screen shows in the party.
-pub(crate) const HEADER_PARTY: Range<usize> = 5..12;
+pub(crate) const HEADER_PARTY: Range<usize> = schema::HEADER_PARTY.span();
 /// The load screen's copy of `misc::GAME_TIME`.
-pub(crate) const HEADER_TIME: usize = 16;
+pub(crate) const HEADER_TIME: usize = schema::HEADER_TIME.offset;
 /// The load screen's copy of the gil.
-pub(crate) const HEADER_GIL: usize = 20;
+pub(crate) const HEADER_GIL: usize = schema::HEADER_GIL.offset;
 
 fn in_wetsuit(s: &Save) -> Result<bool, String> {
     s.bit(273, 0)

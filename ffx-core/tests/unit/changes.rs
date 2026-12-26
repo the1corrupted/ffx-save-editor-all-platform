@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::tests::fixtures::{early, later, stat, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
+use crate::save::SAVE_LEN;
 use crate::{actions, chapter};
 
 fn text(change: impl FnOnce(&mut Save) -> Result<(), String>) -> String {
@@ -200,4 +201,21 @@ fn side_effects_of_a_checkbox_are_not_other_changes() {
             assert!(!t.is_empty() && !t.contains("other"), "{}: {t}", f.label);
         }
     }
+}
+
+/// A field that is only in `schema` is listed by its label.
+#[test]
+fn a_new_field_is_listed_without_other_work() {
+    // At places where nothing else is.
+    let one = Field { offset: 3300, ..schema::GAMES_WON };
+    let flag = Field { offset: 3304, kind: Kind::Bits(0b100), size: 1, shared: true, ..one };
+    let each = Field { label: "Luck", offset: 22128 - 4, ..schema::LUCK };
+    let before = Save { buf: vec![0; SAVE_LEN] };
+    let mut after = before.clone();
+    after.set(3300, &[5, 0, 0, 0, 0b111]).unwrap();
+    after.set(each.at(1), &[3]).unwrap();
+    let mut d = Diff { before: &before, after: &after, seen: vec![0; SAVE_LEN] };
+    let lines: Vec<String> = others(&mut d, [one, flag, each].iter()).into_iter().flat_map(|c| c.lines).map(|l| l.text).collect();
+    assert_eq!(lines, ["Games Won 0 → 5", "Games Won 0 → 7", "Yuna Luck 0 → 3"]);
+    assert!(others(&mut d, [one, flag, each].iter()).is_empty(), "each only once");
 }

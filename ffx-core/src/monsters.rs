@@ -3,18 +3,19 @@
 //! Names and numbers are from the game's monster data in Grayfox96/FFX-RNG-tracker (MIT). Which fiend lives where
 //! is from guides to the Monster Arena.
 
-use crate::misc::{num_max, Field, Group};
+use crate::misc::{Field, Group};
+use crate::schema;
 use crate::translate::{list, tr};
 
 /// How many of each fiend were captured, one byte each.
-pub(crate) const CAPTURED: usize = 16972;
+pub(crate) const CAPTURED: usize = schema::CAPTURED.offset;
 /// The arena's numbers go from 0 to 103.
 pub(crate) const FIENDS: usize = 104;
 /// The arena takes no more than this.
 pub const MOST: u32 = 10;
 
 const fn fiend(label: &'static str, number: usize) -> Field {
-    num_max(label, CAPTURED + number, 1, MOST)
+    Field(schema::CAPTURED.one(label, number))
 }
 
 /// The fiends the arena takes, by area. Two numbers aren't here: 43 has no fiend, and 59 is Piranha, which the arena

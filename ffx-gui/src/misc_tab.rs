@@ -10,10 +10,11 @@ use ffx_core::bits::MultiFlag;
 use ffx_core::celestial;
 use ffx_core::edit::CHARACTERS;
 use ffx_core::flags::{OVERDRIVES, SPECIAL_ABILITIES};
-use ffx_core::misc::{self, Field, Group, Kind, GAME_TIME};
+use ffx_core::misc::{self, Field, Group, GAME_TIME};
 use ffx_core::monsters::{ARENA, MOST};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
+use ffx_core::schema::Kind;
 use ffx_core::sphere::PARTY;
 use ffx_core::translate::{self, msg, tr};
 
@@ -80,10 +81,10 @@ pub fn fields(ui: &mut Ui, save: &mut Save, id: &str, fs: &[Field]) {
 fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
     let Ok(v) = f.read(save) else { return };
     let new = match f.kind {
+        Kind::Code(t) => Combo::new(t, &[v as u8], 140.0, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
         // A float is shown and edited as whole gil.
-        Kind::Number { size: 4 } | Kind::Float32 => amount(ui, v, f.max(), f.highest(), f.offset),
-        Kind::Number { size } => number(ui, v, f.max(), f.offset, size),
-        Kind::Choice(t) => Combo::new(t, &[v as u8], 140.0, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
+        _ if f.size == 4 => amount(ui, v, f.max, f.highest, f.offset),
+        _ => number(ui, v, f.max, f.offset, f.size),
     };
     if f.offset == GAME_TIME {
         ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
@@ -211,7 +212,7 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
                         ui.label(tr(f.label));
                         ui.horizontal(|ui| {
                             value(ui, save, f);
-                            ui.label(RichText::new(format!("/ {}", f.max())).color(MUTED));
+                            ui.label(RichText::new(format!("/ {}", f.max)).color(MUTED));
                         });
                         ui.end_row();
                     }

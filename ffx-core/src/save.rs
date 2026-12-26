@@ -1,13 +1,14 @@
 //! The decoded 25,848-byte save buffer and typed access to it.
 
 use crate::crc::ffx_crc16;
+use crate::schema;
 use crate::text;
 
 pub const SAVE_LEN: usize = 25848;
-pub const CRC_FIELD_A: usize = 26;
-pub const CRC_FIELD_B: usize = 25844;
-pub const MARKER_OFFSET: usize = 16384;
-pub const KEY_OFFSET: usize = 32;
+pub const CRC_FIELD_A: usize = schema::CRC.offset;
+pub const CRC_FIELD_B: usize = schema::CRC_COPY.offset;
+pub const MARKER_OFFSET: usize = schema::MARKER.offset;
+pub const KEY_OFFSET: usize = schema::DESCRIPTION.offset;
 /// 16-byte block written at offset 32 on every save: the save's description text, zero
 /// terminated, in the game's encoding. The Java editor wrote "Edited by FFXED"
 /// (`SaveDataManager` line 58, written by `c(32, e)` next to the 0xFE marker); in reference to

@@ -5,21 +5,21 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
-use crate::actions::{HEADER_GIL, HEADER_PARTY, HEADER_TIME, PRIMER_COUNT};
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
 use crate::copying::{self, Source};
 use crate::edit::{self, CHARACTERS, CHARACTER_COUNT, CHARACTER_STATS};
 use crate::equipment::{self, Record};
 use crate::flags::{Flag, CHARACTER_ABILITIES, CHARACTER_STRIDE, OVERDRIVES, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS, SPECIAL_ABILITIES};
-use crate::misc::{self, Kind};
+use crate::misc;
 use crate::misc_flags::KEY_ITEMS;
-use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
+use crate::save::Save;
+use crate::schema::{self, Field, Kind, Role};
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
 use crate::{abilities, aeon, language, monsters, overdrives};
-use crate::translate::{self, msg, thousands, tr, trn};
+use crate::translate::{self, thousands, tr, trn};
 
 /// Which way a change goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -309,14 +309,22 @@ impl Diff<'_> {
         self.bytes(off, size).then(|| (label(table, &self.before.buf[off..off + size]), label(table, &self.after.buf[off..off + size])))
     }
 
-    /// `number` as a change, with the name put together only if there is one.
-    fn number_change(&mut self, name: impl FnOnce() -> String, off: usize, size: usize) -> Option<Change> {
-        self.number(off, size).map(|(old, new)| Change::number(name(), old, new))
+    /// What changed in number `i` of a field, by how it is stored. The name is put together only if there is a change.
+    fn field(&mut self, name: impl FnOnce() -> String, f: &Field, i: usize) -> Option<Change> {
+        self.place(name, f, f.at(i))
     }
 
-    /// `code` as a change, with the name put together only if there is one.
-    fn code_change(&mut self, name: impl FnOnce() -> String, table: &'static [Entry], off: usize, size: usize) -> Option<Change> {
-        self.code(table, off, size).map(|(old, new)| Change::other(name(), &old, &new))
+    /// `field` for the one at this offset.
+    fn place(&mut self, name: impl FnOnce() -> String, f: &Field, off: usize) -> Option<Change> {
+        if let Kind::Code(table) = f.kind {
+            return self.code(table, off, f.size).map(|(old, new)| Change::other(name(), &old, &new));
+        }
+        self.bytes(off, f.size).then(|| Change::number(name(), f.number_at(self.before, off), f.number_at(self.after, off)))
+    }
+
+    /// Whether any of these bits, one mask for each byte from `off` on, differs and wasn't looked at.
+    fn is_new(&self, off: usize, bits: &[u8]) -> bool {
+        bits.iter().zip(off..).any(|(bits, i)| (self.before.buf[i] ^ self.after.buf[i]) & !self.seen[i] & bits != 0)
     }
 
     fn flag(&mut self, f: &Flag, ch: usize) -> bool {
@@ -470,14 +478,6 @@ pub fn compare(before: &Save, after: &Save) -> Result<Comparison, String> {
     Ok(Comparison { changes, unmapped })
 }
 
-/// The bits of a save that a field in the editor covers, one mask for each byte. `unmapped` lists the others.
-pub(crate) fn mapped_bits() -> Vec<u8> {
-    let blank = Save { buf: vec![0; SAVE_LEN] };
-    let mut d = Diff { before: &blank, after: &blank, seen: vec![0; SAVE_LEN] };
-    fields(&mut d, &[], &mut Changes::default()).expect("a blank save has every field");
-    d.seen
-}
-
 /// The changes to everything the editor has a field for.
 fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> Result<(), String> {
     let (before, after) = (d.before, d.after);
@@ -498,27 +498,39 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
     out.add(About::Blitzball, blitzball(d));
     out.add(About::Equipment, equipment(d)?);
     out.add(About::Party, party(d));
-    out.add(About::Misc, furies.iter().map(|(_, name)| Change::has(tr(name), true)).chain(misc_values(d)).collect());
+    out.add(About::Misc, furies.iter().map(|(_, name)| Change::has(tr(name), true)).chain(misc_values(d)).chain(others(d, schema::fields())).collect());
     Ok(())
 }
 
-/// Bytes that are written along with something else.
-fn ignore_derived(d: &mut Diff) {
-    let stamp = [(CRC_FIELD_A, 2), (CRC_FIELD_B, 2), (MARKER_OFFSET, 1), (KEY_OFFSET, KEY.len())];
-    // `actions::sync_party_header`, `sync_wetsuit` and `sync_copies`.
-    let headers = [(HEADER_PARTY.start, HEADER_PARTY.len()), (HEADER_TIME, 4), (HEADER_GIL, 4), (PRIMER_COUNT, 1)];
-    let blitzball = [(blitz::SLOTS, blitz::PLAYERS), (blitz::RANK, 1), (blitz::TEAM_SIZE, blitz::TEAMS.len()), (blitz::MARKERS, blitz::MARKERS_LEN)];
-    // `Field::write` keeps the second copy the same.
-    let copies = misc::THEATER_SPHERES.map(|(_, copy)| (copy, 1));
-    // `sphere_grid` counts the new ones for each character.
-    let grid = [(sphere::LINKS, sphere::LINK_COUNT)];
-    for (off, len) in stamp.into_iter().chain(headers).chain(blitzball).chain(copies).chain(grid) {
-        d.bytes(off, len);
+/// The fields that nothing else here looks at, such as one just added to `schema`, by their labels.
+fn others<'a>(d: &mut Diff, all: impl Iterator<Item = &'a Field>) -> Vec<Change> {
+    let mut changes = vec![];
+    if !d.rest() {
+        return changes;
     }
-    for ch in 0..CHARACTER_COUNT {
-        d.bytes(equipment::worn_offset(ch, false), 2);
-        for s in edit::BASE_STATS.iter().map(aeon::total_stat) {
-            d.bytes(edit::char_offset(s.offset, ch), s.size);
+    for f in all.filter(|f| f.role == Role::Edited) {
+        let bits = f.bits();
+        for (i, off) in f.offsets().enumerate().filter(|&(_, off)| d.is_new(off, &bits)).collect::<Vec<_>>() {
+            let (label, places) = (tr(f.label), f.rows[1].0);
+            let name = match f.rows[0] {
+                (1, _) if places == 1 => label.to_string(),
+                (CHARACTER_COUNT, CHARACTER_STRIDE) if places == 1 => tr!("{who} {stat}", who = tr(CHARACTERS[i]), stat = label),
+                _ => format!("{label} {}", i + 1),
+            };
+            changes.extend(match f.kind {
+                Kind::Flags(_) | Kind::Text => d.bytes(off, f.size).then(|| Change::new(name.clone(), Line::new(Sign::Other, name))),
+                _ => d.place(|| name, f, off),
+            });
+        }
+    }
+    changes
+}
+
+/// What is written along with something else.
+fn ignore_derived(d: &mut Diff) {
+    for f in schema::fields().filter(|f| matches!(f.role, Role::Derived | Role::Stamp)) {
+        for off in f.offsets() {
+            d.bytes(off, f.size);
         }
     }
 }
@@ -537,13 +549,13 @@ fn grid_abilities(before: &Save, after: &Save) -> Result<Vec<&'static Flag>, Str
 fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     let mut stats = vec![];
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
-        let change = d.number_change(|| tr(s.label).into(), edit::char_offset(s.offset, ch), s.size);
+        let change = d.field(|| tr(s.label).into(), s, ch);
         // These depend on the character's maximum, which another save may not have.
         let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, edit::CURRENT_HP.offset, edit::CURRENT_MP.offset].contains(&s.offset);
         stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
     }
     if ch < edit::AFFECTION_CHARACTERS {
-        stats.extend(d.number_change(|| tr("Affection").into(), edit::AFFECTION_OFFSET + 4 * ch, 4).map(|c| c.from(Source::Affection(ch))));
+        stats.extend(d.field(|| tr("Affection").into(), &schema::AFFECTION, ch).map(|c| c.from(Source::Affection(ch))));
     }
 
     // Sandy and Mindy show Cindy's.
@@ -572,7 +584,7 @@ fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
             modes.push(Change::other(tr!("{mode} times left", mode = tr(f.label)), &thousands(old), &thousands(new)).from(Source::LearnedMode(ch, i)));
         }
     }
-    let mode = d.code_change(|| tr("Overdrive mode").into(), tables::OVERDRIVE_MODES, edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch), 1);
+    let mode = d.field(|| tr("Overdrive mode").into(), &schema::OVERDRIVE_MODE, ch);
     modes.extend(mode.map(|c| c.from(Source::OverdriveMode(ch))));
 
     d.bytes(misc::name_offset(ch), misc::NAME_SLOT);
@@ -594,9 +606,9 @@ fn on_node(ch: usize, node: &str, on: bool) -> Change {
 fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
     let mut changes = vec![];
     for i in 0..sphere::NODE_SLOTS {
-        changes.extend(d.code_change(|| tr!("Node {n}", n = i), tables::SPHERE_GRID_NODES, sphere::node_offset(i), 1));
+        changes.extend(d.field(|| tr!("Node {n}", n = i), &schema::NODE_TYPES, i));
         for ch in 0..PARTY {
-            if d.bit(sphere::node_offset(i) + 1, ch) {
+            if d.bit(schema::NODE_ACTIVATED.at(i), ch) {
                 let on = sphere::activated(d.after, i, ch)?;
                 let t = sphere::node_type(if on { d.after } else { d.before }, i)?;
                 let mut node = label(tables::SPHERE_GRID_NODES, &[t]);
@@ -612,7 +624,7 @@ fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
         }
     }
     for (ch, who) in CHARACTERS.iter().enumerate().take(PARTY) {
-        if let Some((old, new)) = d.number(sphere::POSITIONS + 2 * ch, 2) {
+        if let Some((old, new)) = d.number(schema::GRID_POSITIONS.at(ch), 2) {
             let line = Line::other(tr("Grid position"), &tr!("node {n}", n = old), &tr!("node {n}", n = new));
             changes.push(Change::new(tr!("{who} position", who = tr(who)), line).of(ch));
         }
@@ -628,7 +640,7 @@ fn sphere_grid(d: &mut Diff) -> Result<Vec<Change>, String> {
 fn items(d: &mut Diff) -> Result<Vec<Change>, String> {
     let mut changes = vec![];
     for i in 0..edit::INVENTORY_SLOTS {
-        let changed = d.bytes(edit::ITEM_CODES_OFFSET + 2 * i, 2) | d.bytes(edit::ITEM_QUANTITIES_OFFSET + i, 1);
+        let changed = d.bytes(schema::ITEM_CODES.at(i), 2) | d.bytes(schema::ITEM_QUANTITIES.at(i), 1);
         if !changed {
             continue;
         }
@@ -722,7 +734,7 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
     for p in 0..blitz::PLAYERS {
         let who = blitz::player_name(p);
         for s in [blitz::LEVEL, blitz::EXPERIENCE, blitz::CONTRACT, blitz::SALARY, blitz::LEAGUE_GOALS, blitz::TOURNAMENT_GOALS] {
-            changes.extend(d.number_change(|| tr!("{who} {stat}", who, stat = tr(s.label)), s.offset(p), s.size));
+            changes.extend(d.field(|| tr!("{who} {stat}", who, stat = tr(s.label)), &s, p));
         }
         for (t, found) in (1..=blitz::TECHS).flat_map(|t| [(t, false), (t, true)]) {
             let (off, bit) = blitz::tech_flag(p, t, found);
@@ -746,17 +758,18 @@ fn blitzball(d: &mut Diff) -> Vec<Change> {
             changes.push(roster(d, t, team));
         }
         for s in [blitz::WINS, blitz::LOSSES] {
-            changes.extend(d.number_change(|| tr!("{team} {stat}", team, stat = tr(s.label)), s.offset(t), s.size));
+            changes.extend(d.field(|| tr!("{team} {stat}", team, stat = tr(s.label)), &s, t));
         }
     }
-    let bracket = blitz::bracket_offset(0);
-    if d.bytes(bracket, blitz::BRACKET_LEN) {
+    let bracket = schema::BRACKET.span();
+    if d.bytes(bracket.start, bracket.len()) {
         let line = Line::new(Sign::Other, tr("Tournament teams or winners"));
         changes.push(Change::new(tr("Tournament bracket"), line));
     }
-    let codes = [(msg!("League round"), tables::BLITZ_LEAGUE_STATUS, blitz::LEAGUE_ROUND, 1), (msg!("Tournament status"), tables::BLITZ_TOURNAMENT_STATUS, blitz::TOURNAMENT_STATUS, 1)];
-    for (what, table, off, size) in codes.into_iter().chain(blitz::PRIZES.map(|(what, off)| (what, tables::BLITZ_PRIZES, off, 2))) {
-        changes.extend(d.code_change(|| tr(what).into(), table, off, size));
+    changes.extend(d.field(|| tr("League round").into(), &schema::LEAGUE_ROUND, 0));
+    changes.extend(d.field(|| tr("Tournament status").into(), &schema::TOURNAMENT_STATUS, 0));
+    for (what, off) in blitz::PRIZES {
+        changes.extend(d.place(|| tr(what).into(), &schema::BLITZ_PRIZES, off));
     }
     changes.extend(group(d, &misc::BLITZBALL));
     changes
@@ -779,16 +792,13 @@ const TOTALS: [&str; 3] = [misc::GENERAL.title, misc::RECORDS.title, misc::YOJIM
 fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
     let mut changes = vec![];
     for f in g.fields {
-        if !d.bytes(f.offset, f.size()) {
-            continue;
-        }
-        let (old, new) = (f.read(d.before).unwrap_or(0), f.read(d.after).unwrap_or(0));
+        let Some(change) = d.field(|| tr(f.label).into(), f, 0) else { continue };
         changes.push(match f.kind {
-            Kind::Choice(table) => Change::other(tr(f.label), &label(table, &[old as u8]), &label(table, &[new as u8])),
+            Kind::Code(_) => change,
             // Numbers of something, not amounts.
-            _ if g.title == misc::LOCATION.title => Change::other(tr(f.label), &old.to_string(), &new.to_string()),
-            _ if TOTALS.contains(&g.title) => Change::number(tr(f.label), old, new).from(Source::Field(f)),
-            _ => Change::number(tr(f.label), old, new),
+            _ if g.title == misc::LOCATION.title => Change::other(tr(f.label), &f.0.read(d.before, 0).to_string(), &f.0.read(d.after, 0).to_string()),
+            _ if TOTALS.contains(&g.title) => change.from(Source::Field(f)),
+            _ => change,
         });
     }
     changes.extend(g.flags.iter().filter_map(|f| d.multi(f)));
@@ -798,10 +808,10 @@ fn group(d: &mut Diff, g: &misc::Group) -> Vec<Change> {
 fn party(d: &mut Diff) -> Vec<Change> {
     let mut changes = vec![];
     for slot in 0..CHARACTER_COUNT {
-        changes.extend(d.code_change(|| tr!("Place {n}", n = slot + 1), tables::PARTY_MEMBERS, edit::PARTY_ORDER_OFFSET + slot, 1));
+        changes.extend(d.field(|| tr!("Place {n}", n = slot + 1), &schema::PARTY_ORDER, slot));
     }
     for (ch, who) in CHARACTERS.iter().enumerate() {
-        changes.extend(d.code_change(|| tr!("{who} activation", who = tr(who)), tables::ACTIVATION, edit::char_offset(edit::ACTIVATION_OFFSET, ch), 1));
+        changes.extend(d.field(|| tr!("{who} activation", who = tr(who)), &schema::ACTIVATION, ch));
     }
     changes
 }

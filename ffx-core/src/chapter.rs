@@ -15,6 +15,7 @@ use crate::auto_build::Build;
 use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
 use crate::language;
 use crate::save::{Save, SAVE_LEN};
+use crate::schema;
 use crate::strength::{CatchUp, Goal};
 use crate::supplies::Shortfall;
 use crate::translate::{self, tr};
@@ -25,16 +26,16 @@ static TABLE: &str = include_str!("chapters.txt");
 // The place, with the copies the game keeps. The first of each is the one in use, except that the load screen shows
 // the first `PLACE_NAMES`.
 pub(crate) const PLACE_NAMES: [usize; 2] = [24, 78];
-pub(crate) const ROOMS: [usize; 3] = [250, 64, 256];
+pub(crate) const ROOMS: [usize; 3] = [schema::ROOM.offset, 64, 256];
 /// The room's number in the area map.
 pub(crate) const MAP_ROOMS: [usize; 2] = [260, 68];
 pub(crate) const ROOMS_BEFORE: [usize; 2] = [258, 66];
 pub(crate) const MAP_ROOMS_BEFORE: [usize; 2] = [262, 70];
-pub(crate) const ENTRANCE: usize = 248;
+pub(crate) const ENTRANCE: usize = schema::ENTRANCE.offset;
 /// 0 in a new game, set by the opening.
 pub(crate) const OPENING_PLAYED: usize = 1068;
 const ROOM: usize = ROOMS[0];
-pub(crate) const STORY: usize = 3116;
+pub(crate) const STORY: usize = schema::STORY.offset;
 
 /// Copied as they are. The party isn't among them: see `Chapter::apply`. Left out in between: 108..220 (affection) and 252..256 (play time).
 const COPIED: [Range<usize>; 6] = [

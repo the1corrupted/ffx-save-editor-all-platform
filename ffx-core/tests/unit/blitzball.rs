@@ -171,10 +171,10 @@ fn edits_stay_in_their_bytes() {
         };
         for p in 0..PLAYERS {
             for f in [EXPERIENCE, CONTRACT, SALARY, LEAGUE_GOALS, TOURNAMENT_GOALS] {
-                let o = f.offset(p);
-                check(vec![o..o + f.size], &|t| f.write(t, p, (f.read(&s, p) + 1) % f.max));
+                let o = f.at(p);
+                check(vec![o..o + f.size], &|t| f.write(t, p, (f.read(&s, p) + 1) % f.max).map(drop));
             }
-            let slots = vec![LEVEL.offset(p)..LEVEL.offset(p) + 1, SLOTS + p..SLOTS + p + 1, equipped_offset(p, 0)..equipped_offset(p + 1, 0)];
+            let slots = vec![LEVEL.at(p)..LEVEL.at(p) + 1, SLOTS + p..SLOTS + p + 1, equipped_offset(p, 0)..equipped_offset(p + 1, 0)];
             check(slots, &|t| set_level(t, p, 50));
             for tech in 1..=TECHS {
                 let (o, b) = tech_flag(p, tech, true);
@@ -186,7 +186,7 @@ fn edits_stay_in_their_bytes() {
         }
         for team in 0..TEAMS.len() {
             for f in [WINS, LOSSES] {
-                check(vec![f.offset(team)..f.offset(team) + 1], &|t| f.write(t, team, 7));
+                check(vec![f.at(team)..f.at(team) + 1], &|t| f.write(t, team, 7).map(drop));
             }
         }
         check(vec![RANK..RANK + 1, GAMES_WON..GAMES_WON + 2], &|t| set_games_won(t, 999));
@@ -230,7 +230,7 @@ fn levels_open_and_close_slots() {
     assert_eq!(equipped(&t, p, 0), 0);
     assert!(problems(&t).is_empty());
     let own = |i: &usize| {
-        [LEVEL.offset(p), SLOTS + p].contains(i) || (equipped_offset(p, 0)..equipped_offset(p + 1, 0)).contains(i) || KNOWN.iter().any(|k| (k + 4 * p..k + 4 * p + 4).contains(i))
+        [LEVEL.at(p), SLOTS + p].contains(i) || (equipped_offset(p, 0)..equipped_offset(p + 1, 0)).contains(i) || KNOWN.iter().any(|k| (k + 4 * p..k + 4 * p + 4).contains(i))
     };
     assert!(changed(&s, &t).iter().all(own), "only this player's bytes");
 }

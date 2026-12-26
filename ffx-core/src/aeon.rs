@@ -18,10 +18,11 @@
 use crate::edit::{self, Stat, BASE_HP, BASE_MP, BASE_STATS, CHARACTER_COUNT, CINDY, FIRST_AEON, YUNA};
 use crate::misc::BATTLES_FOUGHT;
 use crate::save::Save;
+use crate::schema;
 use crate::stat_caps::{self, MAX_HP, MAX_MP};
 
 /// Strength to Accuracy are stored again this many bytes later, with everything added.
-const TOTAL_AFTER: usize = 35;
+const TOTAL_AFTER: usize = schema::STAT_TOTALS.offset - edit::STRENGTH.offset;
 
 /// Where the total of one of the `BASE_STATS` is stored.
 pub fn total_stat(stat: &Stat) -> Stat {
@@ -211,18 +212,12 @@ pub fn fix(save: &mut Save) -> Result<Vec<TooHigh>, String> {
     Ok(list)
 }
 
-/// The commands each character has used in battle, one bit for each.
-pub(crate) const COMMANDS_USED: usize = 24692;
-const COMMANDS_LEN: usize = 44;
-/// The command "Summon Aeon", which the aeon itself uses when it arrives.
-const SUMMON: usize = 256;
-
-/// The byte and bit that say an aeon was summoned before. Without it the game plays the long summoning animation.
+/// The byte and bit that say an aeon was summoned before: they used the command "Summon Aeon", as an aeon does when it arrives. Without it the game plays the long summoning animation.
 /// `None` for anyone else. The Magus Sisters come with one summon, and the game keeps it with Cindy alone: in a
 /// developer save where Mindy had fought, only Cindy had the bit.
 pub fn summoned_flag(ch: usize) -> Option<(usize, usize)> {
     let keeper = ch.min(CINDY);
-    (FIRST_AEON..CHARACTER_COUNT).contains(&ch).then_some((COMMANDS_USED + COMMANDS_LEN * keeper + SUMMON / 8, SUMMON % 8))
+    (FIRST_AEON..CHARACTER_COUNT).contains(&ch).then(|| (schema::SUMMONED_BEFORE.at(keeper - FIRST_AEON), 0))
 }
 
 pub fn summoned_before(save: &Save, ch: usize) -> Result<bool, String> {
