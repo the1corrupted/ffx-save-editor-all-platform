@@ -2863,6 +2863,11 @@ msgid "Could not open {path}: {why}"
 msgstr ""
 
 #: ffx-gui/src/files.rs
+#, python-brace-format
+msgid "Could not revert: {why}"
+msgstr ""
+
+#: ffx-gui/src/files.rs
 #: ffx-gui/src/top_bar.rs
 msgid "Revert"
 msgstr ""
@@ -3555,6 +3560,14 @@ msgid "Check before saving"
 msgstr ""
 
 #: ffx-gui/src/save_check.rs
+msgid "The file on disk has changed since you opened or saved it."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
+msgid "The game or another program wrote it. If you save anyway, that version is lost: the .bak file doesn't have it. To keep both, cancel and use Save As."
+msgstr ""
+
+#: ffx-gui/src/save_check.rs
 msgid "Unverified or potentially dangerous values have been set."
 msgstr ""
 
@@ -4090,7 +4103,7 @@ msgid "How the editor behaves, tab by tab"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs
-msgid "Reload the file from disk, dropping unsaved edits. Undo brings them back."
+msgid "Go back to the save as you last opened or saved it, dropping unsaved edits. Undo brings them back."
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs

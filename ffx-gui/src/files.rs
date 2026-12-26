@@ -1,6 +1,7 @@
 //! Opening, saving and exporting.
 
 use crate::history::{self, History};
+use crate::save_check::Write;
 use crate::{characters, items, widgets, App, FullFolder, ToOpen};
 use ffx_core::new_save;
 use ffx_core::platform::Platform;
@@ -60,23 +61,23 @@ impl App {
         self.history = self.snapshot().map(History::new).unwrap_or_default();
     }
 
-    /// Read the open file again, dropping unsaved edits. That is a step to undo like any other.
+    /// Go back to the save as it was last opened or saved, dropping unsaved edits. That is a step to undo like any
+    /// other. The file on disk isn't read, so whatever happened to it meanwhile doesn't get in.
     pub fn revert(&mut self) {
         // A name still being typed is part of what Undo brings back.
         self.apply_name();
         self.record(history::Input::default());
-        let Some((path, platform, layout, odd)) = self.session.as_ref().map(|s| (s.path.clone(), s.opened.platform, s.opened.container.format, s.opened.detection.suspect.is_some())) else { return };
-        match Session::open(&path, None) {
-            // Still the kind of file the history is about, and no reason to ask again.
-            Ok(s) if s.opened.platform == platform && s.opened.container.format == layout && (odd || s.opened.detection.suspect.is_none()) => {
-                let history = std::mem::take(&mut self.history);
-                self.show_session(s);
-                self.history = history;
-                self.edit_name = Some(tr("Revert").into());
-                self.record(history::Input::default());
-            }
-            _ => self.open(&path),
+        let Some(mut s) = self.session.take() else { return };
+        if let Err(e) = s.revert() {
+            self.status = tr!("Could not revert: {why}", why = e);
+            self.session = Some(s);
+            return;
         }
+        let history = std::mem::take(&mut self.history);
+        self.show_session(s);
+        self.history = history;
+        self.edit_name = Some(tr("Revert").into());
+        self.record(history::Input::default());
     }
 
     /// Put every staged edit into the save, so Save, Save As and Export write all of it.
@@ -135,6 +136,11 @@ impl App {
         // Staged edits only go into the save once there is a file to write, so that they can still be
         // discarded after the dialog is cancelled.
         let Some(p) = d.save_file() else { return };
+        // The system asked whether to replace the open file, but doesn't know that something else changed it.
+        if self.session.as_ref().is_some_and(|s| s.path == p && s.changed_on_disk()) {
+            self.ask_changed(Write::Save);
+            return;
+        }
         self.write(|s| s.save_as(&p));
     }
 

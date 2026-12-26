@@ -85,6 +85,32 @@ fn quitting_and_opening_go_on_after_the_answer() {
     assert!(t.app.session.as_ref().unwrap().path == other && !t.folder.untouched());
 }
 
+/// With a yellow warning in a save whose file something else changed, both questions come, one after the other, and
+/// quitting or opening goes on after them.
+#[test]
+fn a_changed_file_asks_after_the_warnings() {
+    const CHANGED: &str = "The file on disk has changed since you opened or saved it.";
+    let changed = |t: &mut Test| t.texts().iter().any(|l| l == CHANGED);
+    for quit in [true, false] {
+        let mut t = risky();
+        let (path, other) = (t.folder.path("ffx_012"), t.folder.path("ffx_000"));
+        std::fs::write(&path, b"junk").unwrap();
+        if quit {
+            t.app.close_choice(&t.ctx, CloseChoice::Save);
+        } else {
+            t.app.request_open(other.clone());
+            t.click("Save and open");
+        }
+        assert!(!changed(&mut t));
+        t.click("Save anyway");
+        assert!(changed(&mut t) && !t.app.allow_close);
+        assert_eq!(std::fs::read(&path).unwrap(), b"junk");
+        t.click("Save anyway");
+        assert!(!changed(&mut t) && std::fs::read(&path).unwrap() != b"junk");
+        assert!(if quit { t.app.allow_close } else { t.app.session.as_ref().unwrap().path == other });
+    }
+}
+
 /// "Save all" asks too, and still does if its window is closed first.
 #[test]
 fn save_all_asks_too() {

@@ -13,16 +13,20 @@ use crate::save::Save;
 use crate::translate::{self, tr};
 use std::path::{Path, PathBuf};
 
-/// Copy a file to `<name>.bak` before it is first overwritten. Returns the copy's path, or `None`
-/// if there already is one or nothing to copy.
-pub fn back_up(path: &Path) -> Result<Option<PathBuf>, String> {
+/// Keep what is in a file as `<name>.bak` before it is first overwritten: `known`, or else a copy of the file as it
+/// is now. Returns the copy's path, or `None` if there already is one or no file to overwrite.
+pub fn back_up(path: &Path, known: Option<&[u8]>) -> Result<Option<PathBuf>, String> {
     let mut bak = path.as_os_str().to_owned();
     bak.push(".bak");
     let bak = PathBuf::from(bak);
     if bak.exists() || !path.exists() {
         return Ok(None);
     }
-    std::fs::copy(path, &bak).map_err(|e| tr!("backup failed: {why}", why = e))?;
+    let copied = match known {
+        Some(bytes) => std::fs::write(&bak, bytes),
+        None => std::fs::copy(path, &bak).map(drop),
+    };
+    copied.map_err(|e| tr!("backup failed: {why}", why = e))?;
     Ok(Some(bak))
 }
 
@@ -46,6 +50,9 @@ pub fn next_slot(name: &str) -> Option<String> {
 pub struct Session {
     pub path: PathBuf,
     pub opened: Opened,
+    /// The whole file, byte for byte, as it was last opened or saved. Revert and the `.bak` copy come from here, so
+    /// that whatever happens to the file on disk doesn't get into them.
+    file: Vec<u8>,
     /// The save exactly as it is in the file, without what `open` matched. For comparing it with another file.
     pub on_disk: Save,
     /// The save as it was last opened or saved, for the Discard buttons to go back to.
@@ -64,13 +71,29 @@ impl Session {
     pub fn open(path: &Path, forced: Option<Platform>) -> Result<Session, String> {
         let raw = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        let mut opened = detect::open(raw, name, forced)?;
-        let language = language::detected(&opened.save, opened.platform);
-        let on_disk = opened.save.clone();
-        let synced = abilities::sync(&mut opened.save)?;
-        let mut s = Session { path: path.to_path_buf(), on_disk, saved: opened.save.clone(), opened, dirty: false, cleared: vec![], synced, language };
-        s.dirty = s.changed_by_opening();
+        let opened = detect::open(raw.clone(), name, forced)?;
+        let save = opened.save.clone();
+        let mut s = Session { path: path.to_path_buf(), file: raw, on_disk: save.clone(), saved: save, opened, dirty: false, cleared: vec![], synced: vec![], language: None };
+        s.revert()?;
         Ok(s)
+    }
+
+    /// Go back to the save as it was last opened or saved. This doesn't read the file again.
+    pub fn revert(&mut self) -> Result<(), String> {
+        let mut save = self.on_disk.clone();
+        self.synced = abilities::sync(&mut save)?;
+        self.language = language::detected(&self.on_disk, self.opened.platform);
+        self.saved = save.clone();
+        self.opened.save = save;
+        self.cleared.clear();
+        self.dirty = self.changed_by_opening();
+        Ok(())
+    }
+
+    /// Something else wrote the file since it was last opened or saved here. One that is gone or can't be read
+    /// doesn't count.
+    pub fn changed_on_disk(&self) -> bool {
+        std::fs::read(&self.path).is_ok_and(|now| now != self.file)
     }
 
     /// Let `change` edit the open save, and note whether it did. It also gets the save as last opened or saved.
@@ -120,15 +143,16 @@ impl Session {
     }
 
     /// Write to `path` and carry on editing that file. One that is already there gets a `.bak` copy the
-    /// first time.
+    /// first time: of the open file as it was last opened or saved, and of any other as it is on disk.
     pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
         let bytes = self.render();
         let mut msgs = vec![];
-        if let Some(bak) = back_up(path)? {
+        if let Some(bak) = back_up(path, (path == self.path).then_some(&self.file[..]))? {
             msgs.push(tr!("Backup written to {path}", path = bak.display()));
         }
-        std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        std::fs::write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         self.path = path.to_path_buf();
+        self.file = bytes;
         self.saved = self.opened.save.clone();
         self.on_disk = self.saved.clone();
         self.dirty = false;

@@ -63,6 +63,47 @@ fn open_edit_save_reload_with_backup() {
     assert_eq!(std::fs::read(dir.join("ffx_000.bak")).unwrap(), EARLY);
 }
 
+/// Whatever something else writes into the file, the backup is what was opened, byte for byte, and reverting gives the
+/// save as last opened or saved.
+#[test]
+fn the_backup_and_revert_dont_come_from_the_disk() {
+    let (dir, mut s) = opened(EARLY);
+    assert!(!s.changed_on_disk());
+    std::fs::write(&s.path, b"junk").unwrap();
+    assert!(s.changed_on_disk());
+    GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+    s.save().unwrap();
+    assert_eq!(std::fs::read(dir.join("ffx_000.bak")).unwrap(), EARLY);
+    assert!(!s.changed_on_disk());
+
+    std::fs::remove_file(&s.path).unwrap();
+    assert!(!s.changed_on_disk(), "nothing there to lose");
+    GIL_FIELD.write(&mut s.opened.save, 54321).unwrap();
+    s.language = Some(Language::Japanese);
+    s.revert().unwrap();
+    assert_eq!((GIL_FIELD.read(&s.opened.save), s.language, s.dirty), (Ok(12345), Some(Language::English), false));
+    s.save().unwrap();
+    assert_eq!(GIL_FIELD.read(&reopen(&s).opened.save), Ok(12345));
+}
+
+/// Reverting gives what opening the same file does, for every layout, also after Save As under a name that says
+/// nothing about it.
+#[test]
+fn revert_is_like_opening_the_file_again() {
+    for file in [EARLY, LATER, KEYSPHERE_BEFORE, &LATER[..SAVE_LEN], &LATER[..crate::format::PS_LEN]] {
+        let (dir, mut s) = opened(file);
+        let state = |s: &Session| (s.opened.save.buf.clone(), s.saved.buf.clone(), s.on_disk.buf.clone(), s.synced.clone(), s.language, s.dirty);
+        let start = state(&s);
+        GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+        s.revert().unwrap();
+        assert!(state(&s) == start && state(&reopen(&s)) == start);
+        s.save_as(&dir.join("other")).unwrap();
+        let platform = s.opened.platform;
+        s.revert().unwrap();
+        assert!(state(&s) == state(&Session::open(&s.path, Some(platform)).unwrap()));
+    }
+}
+
 /// PS2-size saves written by the game carry a valid checksum; one without any stays without.
 #[test]
 fn ps2_saves_keep_having_or_not_having_a_checksum() {

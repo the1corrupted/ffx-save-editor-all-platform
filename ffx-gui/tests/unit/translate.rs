@@ -231,7 +231,9 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
         c.t.app.save_check.asking = Some(what);
         c.shown();
     }
-    c.t.app.save_check.asking = None;
+    c.t.app.ask_changed(crate::Write::Save);
+    c.shown();
+    c.t.app.save_check = Default::default();
     // The list of warnings, and what each button does.
     let menu = |c: &mut Crawl| {
         let at = c.frame(vec![]).iter().find(|t| t.label == "⚠ ⏷").map(|t| t.rect.center());

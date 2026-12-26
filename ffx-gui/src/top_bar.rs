@@ -111,7 +111,7 @@ impl App {
             self.help.toggle(if has { self.tab.title() } else { help::FILES });
         }
         widgets::divider(ui);
-        if ui.add_enabled(has, egui::Button::new(tr("Revert"))).on_hover_text(tr("Reload the file from disk, dropping unsaved edits. Undo brings them back.")).clicked() {
+        if ui.add_enabled(has, egui::Button::new(tr("Revert"))).on_hover_text(tr("Go back to the save as you last opened or saved it, dropping unsaved edits. Undo brings them back.")).clicked() {
             self.revert();
         }
         widgets::divider(ui);

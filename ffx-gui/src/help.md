@@ -21,7 +21,8 @@ This makes a copy of a save and takes the story back to the opening. The save it
 
 - **Save** writes your changes from every tab and window at once.
 - **A yellow warning asks first.** If the ⚠ list has a yellow line, saving and exporting ask whether to go on. The list says what is wrong, and you can use it while the question is open. The other save buttons are off until you answer. **Cancel** goes back to editing. After **Save anyway**, the same warning doesn't ask again until you open a save. Gray warnings never ask.
-- The first time you save over a file, the original is kept next to it with `.bak` at the end of its name. To get it back, delete the edited file and take `.bak` off the copy's name.
+- **A changed file asks first.** If the game or another program wrote the file while you had it open, **Save** asks before it replaces that version. Your edits stay as they are until you answer. **Save As** keeps both.
+- The first time you save over a file, the original is kept next to it with `.bak` at the end of its name, just as it was when you opened it. To get it back, delete the edited file and take `.bak` off the copy's name.
 - **Files that aren't Final Fantasy X saves** can't be opened.
 - **Save As** keeps your original as it is. After that you are editing the new file. It suggests the next number up. If you replace another file, that one gets a `.bak` copy too.
 - **Save numbers:** the game's load screen only shows saves up to `ffx_199`, so the editor stops there too. If every number is taken, a warning asks you to move a save to another folder first. **Save As** can still go on from there, to replace a save or use another folder.
@@ -31,7 +32,7 @@ This makes a copy of a save and takes the story back to the opening. The save it
 
 - **Undo** and **Redo** are the two arrows at the top right, or Ctrl+Z and Ctrl+Y. Point at an arrow to see what it will change. While you type in a text box, the keys undo your typing first.
 - One action is one step, even if it changes a lot, such as **Max Stats**. At least the last 200 steps are kept, until you open another save.
-- **Revert** drops everything you haven't saved. You can undo that too.
+- **Revert** goes back to the save as you last opened or saved it. You can undo that too. It doesn't read the file again: if the game has written a newer save, use **Open** to get it.
 - **Discard**, in places such as the abilities list and the sphere grid, drops only the changes made there.
 
 ## What you have changed
