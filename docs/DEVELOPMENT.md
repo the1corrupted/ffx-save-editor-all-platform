@@ -712,9 +712,11 @@ game, which adds each one.
 ### Overdrives and their gauge
 
 * **The gauge** (22085) and its maximum (22086): the maximum is 100, or 20 for aeons, in every save. It can be edited with Advanced Override. Tested in
-  the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. In battle, Tidus's overdrive was ready
-  at 50 / 50 and Valefor's bar was low at 20 / 100. Yuna's was ready at 100 / 200, so anything over 100 seems to count as 100.
-  An edited maximum gets a gray warning, a gauge over its own maximum a yellow one. `edit::fix_gauges` corrects both
+  the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. Every overdrive
+  costs 100, or 20 for an aeon's: byte 38 of its 96-byte record in the game's `command.bin`. At 50 / 50 Tidus's Swordplay menu opened, but Slice & Dice
+  and Spiral Cut didn't happen and his turn was skipped. The save made afterwards still had 50 / 50 and no new command used, while Wakka's 100 / 100 had
+  become 0 / 100, with Element Reels used. Yuna's overdrive was ready at 100 / 200, and her gauge later went on to 148. Valefor's bar was low at 20 / 100.
+  A maximum below the cost (`WrongGauge::is_short`) or a gauge over its own maximum gets a yellow warning, a higher maximum a gray one. `edit::fix_gauges` corrects all of them
   for all 18: the maximum to 100 (aeons 20), the gauge to at most that.
 * **Overdrives** are one bit each for the whole save, so each character's card and the list under Misc / Flags show the same bits. In all 110 developer
   saves and 39 players' and test saves, these are on from story 42 on, also for those who haven't joined: the commands, Spiral Cut, Grand Summon,
@@ -726,6 +728,8 @@ game, which adds each one.
   Fury of a spell she knows: a save with 15 spells and 4 Furies had all 15 once the game had written it again. It doesn't take one away. Opening a save does what the
   game does (`overdrives::sync`). One without its spell is left on, with a gray warning. `edit::set_character_flag`, which every
   ability change goes through, does the same to the Fury (`overdrives::follow_spell`). If she knows no Black Magic, Fire Fury stays.
+  A Fury works in battle without its spell: in the Steam version Lulu used Ultima Fury from a save with its bit on (15793.2) and Ultima off,
+  so the gray warning is about a mismatch, not about something broken.
 * **Yojimbo** has no overdrive in the list. His card has `misc::YOJIMBO` instead. The compatibility (15844) is 128 until he is hired, or 50 in the PS2 playthrough
   that hasn't hired him. Its mode (15848) may be the answer given to him (712) minus one, but that isn't confirmed. Answer 3 goes with mode 2 in the developer saves and a PS2 save.
   Answer 1 with 0, and 2 with 1, are in one PS2 save each, and the save with answer 2 is the one that looks cheated. Before he is hired the mode is 2 in the

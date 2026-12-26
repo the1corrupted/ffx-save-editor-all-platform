@@ -66,7 +66,7 @@ This is also a way to find out what an unknown value does. Save in the game, do 
 
 A **⚠** button appears near the top right when something in the save looks wrong. Click it for the list, then click a line to go to the problem.
 
-- **Yellow** can cause trouble in the game, such as a stat, HP or MP over its limit, an overdrive gauge over its maximum, a missing overdrive, a weapon look that can freeze a battle, or the same item listed twice.
+- **Yellow** can cause trouble in the game, such as a stat, HP or MP over its limit, an overdrive gauge over its maximum or too small for an overdrive, a missing overdrive, a weapon look that can freeze a battle, or the same item listed twice.
 - **Gray** means nothing is broken, but you may want to look at it.
 
 **Fix** and **Combine** solve the problem for you. Point at the button first to see exactly what it will do. If a line has no button, change it yourself or leave it.
@@ -139,7 +139,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The game keeps and uses another one. In a test, an overdrive was ready at 50 / 50, and Valefor's gauge was far from full at 20 / 100. Anything over 100 seems to count as 100. An edited maximum gets a gray ⚠, and **Fix** puts the usual one back.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Summoning animation

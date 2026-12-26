@@ -529,7 +529,7 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
 }
 
 /// Why the overdrive gauge's maximum can't be changed without the override.
-const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. The game uses another maximum too, but anything over 100 seems to count as 100. Advanced Override lets you change it.");
+const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override lets you change it.");
 
 /// What is folded away under the stats: the overdrive gauge's maximum, which only the override unlocks.
 fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) -> bool {
@@ -563,6 +563,8 @@ fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
         let problem = crate::warnings::gauge_fix(w);
         if w.is_over() {
             widgets::caution(ui, &tr!("The game never uses this gauge. {problem}, in the ⚠ list.", problem));
+        } else if w.is_short() {
+            widgets::caution(ui, &format!("{}\n{}", tr(crate::warnings::GAUGE_SHORT), tr!("The maximum was edited. {problem}, in the ⚠ list.", problem)));
         } else {
             widgets::review(ui, &tr!("The maximum was edited. {problem}, in the ⚠ list.", problem));
         }
