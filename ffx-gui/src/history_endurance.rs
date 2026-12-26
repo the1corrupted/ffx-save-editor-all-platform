@@ -9,7 +9,7 @@
 use crate::history::{Move, Snapshot, MAX_STEPS, MIN_STEPS};
 use crate::history_stress::{assert_same, change, difference, every_field, faulty, one_of_each, save, Edit};
 use crate::history_tests::Test;
-use crate::{characters, details_window, sphere_window::Pending, App, Session, Tab};
+use crate::{characters, details_window, pending::Pending, App, Session, Tab};
 use eframe::egui;
 use ffx_core::sphere::{self, SplitMix};
 use ffx_core::{abilities, actions, chapter, edit, misc, save::Save, save::SAVE_LEN};

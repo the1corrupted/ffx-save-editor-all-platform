@@ -10,6 +10,9 @@ use ffx_core::edit;
 use ffx_core::new_save;
 use ffx_core::translate::{msg, tr};
 
+/// How wide a question gets at most.
+const WIDTH: f32 = 460.0;
+
 #[derive(Clone, Copy)]
 pub enum CloseChoice {
     Save,
@@ -118,150 +121,108 @@ impl App {
     /// No number is free for a new save. Save As can go on.
     fn full_folder_note(&mut self, ctx: &egui::Context) {
         let Some(full) = &self.full_folder else { return };
-        let mut go_on = None;
-        widgets::dialog(ctx, tr("The saves directory is full"), |ui| {
-            ui.set_max_width(460.0);
+        let answers = if full.save_as { &[(tr("Continue to Save As"), true), (tr("Cancel"), false)][..] } else { &[(tr("OK"), false)] };
+        let answer = widgets::ask(ctx, tr("The saves directory is full"), answers, |ui| {
+            ui.set_max_width(WIDTH);
             ui.label(RichText::new(full.path.display().to_string()).strong());
             ui.label(RichText::new(format!("⚠ {}", new_save::full_note())).color(WARN));
             if full.save_as {
                 ui.label(RichText::new(tr("You can still replace a save or pick another folder.")).color(MUTED));
             }
-            ui.horizontal(|ui| {
-                if full.save_as && ui.button(tr("Continue to Save As")).clicked() {
-                    go_on = Some(true);
-                }
-                if ui.button(if full.save_as { tr("Cancel") } else { tr("OK") }).clicked() {
-                    go_on = Some(false);
-                }
-            });
         });
-        if let Some(go_on) = go_on {
+        if answer.is_some() {
             self.full_folder = None;
-            if go_on {
-                self.pick_save_as();
-            }
+        }
+        if answer == Some(true) {
+            self.pick_save_as();
         }
     }
 
     /// A file that may be damaged: open it anyway?
     fn ask_suspect(&mut self, ctx: &egui::Context) {
-        if let Some((s, why)) = self.suspect.as_ref() {
-            let name = s.path.display().to_string();
-            let mut choice = None;
-            widgets::dialog(ctx, tr("This save may be damaged"), |ui| {
-                ui.set_max_width(460.0);
-                ui.label(RichText::new(&name).strong());
-                ui.label(why);
-                ui.label(RichText::new(tr("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).")).color(MUTED));
-                ui.horizontal(|ui| {
-                    if ui.button(tr("Cancel")).clicked() {
-                        choice = Some(false);
-                    }
-                    if ui.button(tr("Open anyway")).clicked() {
-                        choice = Some(true);
-                    }
-                });
-            });
-            match choice {
-                Some(true) => {
-                    let (s, _) = self.suspect.take().unwrap();
-                    self.show_session(s);
-                }
-                Some(false) => {
-                    self.suspect = None;
-                    self.status = tr!("Didn't open {path}", path = name);
-                }
-                None => {}
-            }
+        let Some((s, why)) = &self.suspect else { return };
+        let path = s.path.display().to_string();
+        let answer = widgets::ask(ctx, tr("This save may be damaged"), &[(tr("Cancel"), false), (tr("Open anyway"), true)], |ui| {
+            ui.set_max_width(WIDTH);
+            ui.label(RichText::new(&path).strong());
+            ui.label(why);
+            ui.label(RichText::new(tr("If you open it anyway, the editor may show wrong values, and saving would overwrite the file (a .bak copy is kept).")).color(MUTED));
+        });
+        let Some(open) = answer else { return };
+        let Some((s, _)) = self.suspect.take() else { return };
+        if open {
+            self.show_session(s);
+        } else {
+            self.status = tr!("Didn't open {path}", path);
         }
     }
 
     /// A save that was just opened with an item on more than one line: combine them?
     fn ask_duplicates(&mut self, ctx: &egui::Context) {
-        if self.warn_duplicates {
-            if let Some(s) = self.session.as_mut() {
-                let mut combine = None;
-                widgets::dialog(ctx, tr("This inventory isn't right"), |ui| {
-                    ui.set_max_width(460.0);
-                    ui.label(tr("This save has the same item on more than one line:"));
-                    egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
-                        for d in items::duplicate_list(&s.opened.save) {
-                            ui.label(RichText::new(format!("⚠ {}", d.text())).color(WARN));
-                        }
-                    });
-                    ui.label(tr(items::ONE_LINE));
-                    ui.label(RichText::new(tr(items::COMBINE_TIP)).color(MUTED));
-                    ui.horizontal(|ui| {
-                        if ui.button(tr("Combine duplicates")).clicked() {
-                            combine = Some(true);
-                        }
-                        if ui.button(tr("Leave as they are")).clicked() {
-                            combine = Some(false);
-                        }
-                    });
-                });
-                if let Some(yes) = combine {
-                    self.warn_duplicates = false;
-                    if yes && edit::combine_duplicates(&mut s.opened.save).is_ok() {
-                        s.dirty = true;
-                        self.status = tr("Combined the duplicate inventory lines").into();
-                    }
+        let Some(s) = self.session.as_mut().filter(|_| self.warn_duplicates) else { return };
+        let answer = widgets::ask(ctx, tr("This inventory isn't right"), &[(tr("Combine duplicates"), true), (tr("Leave as they are"), false)], |ui| {
+            ui.set_max_width(WIDTH);
+            ui.label(tr("This save has the same item on more than one line:"));
+            egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                for d in items::duplicate_list(&s.opened.save) {
+                    ui.label(RichText::new(format!("⚠ {}", d.text())).color(WARN));
                 }
-            }
+            });
+            ui.label(tr(items::ONE_LINE));
+            ui.label(RichText::new(tr(items::COMBINE_TIP)).color(MUTED));
+        });
+        let Some(combine) = answer else { return };
+        self.warn_duplicates = false;
+        if combine && edit::combine_duplicates(&mut s.opened.save).is_ok() {
+            s.dirty = true;
+            self.status = tr("Combined the duplicate inventory lines").into();
         }
     }
 
     /// Quitting with unsaved edits, where the system has no dialog for it.
     fn ask_unsaved(&mut self, ctx: &egui::Context) {
-        if self.confirm_close {
-            let can_save = !self.save_locked();
-            let mut choice = None;
-            egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-                ui.set_min_width(380.0);
-                ui.label(tr(CLOSE_QUESTION));
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(can_save, egui::Button::new(tr(SAVE_AND_QUIT))).clicked() {
-                        choice = Some(CloseChoice::Save);
-                    }
-                    if ui.button(tr(QUIT_WITHOUT_SAVING)).clicked() {
-                        choice = Some(CloseChoice::Discard);
-                    }
-                    if ui.button(tr("Cancel")).clicked() {
-                        choice = Some(CloseChoice::Cancel);
-                    }
-                });
-            });
-            if let Some(c) = choice {
-                self.confirm_close = false;
-                self.close_choice(ctx, c);
-            }
+        if !self.confirm_close {
+            return;
         }
+        let mut choice = None;
+        // No `dialog`: with an id of its own it can be open along with `ask_open`, which has the same title.
+        egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+            ui.set_min_width(380.0);
+            ui.label(tr(CLOSE_QUESTION));
+            choice = self.close_buttons(ui, tr(SAVE_AND_QUIT), tr(QUIT_WITHOUT_SAVING));
+        });
+        if let Some(c) = choice {
+            self.confirm_close = false;
+            self.close_choice(ctx, c);
+        }
+    }
+
+    /// The answers to a question about unsaved edits.
+    fn close_buttons(&self, ui: &mut egui::Ui, save: &str, discard: &str) -> Option<CloseChoice> {
+        ui.horizontal(|ui| {
+            let save = ui.add_enabled(!self.save_locked(), egui::Button::new(save)).clicked();
+            let discard = ui.button(discard).clicked();
+            let cancel = ui.button(tr("Cancel")).clicked();
+            [(save, CloseChoice::Save), (discard, CloseChoice::Discard), (cancel, CloseChoice::Cancel)].into_iter().find(|c| c.0).map(|c| c.1)
+        })
+        .inner
     }
 
     /// What a New Game+ resets and what it keeps, before one is made.
     fn ask_plus(&mut self, ctx: &egui::Context) {
         let Some(NewSave::Plus(from, _)) = &self.plus_note else { return };
         let name = from.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let mut go_on = None;
-        widgets::dialog(ctx, tr(NEW_GAME_PLUS), |ui| {
-            ui.set_max_width(460.0);
+        let answer = widgets::ask(ctx, tr(NEW_GAME_PLUS), &[(tr("Create New Game+"), true), (tr("Cancel"), false)], |ui| {
+            ui.set_max_width(WIDTH);
             ui.label(RichText::new(&name).strong()).on_hover_text(from.display().to_string());
             ui.label(RichText::new(format!("⚠ {}", tr("A copy of this save will be converted to a new game. Chapter markers and story markers will be reset."))).color(WARN));
             ui.label(tr("Side quests, opened chests, the party, blitzball and key items go back to the start too."));
             ui.label(tr("You will retain Al Bhed Primers, gil, battles, stats, levels and items."));
             ui.label(RichText::new(tr!("The copy is a new file. {name} stays as it is.", name)).color(MUTED));
-            ui.horizontal(|ui| {
-                if ui.button(tr("Create New Game+")).clicked() {
-                    go_on = Some(true);
-                }
-                if ui.button(tr("Cancel")).clicked() {
-                    go_on = Some(false);
-                }
-            });
         });
-        if let Some(go_on) = go_on {
-            let new = self.plus_note.take().filter(|_| go_on);
-            new.into_iter().for_each(|new| self.request_new(new));
+        let Some(go_on) = answer else { return };
+        if let Some(new) = self.plus_note.take().filter(|_| go_on) {
+            self.request_new(new);
         }
     }
 
@@ -272,18 +233,10 @@ impl App {
             ToOpen::File(p) => (tr!("You have edits that aren't saved. Save them before opening {path}?", path = p.display()), tr("Save and open"), tr("Discard and open")),
             ToOpen::New(_) => (tr("You have edits that aren't saved. Save them before making a new save?").to_string(), tr("Save and continue"), tr("Discard and continue")),
         };
-        let can_save = !self.save_locked();
         let mut choice = None;
         widgets::dialog(ctx, tr("Unsaved changes"), |ui| {
             ui.label(question);
-            ui.horizontal(|ui| {
-                for (label, c) in [(save, CloseChoice::Save), (discard, CloseChoice::Discard), (tr("Cancel"), CloseChoice::Cancel)] {
-                    let on = can_save || !matches!(c, CloseChoice::Save);
-                    if ui.add_enabled(on, egui::Button::new(label)).clicked() {
-                        choice = Some(c);
-                    }
-                }
-            });
+            choice = self.close_buttons(ui, save, discard);
         });
         let Some(choice) = choice else { return };
         let Some(next) = self.pending_open.take() else { return };

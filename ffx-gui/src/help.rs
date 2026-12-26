@@ -31,6 +31,12 @@ fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
     split_topics(languages::help())
 }
 
+/// The titles of the topics in the English help.
+#[cfg(test)]
+pub fn titles() -> impl Iterator<Item = &'static str> {
+    split_topics(ENGLISH).map(|(title, _)| title)
+}
+
 fn split_topics(md: &str) -> impl Iterator<Item = (&str, &str)> {
     md.trim_start().trim_start_matches("# ").split("\n# ").filter_map(|t| t.split_once('\n')).map(|(title, text)| (title.trim(), text.trim()))
 }

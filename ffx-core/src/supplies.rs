@@ -11,6 +11,7 @@ use crate::edit::{self, CHARACTER_COUNT, FIRST_AEON};
 use crate::misc::{BATTLES_FIELD, BATTLES_FOUGHT, GIL, GIL_FIELD};
 use crate::save::Save;
 use crate::stat_caps;
+use crate::strength::join;
 use crate::tables;
 use crate::translate::tr;
 
@@ -45,8 +46,7 @@ impl Supplies {
 
     /// As one part of a line of the chapter table; `parse` reads it back.
     pub(crate) fn line(&self) -> String {
-        let items: Vec<String> = self.items.iter().map(|n| n.to_string()).collect();
-        format!("gil {} battles {} items {}", self.gil, self.battles, items.join(" "))
+        format!("gil {} battles {} items {}", self.gil, self.battles, join(&self.items))
     }
 
     pub(crate) fn parse(line: &str) -> Option<Supplies> {

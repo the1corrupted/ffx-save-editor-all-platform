@@ -1,7 +1,7 @@
 //! Undo and redo. The history compares the whole open save at the end of every frame, so every kind of edit is
 //! covered without the tabs and windows knowing about it. It only ever changes what is open, never a file.
 
-use crate::sphere_window::Pending;
+use crate::pending::Pending;
 use eframe::egui::{self, Id, Key, KeyboardShortcut, Modifiers};
 use ffx_core::changes::{self, Changes, Sign};
 use ffx_core::language::Language;

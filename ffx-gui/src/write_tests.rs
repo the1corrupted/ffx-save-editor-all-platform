@@ -465,7 +465,7 @@ fn unsaved_changes_are_listed_under_the_file_details() {
     ctx.enable_accesskit();
     let mut app = App::empty();
     app.open(&folder.dir.join("ffx_002"));
-    let mut texts = |app: &mut App| {
+    let texts = |app: &mut App| {
         frame(&ctx, app, vec![]);
         let shapes = frame_with_shapes(&ctx, app, vec![]).1;
         shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()

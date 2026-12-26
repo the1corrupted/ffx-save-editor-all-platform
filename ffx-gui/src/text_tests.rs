@@ -2,7 +2,7 @@
 
 use crate::widgets::{BIG, NORMAL, SMALL};
 use crate::write_tests::{frame, frame_with_shapes, tap, Folder, VIEWS};
-use crate::{characters, fixtures, startup, App};
+use crate::{characters, fixtures, help, startup, App};
 use eframe::egui::{self, Color32, Rect, Shape};
 
 /// Every piece of text in a shape, and the circles.
@@ -22,6 +22,15 @@ fn collect(clip: Rect, shape: &Shape, texts: &mut Vec<(Rect, String, egui::TextF
         }
         _ => {}
     }
+}
+
+/// The size and style of some text. `free_size` is for text that follows the zoom of the map.
+fn check(place: &str, text: &str, format: &egui::TextFormat, free_size: bool) {
+    let size = format.font_id.size;
+    assert!([SMALL, NORMAL, BIG].contains(&size) || free_size, "{place}: {text:?} has size {size}");
+    let [r, g, b, _] = format.color.to_array();
+    let colored = r.max(g).max(b) - r.min(g).min(b) > 20;
+    assert!(!(format.italics && colored), "{place}: {text:?} is colored and italic");
 }
 
 #[test]
@@ -55,14 +64,37 @@ fn text_has_three_sizes_and_no_colored_italics() {
             // The map of the sphere grid is where the circles of its nodes are. Its text follows the zoom.
             let map = |clip: &Rect| app.sphere.open && circles.iter().filter(|c| *c == clip).count() > 50;
             for (clip, text, format) in &texts {
-                let size = format.font_id.size;
-                assert!([SMALL, NORMAL, BIG].contains(&size) || map(clip), "{view} {page}: {text:?} has size {size}");
-                let [r, g, b, _] = format.color.to_array();
-                let colored = r.max(g).max(b) - r.min(g).min(b) > 20;
-                assert!(!(format.italics && colored), "{view} {page}: {text:?} is colored and italic");
+                check(&format!("{view} {page}"), text, format, map(clip));
             }
             seen += texts.len();
         }
     }
     assert!(seen > 2000, "{seen}");
+}
+
+/// All of Help and About, on a screen so high that nothing is scrolled out of sight.
+#[test]
+fn long_texts_have_three_sizes_too() {
+    let ctx = egui::Context::default();
+    startup::style(&ctx);
+    let shapes = |app: &mut App| {
+        let input = || egui::RawInput { screen_rect: Some(Rect::from_min_size(Default::default(), egui::vec2(1600.0, 40_000.0))), ..Default::default() };
+        (0..3).for_each(|_| drop(ctx.run(input(), |ctx| app.frame(ctx))));
+        ctx.run(input(), |ctx| app.frame(ctx)).shapes
+    };
+    let mut app = App::empty();
+    app.show_about = true;
+    let mut all = vec![("About", shapes(&mut app))];
+    app.show_about = false;
+    for title in help::titles() {
+        app.help.toggle(title);
+        all.push((title, shapes(&mut app)));
+        app.help.toggle(title);
+    }
+    for (place, shapes) in &all {
+        let mut texts = vec![];
+        shapes.iter().for_each(|s| collect(s.clip_rect, &s.shape, &mut texts, &mut vec![]));
+        assert!(texts.len() > 20, "{place}: {}", texts.len());
+        texts.iter().for_each(|(_, text, format)| check(place, text, format, false));
+    }
 }

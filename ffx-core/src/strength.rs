@@ -228,7 +228,8 @@ impl Goal {
     }
 }
 
-fn join(n: &[u32]) -> String {
+/// "1 2 3"
+pub(crate) fn join(n: &[u32]) -> String {
     n.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ")
 }
 

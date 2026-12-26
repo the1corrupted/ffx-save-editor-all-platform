@@ -60,6 +60,11 @@ pub struct Value {
     pub group: usize,
 }
 
+/// "697 (0x02B9)"
+pub(crate) fn address(offset: usize) -> String {
+    format!("{offset} (0x{offset:04X})")
+}
+
 impl Value {
     pub fn read(&self, save: &Save) -> u32 {
         save.uint(self.offset, self.size).unwrap_or(0)
@@ -78,7 +83,7 @@ impl Value {
 
     /// "697 (0x02B9)"
     pub fn address(&self) -> String {
-        format!("{} (0x{:04X})", self.offset, self.offset)
+        address(self.offset)
     }
 
     /// The name, or "Unknown value at 697 (0x02B9)".

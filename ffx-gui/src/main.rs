@@ -22,8 +22,10 @@ mod history;
 mod items;
 mod languages;
 mod misc_tab;
+mod pending;
 mod questions;
 mod save_check;
+mod sphere_map;
 mod sphere_window;
 mod startup;
 mod status_bar;
@@ -312,17 +314,15 @@ impl App {
             self.first_screen(ui);
             return;
         };
-        let (save, saved) = (&mut s.opened.save, &s.saved);
-        let changed = match self.tab {
+        s.edit(|save, saved| match self.tab {
             Tab::Characters => characters::show(ui, &mut self.chars, save, saved, &mut self.sphere.pending),
             Tab::Equipment => equipment::show(ui, &mut self.equip, save, &mut self.status),
             Tab::Items => items::show(ui, &mut self.items, save),
             Tab::Misc => {
                 let shown = self.sphere.pending.shown(save);
-                misc_tab::show(ui, &mut self.misc, save, &shown, saved)
+                misc_tab::show(ui, &mut self.misc, save, &shown, saved);
             }
-        };
-        s.dirty |= changed;
+        });
     }
 }
 
@@ -359,7 +359,7 @@ mod tests {
                 for _ in 0..2 {
                     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 860.0))), ..Default::default() };
                     let _ = ctx.run(raw, |ctx| {
-                        egui::CentralPanel::default().show(ctx, |ui| assert!(!sphere_window::show(ui, &mut sphere_st, &mut copy)));
+                        egui::CentralPanel::default().show(ctx, |ui| sphere_window::show(ui, &mut sphere_st, &mut copy));
                     });
                 }
                 assert!(copy.buf == shown, "sphere grid window changed bytes just by being drawn ({flags:?})");
@@ -371,14 +371,11 @@ mod tests {
                     for _ in 0..2 {
                         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 860.0))), ..Default::default() };
                         let _ = ctx.run(raw, |ctx| {
-                            egui::CentralPanel::default().show(ctx, |ui| {
-                                let changed = match tab {
-                                    0 => characters::show(ui, &mut chars, &mut save, &saved, &mut Default::default()),
-                                    1 => equipment::show(ui, &mut equip, &mut save, &mut status),
-                                    2 => items::show(ui, &mut items_st, &mut save),
-                                    _ => misc_tab::show(ui, &mut misc_st, &mut save, &saved, &saved),
-                                };
-                                assert!(!changed, "tab {tab} reported a change without input");
+                            egui::CentralPanel::default().show(ctx, |ui| match tab {
+                                0 => characters::show(ui, &mut chars, &mut save, &saved, &mut Default::default()),
+                                1 => equipment::show(ui, &mut equip, &mut save, &mut status),
+                                2 => items::show(ui, &mut items_st, &mut save),
+                                _ => misc_tab::show(ui, &mut misc_st, &mut save, &saved, &saved),
                             });
                         });
                     }

@@ -3,7 +3,7 @@
 
 use crate::equipment::LIST_W;
 use crate::unmapped_view;
-use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number, offset_tip, MUTED};
+use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number, offset_tip, Combo, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::actions::{self, MiscAction};
 use ffx_core::bits::MultiFlag;
@@ -62,36 +62,35 @@ impl Page {
 #[derive(Default)]
 pub struct State {
     pub page: Page,
-    combo_filter: String,
     pub unmapped: unmapped_view::State,
 }
 
-/// Rows of a name and its value. `filter` is what was typed to search in an open list.
-pub fn fields(ui: &mut Ui, filter: &mut String, save: &mut Save, id: &str, fs: &[Field]) -> bool {
-    let mut dirty = false;
+/// Rows of a name and its value.
+pub fn fields(ui: &mut Ui, save: &mut Save, id: &str, fs: &[Field]) {
     egui::Grid::new(id).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
         for f in fs {
             ui.label(tr(f.label));
-            ui.horizontal(|ui| dirty |= value(ui, filter, save, f));
+            ui.horizontal(|ui| value(ui, save, f));
             ui.end_row();
         }
     });
-    dirty
 }
 
 /// The field for a value, without its name.
-fn value(ui: &mut Ui, filter: &mut String, save: &mut Save, f: &Field) -> bool {
-    let Ok(v) = f.read(save) else { return false };
+fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
+    let Ok(v) = f.read(save) else { return };
     let new = match f.kind {
         // A float is shown and edited as whole gil.
         Kind::Number { size: 4 } | Kind::Float32 => amount(ui, v, f.max(), f.highest(), f.offset),
         Kind::Number { size } => number(ui, v, f.max(), f.offset, size),
-        Kind::Choice(t) => widgets::table_combo(ui, f.offset, t, &[v as u8], 140.0, filter, offset_tip(f.offset, 1)).map(|e| e.id().into()),
+        Kind::Choice(t) => Combo::new(t, &[v as u8], 140.0, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
     };
     if f.offset == GAME_TIME {
         ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
     }
-    new.is_some_and(|n| f.write(save, n).is_ok())
+    if let Some(n) = new {
+        f.write(save, n).ok();
+    }
 }
 
 /// Space below a card, as wide as between the columns.
@@ -99,14 +98,13 @@ fn gap(ui: &mut Ui) {
     ui.add_space(GAP - ui.spacing().item_spacing.y);
 }
 
-type Card = fn(&mut Ui, &mut State, &mut Save) -> bool;
+type Card = fn(&mut Ui, &mut Save);
 
 /// Cards in two columns, or one below the other if the window is narrow.
-fn columns(ui: &mut Ui, st: &mut State, save: &mut Save, left: &[Card], right: &[Card]) -> bool {
-    let mut dirty = false;
+fn columns(ui: &mut Ui, save: &mut Save, left: &[Card], right: &[Card]) {
     let mut stack = |ui: &mut Ui, cards: &[Card]| {
         for card in cards {
-            dirty |= card(ui, st, save);
+            card(ui, save);
             gap(ui);
         }
     };
@@ -114,7 +112,7 @@ fn columns(ui: &mut Ui, st: &mut State, save: &mut Save, left: &[Card], right: &
     if half < MIN_COL {
         stack(ui, left);
         stack(ui, right);
-        return dirty;
+        return;
     }
     let width = half.min(MAX_COL);
     ui.horizontal_top(|ui| {
@@ -126,33 +124,28 @@ fn columns(ui: &mut Ui, st: &mut State, save: &mut Save, left: &[Card], right: &
             });
         }
     });
-    dirty
 }
 
 /// A card with an action's button beside its title.
-fn action_card(ui: &mut Ui, save: &mut Save, title: &str, note: &str, action: &MiscAction, add: impl FnOnce(&mut Ui, &mut Save) -> bool) -> bool {
-    let (clicked, dirty) = card_fill_with_button(ui, title, note, tr(action.label), |ui| add(ui, save));
-    dirty | (clicked && (action.run)(save).is_ok())
+fn action_card(ui: &mut Ui, save: &mut Save, title: &str, note: &str, action: &MiscAction, add: impl FnOnce(&mut Ui, &mut Save)) {
+    if card_fill_with_button(ui, title, note, tr(action.label), |ui| add(ui, save)) {
+        (action.run)(save).ok();
+    }
 }
 
 /// Checkboxes in as many columns as fit, by their own label.
-fn flags(ui: &mut Ui, save: &mut Save, id: &str, list: &[MultiFlag], min_cell: f32) -> bool {
-    let mut dirty = false;
-    columns_grid_fill(ui, id, list, min_cell, |ui, f| dirty |= widgets::multi_flag(ui, save, f));
-    dirty
+fn flags(ui: &mut Ui, save: &mut Save, id: &str, list: &[MultiFlag], min_cell: f32) {
+    columns_grid_fill(ui, id, list, min_cell, |ui, f| widgets::multi_flag(ui, save, f));
 }
 
 /// The same with shorter labels, because the card's title says the rest.
-fn short_flags(ui: &mut Ui, save: &mut Save, id: &str, list: &[MultiFlag], labels: &[&str], min_cell: f32) -> bool {
-    let mut dirty = false;
+fn short_flags(ui: &mut Ui, save: &mut Save, id: &str, list: &[MultiFlag], labels: &[&str], min_cell: f32) {
     let both: Vec<_> = list.iter().zip(labels).collect();
-    columns_grid_fill(ui, id, &both, min_cell, |ui, (f, label)| dirty |= widgets::multi_flag_as(ui, save, f, label));
-    dirty
+    columns_grid_fill(ui, id, &both, min_cell, |ui, (f, label)| widgets::multi_flag_as(ui, save, f, label));
 }
 
 /// A table of checkboxes, `heads.len()` in each row.
-fn flag_table(ui: &mut Ui, save: &mut Save, id: &str, heads: &[&str], rows: &[(&str, Vec<&MultiFlag>)]) -> bool {
-    let mut dirty = false;
+fn flag_table(ui: &mut Ui, save: &mut Save, id: &str, heads: &[&str], rows: &[(&str, Vec<&MultiFlag>)]) {
     egui::Grid::new(id).num_columns(heads.len() + 1).spacing([12.0, 4.0]).show(ui, |ui| {
         ui.label("");
         for head in heads {
@@ -162,127 +155,120 @@ fn flag_table(ui: &mut Ui, save: &mut Save, id: &str, heads: &[&str], rows: &[(&
         for (name, flags) in rows {
             ui.label(*name);
             for f in flags {
-                dirty |= widgets::multi_flag_as(ui, save, f, "");
+                widgets::multi_flag_as(ui, save, f, "");
             }
             ui.end_row();
         }
     });
-    dirty
 }
 
 /// A group as it is: its fields, then its checkboxes.
-fn group(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group) -> bool {
-    card_fill(ui, tr(g.title), |ui| group_rows(ui, st, save, g, 0.0))
+fn group(ui: &mut Ui, save: &mut Save, g: &Group) {
+    card_fill(ui, tr(g.title), |ui| group_rows(ui, save, g, 0.0))
 }
 
-fn group_rows(ui: &mut Ui, st: &mut State, save: &mut Save, g: &Group, min_cell: f32) -> bool {
-    let mut dirty = false;
+fn group_rows(ui: &mut Ui, save: &mut Save, g: &Group, min_cell: f32) {
     if !g.fields.is_empty() {
-        dirty |= fields(ui, &mut st.combo_filter, save, g.title, g.fields);
+        fields(ui, save, g.title, g.fields);
     }
     if min_cell > 0.0 {
-        return dirty | flags(ui, save, &format!("{} flags", g.title), g.flags, min_cell);
+        return flags(ui, save, &format!("{} flags", g.title), g.flags, min_cell);
     }
     for f in g.flags {
-        dirty |= widgets::multi_flag(ui, save, f);
+        widgets::multi_flag(ui, save, f);
     }
-    dirty
 }
 
 /// Wide enough for two columns of short names in a card.
 const SHORT: f32 = 130.0;
 
-fn side_quests(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn side_quests(ui: &mut Ui, save: &mut Save) {
     let left: [Card; 3] = [
-        |ui, _, save| {
+        |ui, save| {
             card_fill(ui, tr(misc::CELESTIAL_WEAPONS.title), |ui| {
                 let heads = [tr("Weapon found"), tr("Crest used"), tr("Crest and sigil used")];
                 let rows: Vec<_> = (0..PARTY).map(|ch| (tr(CHARACTERS[ch]), celestial::steps(ch).iter().collect())).collect();
                 flag_table(ui, save, "celestial", &heads, &rows)
             })
         },
-        |ui, _, save| {
+        |ui, save| {
             let g = &misc::OPTIONAL_AEONS;
             card_fill(ui, tr(g.title), |ui| short_flags(ui, save, g.title, g.flags, &[tr("Anima"), tr("Yojimbo"), tr("Magus Sisters")], 100.0))
         },
-        |ui, _, save| {
+        |ui, save| {
             let g = &misc::TEMPLE_TREASURES;
             let labels = [tr("Besaid"), tr("Kilika"), tr("Djose"), tr("Macalania"), tr("Bevelle"), tr("Zanarkand"), tr("Baaj Temple Seal Broken")];
             card_fill(ui, tr(g.title), |ui| short_flags(ui, save, g.title, g.flags, &labels, SHORT))
         },
     ];
     let right: [Card; 4] = [
-        |ui, st, save| card_fill(ui, tr(misc::JECHT_SPHERES.title), |ui| group_rows(ui, st, save, &misc::JECHT_SPHERES, SHORT)),
-        |ui, st, save| {
+        |ui, save| card_fill(ui, tr(misc::JECHT_SPHERES.title), |ui| group_rows(ui, save, &misc::JECHT_SPHERES, SHORT)),
+        |ui, save| {
             let g = &misc::SPHERE_THEATER;
             action_card(ui, save, tr(g.title), "", &actions::ALL_THEATER_SPHERES, |ui, save| {
-                let mut dirty = false;
                 egui::Grid::new(g.title).num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
                     for f in g.fields {
                         ui.label(tr(f.label));
                         ui.horizontal(|ui| {
-                            dirty |= value(ui, &mut st.combo_filter, save, f);
+                            value(ui, save, f);
                             ui.label(RichText::new(format!("/ {}", f.max())).color(MUTED));
                         });
                         ui.end_row();
                     }
                 });
-                dirty
             })
         },
-        |ui, st, save| group(ui, st, save, &misc::CACTUAR_VILLAGE),
-        |ui, _, save| {
+        |ui, save| group(ui, save, &misc::CACTUAR_VILLAGE),
+        |ui, save| {
             card_fill(ui, tr("Collect Again"), |ui| {
-                let mut dirty = false;
                 ui.horizontal_wrapped(|ui| {
                     for a in [actions::RESET_SANDRAGORAS, actions::RESET_OMEGA_TREASURE] {
-                        dirty |= ui.button(tr(a.label)).clicked() && (a.run)(save).is_ok();
+                        if ui.button(tr(a.label)).clicked() {
+                            (a.run)(save).ok();
+                        }
                     }
                 });
-                dirty
             })
         },
     ];
-    columns(ui, st, save, &left, &right)
+    columns(ui, save, &left, &right)
 }
 
-fn bosses(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn bosses(ui: &mut Ui, save: &mut Save) {
     /// The Dark Aeons come last, and Penance after them, who only appears once they are beaten.
     const DARK_AEONS: usize = 6;
-    let left: Card = |ui, _, save| {
+    let left: Card = |ui, save| {
         action_card(ui, save, tr("Dark Aeons"), "", &actions::FIX_DARK_VALEFOR, |ui, save| {
             flags(ui, save, "dark_aeons", &misc::OPTIONAL_BOSSES.flags[DARK_AEONS..], MAX_COL)
         })
     };
-    let right: Card = |ui, _, save| card_fill(ui, tr("Other Bosses"), |ui| flags(ui, save, "bosses", &misc::OPTIONAL_BOSSES.flags[..DARK_AEONS], MAX_COL));
-    columns(ui, st, save, &[left], &[right])
+    let right: Card = |ui, save| card_fill(ui, tr("Other Bosses"), |ui| flags(ui, save, "bosses", &misc::OPTIONAL_BOSSES.flags[..DARK_AEONS], MAX_COL));
+    columns(ui, save, &[left], &[right])
 }
 
 /// How many of each fiend were captured, one section for each area.
-fn arena(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
+fn arena(ui: &mut Ui, save: &mut Save) {
     let note = tr!("(up to {n} of each)", n = MOST);
     action_card(ui, save, tr("Captures"), &note, &actions::CAPTURE_ALL_MONSTERS, |ui, save| {
-        let mut dirty = false;
         ui.columns(2, |sides| {
             for (ui, areas) in sides.iter_mut().zip(ARENA.chunks(ARENA.len().div_ceil(2))) {
                 for area in areas {
                     let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
                     let title = tr!("{place} ({done} of {n})", place = tr(area.title), done, n = area.fields.len());
                     egui::CollapsingHeader::new(title).id_salt(area.title).show(ui, |ui| {
-                        dirty |= fields(ui, &mut st.combo_filter, save, area.title, area.fields);
+                        fields(ui, save, area.title, area.fields);
                     });
                 }
             }
         });
-        dirty
     })
 }
 
-fn minigames(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let left: Card = |ui, st, save| {
+fn minigames(ui: &mut Ui, save: &mut Save) {
+    let left: Card = |ui, save| {
         let g = &misc::LIGHTNING_DODGING;
         action_card(ui, save, tr(g.title), "", &actions::ALL_LIGHTNING_PRIZES, |ui, save| {
-            let mut dirty = fields(ui, &mut st.combo_filter, save, g.title, g.fields);
+            fields(ui, save, g.title, g.fields);
             ui.add_space(6.0);
             let names = [
                 tr("5 dodges"), tr("10 dodges"), tr("20 dodges"), tr("50 dodges"), tr("100 dodges"), tr("150 dodges"),
@@ -291,14 +277,12 @@ fn minigames(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
             // All the earned ones, then all the taken ones.
             let (earned, taken) = g.flags.split_at(names.len());
             let rows: Vec<_> = names.into_iter().zip(earned.iter().zip(taken).map(|(e, t)| vec![e, t])).collect();
-            dirty |= flag_table(ui, save, "lightning_prizes", &[tr("Prize earned"), tr("Prize taken")], &rows);
-            dirty
+            flag_table(ui, save, "lightning_prizes", &[tr("Prize earned"), tr("Prize taken")], &rows);
         })
     };
-    let chocobo: Card = |ui, st, save| {
+    let chocobo: Card = |ui, save| {
         let g = &misc::CHOCOBO_TRAINING;
         card_fill(ui, tr(g.title), |ui| {
-            let mut dirty = false;
             egui::Grid::new(g.title).num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label("");
                 for head in [tr("Complete"), tr("Best time (min : sec . 1/100)")] {
@@ -308,77 +292,69 @@ fn minigames(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
                 let names = [tr("Wobbly"), tr("Dodger"), tr("Hyper Dodger"), tr("Catcher")];
                 for ((name, f), time) in names.into_iter().zip(g.flags).zip(g.fields.chunks(3)) {
                     ui.label(name);
-                    dirty |= widgets::multi_flag_as(ui, save, f, "");
+                    widgets::multi_flag_as(ui, save, f, "");
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         for (part, after) in time.iter().zip([":", ".", ""]) {
-                            dirty |= value(ui, &mut st.combo_filter, save, part);
+                            value(ui, save, part);
                             ui.label(after);
                         }
                     });
                     ui.end_row();
                 }
             });
-            dirty
         })
     };
-    columns(ui, st, save, &[left], &[chocobo, |ui, st, save| group(ui, st, save, &misc::BLITZBALL)])
+    columns(ui, save, &[left], &[chocobo, |ui, save| group(ui, save, &misc::BLITZBALL)])
 }
 
-fn story(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let airship: Card = |ui, _, save| {
+fn story(ui: &mut Ui, save: &mut Save) {
+    let airship: Card = |ui, save| {
         let g = &misc::AIRSHIP;
         action_card(ui, save, tr(g.title), "", &actions::UNLOCK_AIRSHIP, |ui, save| flags(ui, save, g.title, g.flags, SHORT))
     };
-    let left: [Card; 2] = [|ui, st, save| group(ui, st, save, &misc::STORY), |ui, st, save| group(ui, st, save, &misc::LOCATION)];
-    columns(ui, st, save, &left, &[airship, |ui, st, save| group(ui, st, save, &misc::SAVE_SPHERE_TIPS)])
+    let left: [Card; 2] = [|ui, save| group(ui, save, &misc::STORY), |ui, save| group(ui, save, &misc::LOCATION)];
+    columns(ui, save, &left, &[airship, |ui, save| group(ui, save, &misc::SAVE_SPHERE_TIPS)])
 }
 
-fn commands(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save) -> bool {
+fn commands(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save) {
     const CELL: f32 = 150.0;
-    let mut dirty = action_card(ui, save, tr("Overdrives"), tr("(all characters)"), &actions::ALL_OVERDRIVES, |ui, save| {
-        let mut dirty = false;
+    action_card(ui, save, tr("Overdrives"), tr("(all characters)"), &actions::ALL_OVERDRIVES, |ui, save| {
         let all: Vec<usize> = (0..OVERDRIVES.len()).collect();
         columns_grid_fill(ui, "overdrives", &all, CELL, |ui, &i| {
             let owners: Vec<_> = overdrives::owners(i).map(|ch| tr(CHARACTERS[ch])).collect();
-            dirty |= widgets::overdrive_checkbox(ui, save, shown, saved, i, &translate::list(&owners));
+            widgets::overdrive_checkbox(ui, save, shown, saved, i, &translate::list(&owners));
         });
-        dirty
     });
     gap(ui);
-    dirty |= card_fill_with_note(ui, tr("Special Abilities"), &[], tr("(all characters)"), |ui| {
-        let mut dirty = false;
+    card_fill_with_note(ui, tr("Special Abilities"), &[], tr("(all characters)"), |ui| {
         ui.label(RichText::new(tr("Aeon and Yojimbo commands; their early-game meaning is unverified.")).small().color(MUTED));
         columns_grid_fill(ui, "specials", SPECIAL_ABILITIES, CELL, |ui, f| {
             let Ok(on) = save.bit(f.offset, f.bit) else { return };
             if let Some(v) = widgets::bit_checkbox(ui, tr(f.label), on, f.offset, f.bit) {
-                dirty |= save.set_bit(f.offset, f.bit, v).is_ok();
+                save.set_bit(f.offset, f.bit, v).ok();
             }
         });
-        dirty
     });
-    dirty
 }
 
-fn records(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let settings: Card = |ui, st, save| card_fill(ui, tr(misc::SETTINGS.title), |ui| group_rows(ui, st, save, &misc::SETTINGS, SHORT));
-    columns(ui, st, save, &[|ui, st, save| group(ui, st, save, &misc::RECORDS)], &[settings])
+fn records(ui: &mut Ui, save: &mut Save) {
+    let settings: Card = |ui, save| card_fill(ui, tr(misc::SETTINGS.title), |ui| group_rows(ui, save, &misc::SETTINGS, SHORT));
+    columns(ui, save, &[|ui, save| group(ui, save, &misc::RECORDS)], &[settings])
 }
 
 /// The numbers players look for most, on every page.
-fn top_row(ui: &mut Ui, st: &mut State, save: &mut Save) -> bool {
-    let mut dirty = false;
+fn top_row(ui: &mut Ui, save: &mut Save) {
     ui.horizontal(|ui| {
         // As high as its fields, so that the first name lines up with them.
         ui.set_min_height(ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y);
         ui.add_space(8.0);
         for f in misc::GENERAL.fields {
             ui.label(tr(f.label));
-            dirty |= value(ui, &mut st.combo_filter, save, f);
+            value(ui, save, f);
             ui.add_space(20.0);
         }
     });
-    dirty
 }
 
 fn page_list(ui: &mut Ui, st: &mut State) {
@@ -398,45 +374,40 @@ fn page_list(ui: &mut Ui, st: &mut State) {
 }
 
 /// `shown` is the save with the pending grid changes, `saved` as it was last opened or saved.
-pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) -> bool {
+pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) {
     if st.unmapped.is_open() {
         return unmapped_view::show(ui, &mut st.unmapped, save);
     }
     ui.add_space(6.0);
-    let mut dirty = top_row(ui, st, save);
+    let before = save.clone();
+    top_row(ui, save);
     ui.add_space(2.0);
     ui.separator();
     egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));
-    egui::CentralPanel::default().show_inside(ui, |ui| dirty |= page(ui, st, save, shown, saved));
-    if dirty {
+    egui::CentralPanel::default().show_inside(ui, |ui| page(ui, st, save, shown, saved));
+    if save.buf != before.buf {
         // The Java Misc dialog's Apply refreshes Rikku's wetsuit model in bytes 5-11.
         let _ = actions::sync_wetsuit(save);
     }
-    dirty
 }
 
-fn page(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) -> bool {
+fn page(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save) {
     // Each page keeps its own scroll position.
     egui::ScrollArea::vertical().id_salt(st.page).auto_shrink([false; 2]).show(ui, |ui| {
         // Keep clear of the scroll bar, which floats over the content's right edge.
         ui.set_max_width(ui.available_width() - 12.0);
-        let dirty = match st.page {
-            Page::SideQuests => side_quests(ui, st, save),
-            Page::Bosses => bosses(ui, st, save),
-            Page::MonsterArena => arena(ui, st, save),
-            Page::Minigames => minigames(ui, st, save),
-            Page::Story => story(ui, st, save),
+        match st.page {
+            Page::SideQuests => side_quests(ui, save),
+            Page::Bosses => bosses(ui, save),
+            Page::MonsterArena => arena(ui, save),
+            Page::Minigames => minigames(ui, save),
+            Page::Story => story(ui, save),
             Page::Commands => commands(ui, save, shown, saved),
-            Page::Records => records(ui, st, save),
-            Page::Advanced => {
-                unmapped_view::advanced(ui, &mut st.unmapped);
-                false
-            }
-        };
+            Page::Records => records(ui, save),
+            Page::Advanced => unmapped_view::advanced(ui, &mut st.unmapped),
+        }
         gap(ui);
-        dirty
-    })
-    .inner
+    });
 }
 
 #[cfg(test)]

@@ -1,9 +1,9 @@
 //! Small reusable widgets. Every editable widget shows the save offset it writes on hover,
 //! so it is always clear which bytes a control touches.
 
-use crate::sphere_window::Unlock;
+use crate::pending::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
-use ffx_core::bits::{FlagState, MultiFlag};
+use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
 use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
@@ -161,8 +161,8 @@ pub fn card_fill_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], not
     })
 }
 
-/// `card_fill_with_note` with a button at the right end of its title. Returns whether that was clicked, and what `add` returned.
-pub fn card_fill_with_button<R>(ui: &mut Ui, title: &str, note: &str, button: &str, add: impl FnOnce(&mut Ui) -> R) -> (bool, R) {
+/// `card_fill_with_note` with a button at the right end of its title. Returns whether that was clicked.
+pub fn card_fill_with_button(ui: &mut Ui, title: &str, note: &str, button: &str, add: impl FnOnce(&mut Ui)) -> bool {
     let w = card_width(ui);
     card_frame(ui, |ui| {
         ui.set_width(w);
@@ -174,13 +174,30 @@ pub fn card_fill_with_button<R>(ui: &mut Ui, title: &str, note: &str, button: &s
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.button(button).clicked()).inner
         });
         ui.add_space(4.0);
-        (head.inner, add(ui))
+        add(ui);
+        head.inner
     })
 }
 
 /// A question or warning in the middle of the window, over the tabs.
 pub fn dialog(ctx: &egui::Context, title: &str, add: impl FnOnce(&mut Ui)) {
     egui::Window::new(title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, add);
+}
+
+/// A `dialog` with a button for each answer under the text that `add` draws. Returns the answer that was clicked.
+pub fn ask<T: Copy>(ctx: &egui::Context, title: &str, answers: &[(&str, T)], add: impl FnOnce(&mut Ui)) -> Option<T> {
+    let mut picked = None;
+    dialog(ctx, title, |ui| {
+        add(ui);
+        ui.horizontal(|ui| {
+            for (label, answer) in answers {
+                if ui.button(*label).clicked() {
+                    picked = Some(*answer);
+                }
+            }
+        });
+    });
+    picked
 }
 
 /// A system dialog to pick a file, starting in `folder` or wherever the system likes.
@@ -255,37 +272,7 @@ pub fn entry_label(table: &'static [Entry], mem: &[u8]) -> String {
     }
 }
 
-/// Combo box over a table, with a search box when the table is long.
-/// `mem` is the code as stored in the save (low byte first). Returns the picked entry.
-pub fn table_combo(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    table: &'static [Entry],
-    mem: &[u8],
-    width: f32,
-    filter: &mut String,
-    tip: String,
-) -> Option<&'static Entry> {
-    table_combo_where(ui, id, table, mem, width, filter, tip, |_| true)
-}
-
-/// `table_combo` listing only the entries `keep` accepts. The closed box still names the stored
-/// value from the whole table, so a value outside the filter is shown as it is.
-#[allow(clippy::too_many_arguments)]
-pub fn table_combo_where(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    table: &'static [Entry],
-    mem: &[u8],
-    width: f32,
-    filter: &mut String,
-    tip: String,
-    keep: impl Fn(&Entry) -> bool,
-) -> Option<&'static Entry> {
-    combo_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, "", keep)
-}
-
-/// One section of a `grouped_combo` list.
+/// One section of a `Combo`'s list.
 pub struct Group<'a> {
     /// If it is empty, only a line sets the group apart from the one above it.
     pub title: &'a str,
@@ -293,160 +280,58 @@ pub struct Group<'a> {
     pub warn: Option<&'a str>,
 }
 
-/// `table_combo` with the entries sorted into titled sections: `group` gives each entry's
-/// section (an index into `groups`, or anything higher to leave it out), and entries keep their table order within a section.
-#[allow(clippy::too_many_arguments)]
-pub fn grouped_combo(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
+/// A box that opens a list of a table's entries to pick from, with a search box when the list is long.
+pub struct Combo<'a> {
     table: &'static [Entry],
-    mem: &[u8],
+    mem: &'a [u8],
     width: f32,
-    filter: &mut String,
     tip: String,
-    groups: &[Group],
-    group: impl Fn(&Entry) -> usize,
-) -> Option<&'static Entry> {
-    grouped_core(ui, id, table, mem, entry_label(table, mem), width, filter, tip, "", groups, |e| (group(e), 0))
+    text: String,
+    none: &'a str,
+    keep: &'a dyn Fn(&Entry) -> bool,
+    groups: &'a [Group<'a>],
+    place: &'a dyn Fn(&Entry) -> (usize, usize),
 }
 
-/// `grouped_combo` with its own order: `place` gives each entry's section and its place in it. The closed box shows
-/// `current`, and `none` is shown in the list when nothing matches the search.
-#[allow(clippy::too_many_arguments)]
-pub fn grouped_core(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    table: &'static [Entry],
-    mem: &[u8],
-    current: String,
-    width: f32,
-    filter: &mut String,
-    tip: String,
-    none: &str,
-    groups: &[Group],
-    place: impl Fn(&Entry) -> (usize, usize),
-) -> Option<&'static Entry> {
-    let group = |e: &Entry| place(e).0;
-    let size = table.iter().filter(|e| group(e) < groups.len()).count() + groups.iter().filter(|g| !g.title.is_empty()).count();
-    search_combo(ui, id, current, width, filter, tip, size, size > 12, |ui, q| {
-        let mut picked = None;
-        let mut any = false;
-        for (gi, g) in groups.iter().enumerate() {
-            let mut rows: Vec<&'static Entry> = table
-                .iter()
-                .filter(|e| group(e) == gi)
-                .filter(|e| q.is_empty() || entry_name(table, e).to_lowercase().contains(q))
-                .collect();
-            if rows.is_empty() {
-                continue;
-            }
-            rows.sort_by_key(|e| place(e).1);
-            if !g.title.is_empty() {
-                let head = RichText::new(g.title).small();
-                ui.label(if g.warn.is_some() { head.color(WARN) } else { head.color(MUTED) });
-            } else if any {
-                ui.separator();
-            }
-            any = true;
-            for e in rows {
-                let label = entry_name(table, e);
-                let text = if g.warn.is_some() { RichText::new(format!("⚠ {label}")).color(WARN) } else { RichText::new(label) };
-                let mut resp = ui.selectable_label(e.matches_memory(mem), text);
-                if let Some(w) = g.warn {
-                    resp = resp.on_hover_text(w);
-                }
-                if resp.clicked() {
-                    picked = Some(e);
-                }
-            }
-        }
-        if !any && !none.is_empty() {
-            ui.label(RichText::new(none).color(MUTED));
-        }
-        picked
-    })
-}
+impl<'a> Combo<'a> {
+    /// `mem` is the code as stored in the save (low byte first). The closed box names it from the whole table, so a value
+    /// that isn't in the list is shown as it is.
+    pub fn new(table: &'static [Entry], mem: &'a [u8], width: f32, tip: String) -> Self {
+        Combo { table, mem, width, tip, text: entry_label(table, mem), none: "", keep: &|_| true, groups: &[Group { title: "", warn: None }], place: &|_| (0, 0) }
+    }
 
-/// A combo that shows `placeholder` instead of a current value, for picking something to add.
-/// `none` is shown in the list when nothing matches the search.
-#[allow(clippy::too_many_arguments)]
-pub fn table_picker(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    table: &'static [Entry],
-    placeholder: &str,
-    width: f32,
-    filter: &mut String,
-    tip: String,
-    none: &str,
-    keep: impl Fn(&Entry) -> bool,
-) -> Option<&'static Entry> {
-    combo_core(ui, id, table, &[], placeholder.to_owned(), width, filter, tip, none, keep)
-}
+    /// For picking something to add: the closed box says `text`, and the list says `none` when nothing matches the search.
+    pub fn adding(table: &'static [Entry], text: &str, none: &'a str, width: f32, tip: String) -> Self {
+        Combo { text: text.to_owned(), none, ..Combo::new(table, &[], width, tip) }
+    }
 
-#[allow(clippy::too_many_arguments)]
-fn combo_core(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    table: &'static [Entry],
-    mem: &[u8],
-    current: String,
-    width: f32,
-    filter: &mut String,
-    tip: String,
-    none: &str,
-    keep: impl Fn(&Entry) -> bool,
-) -> Option<&'static Entry> {
-    let size = table.iter().filter(|e| keep(e)).count();
-    search_combo(ui, id, current, width, filter, tip, size, size > 12, |ui, q| {
-        let mut picked = None;
-        let mut any = false;
-        for e in table.iter().filter(|e| keep(e)) {
-            let label = entry_name(table, e);
-            if !q.is_empty() && !label.to_lowercase().contains(q) {
-                continue;
-            }
-            any = true;
-            let selected = e.matches_memory(mem);
-            if ui.selectable_label(selected, label).clicked() {
-                picked = Some(e);
-            }
-        }
-        if !any && !none.is_empty() {
-            ui.label(RichText::new(none).color(MUTED));
-        }
-        picked
-    })
-}
+    /// List only the entries that `keep` accepts.
+    pub fn keep(self, keep: &'a dyn Fn(&Entry) -> bool) -> Self {
+        Combo { keep, ..self }
+    }
 
-/// The box and pop-up every combo above shares, with a search box if `search` is set. `rows` is
-/// the number of rows without a search. `list` draws the rows that match the (lowercase) search
-/// and returns the one clicked.
-#[allow(clippy::too_many_arguments)]
-fn search_combo(
-    ui: &mut Ui,
-    id: impl std::hash::Hash,
-    current: String,
-    width: f32,
-    filter: &mut String,
-    tip: String,
-    rows: usize,
-    search: bool,
-    list: impl FnOnce(&mut Ui, &str) -> Option<&'static Entry>,
-) -> Option<&'static Entry> {
-    let id = ui.make_persistent_id(id);
-    let focused = id.with("search_focused");
-    let r = egui::ComboBox::from_id_salt(id)
-        .width(width)
-        .height(360.0)
-        .selected_text(current)
-        .show_ui(ui, |ui| {
-            if search {
-                let te = ui.add(egui::TextEdit::singleline(filter).hint_text(tr("Search…")).desired_width(width));
-                // Focus the search box once each time the list opens, so typing filters right away.
-                if !ui.data(|d| d.get_temp::<bool>(focused).unwrap_or(false)) {
-                    te.request_focus();
-                    ui.data_mut(|d| d.insert_temp(focused, true));
+    /// Sort the entries into sections. `place` gives each one its section, an index into `groups`, and its place in it.
+    /// Entries with the same place keep the table's order.
+    pub fn grouped(self, groups: &'a [Group<'a>], place: &'a dyn Fn(&Entry) -> (usize, usize)) -> Self {
+        Combo { groups, place, ..self }
+    }
+
+    /// Draws the box, and the list if it is open. Returns the entry that was picked.
+    pub fn show(self, ui: &mut Ui, id: impl std::hash::Hash) -> Option<&'static Entry> {
+        let id = ui.make_persistent_id(id);
+        // What was typed in the search box, kept while the list is open.
+        let search_id = id.with("search");
+        let mut search = ui.data(|d| d.get_temp::<String>(search_id));
+        let size = self.table.iter().filter(|e| (self.keep)(e)).count();
+        let titles = self.groups.iter().filter(|g| !g.title.is_empty()).count();
+        let r = egui::ComboBox::from_id_salt(id).width(self.width).height(360.0).selected_text(&self.text).show_ui(ui, |ui| {
+            let just_opened = search.is_none();
+            let search = search.get_or_insert_default();
+            if size + titles > 12 {
+                let field = ui.add(egui::TextEdit::singleline(search).hint_text(tr("Search…")).desired_width(self.width));
+                // So that typing filters right away.
+                if just_opened {
+                    field.request_focus();
                 }
                 ui.separator();
             }
@@ -454,30 +339,60 @@ fn search_combo(
             // this, typing a search and clearing it left the list cut down to the few rows the
             // search had matched.
             let row_h = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-            ui.set_min_height((rows as f32 * row_h).min(360.0));
-            list(ui, &filter.to_lowercase())
+            ui.set_min_height(((size + titles) as f32 * row_h).min(360.0));
+            self.list(ui, &search.to_lowercase())
         });
-    // The search box is shared by the combos on a tab: when this list closes, drop its search so
-    // the next list (or this one, reopened) starts unfiltered.
-    if r.inner.is_none() && ui.data_mut(|d| d.remove_temp::<bool>(focused)).is_some() {
-        filter.clear();
+        r.response.on_hover_text(self.tip);
+        let picked = r.inner.flatten();
+        ui.data_mut(|d| match search {
+            Some(text) if r.inner.is_some() && picked.is_none() => d.insert_temp(search_id, text),
+            _ => d.remove::<String>(search_id),
+        });
+        picked
     }
-    let picked = r.inner.flatten();
-    r.response.on_hover_text(tip);
-    if picked.is_some() {
-        filter.clear();
+
+    /// The rows that match the (lowercase) search. Returns the one that was clicked.
+    fn list(&self, ui: &mut Ui, search: &str) -> Option<&'static Entry> {
+        let matches = |e: &&Entry| (self.keep)(e) && (search.is_empty() || entry_name(self.table, e).to_lowercase().contains(search));
+        let mut rows: Vec<_> = self.table.iter().filter(matches).collect();
+        rows.sort_by_key(|e| (self.place)(e));
+        if rows.is_empty() && !self.none.is_empty() {
+            ui.label(RichText::new(self.none).color(MUTED));
+        }
+        let mut picked = None;
+        let mut last = None;
+        for e in rows {
+            let group = (self.place)(e).0;
+            let Group { title, warn } = self.groups[group];
+            if last != Some(group) {
+                if !title.is_empty() {
+                    ui.label(RichText::new(title).small().color(if warn.is_some() { WARN } else { MUTED }));
+                } else if last.is_some() {
+                    ui.separator();
+                }
+                last = Some(group);
+            }
+            let name = entry_name(self.table, e);
+            let row = match warn {
+                Some(why) => ui.selectable_label(e.matches_memory(self.mem), RichText::new(format!("⚠ {name}")).color(WARN)).on_hover_text(why),
+                None => ui.selectable_label(e.matches_memory(self.mem), name),
+            };
+            if row.clicked() {
+                picked = Some(e);
+            }
+        }
+        picked
     }
-    picked
 }
 
-/// The tabs over an `add_list`: everything, and each kind, with how many `count` finds of it.
+/// The tabs over an `AddList`: everything, and each kind, with how many `count` finds of it.
 pub fn kind_tabs<K: Copy + PartialEq>(ui: &mut Ui, picked: &mut Option<K>, kinds: &[K], name: impl Fn(K) -> &'static str, count: impl Fn(Option<K>) -> usize) {
     for kind in std::iter::once(None).chain(kinds.iter().copied().map(Some)) {
         ui.selectable_value(picked, kind, format!("{} ({})", kind.map_or(tr("All"), &name), count(kind)));
     }
 }
 
-/// How many entries of an `add_list` changed since the last save, for the title of its card.
+/// How many entries of an `AddList` changed since the last save, for the title of its card.
 pub struct Unsaved {
     /// In the user's language.
     pub names: Vec<&'static str>,
@@ -493,19 +408,7 @@ fn unsaved_counts(ui: &mut Ui, counts: &[Unsaved]) {
     }
 }
 
-/// The words of an `add_list`.
-pub struct ListText<'a> {
-    /// What the closed picker shows, such as "Add technique…".
-    pub add: &'a str,
-    /// What the open picker shows when the search finds nothing.
-    pub none: &'a str,
-    /// The button that adds everything, and its hover text.
-    pub all: &'a str,
-    pub all_tip: &'a str,
-    pub discard_tip: &'a str,
-}
-
-/// One line of an `add_list`.
+/// One line of an `AddList`.
 pub struct Listed<'a> {
     pub name: &'a str,
     pub tip: String,
@@ -513,7 +416,7 @@ pub struct Listed<'a> {
     pub added: bool,
 }
 
-/// What was clicked in an `add_list`.
+/// What was clicked in an `AddList`.
 pub enum ListEdit {
     Add(&'static Entry),
     All,
@@ -522,54 +425,59 @@ pub enum ListEdit {
     Remove(usize),
 }
 
-/// A list of what someone has, each with an × to remove it. Above it are a picker with the entries of
-/// `table` that can be added (those `free` accepts), a button that adds everything, and Discard, which works if there
-/// is something `unsaved`.
-#[allow(clippy::too_many_arguments)]
-pub fn add_list(
-    ui: &mut Ui,
-    id: &str,
-    table: &'static [Entry],
-    text: &ListText,
-    filter: &mut String,
-    list: &[Listed],
-    remove_tip: &str,
-    unsaved: bool,
-    free: impl Fn(&Entry) -> bool,
-) -> Option<ListEdit> {
-    let mut edit = None;
-    ui.horizontal_wrapped(|ui| {
-        let any = table.iter().any(&free);
-        let pick = ui.add_enabled_ui(any, |ui| table_picker(ui, (id, "add"), table, text.add, 170.0, filter, String::new(), text.none, &free));
-        if let Some(e) = pick.inner {
-            edit = Some(ListEdit::Add(e));
-        }
-        if ui.add_enabled(any, egui::Button::new(text.all)).on_hover_text(text.all_tip).clicked() {
-            edit = Some(ListEdit::All);
-        }
-        if ui.add_enabled(unsaved, egui::Button::new(tr("Discard"))).on_hover_text(text.discard_tip).clicked() {
-            edit = Some(ListEdit::Discard);
-        }
-    });
-    ui.add_space(4.0);
-    if list.is_empty() {
-        ui.label(RichText::new(tr("None")).color(MUTED));
-    }
-    let rows: Vec<_> = list.iter().enumerate().collect();
-    columns_grid_fill(ui, id, &rows, 150.0, |ui, (i, l)| {
-        ui.horizontal(|ui| {
-            if ui.add(egui::Button::new("×").small()).on_hover_text(remove_tip).clicked() {
-                edit = Some(ListEdit::Remove(*i));
+/// A list of what someone has, each with an × to remove it. Above it are a picker with the entries that can be added, a
+/// button that adds everything, and Discard.
+pub struct AddList<'a> {
+    pub list: &'a [Listed<'a>],
+    /// The entries that can be added: those of `table` that `free` accepts.
+    pub table: &'static [Entry],
+    pub free: &'a dyn Fn(&Entry) -> bool,
+    /// Discard works if there is something unsaved.
+    pub unsaved: bool,
+    /// What the closed picker shows, such as "Add technique…".
+    pub add: &'a str,
+    /// What the open picker shows when the search finds nothing.
+    pub none: &'a str,
+    /// The button that adds everything.
+    pub all: &'a str,
+    pub all_tip: &'a str,
+    pub discard_tip: &'a str,
+    pub remove_tip: &'a str,
+}
+
+impl AddList<'_> {
+    pub fn show(&self, ui: &mut Ui, id: &str) -> Option<ListEdit> {
+        let mut edit = None;
+        ui.horizontal_wrapped(|ui| {
+            let any = self.table.iter().any(self.free);
+            let pick = ui.add_enabled_ui(any, |ui| Combo::adding(self.table, self.add, self.none, 170.0, String::new()).keep(self.free).show(ui, (id, "add")));
+            if let Some(e) = pick.inner {
+                edit = Some(ListEdit::Add(e));
             }
-            let name = RichText::new(l.name);
-            if l.added {
-                ui.label(name.color(Unlock::TurningOn.color())).on_hover_text(&l.tip);
-            } else {
-                ui.label(name).on_hover_text(&l.tip);
+            if ui.add_enabled(any, egui::Button::new(self.all)).on_hover_text(self.all_tip).clicked() {
+                edit = Some(ListEdit::All);
+            }
+            if ui.add_enabled(self.unsaved, egui::Button::new(tr("Discard"))).on_hover_text(self.discard_tip).clicked() {
+                edit = Some(ListEdit::Discard);
             }
         });
-    });
-    edit
+        ui.add_space(4.0);
+        if self.list.is_empty() {
+            ui.label(RichText::new(tr("None")).color(MUTED));
+        }
+        let rows: Vec<_> = self.list.iter().enumerate().collect();
+        columns_grid_fill(ui, id, &rows, 150.0, |ui, (i, l)| {
+            ui.horizontal(|ui| {
+                if ui.add(egui::Button::new("×").small()).on_hover_text(self.remove_tip).clicked() {
+                    edit = Some(ListEdit::Remove(*i));
+                }
+                let name = RichText::new(l.name);
+                let name = if l.added { name.color(Unlock::TurningOn.color()) } else { name };
+                ui.label(name).on_hover_text(&l.tip);
+            });
+        });
+        edit
+    }
 }
 
 /// One cell of a table's row, always this wide.
@@ -584,6 +492,16 @@ pub fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
 /// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
 pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
     ui.menu_button(format!("{label} ⏷"), contents);
+}
+
+/// An entry of a menu, with a hover text unless `tip` is empty. Returns true if it was clicked, and closes the menu.
+pub fn menu_item(ui: &mut Ui, label: &str, tip: &str) -> bool {
+    let r = ui.button(label);
+    let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
+    if r.clicked() {
+        ui.close_menu();
+    }
+    r.clicked()
 }
 
 /// An entry of an Actions menu that adds several things, grayed out if `blocked` says why it can't. The hover text says
@@ -641,21 +559,20 @@ pub fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Opt
 
 /// Checkbox for one of `OVERDRIVES`, by its place in the list. It can't be unticked while its owner would be left without.
 /// Lulu's Furies follow her spells, so they are only shown: as they will be after saving (`shown`, the save with the pending
-/// grid changes), against `saved`. `owner` goes at the top of the hover text, unless it is empty. Returns true if the save
-/// was changed.
-pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, i: usize, owner: &str) -> bool {
+/// grid changes), against `saved`. `owner` goes at the top of the hover text, unless it is empty.
+pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save, i: usize, owner: &str) {
     let f = &OVERDRIVES[i];
     let owner = if owner.is_empty() { String::new() } else { format!("{owner}\n") };
     if let Some(spell) = overdrives::spell_of(i) {
-        fury(ui, shown, saved, i, spell, &owner);
-        return false;
+        return fury(ui, shown, saved, i, spell, &owner);
     }
-    let Ok(on) = save.bit(f.offset, f.bit) else { return false };
+    let Ok(on) = save.bit(f.offset, f.bit) else { return };
     if overdrives::must_stay(save, i) {
-        always_on(ui, f, &owner);
-        return false;
+        return always_on(ui, f, &owner);
     }
-    checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))).is_some_and(|v| overdrives::set_on(save, f, v).is_ok())
+    if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))) {
+        overdrives::set_on(save, f, v).ok();
+    }
 }
 
 /// The grayed-out checkbox of an overdrive that has to stay.
@@ -701,14 +618,13 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: 
 }
 
 /// Checkbox for a Java multi-bit flag; shows a mixed state and a marker for Java special handlers.
-/// Returns true if the save was changed.
-pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) -> bool {
-    multi_flag_as(ui, save, f, tr(f.label))
+pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) {
+    multi_flag_as(ui, save, f, tr(f.label));
 }
 
 /// `multi_flag` with another label, for where a heading says the rest. The full one is in the hover text.
-pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) -> bool {
-    let Ok(state) = f.state(save) else { return false };
+pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
+    let Ok(state) = f.state(save) else { return };
     let mut on = state == FlagState::On;
     let mut tip: Vec<String> = f
         .bits
@@ -724,21 +640,19 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) -
     if state == FlagState::Mixed {
         tip.push(tr("Mixed: these bits currently disagree. Ticking sets all of them.").into());
     }
-    if let Some(note) = f.handler_note() {
+    if let Some(note) = f.side_effect.map(SideEffect::note) {
         tip.push(note.to_string());
     }
-    let mut changed = false;
     ui.horizontal(|ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
-        if let Some(note) = f.handler_note() {
+        if let Some(note) = f.side_effect.map(SideEffect::note) {
             ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
         }
         if r.changed() {
-            changed = f.write(save, on).unwrap_or(false);
+            f.write(save, on).ok();
         }
     });
-    changed
 }
 
 /// Lay items out in `cols` columns, each at least `min_col` wide.
