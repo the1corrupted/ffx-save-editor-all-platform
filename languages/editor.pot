@@ -419,6 +419,11 @@ msgid "Text language"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{who} {stat}"
+msgstr ""
+
+#: ffx-core/src/changes.rs
 #: ffx-gui/src/characters.rs
 msgid "Affection"
 msgstr ""
@@ -563,11 +568,6 @@ msgstr ""
 #: ffx-core/src/changes.rs
 #, python-brace-format
 msgid "{item}: order of abilities, or a value the editor has no name for"
-msgstr ""
-
-#: ffx-core/src/changes.rs
-#, python-brace-format
-msgid "{who} {stat}"
 msgstr ""
 
 #: ffx-core/src/changes.rs

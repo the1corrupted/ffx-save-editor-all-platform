@@ -17,7 +17,7 @@ fn group_fields_read_and_clamp() {
     let gil = GIL_FIELD;
     assert_eq!(gil.read(&s).unwrap(), 999_982_003);
     assert_eq!(gil.read(&early()).unwrap(), 673);
-    assert_eq!(gil.max(), 99_999_999);
+    assert_eq!(gil.max, 99_999_999);
     assert_eq!(gil.write(&mut s, u32::MAX).unwrap(), 999_999_999);
     let battles = GENERAL.fields.iter().find(|f| f.label == "Battles Fought").unwrap();
     assert_eq!((battles.read(&early()).unwrap(), battles.read(&s).unwrap()), (21, 420));

@@ -39,6 +39,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 |---|---|
 | `session`, `save`, `text` | the open file, its 25,848 bytes, and the game's text encoding |
 | `detect`, `format`, `platform`, `crc`, `language` | what kind of file it is, and exporting it for another platform |
+| `schema` | where every value is, how it is stored and its range, once for all the others (see [The schema](#the-schema)) |
 | `edit`, `equipment`, `misc`, `blitzball`, `sphere` | reading and changing the values, one file for each part of the editor |
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `item_groups` | the types of items, and their order in lists |
@@ -100,7 +101,7 @@ Worth knowing about:
 * Only a save may write to disk. `ffx-gui/tests/unit/write.rs` clicks through every tab and window,
   apart from the buttons that save, and checks that the file and its folder stay untouched. It then undoes and redoes all it
   clicked. A new tab or window goes in its `VIEWS`.
-* `history_stress.rs` and `memory.rs` fail when a new field or function is missing from undo. See [Undo and redo](#undo-and-redo).
+* `history_stress.rs` and `memory.rs` fail when something new is missing from undo. See [Undo and redo](#undo-and-redo).
 * `text.rs` checks text sizes, and `no_text_stays_english` finds text that can't be translated. See [Languages](#languages).
 
 ### README screenshots
@@ -178,6 +179,27 @@ When the English text changes, its translation no longer fits and that text show
 Japanese, Chinese and Korean also need a font, because the ones in the app don't have their characters. Such a font takes several MB, while a pack
 takes a few hundred KB. `App::new` is the place to add it.
 
+### The schema
+
+`ffx-core/src/schema.rs` has one line for every value the editor knows: offset, size, kind (number, float, code from a table, bits,
+flags, text), limit, how many there are and how far apart, and who changes it (`Role`). The offsets elsewhere, in
+constants such as `edit::PARTY_ORDER_OFFSET` or `equipment::OWNER`, are taken from it. Single switches stay in the tables `flags`, `misc_flags` and
+`misc`, and `schema::switches` collects them.
+
+These follow from it, so a new line in `fields!` is all they need:
+
+* `Field::read` and `Field::write`, with the limit.
+* The unsaved changes and Details › Compare. A field without an area of its own there is listed under Misc by its label.
+* [Unmapped values](#unmapped-values), which leave out what `schema::covered` has.
+* The undo tests, whose `every_field` changes each field and switch (see [Undo and redo](#undo-and-redo)).
+
+To show it in a tab, add it to a list there: `misc::GROUPS` or `edit::CHARACTER_STATS`. The tests in `tests/unit/schema.rs` fail if two fields share a bit,
+or if a changed field has no name in the list of changes.
+
+The schema describes one value at a time, on purpose. Rules that involve several, such as who is enabled when the party changes
+(`actions::set_party`), who wears what (`equipment::set_equipped_on`), how many ability slots a piece needs, or the blitzball rank, are
+plain functions on top of it. `Field::write` skips them, so use the function where there is one. `misc::Field::write` includes them.
+
 ### Reading and writing values
 
 The editor only ever writes what the user changed:
@@ -214,8 +236,8 @@ The Sphere Grid and Blitzball windows have one save button, "Save all" (`widgets
 ### Unsaved changes and comparing
 
 `ffx-core/src/changes.rs` compares `Session::saved` (the save as last opened or saved) with the open save, with the
-pending sphere grid changes and a name still being typed in it. A new field in the editor goes in there too, under
-its area; until then it shows as "other changes". `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one go in `ignore_derived`.
+pending sphere grid changes and a name still being typed in it. A new field in `schema` shows under Misc by its label, until
+it gets a place under another area here. `Changes::text` is the line in the bottom bar, `Changes::groups` the list in Details. Values that only follow from another one have `Role::Derived` in the schema and aren't listed.
 An [unmapped value](#unmapped-values) is listed with its address. If more than 50 of them differ, a chapter skip or bulk action
 did it, and they are "other changes" together.
 
@@ -246,11 +268,10 @@ writes into every file. A window calls `history::shortcuts` before it draws and 
 `write.rs` undoes and redoes all it clicked, so a new tab or window in its `VIEWS` is tested too.
 
 `tests/unit/history_stress.rs` makes one edit of every kind, reverts, undoes the Revert, and then goes back to the start and forward
-again one step at a time, comparing every byte. It also changes every field (31,000 edits). Both fail if something is missing:
+again one step at a time, comparing every byte. It also changes every field, switch and unmapped value (`every_field`, over 30,000 edits), which come from
+[the schema](#the-schema), and checks that no byte was left out. So a new field needs nothing here, but a new function does:
 
 * A new public function that takes `&mut Save`, or a new one of `Pending` that takes `&mut self`, belongs in `one_of_each`, or in `NO_EDIT` with the reason.
-* A new field belongs in `every_field`, unless it is in a table that is gone through there already. Bytes that are only
-  worked out from others belong in `WORKED_OUT`.
 
 `history_endurance.rs` goes on for longer. A short random sequence of edits, Undo, Redo, Revert, Discard, Save and Open
 runs with the other tests. The rest takes minutes, so run it by hand after changing the history (Linux; the one in a real window needs a display):
@@ -277,8 +298,7 @@ Anything new that is kept for the open save belongs in `App::show_session`, whic
   for each auto-ability, from Grayfox96/FFX-RNG-tracker's monster data. `BOTH` in the generator adds what a shop sells.
 * `ffx-core/src/misc_flags.rs` (`ffx-core/tools/gen_misc.py`): key items, bosses, sidequest and
   story flags.
-* `ffx-core/src/equipment.rs`, `misc.rs`, `edit.rs`: typed field access, tested against both real
-  Steam saves.
+* `ffx-core/src/schema.rs`, written by hand: everything else, see [The schema](#the-schema).
 
 ## Releases
 
@@ -456,7 +476,7 @@ The PS2 region isn't in the save itself: it is in the name of the memory card fo
 
 ### Byte map
 
-Every single field that isn't here is in `misc::GROUPS`, `misc_flags` and `flags`.
+Every single field that isn't here is in `schema`, `misc_flags` and `flags`.
 
 | Bytes | What |
 |-------|------|
@@ -598,9 +618,8 @@ one that looks made with a cheat device. None of these was edited and then loade
 `ffx_core::unmapped` lists the values no other part of the editor covers; Misc / Flags › Advanced › Unmapped values
 shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting a note to reach one, on purpose.
 
-* The list is worked out, not written down: `changes::mapped_bits` runs the comparison behind the unsaved changes and
-  notes every bit it looks at. All the rest is unmapped, except `MANAGED`: checksums, editor stamp, language, and
-  spare bits in lists the editor covers. So a new field in `changes.rs` leaves the list by itself. If it
+* The list is worked out, not written down: it is every bit that `schema::covered` leaves over. Checksums, editor stamp and language are
+  in the schema too, and spare bits of a field belong to it unless it is `shared`. So a new field in `schema.rs` leaves the list by itself. If it
   covers a whole entry of `NAMED`, delete that entry; a test says so.
 * `NAMED` and `PER_CHARACTER` hold what someone has an idea about. "Partly understood" means that FFXDataParser names
   it without a question mark, or that real saves show it. "Guess" covers its names with a question mark and

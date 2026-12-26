@@ -19,16 +19,17 @@
 use crate::abilities::{follow_nodes, grid_edit};
 use crate::edit::{self, Stat};
 use crate::save::Save;
+use crate::schema;
 use crate::translate::{tr, trn};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-pub const NODES: usize = 8748;
-pub const NODE_SLOTS: usize = 860;
-pub const LINKS: usize = 11308;
-pub const LINK_COUNT: usize = 881;
-pub const POSITIONS: usize = 12588;
-pub const GRID_FLAGS: usize = 15693;
+pub const NODES: usize = schema::NODE_TYPES.offset;
+pub const NODE_SLOTS: usize = schema::NODE_TYPES.rows[0].0;
+pub const LINKS: usize = schema::LINKS.offset;
+pub const LINK_COUNT: usize = schema::LINKS.rows[0].0;
+pub const POSITIONS: usize = schema::GRID_POSITIONS.offset;
+pub const GRID_FLAGS: usize = schema::GRID_VERSION.offset;
 pub const PARTY: usize = 7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,37 +1,30 @@
 //! Typed editing operations on a decoded save, built on the generated tables and flags.
 //! No UI code lives here, so everything is unit-testable (and checked against real saves).
 //!
-//! Offsets and limits come from the original Java editor; those marked "verified" were also
+//! The offsets and limits are in `schema`. They come from the original Java editor; those marked "verified" were also
 //! checked against two genuine Steam saves (see `tests/fixtures`).
 
 use crate::flags::{Flag, CHARACTER_STRIDE, OVERDRIVE_MODE_FLAGS};
 use crate::item_groups;
 use crate::overdrives;
 use crate::save::Save;
+use crate::schema;
 use crate::sphere::PARTY;
-use crate::stat_caps::{HP_CAP_BREAK, MP_CAP_BREAK};
 use crate::tables::{self, Entry};
 use crate::translate::tr;
 
-/// A little-endian integer field. For per-character fields `offset` is Tidus's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Stat {
-    pub label: &'static str,
-    pub offset: usize,
-    pub size: usize,
-    /// Highest value the editor allows.
-    pub max: u32,
-}
+/// A character's number.
+pub use crate::schema::Field as Stat;
+pub use crate::schema::{
+    ABILITY_POINTS, ACCURACY, AGILITY, BASE_HP, BASE_MP, CURRENT_HP, CURRENT_MP, DEFENSE, ENEMIES_DEFEATED, EVASION, LUCK, MAGIC, MAGIC_DEFENSE, POISON_DAMAGE, SPHERE_LEVEL,
+    STRENGTH, TOTAL_AP,
+};
 
 impl Stat {
     /// The label without "Base": "HP" for "Base HP". In the user's language, so only for display.
     pub fn short(&self) -> &'static str {
         tr(self.label.trim_start_matches("Base "))
     }
-}
-
-const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat {
-    Stat { label, offset, size, max }
 }
 
 /// The characters' English names, in save order.
@@ -60,16 +53,16 @@ pub const YOJIMBO: usize = 14;
 pub const CINDY: usize = 15;
 
 /// What a character knows: one bit for each ability (`flags::CHARACTER_ABILITIES`), from Tidus's first byte.
-pub const ABILITIES_OFFSET: usize = 22090;
-pub const ABILITIES_LEN: usize = 12;
+pub const ABILITIES_OFFSET: usize = schema::ABILITIES.offset;
+pub const ABILITIES_LEN: usize = schema::ABILITIES.size;
 /// Effects of the abilities on what a character wears, right after what they know.
 pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
 
 /// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
-pub const OVERDRIVE_GAUGE: Stat = stat("Overdrive Gauge", 22085, 1, 100);
+pub use crate::schema::OVERDRIVE_GAUGE;
 /// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, but the game keeps an
 /// edited one through a battle and saving. Java let it be edited, as `write_gauge_max` does.
-pub const OVERDRIVE_GAUGE_MAX: Stat = stat("Overdrive Gauge Max", 22086, 1, 255);
+pub use crate::schema::OVERDRIVE_GAUGE_MAX;
 
 /// What the game stores as `OVERDRIVE_GAUGE_MAX`: 100, or 20 for an aeon (the same in every save checked).
 /// Every overdrive costs that much too, by the game's own command table.
@@ -78,28 +71,9 @@ pub fn overdrive_gauge_max(ch: usize) -> u32 {
 }
 
 /// Where the characters' numbers start. Each has `CHARACTER_STRIDE` bytes.
-pub const CHARACTERS_OFFSET: usize = 22032;
-pub const SPHERE_LEVEL: Stat = stat("Sphere Level", 22087, 1, 99);
+pub const CHARACTERS_OFFSET: usize = BASE_HP.offset;
 /// Java shows this as the "/ n" after Sphere Level.
-pub const SPHERE_LEVELS_USED: Stat = stat("Sphere Levels Used", 22088, 1, 255);
-pub const ABILITY_POINTS: Stat = stat("Ability Points", 22052, 4, 999_999);
-pub const ENEMIES_DEFEATED: Stat = stat("Enemies Defeated", 22112, 4, 999_999);
-pub const TOTAL_AP: Stat = stat("Total AP Earned", 22048, 4, 999_999_999);
-
-pub const CURRENT_HP: Stat = stat("Current HP", 22056, 4, HP_CAP_BREAK);
-pub const CURRENT_MP: Stat = stat("Current MP", 22060, 4, MP_CAP_BREAK);
-pub const BASE_HP: Stat = stat("Base HP", CHARACTERS_OFFSET, 4, HP_CAP_BREAK);
-pub const BASE_MP: Stat = stat("Base MP", 22036, 4, MP_CAP_BREAK);
-pub const STRENGTH: Stat = stat("Strength", 22040, 1, 255);
-pub const DEFENSE: Stat = stat("Defense", 22041, 1, 255);
-pub const MAGIC: Stat = stat("Magic", 22042, 1, 255);
-pub const MAGIC_DEFENSE: Stat = stat("Magic Defense", 22043, 1, 255);
-pub const AGILITY: Stat = stat("Agility", 22044, 1, 255);
-pub const LUCK: Stat = stat("Luck", 22045, 1, 255);
-pub const EVASION: Stat = stat("Evasion", 22046, 1, 255);
-pub const ACCURACY: Stat = stat("Accuracy", 22047, 1, 255);
-
-pub const POISON_DAMAGE: Stat = stat("Poison Damage %", 22083, 1, 255);
+pub use crate::schema::SPHERE_LEVELS_USED;
 
 /// Per-character numbers (verified: base HP/MP and the eight base stats match the game's
 /// published starting values), in the order the editor shows them. `STAT_GROUPS` splits them up.
@@ -121,10 +95,10 @@ pub static CHARACTER_STATS: &[Stat] = &[
     SPHERE_LEVELS_USED,
     ABILITY_POINTS,
     TOTAL_AP,
-    stat("Battles Fought", 22108, 4, 999_999),
+    schema::BATTLES_JOINED,
     ENEMIES_DEFEATED,
-    stat("Times Knocked Out", 22116, 4, 999_999),
-    stat("Overdrives Charged", 22120, 4, 999_999),
+    schema::KNOCKED_OUT,
+    schema::OVERDRIVES_CHARGED,
     POISON_DAMAGE,
 ];
 
@@ -137,14 +111,14 @@ pub static STAT_GROUPS: [&[Stat]; 4] = [CHARACTER_STATS.split_at(3).0, BASE_STAT
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
-pub const AFFECTION_OFFSET: usize = 108;
+pub const AFFECTION_OFFSET: usize = schema::AFFECTION.offset;
 pub const AFFECTION_CHARACTERS: usize = PARTY;
 
 fn affection_offset(ch: usize) -> Result<usize, String> {
     if ch >= AFFECTION_CHARACTERS {
         return Err("affection is only stored for the seven party members".into());
     }
-    Ok(AFFECTION_OFFSET + 4 * ch)
+    Ok(schema::AFFECTION.at(ch))
 }
 
 pub fn affection(save: &Save, ch: usize) -> Result<u32, String> {
@@ -155,14 +129,14 @@ pub fn set_affection(save: &mut Save, ch: usize, v: u32) -> Result<(), String> {
     save.set_uint(affection_offset(ch)?, 4, v)
 }
 
-pub const ACTIVATION_OFFSET: usize = 22072;
+pub const ACTIVATION_OFFSET: usize = schema::ACTIVATION.offset;
 /// Values of the activation byte (`tables::ACTIVATION`).
 pub const ENABLED: u8 = 17;
 pub const DISABLED: u8 = 16;
 pub const INACTIVATED: u8 = 0;
-pub const OVERDRIVE_MODE_OFFSET: usize = 22084;
+pub const OVERDRIVE_MODE_OFFSET: usize = schema::OVERDRIVE_MODE.offset;
 /// First byte of the overdrive modes learned, one bit per mode id.
-pub(crate) const OVERDRIVE_MODE_FLAGS_OFFSET: usize = 22164;
+pub(crate) const OVERDRIVE_MODE_FLAGS_OFFSET: usize = schema::MODES_LEARNED.offset;
 
 pub fn char_offset(base: usize, ch: usize) -> usize {
     base + CHARACTER_STRIDE * ch
@@ -253,7 +227,7 @@ pub fn set_character_flag(save: &mut Save, f: &Flag, ch: usize, on: bool) -> Res
 
 /// 18 consecutive bytes giving the character id in each party-order slot (0xFF = nobody). Only `actions::set_party`
 /// changes them.
-pub const PARTY_ORDER_OFFSET: usize = 15768;
+pub const PARTY_ORDER_OFFSET: usize = schema::PARTY_ORDER.offset;
 /// An empty party-order slot.
 pub const NOBODY: u8 = 0xFF;
 
@@ -378,12 +352,12 @@ pub fn listed_overdrive_modes(save: &Save, ch: usize) -> Vec<usize> {
 
 // ---------------------------------------------------------------- inventory
 
-pub const INVENTORY_SLOTS: usize = 112;
+pub const INVENTORY_SLOTS: usize = schema::ITEM_CODES.rows[0].0;
 /// Item codes: two bytes per slot, item index first then item type.
-pub const ITEM_CODES_OFFSET: usize = 16140;
+pub const ITEM_CODES_OFFSET: usize = schema::ITEM_CODES.offset;
 /// Quantities: one byte per slot (verified against both saves).
-pub const ITEM_QUANTITIES_OFFSET: usize = 16652;
-pub const MAX_QUANTITY: u8 = 99;
+pub const ITEM_QUANTITIES_OFFSET: usize = schema::ITEM_QUANTITIES.offset;
+pub const MAX_QUANTITY: u8 = schema::ITEM_QUANTITIES.max as u8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InventorySlot {

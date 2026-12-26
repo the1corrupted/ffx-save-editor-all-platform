@@ -8,13 +8,8 @@ use crate::tests::fixtures::later;
 fn nothing_is_missing_or_listed_twice() {
     let all = values();
     assert!(all.windows(2).all(|w| w[0].offset + w[0].size <= w[1].offset), "two values overlap");
-    let mapped = changes::mapped_bits();
-    let managed = |o: usize| {
-        let own = (FIRST_CHARACTER..CHARACTERS_END).contains(&o).then(|| FIRST_CHARACTER + (o - FIRST_CHARACTER) % CHARACTER_STRIDE);
-        MANAGED.iter().any(|r| r.contains(&o)) || own.is_some_and(|o| MANAGED_PER_CHARACTER.iter().any(|r| r.contains(&o)))
-    };
-    for (o, &bits) in mapped.iter().enumerate() {
-        assert_eq!(at(o).is_some(), bits != 0xFF && !managed(o), "byte {o}");
+    for (o, &bits) in schema::covered().iter().enumerate() {
+        assert_eq!(at(o).is_some(), bits != 0xFF, "byte {o}");
     }
     for v in all {
         assert_ne!(v.mapped, v.max(), "{}: the editor covers all of it", v.title());

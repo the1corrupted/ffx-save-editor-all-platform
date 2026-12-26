@@ -12,6 +12,7 @@ use crate::save::Save;
 use crate::bits::FlagState;
 use crate::chapter;
 use crate::misc_flags::JECHT_SHOT_CHALLENGE;
+use crate::schema;
 use crate::tables::{BLITZ_PLAYERS, BLITZ_TEAMS, BLITZ_TECHNIQUES};
 use crate::translate::{tr, trn};
 use std::ops::Range;
@@ -50,82 +51,49 @@ pub const TECH_SLOTS: usize = 5;
 /// checked; the others come from a published guide.
 pub const SLOT_LEVELS: [u32; TECH_SLOTS] = [3, 7, 12, 20, 30];
 
-pub const TEAM_SIZE: usize = 3252;
+pub const TEAM_SIZE: usize = schema::TEAM_SIZE.offset;
 /// Techniques 1 to 30 and 31 to 60, 4 bytes for each player.
-pub(crate) const KNOWN: [usize; 2] = [4652, 4892];
-pub(crate) const FOUND: [usize; 2] = [6732, 6972];
+pub(crate) const KNOWN: [usize; 2] = [schema::TECHS_KNOWN.at(0), schema::TECHS_KNOWN.at(1)];
+pub(crate) const FOUND: [usize; 2] = [schema::TECHS_FOUND.at(0), schema::TECHS_FOUND.at(1)];
 /// The size of `KNOWN` and of `FOUND`.
 pub(crate) const TECH_BYTES: usize = 2 * 4 * PLAYERS;
-const EQUIPPED: usize = 5266;
-pub const SLOTS: usize = 5566;
-const ROSTERS: usize = 5702;
+const EQUIPPED: usize = schema::TECHS_EQUIPPED.offset;
+pub const SLOTS: usize = schema::TECH_SLOTS_OPEN.offset;
+const ROSTERS: usize = schema::ROSTERS.offset;
 /// Total games won, over every league and tournament.
-pub const GAMES_WON: usize = 6034;
+pub const GAMES_WON: usize = schema::GAMES_WON.offset;
 /// Follows from the total games won (Java action 52, on every Apply).
-pub const RANK: usize = 5973;
-pub const LEAGUE_ROUND: usize = 5810;
+pub const RANK: usize = schema::BLITZ_RANK.offset;
+pub const LEAGUE_ROUND: usize = schema::LEAGUE_ROUND.offset;
 /// The league's six teams in order. All 0 in a save where no league has started.
 pub(crate) const LEAGUE_TEAMS: usize = 5778;
-pub const TOURNAMENT_STATUS: usize = 5855;
-const BRACKET: usize = 5784;
-/// Six places, then the winners.
-pub(crate) const BRACKET_LEN: usize = 14;
+pub const TOURNAMENT_STATUS: usize = schema::TOURNAMENT_STATUS.offset;
+const BRACKET: usize = schema::BRACKET.offset;
 /// Lines drawn on the bracket for matches already won.
-pub(crate) const MARKERS: usize = 5958;
-pub(crate) const MARKERS_LEN: usize = 14;
+const MARKERS: usize = schema::BRACKET_MARKERS.offset;
 
 /// A number kept for each player or each team.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Stat {
-    pub label: &'static str,
-    offset: usize,
-    pub size: usize,
-    pub max: u32,
-}
-
-const fn stat(label: &'static str, offset: usize, size: usize, max: u32) -> Stat {
-    Stat { label, offset, size, max }
-}
-
-pub const LEVEL: Stat = stat("Level", 5626, 1, 99);
-pub const EXPERIENCE: Stat = stat("Experience", 6036, 2, 9999);
-pub const CONTRACT: Stat = stat("Contract (games left)", 5974, 1, 255);
-pub const SALARY: Stat = stat("Salary per game", 6596, 2, 65535);
-pub const LEAGUE_GOALS: Stat = stat("League goals", 6356, 2, 65535);
-pub const TOURNAMENT_GOALS: Stat = stat("Tournament goals", 6476, 2, 65535);
-/// A league is ten games.
-pub const WINS: Stat = stat("Won", 5798, 1, 10);
-pub const LOSSES: Stat = stat("Lost", 5804, 1, 10);
+pub use crate::schema::Field as Stat;
+pub use crate::schema::{
+    LEAGUE_LOSSES as LOSSES, LEAGUE_WINS as WINS, PLAYER_CONTRACT as CONTRACT, PLAYER_EXPERIENCE as EXPERIENCE, PLAYER_LEAGUE_GOALS as LEAGUE_GOALS, PLAYER_LEVEL as LEVEL,
+    PLAYER_SALARY as SALARY, PLAYER_TOURNAMENT_GOALS as TOURNAMENT_GOALS,
+};
 
 /// The contract of a player who is never up for renewal: Tidus, and Wakka until he can be signed.
 pub const NO_LIMIT: u8 = 255;
 /// Games a player gets when signed without a contract. The editor's choice; edit it afterwards.
 const NEW_CONTRACT: u32 = 10;
 
-impl Stat {
-    pub fn offset(&self, i: usize) -> usize {
-        self.offset + self.size * i
-    }
-
-    pub fn read(&self, s: &Save, i: usize) -> u32 {
-        s.uint(self.offset(i), self.size).unwrap_or(0)
-    }
-
-    pub fn write(&self, s: &mut Save, i: usize, v: u32) -> R {
-        s.set_uint(self.offset(i), self.size, v.min(self.max))
-    }
-}
-
 /// Prizes, two bytes each: label and offset.
 pub const PRIZES: [(&str, usize); 8] = [
-    ("League, 1st place", 6716),
-    ("League, 2nd place", 6718),
-    ("League, 3rd place", 6720),
-    ("League, top scorer", 6728),
-    ("Tournament, 1st place", 6722),
-    ("Tournament, 2nd place", 6724),
-    ("Tournament, 3rd place", 6726),
-    ("Tournament, top scorer", 6730),
+    ("League, 1st place", schema::BLITZ_PRIZES.at(0)),
+    ("League, 2nd place", schema::BLITZ_PRIZES.at(1)),
+    ("League, 3rd place", schema::BLITZ_PRIZES.at(2)),
+    ("League, top scorer", schema::BLITZ_PRIZES.at(6)),
+    ("Tournament, 1st place", schema::BLITZ_PRIZES.at(3)),
+    ("Tournament, 2nd place", schema::BLITZ_PRIZES.at(4)),
+    ("Tournament, 3rd place", schema::BLITZ_PRIZES.at(5)),
+    ("Tournament, top scorer", schema::BLITZ_PRIZES.at(7)),
 ];
 
 /// Whether a prize code is an item, technique or overdrive. The Java list goes on with formations,
@@ -508,7 +476,7 @@ fn end_contract(s: &mut Save, p: usize) -> R {
     if p >= PLAYERS || unlimited(s, p) {
         return Ok(());
     }
-    CONTRACT.write(s, p, 0)
+    CONTRACT.write(s, p, 0).map(drop)
 }
 
 /// Tidus or Wakka without a limit on their contract.
@@ -708,7 +676,7 @@ pub fn set_status(s: &mut Save, status: u8) -> R {
 /// Java action 52: back to round 1 with the same teams, no winners and no tournament goals.
 pub fn reset_tournament(s: &mut Save) -> R {
     set_status(s, 20)?;
-    s.set(TOURNAMENT_GOALS.offset(0), &[0; 2 * PLAYERS])
+    s.set(TOURNAMENT_GOALS.offset, &[0; 2 * PLAYERS])
 }
 
 /// Make the winners agree with the teams, clear those from round `from` on, and refresh the teams of

@@ -2,99 +2,38 @@
 //! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
 
 use crate::bits::{Bit, MultiFlag};
-use crate::blitzball::GAMES_WON;
-use crate::chapter;
 use crate::misc_flags;
 use crate::save::Save;
-use crate::sphere::PARTY;
-use crate::tables::{self, Entry};
+use crate::schema;
+use std::ops::Deref;
 
+/// A value there is one of, with what goes along with writing it. Where it is and how it is stored is in `schema`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// Little-endian unsigned integer of `size` bytes.
-    Number { size: usize },
-    /// Single byte chosen from a table.
-    Choice(&'static [Entry]),
-    /// 32-bit little-endian IEEE float holding a whole number (the game keeps the O'aka total
-    /// this way: 700 gil is stored as 00 00 2F 44). The Java editor also reads it as a float
-    /// (`NumericInputField.a(true)`).
-    Float32,
-}
+pub struct Field(pub(crate) schema::Field);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Field {
-    pub label: &'static str,
-    pub offset: usize,
-    pub kind: Kind,
-    /// Editor-side limit; 0 means "whatever fits".
-    pub limit: u32,
-}
+impl Deref for Field {
+    type Target = schema::Field;
 
-const fn num(label: &'static str, offset: usize, size: usize) -> Field {
-    Field { label, offset, kind: Kind::Number { size }, limit: 0 }
-}
-pub(crate) const fn num_max(label: &'static str, offset: usize, size: usize, limit: u32) -> Field {
-    Field { label, offset, kind: Kind::Number { size }, limit }
-}
-const fn choice(label: &'static str, offset: usize, t: &'static [Entry]) -> Field {
-    Field { label, offset, kind: Kind::Choice(t), limit: 0 }
+    fn deref(&self) -> &schema::Field {
+        &self.0
+    }
 }
 
 impl Field {
-    /// The most that can be entered.
-    pub fn max(&self) -> u32 {
-        if self.limit != 0 {
-            return self.limit;
-        }
-        match self.kind {
-            Kind::Number { size: 4 } => u32::MAX,
-            Kind::Number { size } => (1u32 << (8 * size)) - 1,
-            Kind::Choice(_) => 255,
-            // Largest whole number an f32 holds exactly.
-            Kind::Float32 => 16_777_216,
-        }
-    }
-
-    /// The most that is nothing to worry about in a save. The game counts gil and battles up to one digit more than the
-    /// editor offers.
-    pub fn highest(&self) -> u32 {
-        if [GIL, BATTLES_FOUGHT].contains(&self.offset) { 999_999_999 } else { self.max() }
-    }
-
     pub fn read(&self, save: &Save) -> Result<u32, String> {
-        match self.kind {
-            Kind::Number { size } => save.uint(self.offset, size),
-            Kind::Choice(_) => Ok(save.u8(self.offset)? as u32),
-            Kind::Float32 => {
-                let f = f32::from_bits(save.uint(self.offset, 4)?);
-                Ok(if f.is_finite() && f > 0.0 { f.round().min(u32::MAX as f32) as u32 } else { 0 })
-            }
-        }
+        save.get(self.offset, self.size)?;
+        Ok(self.0.read(save, 0))
     }
 
-    /// How many bytes it takes up.
-    pub fn size(&self) -> usize {
-        match self.kind {
-            Kind::Number { size } => size,
-            Kind::Choice(_) => 1,
-            Kind::Float32 => 4,
-        }
-    }
-
-    /// Up to `highest`, so that cloning a value from another save keeps it.
+    /// Returns the stored value.
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
-        let v = v.min(self.highest());
-        match self.kind {
+        let v = self.0.write(save, 0, v)?;
+        if self.0 == schema::GAMES_WON {
             // The blitzball rank goes with it.
-            Kind::Number { .. } if self.offset == GAMES_WON => crate::blitzball::set_games_won(save, v)?,
-            Kind::Number { size } => {
-                save.set_uint(self.offset, size, v)?;
-                if let Some((_, copy)) = THEATER_SPHERES.iter().find(|t| t.0 == self.offset) {
-                    save.set_uint(*copy, size, v)?;
-                }
-            }
-            Kind::Choice(_) => save.set(self.offset, &[v as u8])?,
-            Kind::Float32 => save.set_uint(self.offset, 4, (v as f32).to_bits())?,
+            crate::blitzball::set_games_won(save, v)?;
+        }
+        if let Some((_, copy)) = THEATER_SPHERES.iter().find(|t| t.0 == self.0) {
+            copy.write(save, 0, v)?;
         }
         Ok(v)
     }
@@ -106,17 +45,14 @@ pub struct Group {
     pub flags: &'static [MultiFlag],
 }
 
-pub const GAME_TIME: usize = 252;
-pub const BATTLES_FOUGHT: usize = 15700;
-pub(crate) const GIL: usize = 15752;
+pub const GAME_TIME: usize = schema::GAME_TIME.offset;
+pub const BATTLES_FOUGHT: usize = schema::BATTLES_FOUGHT.offset;
+pub(crate) const GIL: usize = schema::GIL.offset;
 
 /// The game time in seconds.
 pub fn game_time(save: &Save) -> u32 {
     save.uint(GAME_TIME, 4).unwrap_or(0)
 }
-
-/// The seven party members, for the "Overworld Character (Luca)" choice (Java `this.bd`).
-static PARTY_SEVEN: &[Entry] = tables::PARTY_MEMBERS.split_at(PARTY).0;
 
 // The lists below aren't from the Java editor. They hold only what several saves and another source agree on. The bits
 // next to them that are less certain are in `unmapped`.
@@ -214,67 +150,61 @@ static TIPS: &[MultiFlag] = one_bit![
 /// The numbers in the row at the top of the Misc / Flags tab.
 pub const GENERAL: Group = Group {
     title: "General",
-    fields: &[num_max("Gil", GIL, 4, 99_999_999), num_max("Battles Fought", BATTLES_FOUGHT, 4, 99_999_999), num("Play Time (seconds)", GAME_TIME, 4)],
+    fields: &[Field(schema::GIL), Field(schema::BATTLES_FOUGHT), Field(schema::GAME_TIME)],
     flags: &[],
 };
 pub const RECORDS: Group = Group {
     title: "Records",
-    fields: &[
-        Field { label: "Gil Donated to O'aka", offset: 3168, kind: Kind::Float32, limit: 0 },
-        num("Gil Spent on Bribes", 15860, 4),
-        num("Rikku's Successful Steals", 15856, 4),
-        num("Tidus Overdrive Count", 15852, 4),
-    ],
+    fields: &[Field(schema::OAKA_GIL), Field(schema::BRIBES), Field(schema::STEALS), Field(schema::TIDUS_OVERDRIVES)],
     flags: &[],
 };
 /// On Yojimbo's screen in the Characters tab. The first starts at 128. The second looks like the answer
 /// given to him (712) minus one, but only three playthroughs show that, one of them doubtful, so it isn't confirmed.
 pub const YOJIMBO: Group = Group {
     title: "Yojimbo",
-    fields: &[num("Yojimbo Compatibility", 15844, 1), choice("Yojimbo Compatibility Mode", 15848, tables::YOJIMBO_MODES)],
+    fields: &[Field(schema::YOJIMBO_COMPATIBILITY), Field(schema::YOJIMBO_MODE)],
     flags: &[],
 };
 pub const LOCATION: Group = Group {
     title: "Location",
-    fields: &[num("Story Progress", chapter::STORY, 2), num("Room Number", chapter::ROOMS[0], 2), num("Spawn Point", chapter::ENTRANCE, 1)],
+    fields: &[Field(schema::STORY), Field(schema::ROOM), Field(schema::ENTRANCE)],
     flags: &[],
 };
-pub const STORY: Group = Group { title: "Story", fields: &[choice("Overworld Character (Luca)", 887, PARTY_SEVEN)], flags: misc_flags::STORY };
+pub const STORY: Group = Group { title: "Story", fields: &[Field(schema::OVERWORLD_CHARACTER)], flags: misc_flags::STORY };
 pub const OPTIONAL_BOSSES: Group = Group { title: "Optional Bosses", fields: &[], flags: misc_flags::OPTIONAL_BOSSES };
 pub const LIGHTNING_DODGING: Group = Group {
     title: "Lightning Dodging",
-    fields: &[num("Total Struck Towards", 1084, 2), num("Total Dodges", 1086, 2), num("Consecutive Dodges", 1088, 2)],
+    fields: &[Field(schema::LIGHTNING_STRUCK), Field(schema::LIGHTNING_DODGED), Field(schema::LIGHTNING_IN_A_ROW)],
     flags: LIGHTNING_PRIZES,
 };
-/// The best times take three fields each: minutes, seconds and hundredths.
 pub const CHOCOBO_TRAINING: Group = Group {
     title: "Chocobo Training",
     fields: &[
-        num("Wobbly: best time min", 724, 1), num("Wobbly: sec", 725, 1), num("Wobbly: 1/100 s", 726, 1),
-        num("Dodger: best time min", 727, 1), num("Dodger: sec", 728, 1), num("Dodger: 1/100 s", 729, 1),
-        num("Hyper Dodger: best time min", 730, 1), num("Hyper Dodger: sec", 731, 1), num("Hyper Dodger: 1/100 s", 732, 1),
-        num("Catcher: best time min", 733, 1), num("Catcher: sec", 734, 1), num("Catcher: 1/100 s", 735, 1),
+        Field(schema::WOBBLY_MIN), Field(schema::WOBBLY_SEC), Field(schema::WOBBLY_HUNDREDTHS),
+        Field(schema::DODGER_MIN), Field(schema::DODGER_SEC), Field(schema::DODGER_HUNDREDTHS),
+        Field(schema::HYPER_DODGER_MIN), Field(schema::HYPER_DODGER_SEC), Field(schema::HYPER_DODGER_HUNDREDTHS),
+        Field(schema::CATCHER_MIN), Field(schema::CATCHER_SEC), Field(schema::CATCHER_HUNDREDTHS),
     ],
     flags: misc_flags::CHOCOBO_TRAINING,
 };
 pub const CACTUAR_VILLAGE: Group = Group {
     title: "Cactuar Village",
-    fields: &[choice("Status", 3267, tables::CACTUAR_QUEST_STATUS), num("Successful Missions", 3269, 1)],
+    fields: &[Field(schema::CACTUAR_STATUS), Field(schema::CACTUAR_MISSIONS)],
     flags: &[],
 };
 /// How many music and movie spheres are owned. Both lists unlock in order, so the save holds only the totals, each of them twice.
 pub const SPHERE_THEATER: Group = Group {
     title: "Luca Sphere Theater",
-    fields: &[num_max("Music Spheres", THEATER_SPHERES[0].0, 1, 71), num_max("Movie Spheres", THEATER_SPHERES[1].0, 1, 50)],
+    fields: &[Field(THEATER_SPHERES[0].0), Field(THEATER_SPHERES[1].0)],
     flags: &[],
 };
 /// Where each total is, and its second copy.
-pub(crate) const THEATER_SPHERES: [(usize, usize); 2] = [(895, 906), (896, 907)];
+const THEATER_SPHERES: [(schema::Field, schema::Field); 2] = [(schema::MUSIC_SPHERES, schema::MUSIC_SPHERES_COPY), (schema::MOVIE_SPHERES, schema::MOVIE_SPHERES_COPY)];
 pub const TEMPLE_TREASURES: Group = Group { title: "Temple Treasures for Anima", fields: &[], flags: misc_flags::CLOISTERS };
-pub const BLITZBALL: Group = Group { title: "Blitzball", fields: &[num("Games Won", GAMES_WON, 2)], flags: misc_flags::BLITZBALL };
+pub const BLITZBALL: Group = Group { title: "Blitzball", fields: &[Field(schema::GAMES_WON)], flags: misc_flags::BLITZBALL };
 pub const CELESTIAL_WEAPONS: Group = Group { title: "Celestial Weapons", fields: &[], flags: WEAPON_STEPS };
 pub const OPTIONAL_AEONS: Group = Group { title: "Optional Aeons", fields: &[], flags: AEONS_OBTAINED };
-pub const JECHT_SPHERES: Group = Group { title: "Jecht's Spheres", fields: &[num("Number Found", 3263, 1)], flags: SPHERES_FOUND };
+pub const JECHT_SPHERES: Group = Group { title: "Jecht's Spheres", fields: &[Field(schema::JECHT_SPHERES)], flags: SPHERES_FOUND };
 pub const AIRSHIP: Group = Group { title: "Airship Destinations", fields: &[], flags: AIRSHIP_DESTINATIONS };
 pub const SETTINGS: Group = Group { title: "Game Settings", fields: &[], flags: CONFIG };
 pub const SAVE_SPHERE_TIPS: Group = Group { title: "Save Sphere Tips Seen", fields: &[], flags: TIPS };
@@ -299,8 +229,8 @@ pub static GROUPS: &[Group] = &[
 /// encoding, plus the terminator, so the text takes at most bytes 0..=16 of the slot.
 /// Verified on both real saves: "Tidus" at 25484, "Yuna" at 25504, ... "Mindy" at 25824, which
 /// ends right before the second CRC slot at 25844.
-pub const NAMES_OFFSET: usize = 25484;
-pub const NAME_SLOT: usize = 20;
+pub const NAMES_OFFSET: usize = schema::NAMES.offset;
+pub const NAME_SLOT: usize = schema::NAMES.size;
 pub const NAME_MAX_CHARS: usize = 16;
 /// Within a slot: the language the name was written in (same values as the save's own).
 pub const NAME_LANGUAGE: usize = 18;

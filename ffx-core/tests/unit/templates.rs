@@ -5,7 +5,7 @@
 //! The editor's own text comes from the source, wherever it is marked for translation. The game's words come from the
 //! tables. A text in both is only in `game.pot`, because one text has one translation.
 
-use crate::{actions, blitzball, chapter, edit, flags, misc, misc_flags, monsters, sphere, supplies, tables, translate, unmapped};
+use crate::{actions, blitzball, chapter, edit, flags, misc, misc_flags, monsters, schema, sphere, supplies, tables, translate, unmapped};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -130,7 +130,7 @@ fn editor() -> Texts {
         out.words(place, [g.title]);
         for f in g.fields {
             out.words(place, [f.label]);
-            if let misc::Kind::Choice(table) = f.kind {
+            if let schema::Kind::Code(table) = f.kind {
                 out.words(place, table.iter().map(|e| e.name));
             }
         }
@@ -143,6 +143,9 @@ fn editor() -> Texts {
     out.words(place, [LEVEL, EXPERIENCE, CONTRACT, SALARY, LEAGUE_GOALS, TOURNAMENT_GOALS, WINS, LOSSES].map(|s| s.label));
     out.words(place, blitzball::POSITIONS.into_iter().chain(blitzball::PRIZES.map(|p| p.0)));
     out.words(place, [tables::BLITZ_LEAGUE_STATUS, tables::BLITZ_TOURNAMENT_STATUS].into_iter().flatten().map(|e| e.name));
+    // A field that has no tab yet shows in the list of changes.
+    let new: Vec<_> = schema::fields().filter(|f| f.role == schema::Role::Edited).map(|f| f.label).filter(|l| !out.0.iter().any(|t| t.text == *l)).collect();
+    out.words("ffx-core/src/schema.rs", new);
     let place = "ffx-core/src/unmapped.rs";
     out.words(place, unmapped::GROUPS.iter().map(|g| g.title));
     out.words(place, unmapped::NAMED.iter().chain(unmapped::PER_CHARACTER).flat_map(|n| [n.name, n.note]));

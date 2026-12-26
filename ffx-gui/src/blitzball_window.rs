@@ -166,7 +166,7 @@ fn scroll(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
 
 /// A drag field for a player's or team's number. Returns the new value if it changed.
 fn stat(ui: &mut Ui, save: &Save, f: &Stat, i: usize) -> Option<u32> {
-    number(ui, f.read(save, i), f.max, f.offset(i), f.size)
+    number(ui, f.read(save, i), f.max, f.at(i), f.size)
 }
 
 fn team_name(t: Option<usize>) -> &'static str {
@@ -272,7 +272,7 @@ fn stats(ui: &mut Ui, st: &mut State, save: &mut Save, p: usize, team: Option<us
                     return;
                 }
                 if let Some(v) = stat(ui, save, &f, p) {
-                    st.did(f.write(save, p, v), "");
+                    st.did(f.write(save, p, v).map(drop), "");
                 }
                 if f == blitz::EXPERIENCE {
                     ui.label(RichText::new(tr("doesn't follow the level")).small().color(MUTED)).on_hover_text(tr("The experience each level needs isn't known, so the two are set separately."));
@@ -486,7 +486,7 @@ fn standings(ui: &mut Ui, st: &mut State, save: &mut Save) {
             ui.label(tr(blitz::TEAMS[t]));
             for f in [blitz::WINS, blitz::LOSSES] {
                 if let Some(v) = stat(ui, save, &f, t) {
-                    st.did(f.write(save, t, v), "");
+                    st.did(f.write(save, t, v).map(drop), "");
                 }
             }
             ui.end_row();

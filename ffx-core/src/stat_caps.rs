@@ -24,8 +24,7 @@ const BREAK_MP: [u8; 2] = eq::ability_code(24);
 
 /// The most HP and MP the character has, with nodes and armor. The game works them out again when it
 /// loads a save, and shows them next to the current HP and MP.
-pub const MAX_HP: Stat = Stat { label: "Max HP", offset: 22064, size: 4, max: HP_CAP_BREAK };
-pub const MAX_MP: Stat = Stat { label: "Max MP", offset: 22068, size: 4, max: MP_CAP_BREAK };
+pub use crate::schema::{MAX_HP, MAX_MP};
 /// HP +5%, +10%, +20% and +30% by the first byte of their code.
 const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
 const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];

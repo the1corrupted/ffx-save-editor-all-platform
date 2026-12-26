@@ -26,7 +26,8 @@ fn each_aeon_has_a_summoned_flag_and_the_sisters_share_one() {
 #[test]
 fn a_chapter_skip_keeps_who_was_summoned() {
     use crate::{chapter, new_save, sphere::Grid};
-    let all = |s: &Save| s.buf[COMMANDS_USED..COMMANDS_USED + COMMANDS_LEN * CHARACTER_COUNT].to_vec();
+    // The commands everyone used, 44 bytes each.
+    let all = |s: &Save| s.buf[24692..][..44 * CHARACTER_COUNT].to_vec();
     let chapters = chapter::all();
     for start in [new_save::build(Grid::Standard).unwrap(), new_save::build(Grid::Expert).unwrap(), later()] {
         for flip in [false, true] {

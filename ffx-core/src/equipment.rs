@@ -32,26 +32,28 @@
 
 use crate::edit::NOBODY;
 use crate::save::Save;
+use crate::schema;
 use crate::sphere::PARTY;
 use crate::tables::{self, Entry};
 use crate::translate::tr;
 
-pub const BASE: usize = 17628;
-pub const RECORD_LEN: usize = 22;
-pub const RECORDS: usize = 200;
+pub const BASE: usize = schema::GEAR_NAME.offset;
+pub const RECORD_LEN: usize = schema::GEAR_NAME.rows[0].1;
+pub const RECORDS: usize = schema::GEAR_NAME.rows[0].0;
 
+// Where each value is within a record.
 pub const NAME: usize = 0;
-pub const OCCUPIED: usize = 2;
-pub const OWNER: usize = 4;
-pub const KIND: usize = 5;
-pub const EQUIPPED_ON: usize = 6;
-pub const DAMAGE_FORMULA: usize = 8;
-pub const ATTACK_POWER: usize = 9;
-pub const CRITICAL: usize = 10;
-pub const CAPACITY: usize = 11;
-pub const APPEARANCE: usize = 12;
-pub const AUTO_ABILITY: usize = 14;
-pub const AUTO_ABILITY_SLOTS: usize = 4;
+pub const OCCUPIED: usize = schema::GEAR_OCCUPIED.offset - BASE;
+pub const OWNER: usize = schema::GEAR_OWNER.offset - BASE;
+pub const KIND: usize = schema::GEAR_ARMOR.offset - BASE;
+pub const EQUIPPED_ON: usize = schema::GEAR_EQUIPPED_ON.offset - BASE;
+pub const DAMAGE_FORMULA: usize = schema::GEAR_FORMULA.offset - BASE;
+pub const ATTACK_POWER: usize = schema::GEAR_ATTACK_POWER.offset - BASE;
+pub const CRITICAL: usize = schema::GEAR_CRITICAL.offset - BASE;
+pub const CAPACITY: usize = schema::GEAR_CAPACITY.offset - BASE;
+pub const APPEARANCE: usize = schema::GEAR_LOOK.offset - BASE;
+pub const AUTO_ABILITY: usize = schema::GEAR_ABILITIES.offset - BASE;
+pub const AUTO_ABILITY_SLOTS: usize = schema::GEAR_ABILITIES.rows[1].0;
 
 /// Damage formula, attack power and critical hit +% of nearly all gear in the game, armor and the aeons' too. Only celestial
 /// weapons have another formula, one of `CELESTIAL_FORMULAS`, and only what some enemies drop has other numbers.
@@ -318,12 +320,9 @@ pub fn can_equip_on(r: &Record, character: u8) -> bool {
     character == NOBODY || character == r.owner()
 }
 
-/// Tidus's equipped weapon and armor: one byte each holding a record index. Add 148 per character.
-const WORN_WEAPON: usize = 22073;
-
 /// Where a character's block stores the record index of the weapon or armor they wear.
 pub fn worn_offset(character: usize, armor: bool) -> usize {
-    crate::edit::char_offset(WORN_WEAPON, character) + armor as usize
+    schema::WORN.at_place(character, armor as usize)
 }
 
 /// The character whose block points at this record as worn gear of its type, if any.

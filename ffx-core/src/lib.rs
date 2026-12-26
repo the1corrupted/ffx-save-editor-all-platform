@@ -33,6 +33,7 @@ pub mod overdrives;
 pub mod platform;
 pub mod save;
 pub mod saves_folder;
+pub mod schema;
 pub mod session;
 pub mod shortcuts;
 pub mod sphere;

@@ -1,25 +1,20 @@
 //! The values in a save that no other part of the editor covers, with what is known about each.
 //!
-//! What the editor does cover comes from `changes::mapped_bits`, so a field added to the editor leaves this
-//! list by itself. `NAMED` holds the values someone has an idea about. All the other bytes are listed without a
-//! name.
+//! What the editor does cover comes from `schema`, so a field added there leaves this list by itself.
+//! `NAMED` holds the values someone has an idea about. All the other bytes are listed without a name.
 //!
 //! Most names are from Karifean/FFXDataParser (MIT), which reads them from the game's scripts. Its offsets are 64
 //! lower. The others come from comparing saves and other research; docs/DEVELOPMENT.md has the details.
 
 use crate::actions;
 use crate::bits::RUSTY_SWORD_FLAGS;
-use crate::blitzball;
-use crate::changes;
+use crate::blitzball::LEAGUE_TEAMS;
 use crate::chapter;
 use crate::edit::{self, CHARACTERS, CHARACTER_COUNT};
-use crate::equipment;
 use crate::flags::CHARACTER_STRIDE;
-use crate::language;
-use crate::misc::{NAMES_OFFSET, NAME_SLOT};
 use crate::monsters;
-use crate::save::{Save, CRC_FIELD_A, CRC_FIELD_B, KEY, KEY_OFFSET, MARKER_OFFSET, SAVE_LEN};
-use crate::sphere;
+use crate::save::{Save, SAVE_LEN};
+use crate::schema;
 use crate::translate::{PerLanguage, tr};
 use std::ops::Range;
 
@@ -297,7 +292,7 @@ pub(crate) static NAMED: &[Named] = &[
     partly(MATCH, 5760, 1, "Second half", "0 or 1."),
     partly(MATCH, 5761, 1, "Marked player #", "").times(16),
     partly(MATCH, 5777, 1, "Opponent", "Teams: 0 Goers, 1 Beasts, 2 Psyches, 3 Fangs, 4 Glories, 5 Aurochs."),
-    partly(MATCH, blitzball::LEAGUE_TEAMS, 1, "League line-up, team #", "").times(6),
+    partly(MATCH, LEAGUE_TEAMS, 1, "League line-up, team #", "").times(6),
     partly(MATCH, 5811, 1, "Current matches, team #", "In pairs.").times(6),
     partly(MATCH, 5817, 1, "Which match is the Aurochs'", ""),
     partly(MATCH, 5818, 1, "Kind of game", "0 league, 1 tournament, 2 exhibition, 3 tutorial, 4 team data, 5 cancel, 6 reset data."),
@@ -333,28 +328,6 @@ pub(crate) static PER_CHARACTER: &[Named] = &[
     partly(PARTY, 22104, 1, "Effects of worn abilities, part 3", "The game works it out again. Bits 1 and 5 are Triple Overdrive and Triple AP."),
 ];
 
-/// Bytes that aren't listed although a bit or more of them belongs to no field. The editor or the game keeps them
-/// in step with something else, or they are padding inside a list the editor covers.
-const MANAGED: &[Range<usize>] = &[
-    CRC_FIELD_A..CRC_FIELD_A + 2,
-    CRC_FIELD_B..CRC_FIELD_B + 2,
-    KEY_OFFSET..KEY_OFFSET + KEY.len(),
-    MARKER_OFFSET..MARKER_OFFSET + 1,
-    language::LANGUAGE_OFFSET..language::LANGUAGE_OFFSET + 1,
-    language::ENGLISH_OPTION_BYTE..language::ENGLISH_OPTION_BYTE + 1,
-    language::ENGLISH_OPTION_BIT..language::ENGLISH_OPTION_BIT + 1,
-    // Techniques: 30 of every 32 bits.
-    blitzball::KNOWN[0]..blitzball::KNOWN[0] + blitzball::TECH_BYTES,
-    blitzball::FOUND[0]..blitzball::FOUND[0] + blitzball::TECH_BYTES,
-    sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS,
-    sphere::LINKS..sphere::LINKS + sphere::LINK_COUNT,
-    equipment::BASE..equipment::BASE + equipment::RECORD_LEN * equipment::RECORDS,
-    NAMES_OFFSET..NAMES_OFFSET + NAME_SLOT * CHARACTER_COUNT,
-];
-
-/// The abilities and overdrive modes learned, of every character, from Tidus's offset.
-const MANAGED_PER_CHARACTER: &[Range<usize>] = &[edit::ABILITIES_OFFSET..edit::EFFECTS_OFFSET, edit::OVERDRIVE_MODE_FLAGS_OFFSET..edit::OVERDRIVE_MODE_FLAGS_OFFSET + 3];
-
 /// Every value the rest of the editor doesn't cover, in order of address. No two overlap.
 pub fn values() -> &'static [Value] {
     // The names and notes are in the user's language.
@@ -369,14 +342,7 @@ pub fn at(offset: usize) -> Option<&'static Value> {
 }
 
 fn build() -> Vec<Value> {
-    let mut mapped = changes::mapped_bits();
-    let shift = |r: &Range<usize>, ch: usize| r.start + CHARACTER_STRIDE * ch..r.end + CHARACTER_STRIDE * ch;
-    let of_characters = (0..CHARACTER_COUNT).flat_map(|ch| MANAGED_PER_CHARACTER.iter().map(move |r| shift(r, ch)));
-    for r in MANAGED.iter().cloned().chain(of_characters) {
-        mapped[r].fill(0xFF);
-    }
-    // Which grid it is. The sphere grid window reads it, but nothing in the editor changes it.
-    mapped[sphere::GRID_FLAGS] |= 0b1100_0000;
+    let mapped = schema::covered();
     let mask = |offset: usize, size: usize| (0..size).fold(0u32, |m, i| m | (mapped[offset + i] as u32) << (8 * i));
 
     let mut all = vec![];
