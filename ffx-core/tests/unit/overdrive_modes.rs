@@ -70,3 +70,55 @@ fn the_number_and_the_learned_bit_follow_each_other() {
     counts.set_learned(&mut s, 0, warrior, false).unwrap();
     assert!(count(&s, 0, warrior) == 7 && !learned(&s), "the typed count comes back");
 }
+
+/// Healer (id 3) and Tactician (4) aren't learned yet, Warrior (0) is.
+#[test]
+fn picking_a_mode_learns_it_until_another_is_picked() {
+    let (mut s, mut counts) = (later(), Counts::default());
+    let start = s.clone();
+    let old = edit::overdrive_mode(&s, 0).unwrap();
+    let learned = |s: &Save, i: usize| character_flag(s, &OVERDRIVE_MODE_FLAGS[i], 0).unwrap();
+    let (warrior, healer, tactician) = (1, 3, 4);
+    assert_eq!([warrior, healer, tactician].map(|i| learned(&s, i)), [true, false, false]);
+
+    counts.pick(&mut s, 0, 3).unwrap();
+    counts.pick(&mut s, 0, 3).unwrap();
+    assert!(learned(&s, healer) && count(&s, 0, healer) == 0);
+    counts.pick(&mut s, 0, 4).unwrap();
+    assert!(!learned(&s, healer) && learned(&s, tactician));
+    counts.pick(&mut s, 0, 0).unwrap();
+    assert!(learned(&s, warrior) && !learned(&s, tactician));
+    counts.pick(&mut s, 0, old).unwrap();
+    assert!(s.bytes() == start.bytes(), "a mode that was learned already stays learned");
+
+    // One learned in another way since stays, with its count remembered.
+    counts.pick(&mut s, 0, 3).unwrap();
+    actions::get_all_overdrive_modes(&mut s, &mut counts, 0).unwrap();
+    counts.pick(&mut s, 0, old).unwrap();
+    assert!(learned(&s, healer));
+    counts.set_learned(&mut s, 0, healer, false).unwrap();
+    assert_eq!(count(&s, 0, healer), 80);
+
+    // A count typed in for the mode in use stays too.
+    counts.pick(&mut s, 0, 3).unwrap();
+    counts.set_count(&mut s, 0, healer, 5).unwrap();
+    counts.pick(&mut s, 0, old).unwrap();
+    assert!(!learned(&s, healer) && count(&s, 0, healer) == 5);
+}
+
+#[test]
+fn the_unusual_modes_leave_the_counters_alone() {
+    let (mut s, mut counts) = (later(), Counts::default());
+    let start = s.clone();
+    let old = edit::overdrive_mode(&s, 0).unwrap();
+    for id in 17..=22 {
+        counts.pick(&mut s, 0, id).unwrap();
+        assert_eq!(edit::overdrive_mode(&s, 0), Ok(id));
+        for i in 0..OVERDRIVE_MODE_FLAGS.len() {
+            assert_eq!(count(&s, 0, i), count(&start, 0, i));
+        }
+        assert_eq!(s.bit(22166, usize::from(id) - 16), Ok(id < 20));
+    }
+    counts.pick(&mut s, 0, old).unwrap();
+    assert!(s.bytes() == start.bytes());
+}

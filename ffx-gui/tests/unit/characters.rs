@@ -307,16 +307,16 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     t.click("Advanced");
     // It unfolds over a few frames.
     (0..3).for_each(|_| drop(t.shown()));
-    assert!(!t.app.chars.gauge_override);
+    assert!(!t.app.chars.advanced_override);
     t.click("Advanced Override");
-    assert!(t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(t.app.chars.advanced_override && !t.app.unsaved());
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 200));
     t.app.save();
     assert!(!t.app.unsaved(), "{}", t.app.status);
     assert_eq!(max(&t), 200);
     t.open("ffx_012");
-    assert!(!t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(!t.app.chars.advanced_override && !t.app.unsaved());
     let found = warnings::list(t.app.opened());
     assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
     t.app.save();
@@ -357,6 +357,65 @@ fn an_overdrive_mode_gets_its_count_back() {
     assert_eq!(healer(&t), (0, true));
     t.click_start("Healer");
     assert_eq!(healer(&t), (80, false));
+}
+
+/// Picking a mode learns it, and going back to the one before restores the save. So does undo.
+#[test]
+fn picking_an_overdrive_mode_learns_it() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let old = tables::OVERDRIVE_MODES.iter().find(|e| e.id() == edit::overdrive_mode(&start, 0).unwrap()).unwrap().name;
+    let state = |t: &Test| (edit::overdrive_mode(t.app.opened(), 0).unwrap(), t.app.opened().uint(22130, 2).unwrap(), t.app.opened().bit(22164, 3).unwrap());
+    pick_mode(&mut t, "Healer");
+    assert_eq!(state(&t), (3, 0, true));
+    let picked = t.app.opened().clone();
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    // Undo and redo take what is remembered along.
+    t.undo();
+    assert!(t.app.opened().bytes() == picked.bytes());
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    t.undo();
+    t.undo();
+    assert!(t.app.opened().bytes() == start.bytes());
+}
+
+/// Advanced Override offers the party the modes nobody learns, and an aeon nothing.
+#[test]
+fn advanced_override_offers_every_overdrive_mode() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let at = mode_box(&mut t);
+    assert!(!offered(&mut t, at).iter().any(|l| l.contains("Aeons Only")));
+    t.app.chars.advanced_override = true;
+    let all = offered(&mut t, at);
+    assert!(all.iter().any(|l| l == "⚠ Aeons Only") && all.iter().any(|l| l == "⚠ Boss") && all.iter().any(|l| l == "Healer"), "{all:?}");
+    pick_mode(&mut t, "⚠ Aeons Only");
+    let s = t.app.opened();
+    assert_eq!((edit::overdrive_mode(s, 0), s.bit(22166, 3), s.uint(22162, 2)), (Ok(19), Ok(true), Ok(65535)));
+    let old = tables::OVERDRIVE_MODES.iter().find(|e| e.id() == edit::overdrive_mode(&start, 0).unwrap()).unwrap().name;
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    t.app.chars.ch = edit::FIRST_AEON;
+    assert!(!t.texts().iter().any(|text| text == "Overdrive Mode"));
+}
+
+/// Inside the box beside "Overdrive Mode".
+fn mode_box(t: &mut Test) -> Pos2 {
+    let shapes = t.frame_with_shapes(vec![]).1;
+    texts(&shapes).into_iter().find(|(text, _)| text == "Overdrive Mode").unwrap().1.right_center() + vec2(40.0, 0.0)
+}
+
+fn pick_mode(t: &mut Test, name: &str) {
+    let at = mode_box(t);
+    let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
+    t.tap(at);
+    // The list is on top of the check boxes with the same names. It may be longer than its window, so search.
+    t.frame(vec![Event::Text(name.trim_start_matches("⚠ ").into())]);
+    t.frame(vec![]);
+    let row = t.shown().into_iter().find(|t| !before.contains(&t.id) && t.label == name).unwrap_or_else(|| panic!("no {name}"));
+    t.tap(row.rect.center());
 }
 
 /// The ↔ between the party slots that can be clicked, from the left.

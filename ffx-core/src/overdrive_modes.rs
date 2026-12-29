@@ -2,7 +2,7 @@
 //! more times the character has to do the mode's action, 0 once it is learned. In every real save seen, a mode
 //! is learned exactly when its counter is 0, so changing one here changes the other.
 
-use crate::edit::{char_offset, character_flag, set_character_flag, PARTY_MODES};
+use crate::edit::{self, char_offset, character_flag, set_character_flag, CHARACTER_COUNT, PARTY_MODES};
 use crate::flags::{OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use crate::save::Save;
 use std::collections::HashMap;
@@ -38,21 +38,52 @@ pub(crate) fn left(s: &Save, ch: usize, i: usize) -> Result<u32, String> {
     s.uint(off, size)
 }
 
-/// The counters of modes that the editor marked as learned, from before it did, by character and mode
-/// (an index into `OVERDRIVE_MODE_FLAGS`). They aren't in the save, so they last until another one is opened.
+/// What the editor remembers to take back a learned mode. A mode is an index into `OVERDRIVE_MODE_FLAGS`.
+/// None of it is in the save, so it lasts until another one is opened.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Counts(HashMap<(usize, usize), u32>);
+pub struct Counts {
+    /// The counters of modes that the editor marked as learned, from before it did, by character and mode.
+    before: HashMap<(usize, usize), u32>,
+    /// By character: the mode in use, if it is learned only because it was picked. Small, as every undo step has room for it.
+    picked: [Option<u8>; CHARACTER_COUNT],
+}
 
 impl Counts {
+    /// Use the mode with this id, and learn it if it isn't. Picking another one afterwards forgets it again,
+    /// unless it was learned in some other way in the meantime.
+    pub fn pick(&mut self, s: &mut Save, ch: usize, id: u8) -> Result<(), String> {
+        if edit::overdrive_mode(s, ch)? != id {
+            if let Some(i) = self.picked[ch] {
+                self.set_learned(s, ch, i.into(), false)?;
+            }
+        }
+        edit::set_overdrive_mode(s, ch, id)?;
+        // The last few ids have no learned bit.
+        let Some(i) = OVERDRIVE_MODE_FLAGS.iter().position(|f| edit::overdrive_mode_id(f) == id) else { return Ok(()) };
+        if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
+            if i < PARTY_MODES {
+                self.set_learned(s, ch, i, true)?;
+            } else {
+                // Their counter is 65535, learned or not.
+                set_character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch, true)?;
+            }
+            self.picked[ch] = Some(i as u8);
+        }
+        Ok(())
+    }
+
     /// Learn or forget mode `i`. Learning sets the counter to 0. Forgetting puts back the one from before,
     /// or a new game's if the mode was learned when the save was opened.
     pub fn set_learned(&mut self, s: &mut Save, ch: usize, i: usize, on: bool) -> Result<(), String> {
+        if self.picked[ch] == Some(i as u8) {
+            self.picked[ch] = None;
+        }
         let (off, size) = counter(ch, i);
         if on {
             self.remember(s, ch, i)?;
             s.set_uint(off, size, 0)?;
         } else if left(s, ch, i)? == 0 {
-            let count = self.0.remove(&(ch, i)).unwrap_or_else(|| start(ch, i));
+            let count = self.before.remove(&(ch, i)).unwrap_or_else(|| start(ch, i));
             s.set_uint(off, size, count)?;
         }
         set_character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch, on)
@@ -70,12 +101,12 @@ impl Counts {
 
     /// Roughly how much memory they take.
     pub fn memory(&self) -> usize {
-        self.0.capacity() * size_of::<((usize, usize), u32)>()
+        self.before.capacity() * size_of::<((usize, usize), u32)>()
     }
 
     fn remember(&mut self, s: &Save, ch: usize, i: usize) -> Result<(), String> {
         if !character_flag(s, &OVERDRIVE_MODE_FLAGS[i], ch)? {
-            self.0.insert((ch, i), left(s, ch, i)?);
+            self.before.insert((ch, i), left(s, ch, i)?);
         }
         Ok(())
     }

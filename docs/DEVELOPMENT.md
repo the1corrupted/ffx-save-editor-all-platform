@@ -278,8 +278,8 @@ have none, because they depend on the character's maximum.
 
 ### Undo and redo
 
-`ffx-gui/src/history.rs` keeps one copy of the open save, its pending sphere grid changes, the picked language and the remembered
-overdrive mode counts. A step only holds what differs from the state next to it (`patch.rs`): the changed bytes of the save, and the changed
+`ffx-gui/src/history.rs` keeps one copy of the open save, its pending sphere grid changes, the picked language and what
+`overdrive_modes::Counts` remembers. A step only holds what differs from the state next to it (`patch.rs`): the changed bytes of the save, and the changed
 entries of the pending changes. `swap` applies a patch and leaves the way back in it, so the same one undoes and redoes. When the open
 state changes without a step, as saving does, `replace_now` works out the patches on both sides of it again.
 
@@ -678,7 +678,8 @@ and ffx-rust for the settings, counters, airship places and Jecht's Spheres, ffx
 * **Stats card:** current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison % and affection, grouped as in `edit::STAT_GROUPS`.
 * **Abilities:** the 85 of the sphere grid, see [Abilities and nodes](#abilities-and-nodes).
 * **Overdrive modes:** those the character can learn, with their counters (`edit::listed_overdrive_modes`). A counter falls to 0, and a mode is
-  learned exactly when it is 0.
+  learned exactly when it is 0. Picking the mode in use learns it, and picking another one takes that back (`Counts::pick`). Advanced Override
+  also offers the ids from 17 on. 17 to 19 have a learned bit, whose counter stays 65535, and 20 to 22 have neither.
 
 ### Party order
 

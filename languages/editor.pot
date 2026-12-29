@@ -2270,6 +2270,10 @@ msgid "Cindy, Sandy and Mindy are summoned together, so they share this one."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "The game never gives this mode to a character. What it does for one is untested, so use it at your own risk."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "This character is already in an earlier slot. The game never has anyone in the party twice."
 msgstr ""
 
@@ -2392,6 +2396,14 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Overdrive Mode"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Picking a mode also learns it. Picking another one undoes that."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Not for this character"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
