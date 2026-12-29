@@ -2050,7 +2050,7 @@ msgid "Worked out from Yuna's stats and the number of battles, as the game does 
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too."
+msgid "The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2226,7 +2226,41 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "Base {base} + {nodes} from the sphere grid, and {percent}% more from {stat} +% armor = {total}"
+msgid "Gear: no {stat} +% on what they wear"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Gear: {abilities} = {percent}% of {sum} = {added}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Gear: {abilities} = {percent}% more physical damage dealt"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Gear: {abilities} = {percent}% more magic damage dealt"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Gear: {abilities} = {percent}% less physical damage taken"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Gear: {abilities} = {percent}% less magic damage taken"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Total: {sum} + {added} = {total}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The game counts this in battle and leaves the stat as it is, so it isn't in the total."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

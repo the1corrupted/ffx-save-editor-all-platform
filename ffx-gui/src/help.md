@@ -95,7 +95,9 @@ The game doesn't count anything above these totals:
 - **MP:** 999, or 9,999 with **Break MP Limit** armor.
 - **Aeons** have the higher HP and MP limits without any armor.
 
-Armor with HP +% or MP +% counts in the total too. Point at the total to see the whole sum.
+Armor with HP +% or MP +% counts in the total too. Point at the total to see the whole sum, with what the armor adds.
+
+**Strength +%, Magic +%, Defense +% and Magic Def +%** on gear are not in the total, because they change the damage in battle and not the stat. Point at the total to see how much they add up to.
 
 ## Recommended maximum
 
