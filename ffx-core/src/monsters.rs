@@ -7,8 +7,6 @@ use crate::misc::{Field, Group};
 use crate::schema;
 use crate::translate::{list, tr};
 
-/// How many of each fiend were captured, one byte each.
-pub(crate) const CAPTURED: usize = schema::CAPTURED.offset;
 /// The arena's numbers go from 0 to 103.
 pub(crate) const FIENDS: usize = 104;
 /// The arena takes no more than this.

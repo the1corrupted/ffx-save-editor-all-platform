@@ -438,8 +438,7 @@ fn get_key_items_leaves_the_others() {
 fn misc_actions_only_touch_their_bytes() {
     let mut s = later();
     let before = s.clone();
-    capture_all_monsters(&mut s).unwrap();
-    assert!(changed(&before, &s).iter().all(|i| (16972..=17075).contains(i)));
     fix_dark_valefor(&mut s).unwrap();
+    assert!(changed(&before, &s).iter().all(|i| (837..837 + 24).contains(i)));
     assert_eq!(s.get(837, 24).unwrap(), DARK_VALEFOR_FIX);
 }

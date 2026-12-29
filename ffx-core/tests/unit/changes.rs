@@ -3,7 +3,7 @@
 use super::*;
 use crate::tests::fixtures::{early, later, stat, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 use crate::save::SAVE_LEN;
-use crate::{actions, chapter};
+use crate::{arena, chapter};
 
 fn text(change: impl FnOnce(&mut Save) -> Result<(), String>) -> String {
     let before = later();
@@ -107,7 +107,7 @@ fn what_was_matched_on_opening_counts_as_sphere_grid() {
 
 #[test]
 fn a_change_without_an_area_is_not_left_out() {
-    assert_eq!(text(actions::capture_all_monsters), "102 misc, 2 unmapped values");
+    assert_eq!(text(|s| arena::catch_all(s, 10)), "102 misc, 2 unmapped values");
     assert!(text(|s| { chapter::all()[3].apply(s); Ok(()) }).ends_with("other changes"));
 }
 

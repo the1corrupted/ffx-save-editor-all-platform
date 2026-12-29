@@ -205,7 +205,6 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
-- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10. The **Monster Arena** button above the tabs opens a window with more.
 - **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
 - **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
 - **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
@@ -216,6 +215,7 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 
 For experiments, not for everyday editing. Open **Advanced**, the last page, then **Show them…**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
 
+- **Field** is the value's name in the editor's own code. Point at it to see its offset.
 - **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
 - **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
 - A wrong value could break the save, so use **Save As** and try it on a copy.

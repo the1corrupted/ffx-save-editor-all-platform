@@ -46,7 +46,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 * **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill empty nodes and move characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
 * **Monster Arena:** captured fiends, and which of the arena's 35 creations are unlocked and beaten.
-* **Misc / Flags:** gil, play time, side quests, bosses, Monster Arena captures, minigames and airship destinations.
+* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations.
 
 ### Change where you are
 

@@ -18,7 +18,6 @@ use crate::overdrives;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 use crate::schema;
-use crate::monsters;
 use crate::overdrive_modes::Counts;
 use crate::sphere;
 use crate::stat_caps;
@@ -397,11 +396,6 @@ fn unlock_airship_destinations(s: &mut Save) -> R {
     (0..=2).try_for_each(|b| s.set_bit(AIRSHIP_DESTINATIONS + 1, b, true))
 }
 
-/// Java action 21 ("Capture All Monsters"): bytes 16972..=17075 to 10.
-pub(crate) fn capture_all_monsters(s: &mut Save) -> R {
-    s.set(monsters::CAPTURED, &[monsters::MOST as u8; monsters::FIENDS])
-}
-
 /// Java action 24 ("Reset Omega Ruins Treasure").
 fn reset_omega_treasure(s: &mut Save) -> R {
     OMEGA_RUINS_CHESTS.iter().try_for_each(|chest| s.set_bit(chest.offset, chest.bit, false))
@@ -500,7 +494,6 @@ pub struct MiscAction {
     pub run: fn(&mut Save) -> R,
 }
 
-pub const CAPTURE_ALL_MONSTERS: MiscAction = MiscAction { label: "Capture all", run: capture_all_monsters };
 /// Extra airship destinations.
 pub const UNLOCK_AIRSHIP: MiscAction = MiscAction { label: "Unlock extra", run: unlock_airship_destinations };
 pub const ALL_THEATER_SPHERES: MiscAction = MiscAction { label: "Get all", run: luca_theater_spheres };
@@ -512,7 +505,7 @@ pub const ALL_OVERDRIVES: MiscAction = MiscAction { label: "Get all", run: get_a
 
 /// Every action above.
 pub static MISC_ACTIONS: &[MiscAction] = &[
-    CAPTURE_ALL_MONSTERS, UNLOCK_AIRSHIP, ALL_THEATER_SPHERES, ALL_LIGHTNING_PRIZES, RESET_SANDRAGORAS, RESET_OMEGA_TREASURE, FIX_DARK_VALEFOR,
+    UNLOCK_AIRSHIP, ALL_THEATER_SPHERES, ALL_LIGHTNING_PRIZES, RESET_SANDRAGORAS, RESET_OMEGA_TREASURE, FIX_DARK_VALEFOR,
     ALL_OVERDRIVES,
 ];
 

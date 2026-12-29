@@ -161,7 +161,7 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
         ("ffx_013", false, |a| a.tab = Tab::Items),
         ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::SideQuests)),
         ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Bosses)),
-        ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::MonsterArena)),
+        ("ffx_012", true, |a| a.arena.open = true),
         ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Minigames)),
         ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Story)),
         ("ffx_012", false, |a| (a.tab, a.misc.page) = (Tab::Misc, Page::Commands)),

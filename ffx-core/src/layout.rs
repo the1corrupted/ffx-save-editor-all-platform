@@ -53,6 +53,11 @@ pub trait Stored: Pod {
     fn parts(name: &'static str, offset: usize, add: &mut dyn FnMut(Part)) {
         add(Part { name, offset, size: size_of::<Self>(), state: Self::STATE });
     }
+
+    /// What follows the field's name in code to get to byte `at` of it: "[3]" in a list, ".strength" in a record.
+    fn path(_at: usize) -> String {
+        String::new()
+    }
 }
 
 impl<T: Stored, const N: usize> Stored for [T; N] {
@@ -66,6 +71,10 @@ impl<T: Stored, const N: usize> Stored for [T; N] {
         } else {
             add(Part { name, offset, size: size_of::<Self>(), state: Self::STATE });
         }
+    }
+
+    fn path(at: usize) -> String {
+        format!("[{}]{}", at / size_of::<T>(), T::path(at % size_of::<T>()))
     }
 }
 
@@ -108,6 +117,10 @@ macro_rules! bytes {
 
         impl<const N: usize> Stored for $name<N> {
             const STATE: State = State::$state;
+
+            fn path(at: usize) -> String {
+                if N > 1 { format!("[{at}]") } else { String::new() }
+            }
         }
     )*};
 }
@@ -129,6 +142,10 @@ pub struct Likely<T: Pod>(pub T);
 
 impl<T: Stored> Stored for Likely<T> {
     const STATE: State = State::Likely;
+
+    fn path(at: usize) -> String {
+        T::path(at)
+    }
 }
 
 /// Defines a struct and has the compiler check its offsets and size.
@@ -151,6 +168,13 @@ macro_rules! record {
 
             fn parts(_: &'static str, offset: usize, add: &mut dyn FnMut(Part)) {
                 $(<$type>::parts(stringify!($field), offset + $at, add);)*
+            }
+
+            fn path(at: usize) -> String {
+                $(if ($at..$at + size_of::<$type>()).contains(&at) {
+                    return format!(".{}{}", stringify!($field), <$type>::path(at - $at));
+                })*
+                String::new()
             }
         }
     };
@@ -213,6 +237,11 @@ pub fn parts() -> Vec<Part> {
     let mut all = vec![];
     SaveData::parts("", 0, &mut |part| all.push(part));
     all
+}
+
+/// The field a byte is in, as code would write it: "gil", "characters[0].strength" or "unknown_942[3]".
+pub fn path(offset: usize) -> String {
+    SaveData::path(offset).split_off(1)
 }
 
 /// Where a field is, how large it is and how many there are. Made by `at!`.

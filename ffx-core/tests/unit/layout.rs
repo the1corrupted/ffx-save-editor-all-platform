@@ -68,6 +68,16 @@ fn real_saves_have_what_the_types_say() {
 }
 
 #[test]
+fn a_path_leads_to_its_byte() {
+    let paths: Vec<_> = (0..SAVE_LEN).map(path).collect();
+    for p in parts() {
+        assert!(paths[p.offset..p.offset + p.size].iter().all(|t| t.split(['.', '[']).any(|w| w == p.name)), "{}", p.name);
+    }
+    let at = [697, 741, 944, 22102, 22028 + 148 + 77, 24692 + 44 + 4, 14668 + 696].map(|o| paths[o].as_str());
+    assert_eq!(at, ["calm_lands_quests", "catcher_2", "unknown_942[2]", "characters[0].worn_effects_1", "characters[1].unknown_77[0]", "moves_used[1][1]", "explored_omega_ruins[696]"]);
+}
+
+#[test]
 fn a_field_by_its_name() {
     let before = later();
     let mut s = before.clone();

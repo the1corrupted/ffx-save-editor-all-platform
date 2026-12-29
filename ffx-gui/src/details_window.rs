@@ -373,7 +373,9 @@ impl Compare {
     }
 }
 
-/// Addresses as Misc / Flags › Advanced shows them, the numbers, then what is known.
+const ADDRESS: f32 = 112.0;
+
+/// Addresses, the numbers, then what is known.
 fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
     let height = ui.text_style_height(&egui::TextStyle::Body).max(ui.text_style_height(&egui::TextStyle::Monospace));
     let number = |r: &RawChange, v: u32| if r.value.is_some_and(|k| k.float) { r.text(v) } else { v.to_string() };
@@ -383,8 +385,8 @@ fn raw_list(ui: &mut Ui, title: &str, rows: &[&RawChange], unfolded: bool) {
         let row = ui.scope(|ui| {
             ui.spacing_mut().interact_size.y = height;
             ui.horizontal(|ui| {
-                ui.allocate_ui(egui::vec2(unmapped_view::ADDRESS, height), |ui| {
-                    ui.set_min_width(unmapped_view::ADDRESS);
+                ui.allocate_ui(egui::vec2(ADDRESS, height), |ui| {
+                    ui.set_min_width(ADDRESS);
                     ui.label(RichText::new(r.address()).monospace());
                 });
                 ui.label(RichText::new(format!("{:>width$} ➡ {}", number(r, r.old), number(r, r.new))).monospace().color(cat::TEXT));

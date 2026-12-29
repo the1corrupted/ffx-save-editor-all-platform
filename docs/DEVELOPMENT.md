@@ -650,7 +650,8 @@ one that looks made with a cheat device. None of these was edited and then loade
 ### Unmapped values
 
 `ffx_core::unmapped` lists the values no other part of the editor covers; Misc / Flags › Advanced › Unmapped values
-shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting a note to reach one, on purpose.
+shows them (`ffx-gui/src/unmapped_view.rs`), each by its field in [the struct](#the-struct), such as `characters[0].worn_effects_1`, with
+the offset on hover. `layout::path` makes these names from the struct itself, so a renamed field shows its new name. It takes four clicks and accepting a note to reach one, on purpose.
 
 * The list is worked out, not written down: it is every bit that `schema::covered` leaves over. Checksums, editor stamp and language are
   in the schema too, and spare bits of a field belong to it unless it is `shared`. So a new field in `schema.rs` leaves the list by itself. If it
@@ -956,12 +957,12 @@ Buttons:
 
 ## Misc / Flags
 
-`ffx-gui/src/misc_tab.rs`: gil, battles and play time in a row at the top, then one of eight pages (`Page`) of
-cards, picked on the left: side quests, bosses, Monster Arena, minigames, story and airship, battle commands, records and settings, advanced.
+`ffx-gui/src/misc_tab.rs`: gil, battles and play time in a row at the top, then one of seven pages (`Page`) of
+cards, picked on the left: side quests, bosses, minigames, story and airship, battle commands, records and settings, advanced.
 The cards show the groups in `misc.rs`, and an action's button is on the card it changes. Yojimbo's fields are only on his page of the Characters tab.
 
 * Gil and battles take up to 99,999,999 when typed. A save with more, up to 999,999,999, keeps it, also when it is cloned (`Field::highest`).
-* Buttons: capture all monsters, airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
+* Buttons: airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
   get all overdrives (without the Furies of spells Lulu doesn't know, unlike Java).
 
 ### Checkboxes with side effects
@@ -1472,7 +1473,7 @@ The Java editor's number for each action, for finding it in the Java source:
 | Max Stats: one character, everyone | 44, 7 |
 | Only Tidus In Party (Java: Remove From Party) | 6 |
 | Get All Key Items, Get 99 of Every Item | 0, 5 |
-| Monster Arena: Capture all | 21 |
+| Monster Arena: Catch 10 of every fiend | 21 |
 | Airship Destinations: Unlock extra | 18 |
 | Luca Sphere Theater: Get all | 25 |
 | Lightning Dodging: Get all prizes | 9 |
