@@ -114,9 +114,13 @@ fn a_changed_file_asks_after_the_warnings() {
 /// "Save all" asks too, and still does if its window is closed first.
 #[test]
 fn save_all_asks_too() {
-    for window in [Beside::SphereGrid, Beside::Blitzball] {
+    for window in [Beside::SphereGrid, Beside::Blitzball, Beside::MonsterArena] {
         let mut t = risky();
-        let open = |t: &mut Test, on| if window == Beside::SphereGrid { t.app.sphere.open = on } else { t.app.blitz.open = on };
+        let open = |t: &mut Test, on| match window {
+            Beside::SphereGrid => t.app.sphere.open = on,
+            Beside::Blitzball => t.app.blitz.open = on,
+            Beside::MonsterArena => t.app.arena.open = on,
+        };
         open(&mut t, true);
         t.click("Save all");
         assert!(t.has("Save anyway") && t.folder.untouched());

@@ -79,3 +79,55 @@ fn removing_keeps_what_is_worn_and_special() {
         assert!(unequipped(&s).unwrap().is_empty());
     }
 }
+
+/// Deleting empties the one slot, also of a weapon the game gives only once, and moves nothing.
+#[test]
+fn deleting_empties_only_the_slot() {
+    for f in [EARLY, LATER, KEYSPHERE_AFTER] {
+        let mut before = save(f);
+        crate::shortcuts::celestials().unwrap()[2].add(&mut before).unwrap();
+        let spare: Vec<_> = items(&before).unwrap().into_iter().filter(|(i, r)| !is_worn(&before, *i, r)).collect();
+        assert!(spare.iter().any(|x| is_unique(&x.1)) && spare.iter().any(|x| !is_unique(&x.1)));
+        for (i, _) in spare {
+            let mut s = before.clone();
+            delete(&mut s, i).unwrap();
+            assert_eq!(Record::read(&s, i).unwrap(), EMPTY);
+            assert!(changed(&before, &s).iter().all(|b| (eq::record_offset(i)..eq::record_offset(i + 1)).contains(b)));
+            assert_eq!(items(&s).unwrap().len(), items(&before).unwrap().len() - 1);
+        }
+    }
+}
+
+#[test]
+fn deleting_worn_armor_takes_it_off() {
+    let before = save(LATER);
+    let mut tried = 0;
+    for ch in 0..CHARACTER_COUNT {
+        let i = before.u8(eq::worn_offset(ch, true)).unwrap();
+        if !slots().contains(&(i as usize)) {
+            continue;
+        }
+        let mut s = before.clone();
+        delete(&mut s, i as usize).unwrap();
+        assert!(!Record::read(&s, i as usize).unwrap().occupied());
+        let (mut want, now) = (worn(&before), worn(&s));
+        want[2 * ch + 1] = None;
+        assert_eq!(now, want, "only the armor of {ch} is off");
+        tried += 1;
+    }
+    assert!(tried > 0);
+}
+
+#[test]
+fn what_cant_be_deleted_stays() {
+    let before = save(LATER);
+    let weapon = before.u8(eq::worn_offset(TIDUS, false)).unwrap() as usize;
+    let empty = slots().into_iter().find(|&i| !Record::read(&before, i).unwrap().occupied()).unwrap();
+    let fixed = eq::list().iter().find(|e| e.fixed && Record::read(&before, e.record).unwrap().occupied()).unwrap().record;
+    for (i, why) in [(weapon, "Tidus needs a weapon"), (empty, "empty already"), (fixed, "can't be deleted")] {
+        let mut s = before.clone();
+        let e = delete(&mut s, i).unwrap_err();
+        assert!(e.contains(why), "{e}");
+        assert!(s.bytes() == before.bytes(), "{why}: nothing is written");
+    }
+}

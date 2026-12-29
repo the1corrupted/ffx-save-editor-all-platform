@@ -68,3 +68,104 @@ fn an_item_is_not_offered_an_ability_it_has() {
         t.app.change(|s| eq::set_auto_ability(s, 0, 3, entry("Auto-Phoenix")));
     }
 }
+
+/// The Equipment tab with this record selected.
+fn selected(save: &Save, record: usize) -> Test {
+    let mut save = save.clone();
+    save.finalize(true);
+    let mut t = Test::with(save.bytes());
+    t.app.tab = Tab::Equipment;
+    t.app.equip.select(record);
+    t
+}
+
+/// What Tidus wears.
+fn worn(save: &Save, armor: bool) -> usize {
+    save.u8(eq::worn_offset(0, armor)).unwrap() as usize
+}
+
+/// The (?) is only beside a chosen ability, and what it says only shows on hover.
+#[test]
+fn an_ability_explains_itself_on_hover() {
+    let mut save = later();
+    let armor = worn(&save, true);
+    for (slot, name) in ["Auto-Haste", "Empty", "Auto-Med", "Empty"].into_iter().enumerate() {
+        eq::set_auto_ability(&mut save, armor, slot, tables::find_name(tables::AUTO_ABILITIES, name).unwrap()).unwrap();
+    }
+    let mut t = selected(&save, armor);
+    let marks = t.places("(?)");
+    let lines: Vec<_> = (1..=4).map(|i| t.places(&format!("Ability {i}"))[0].center().y).collect();
+    let marked: Vec<_> = lines.iter().map(|&y| marks.iter().filter(|m| m.y_range().contains(y)).count()).collect();
+    assert_eq!(marked, [1, 0, 1, 0]);
+    let texts = ["Automatically casts Haste on user.", "Automatically use items to cure status ailments."];
+    assert!(!t.texts().iter().any(|shown| texts.iter().any(|text| shown.contains(text))), "not without pointing at it");
+    for (line, text) in [(0, texts[0]), (2, texts[1])] {
+        let at = marks.iter().find(|m| m.y_range().contains(lines[line])).unwrap().center();
+        let hover = t.pointing_at(at);
+        assert!(texts.iter().all(|other| hover.contains(other) == (*other == text)), "{hover}");
+    }
+}
+
+/// Delete empties the selected slot in one undo step, and stays on it.
+#[test]
+fn delete_empties_the_slot() {
+    let save = later();
+    let armor = worn(&save, true);
+    let mut t = selected(&save, armor);
+    let start = t.app.opened().clone();
+    let name = label(&Record::read(&start, armor).unwrap());
+    t.click("Delete");
+    assert!(!Record::read(t.app.opened(), armor).unwrap().occupied());
+    assert_eq!(t.app.opened().u8(eq::worn_offset(0, true)), Ok(NOBODY), "he took it off");
+    assert_eq!(t.app.status, format!("Deleted {name}"));
+    // An empty slot has nothing to delete, and gets no warnings about its zeros.
+    assert!(!t.has("Delete"));
+    assert!(t.places("(?)").is_empty() && t.texts().contains(&"0 used, 0 empty".to_string()));
+    t.undo();
+    assert!(t.app.opened().bytes() == start.bytes() && t.has("Delete"));
+}
+
+/// The gray button says why, and a weapon there is only one of says so before it is deleted.
+#[test]
+fn delete_says_why_it_cant() {
+    let mut save = later();
+    let weapon = worn(&save, false);
+    let nirvana = shortcuts::celestials().unwrap()[1].add(&mut save).unwrap();
+    let fixed = eq::list().iter().find(|e| e.fixed && Record::read(&save, e.record).unwrap().occupied()).unwrap().record;
+    for (record, can, want) in [(weapon, false, "Tidus needs a weapon"), (fixed, false, "can't be deleted"), (nirvana, true, "The game gives this weapon only once.")] {
+        let mut t = selected(&save, record);
+        assert_eq!(t.has("Delete"), can, "{want}");
+        let at = t.places("Delete")[0].center();
+        let hover = t.pointing_at(at);
+        assert!(hover.contains(want), "{want}: {hover}");
+        let before = t.app.opened().clone();
+        t.tap(at);
+        assert_eq!(t.app.opened().bytes() == before.bytes(), !can, "{want}");
+    }
+}
+
+/// Someone always needs a weapon, so a worn one isn't offered Nobody. Armor and spare weapons are.
+#[test]
+fn a_worn_weapon_is_not_offered_nobody() {
+    let save = later();
+    let (weapon, armor) = (worn(&save, false), worn(&save, true));
+    let spare = (0..eq::RECORDS).find(|&i| {
+        let r = Record::read(&save, i).unwrap();
+        r.occupied() && r.is_party() && !r.is_armor() && r.equipped_on() == NOBODY
+    });
+    for (record, want) in [(weapon, false), (armor, true), (spare.unwrap(), true)] {
+        let mut t = selected(&save, record);
+        let list = t.beside("Equipped On");
+        t.tap(list);
+        assert_eq!(t.has("Nobody"), want, "record {record}");
+        if record == armor {
+            t.click("Nobody");
+            assert_eq!(Record::read(t.app.opened(), armor).unwrap().equipped_on(), NOBODY);
+            assert_eq!(t.app.opened().u8(eq::worn_offset(0, true)), Ok(NOBODY));
+        }
+        if record == weapon {
+            t.tap(list);
+            assert!(t.pointing_at(list).contains("Tidus needs a weapon"));
+        }
+    }
+}

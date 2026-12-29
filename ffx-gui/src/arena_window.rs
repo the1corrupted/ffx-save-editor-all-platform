@@ -272,3 +272,7 @@ fn needs(ui: &mut Ui, save: &Save, i: usize) {
         ui.label(RichText::new(trn!(rest, "and {n} more", "and {n} more", n = rest)).color(MUTED));
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/arena_window.rs"]
+pub mod tests;

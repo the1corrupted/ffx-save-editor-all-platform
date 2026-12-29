@@ -6,7 +6,7 @@ use crate::tests::write::{NOT_CLICKED, VIEWS};
 use crate::warnings::tests::odd_save;
 use crate::misc_tab::Page;
 use crate::tests::fixtures;
-use crate::{details_window, App, Tab};
+use crate::{arena_window, details_window, App, Tab};
 use eframe::egui::{self, accesskit, pos2, vec2, Event, Key, Modifiers, Rect, Shape};
 use ffx_core::platform::Platform;
 use ffx_core::sphere::Grid;
@@ -153,7 +153,7 @@ impl Crawl {
 fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
     translate::set(Some(pack));
     type Open = fn(&mut App);
-    let places: [(&str, bool, Open); 20] = [
+    let places: [(&str, bool, Open); 22] = [
         ("ffx_012", false, |a| a.tab = Tab::Characters),
         ("ffx_013", false, |a| a.tab = Tab::Characters),
         ("ffx_012", false, |a| (a.tab, a.chars.ch) = (Tab::Characters, 13)),
@@ -170,6 +170,8 @@ fn everything_shown(pack: &'static Pack) -> BTreeSet<String> {
         ("ffx_012", true, |a| a.sphere.open = true),
         ("ffx_012", true, |a| a.blitz.open = true),
         ("ffx_000", true, |a| a.blitz.open = true),
+        ("ffx_012", true, |a| a.arena.open = true),
+        ("ffx_012", true, |a| arena_window::tests::open_with_a_fix(a)),
         ("ffx_012", true, |a| a.chapter.toggle()),
         ("ffx_000", true, |a| a.chapter.toggle()),
         ("ffx_012", true, |a| a.details.open = true),

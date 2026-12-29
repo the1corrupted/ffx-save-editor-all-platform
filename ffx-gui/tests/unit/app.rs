@@ -209,6 +209,21 @@ impl Test {
         shown.iter().find(|t| fits(&t.label)).unwrap_or_else(|| panic!("no {wanted} among {:?}", labels())).rect
     }
 
+    /// Where each copy of a text is on screen.
+    pub fn places(&mut self, text: &str) -> Vec<Rect> {
+        self.frame(vec![]);
+        texts(&self.frame_with_shapes(vec![]).1).into_iter().filter(|t| t.0 == text).map(|t| t.1).collect()
+    }
+
+    /// The middle of the field or box right after a text, in the same line.
+    #[track_caller]
+    pub fn beside(&mut self, text: &str) -> Pos2 {
+        let at = *self.places(text).first().unwrap_or_else(|| panic!("no {text}"));
+        let line = |t: &Target| t.rect.y_range().contains(at.center().y) && t.rect.left() >= at.right();
+        let found = self.shown().into_iter().filter(line).min_by(|a, b| a.rect.left().total_cmp(&b.rect.left()));
+        found.unwrap_or_else(|| panic!("nothing beside {text}")).rect.center()
+    }
+
     /// Click somewhere, and return what can be clicked after that.
     pub fn tap(&mut self, pos: Pos2) -> Vec<Target> {
         self.frame(click(pos).into());
