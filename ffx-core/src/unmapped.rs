@@ -291,8 +291,8 @@ pub(crate) static NAMED: &[Named] = &[
     partly(MATCH, at!(aurochs_on_left), "Aurochs listed on the left", "0 or 1."),
     partly(MATCH, at!(goal_times), "Goal #, when", ""),
 
-    guess(MONSTERS, at!(captured).nth(43), "Captured monster without a name", "The finished game has no fiend with this number."),
-    partly(MONSTERS, at!(captured).nth(59), "Captured Piranha", "The Monster Arena doesn't list it."),
+    guess(MONSTERS, at!(captured).nth(43), "Captured monster without a name", "No fiend has this number, but Inside Sin's creation needs it. The game sets it to 10 when the arena reopens."),
+    partly(MONSTERS, at!(captured).nth(59), "Captured Piranha", "Nobody can catch one, but Besaid's creation needs it. The game sets it to 10 when the arena reopens."),
     partly(MONSTERS, at!(monsters_met), "Monsters met, part #", "One bit for each kind of monster."),
     partly(MONSTERS, at!(monsters_defeated), "Monsters defeated, part #", "One bit for each kind of monster."),
 

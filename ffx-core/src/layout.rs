@@ -788,8 +788,8 @@ record! {
         16940 items_ever_used: [Likely<Flags<1>>; 32],
         /// Two of the numbers have no fiend in the arena, see `unmapped`.
         16972 captured: [u8; 104],
-        17076 nemesis_disabled: Flags<1>,
-        17077 unknown_17077: Unknown<34>,
+        /// 1 once it can be fought, see `arena`. The first is Nemesis.
+        17076 arena_creations: [Flags<1>; 35],
         17111 zero_17111: AlwaysZero<373>,
         17484 monsters_met: [Likely<Flags<1>>; 64],
         17548 monsters_defeated: [Likely<Flags<1>>; 64],
