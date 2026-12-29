@@ -661,6 +661,10 @@ msgstr ""
 msgid "{creation} beaten"
 msgstr ""
 
+#: ffx-core/src/changes.rs
+msgid "Yojimbo's question answered"
+msgstr ""
+
 #: ffx-core/src/chapter.rs
 #, python-brace-format
 msgid "Still named \"????\": {names}. The default name isn't known for this save's language ({language})."
@@ -2513,6 +2517,14 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Helps decide what he does in battle. It starts at 128."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "On once he has asked what you want of him and you chose an answer, hired or not. The mode is that answer."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Answered his question"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -5412,6 +5424,21 @@ msgid "Yojimbo Compatibility Mode"
 msgstr ""
 
 #: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "1: To train as a summoner"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "2: To gain the power to destroy fiends"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "3: To defeat the most powerful of enemies"
+msgstr ""
+
+#: ffx-core/src/misc.rs
 msgid "Location"
 msgstr ""
 
@@ -6179,6 +6206,10 @@ msgstr ""
 msgid "New Tournament"
 msgstr ""
 
+#: ffx-core/src/schema.rs
+msgid "Answer given to Yojimbo"
+msgstr ""
+
 #: ffx-core/src/unmapped.rs
 msgid "Places and treasure"
 msgstr ""
@@ -6353,10 +6384,6 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "Fights with Belgemine"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Answer given when hiring Yojimbo"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

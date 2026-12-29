@@ -534,7 +534,7 @@ Every byte is in `layout`, and every single switch in `misc_flags` and `flags`.
 | 15700-15703, 15752-15755 | battles fought, gil |
 | 15768-15785 | party order, 18 slots, 0xFF = nobody |
 | 15788-15793, 15801-15805, 15811 | overdrives and their commands, one bit each for the whole save (`flags::OVERDRIVES`; whose is whose is in `overdrives`) |
-| 15844, 15848 | Yojimbo's compatibility and its mode |
+| 712, 15844, 15848 | Yojimbo: the answer given to him, his compatibility and its mode |
 | 15852 | Tidus's Overdrive Count |
 | 15856, 15860 | Rikku's successful steals, gil spent on bribes (4 bytes each) |
 | 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
@@ -815,9 +815,12 @@ game, which adds each one.
   A Fury works in battle without its spell: in the Steam version Lulu used Ultima Fury from a save with its bit on (15793.2) and Ultima off,
   so the gray warning is about a mismatch, not about something broken.
 * **Yojimbo** has no overdrive in the list. His card has `misc::YOJIMBO` instead. The compatibility (15844) is 128 until he is hired, or 50 in the PS2 playthrough
-  that hasn't hired him. Its mode (15848) may be the answer given to him (712) minus one, but that isn't confirmed. Answer 3 goes with mode 2 in the developer saves and a PS2 save.
-  Answer 1 with 0, and 2 with 1, are in one PS2 save each, and the save with answer 2 is the one that looks cheated. Before he is hired the mode is 2 in the
-  developer and Steam saves and 0 on the PS2.
+  that hasn't hired him. Its mode (15848) is the answer to his question, counted from 0: "To train as a summoner", "To gain the power to destroy fiends",
+  "To defeat the most powerful of enemies". Picking one makes the script `nagi0600` write 1, 2 or 3 to 712 and pass 0, 1 or 2 to the game's function
+  `btlSetYoujinboType`, and every save with an answer has that number in 15848. One was made to test it, with the second answer: 2 and 1.
+  No answer writes the compatibility in the script. 712 also sets his price: 300,000, 270,000 or 250,000 gil. Before he is answered 712 is 0, and the mode is 2 in
+  the developer and Steam saves and 0 on the PS2. "Answered his question" is 712 not being 0. The script asks again unless 697.7 (no price agreed on) is set, so
+  the checkbox writes that too, but not once he is hired (697.6). An edited answer hasn't been loaded in the game yet.
 
 ## Equipment
 

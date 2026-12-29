@@ -28,6 +28,8 @@ CHARS = ['TIDUS', 'YUNA', 'AURON', 'KIMAHRI', 'WAKKA', 'LULU', 'RIKKU']
 # Names the Java editor had wrong, as the Steam version's English text spells them (item.bin, a_ability.bin, w_name.bin).
 # By Java line, then the wrong name.
 FIXED_NAMES = {
+ # Yojimbo's compatibility mode is the answer he was given, in the words of the game.
+ 2429: {'1': '1: To train as a summoner', '2': '2: To gain the power to destroy fiends', '3': '3: To defeat the most powerful of enemies'},
  1064: {'Beserk Ward': 'Berserk Ward', 'Beserkproof': 'Berserkproof'},
  1249: {'Sleeping Grenade': 'Sleeping Powder', 'Poison Gem': 'Poison Fang', 'Door To Tomorrow': 'Door to Tomorrow'},
  1034: {'Force Saber': 'Force Sabre', "Soldier's Saber": "Soldier's Sabre", 'Fencing Saber': 'Fencing Sabre'},

@@ -230,6 +230,8 @@ fields! {
     CACTUAR_STATUS = code("Status", at!(cactuar_status), tables::CACTUAR_QUEST_STATUS);
     CACTUAR_MISSIONS = number("Successful Missions", at!(cactuar_missions));
     YOJIMBO_COMPATIBILITY = number("Yojimbo Compatibility", at!(yojimbo_compatibility));
+    /// The mode plus one, or 0 until he is answered. See `misc::set_yojimbo_answered`.
+    YOJIMBO_ANSWER = number("Answer given to Yojimbo", at!(yojimbo_answer));
     YOJIMBO_MODE = code("Yojimbo Compatibility Mode", at!(yojimbo_mode), tables::YOJIMBO_MODES);
 
     // Totals.

@@ -11,7 +11,7 @@ use ffx_core::overdrive_modes::Counts;
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
-use ffx_core::{abilities, actions, language, misc, overdrives, tables};
+use ffx_core::{abilities, actions, language, misc, overdrives, schema, tables};
 use ffx_core::translate::{self, msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
@@ -595,6 +595,10 @@ fn overdrives_card(ui: &mut Ui, save: &mut Save, on_disk: &Save, grid: &Pending,
             ui.label(RichText::new(tr("Helps decide what he does in battle. It starts at 128.")).small().color(MUTED));
             ui.add_space(2.0);
             misc_tab::fields(ui, save, "yojimbo", misc::YOJIMBO.fields);
+            let tip = format!("{}\n{}", tr("On once he has asked what you want of him and you chose an answer, hired or not. The mode is that answer."), offset_tip(schema::YOJIMBO_ANSWER.offset, 1));
+            if let Some(on) = widgets::checkbox_with_tip(ui, tr("Answered his question"), misc::yojimbo_answered(save), tip) {
+                misc::set_yojimbo_answered(save, on).ok();
+            }
         });
     } else {
         let list: Vec<usize> = overdrives::of(ch).collect();

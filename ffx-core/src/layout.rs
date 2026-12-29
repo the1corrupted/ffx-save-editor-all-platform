@@ -452,7 +452,7 @@ record! {
         709 unknown_709: Unknown<1>,
         710 celestial_mirror_story: Likely<Flags<1>>,
         711 belgemine_fights: Likely<Flags<1>>,
-        712 yojimbo_answer: Likely<u8>,
+        712 yojimbo_answer: u8,
         713 zero_713: AlwaysZero<2>,
         715 monster_arena_unlocked: Likely<Flags<1>>,
         /// The creations the arena's owner has made, see `arena`.
