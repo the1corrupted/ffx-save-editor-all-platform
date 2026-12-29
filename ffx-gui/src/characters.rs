@@ -2,7 +2,7 @@
 
 use crate::misc_tab;
 use crate::pending::{Pending, Unlock};
-use crate::widgets::{self, card, card_fill, number, offset_tip, Combo, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, card, card_fill, number, offset_tip, Combo, Group, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, Align, Layout, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT};
 use ffx_core::aeon::{self, OwnStats};
@@ -40,6 +40,7 @@ const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, 
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
 const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again.");
 const SISTERS_TIP: &str = msg!("Cindy, Sandy and Mindy are summoned together, so they share this one.");
+const UNUSUAL_MODE: &str = msg!("The game never gives this mode to a character. What it does for one is untested, so use it at your own risk.");
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
 const STATS_WIDTH: f32 = 246.0;
 /// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
@@ -179,7 +180,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     let tip = if edit::can_empty_party_slot(slot) { tip } else { format!("{tip}\n{}", tr("The first slot can't be empty, so Nobody isn't listed.")) };
                     // Without Override, a line sets the rest of the party apart.
                     let titles = if anyone { [tr("Characters"), tr("Swap with"), tr("Aeons (use at own risk)")] } else { [""; 3] };
-                    let groups = titles.map(|title| widgets::Group { title, warn: None });
+                    let groups = titles.map(|title| Group { title, warn: None });
                     let is_aeon = |id: u8| (edit::FIRST_AEON..CHARACTER_COUNT).contains(&(id as usize));
                     let keep = |e: &Entry| swaps.contains(&e.id()) || offered.contains(&e.id());
                     let place = |e: &Entry| match e.id() {
@@ -309,8 +310,13 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     ui.add_space(10.0);
                     ui.label(tr("Overdrive Mode"));
                     let off = edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch);
-                    if let Some(e) = Combo::new(tables::OVERDRIVE_MODES, &[m], 140.0, offset_tip(off, 1)).keep(&|e| edit::can_use_overdrive_mode(ch, e.id())).show(ui, ("odm", ch)) {
-                        edit::set_overdrive_mode(save, ch, e.id()).ok();
+                    let tip = format!("{}\n{}", offset_tip(off, 1), tr("Picking a mode also learns it. Picking another one undoes that."));
+                    let usual = |e: &Entry| edit::can_use_overdrive_mode(ch, e.id());
+                    let all = st.advanced_override && !aeon;
+                    let groups = [Group { title: "", warn: None }, Group { title: tr("Not for this character"), warn: Some(tr(UNUSUAL_MODE)) }];
+                    let (keep, place) = (|e: &Entry| all || usual(e), |e: &Entry| (usize::from(!usual(e)), 0));
+                    if let Some(e) = Combo::new(tables::OVERDRIVE_MODES, &[m], 140.0, tip).keep(&keep).grouped(&groups, &place).show(ui, ("odm", ch)) {
+                        st.mode_counts.pick(save, ch, e.id()).ok();
                     }
                 }
                 summoned_checkbox(ui, save, ch);
@@ -522,7 +528,7 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
     ui.end_row();
 }
 
-const OVERRIDE_TIP: &str = msg!("Lets you edit values that are normally locked, such as the overdrive gauge's maximum");
+const OVERRIDE_TIP: &str = msg!("Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode");
 /// Why the overdrive gauge's maximum can't be changed without the override.
 const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it.");
 

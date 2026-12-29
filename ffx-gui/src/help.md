@@ -142,6 +142,8 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Energy Blast** is Valefor's optional second overdrive.
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
+- Picking an **Overdrive Mode** at the top also learns it, if it wasn't learned yet. Picking another one undoes that and brings the old number back. A mode that was already learned, or that you ticked yourself, stays learned.
+- With **Advanced Override** ticked under **More**, a character's **Overdrive Mode** also offers the modes that the game never gives them, such as **Aeons Only**. They get a yellow ⚠, because what they do for a character is untested.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. Tick **Advanced Override** under **More** to edit the maximum. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.

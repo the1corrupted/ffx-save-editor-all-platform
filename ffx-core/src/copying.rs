@@ -81,7 +81,7 @@ pub fn copy(what: Source, from: &Save, to: &mut Save, counts: &mut Counts) -> Re
             if !edit::can_use_overdrive_mode(ch, mode) {
                 return Err(tr(CANT_USE).into());
             }
-            edit::set_overdrive_mode(to, ch, mode)
+            counts.pick(to, ch, mode)
         }
         Source::Items { slot, held } => {
             let theirs = edit::inventory_slot(from, slot)?;

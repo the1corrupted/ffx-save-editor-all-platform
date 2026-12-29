@@ -140,6 +140,9 @@ pub fn one_of_each() -> Vec<Edit> {
             let s = &mut a.session.as_mut().unwrap().opened.save;
             a.chars.mode_counts.set_learned(s, AURON, 5, edit::character_flag(s, &flags::OVERDRIVE_MODE_FLAGS[5], AURON) == Ok(false)).unwrap();
         }),
+        edit("Pick an overdrive mode", &["overdrive_modes::pick"], |a| {
+            a.chars.mode_counts.pick(&mut a.session.as_mut().unwrap().opened.save, AURON, 13).unwrap();
+        }),
         edit("An overdrive mode's count", &["overdrive_modes::set_count"], |a| {
             a.chars.mode_counts.set_count(&mut a.session.as_mut().unwrap().opened.save, AURON, 6, 123).unwrap();
         }),
