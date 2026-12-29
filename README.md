@@ -46,6 +46,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 * **Items:** the inventory and key items. Add healing items, spheres and more in bundles, or just what you lack. Get all primers, crests and sigils.
 * **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill or clear nodes, and walk or teleport characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
+* **Monster Arena:** captured fiends, and which of the arena's 35 creations are unlocked and beaten.
 * **Misc / Flags:** gil, play time, side quests, bosses, Monster Arena captures, minigames and airship destinations.
 
 ### Change where you are

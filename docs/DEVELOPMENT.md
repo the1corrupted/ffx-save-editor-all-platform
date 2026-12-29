@@ -45,7 +45,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
-| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon`, `celestial` | values that depend on each other |
+| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon`, `celestial`, `arena` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build, and new saves: "Generate me a save" and New Game+ |
 | `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
 | `bundles` | the sets of items in the Items tab's Actions menu |
@@ -59,7 +59,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings or over a file that something else changed |
 | `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
-| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `arena_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `pending` | changes to the sphere grid that wait for a save |
 | `history`, `patch` | undo and redo; the differences between two states that its steps hold |
 | `languages` | which language the editor is in |
@@ -119,7 +119,7 @@ Four tabs under a top bar. Drag a save onto the window to open it; Ctrl+S saves.
 1. The first row has the files at the left (Open, New, Save, Save As, Export), and at the right Undo and Redo, then Revert, then
    Help and About. Each group is set apart so that a click can't land on the wrong one (`history.rs` in the tests checks the gaps).
 2. The second is the open save: name, platform, state, Details, play time and language.
-3. The third is the tabs, with the editors that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right.
+3. The third is the tabs, with the editors that open their own window (Sphere Grid, Blitzball, Monster Arena, Chapter Skip) at the right.
 
 Hover any control to see the exact offset and size it writes.
 
@@ -541,6 +541,7 @@ Every byte is in `layout`, and every single switch in `misc_flags` and `flags`.
 | 16384 | the editor stamp's marker |
 | 16652-16763 | inventory quantities |
 | 16972-17075 | captured monsters by the arena's own number, at most 10 (`monsters::ARENA`); 43 has no fiend |
+| 17076-17110 | 1 for each arena creation that can be fought (`arena`); the first is Nemesis |
 | 17484-17547, 17548-17611 | monsters met, monsters defeated, one bit each by the number of the monster's file |
 | 17612-17618 | key items, one bit each |
 | 17628-22027 | equipment, 200 records of 22 bytes (below) |
@@ -789,7 +790,8 @@ game, which adds each one.
 
 ### Overdrives and their gauge
 
-* **The gauge** (22085) and its maximum (22086): the maximum is 100, or 20 for aeons, in every save. It can be edited with Advanced Override. Tested in
+* **The gauge** (22085) and its maximum (22086): the maximum is 100, or 20 for aeons, in every save. It can be edited with Advanced Override, and the gauge
+  goes up to the stored maximum (`edit::stat_limit`), with or without the override. Tested in
   the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. Every overdrive
   costs 100, or 20 for an aeon's: byte 38 of its 96-byte record in the game's `command.bin`. At 50 / 50 Tidus's Swordplay menu opened, but Slice & Dice
   and Spiral Cut didn't happen and his turn was skipped. The save made afterwards still had 50 / 50 and no new command used, while Wakka's 100 / 100 had
@@ -826,7 +828,7 @@ updates 22073 and 22074 with them. To find an item again, compare its contents.
   It works: a weapon changed in the editor is the one worn in the game.
 * **An item is equipped only on its owner or nobody.** Every worn item in the real saves has the same
   character in +4 and +6. Java offered all 18. A mismatch already in a save is shown as it is.
-* **Refused:** leaving a character without a weapon, giving a worn weapon away, and switching a worn item between weapon and armor.
+* **Refused:** leaving a character without a weapon (Equipped On doesn't offer Nobody for a worn one), giving a worn weapon away, and switching a worn item between weapon and armor.
   Giving worn armor to another character takes it off.
 * **Effects** at 22102 to 22104: a bit is on exactly when the weapon or armor worn has the ability. The game works them out again.
 
@@ -868,6 +870,8 @@ They are 1, 16 and 3 on nearly all party gear, armor too, so they are locked unt
   equipment naming rules, and the lists show only the item's type unless "Show all abilities" is ticked. A stored one that doesn't fit gets a gray
   warning and is never changed. No Encounters fits both types, and so does Magic Counter, because one shop sells a shield with it. No AP and
   Aeon Immunities, and all gear of Seymour, the aeons and the Magus Sisters, are never flagged.
+* **What they do:** the (?) beside an ability shows `ability_types::about`, which is the game's own English text from
+  `a_ability.bin` (`ability_types/about.rs`). Capture and Aeon Immunities have none there, so theirs are the editor's.
 * **Twice on one item:** the lists leave out what the item's other slots hold. A save that has one twice gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
@@ -910,6 +914,12 @@ The Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To chan
 * Each piece has its own look among the character's standard ones, but Auron and Rikku have only four, so their AP farming weapon shares the blank one's.
 * The looks, formulas and other bytes of all seven celestial weapons are from real saves. So are their abilities at full power: those of the five that came from
   guides match the complete PS2 save. In the game's scripts, every chest gives the weapon with nothing but No AP.
+
+### Deleting
+
+Delete (`arrange::delete`) writes the slot as the game has one that never held anything: all zero, with nobody (0xFF) in +6. Other items keep
+their records, so what the characters wear stays right. Worn armor comes off first. It refuses worn weapons, because everyone needs one, and
+the fixed gear of Seymour, the aeons and the Magus Sisters. Celestial weapons and the Brotherhood can be deleted, unlike with Remove Unequipped.
 
 ### Copy and paste
 
@@ -963,6 +973,26 @@ These carry a `+`. They write what Java's `ConditionalCheckboxPanel` does:
 | Catcher Chocobo Complete | the same value to 741.0 |
 | Dark Ifrit Defeated | ticked: clears the rest of byte 3274 |
 | Dark Magus Sisters Defeated | unticked: clears all of byte 3280 |
+
+## Monster Arena
+
+`arena` has the rules and `arena_window` the window. They are from the arena's event script (`nagi0700`) of the Steam version, read by hand.
+The developer saves and the PS2 saves fit: every unlocked creation in them meets its requirement.
+
+| Address | Meaning |
+|---|---|
+| 715.3 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
+| 716.0-719.3 | area and species creations made, so the owner doesn't make them again. 719.0 isn't used |
+| 720.0-720.7 | the same for the original creations: Earth Eater, Greater Sphere, Catastrophe, Th'uban, Neslug, Ultima Buster, Shinryu, Nemesis |
+| 17076-17110 | the creations to fight, in the order of the monster files from 276 (Nemesis) on, without the Dark Aeons |
+| 15980.0-15984.2 | creations beaten, in the order of `arena::CREATIONS`. These are numbers 768 to 802 of the messages shown |
+
+* **43 and 59 count.** The script wants 4 fiends for Besaid and 10 for Inside Sin, one more each than can be caught.
+* **The fiends of a species** aren't in the script, only how many kinds and how many of each. The lists are our own by the kind of fiend, and
+  their lengths match.
+* **Chapter Skip** copies 715 to 720 but not 16972 to 17110, so the owner believes he made creations that can't be fought. `arena::repair` turns
+  their bits off again.
+* **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
 

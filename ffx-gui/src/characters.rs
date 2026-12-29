@@ -361,7 +361,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 stats_heading(ui, ch >= edit::FIRST_AEON);
                             }
                             for s in *group {
-                                stat_row(ui, save, &shown, own, ch, s, st.gauge_override);
+                                stat_row(ui, save, &shown, own, ch, s);
                             }
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
@@ -424,8 +424,8 @@ const OD_CELL: f32 = 150.0;
 const OD_GAP: f32 = 8.0;
 
 /// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
-/// have without their bonus. With `any_gauge` the overdrive gauge goes up to the stored maximum.
-fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat, any_gauge: bool) {
+/// have without their bonus.
+fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) {
     let off = edit::char_offset(s.offset, ch);
     let Ok(v) = edit::read_stat(save, s, ch) else { return };
     let base_stat = edit::BASE_STATS.contains(s);
@@ -440,19 +440,10 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
     }
     ui.horizontal(|ui| {
-        let any_gauge = any_gauge && *s == edit::OVERDRIVE_GAUGE;
-        let limit = match any_gauge {
-            true => edit::read_stat(save, &edit::OVERDRIVE_GAUGE_MAX, ch).unwrap_or(s.max),
-            false if bonus => own.limit(ch, s),
-            false => edit::stat_limit(s, ch),
-        };
+        let limit = if bonus { own.limit(ch, s) } else { edit::stat_limit(save, s, ch).unwrap_or(s.max) };
         let now = match number(ui, v, limit, off, s.size) {
             Some(n) => {
-                if any_gauge {
-                    edit::write_gauge(save, ch, n).ok();
-                } else {
-                    aeon::set_stat(save, own, ch, s, n).ok();
-                }
+                aeon::set_stat(save, own, ch, s, n).ok();
                 n
             }
             None => v,

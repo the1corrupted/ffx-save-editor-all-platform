@@ -15,7 +15,7 @@ use ffx_core::language::Language;
 use ffx_core::save::{Save, SAVE_LEN};
 use ffx_core::schema::{self, Field, Kind, Role};
 use ffx_core::tables::{self, Entry};
-use ffx_core::{abilities, arrange, bundles, actions, aeon, blitzball as blitz, chapter, edit, flags, misc, misc_flags, overdrives, shortcuts, sphere, unmapped};
+use ffx_core::{abilities, arrange, bundles, actions, aeon, arena, blitzball as blitz, chapter, edit, flags, misc, misc_flags, overdrives, shortcuts, sphere, unmapped};
 use std::collections::BTreeSet;
 use std::ops::Range;
 
@@ -89,6 +89,11 @@ pub fn faulty() -> Vec<u8> {
     file
 }
 
+/// An empty Monster Arena, so that catching something changes it whatever was edited before.
+fn none_caught(s: &mut Save) -> Result<(), String> {
+    ffx_core::monsters::ARENA.iter().flat_map(|g| g.fields).try_for_each(|f| f.write(s, 0).map(drop))
+}
+
 /// One edit of every kind the editor has.
 pub fn one_of_each() -> Vec<Edit> {
     let strength = edit::BASE_STATS.iter().find(|s| s.label == "Strength").unwrap();
@@ -109,10 +114,10 @@ pub fn one_of_each() -> Vec<Edit> {
         // Characters.
         in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
         in_save(&["edit::write_gauge_max"], |s| edit::write_gauge_max(s, AURON, 150)),
-        in_save(&["edit::write_gauge"], |s| {
+        in_save(&["edit::write_stat"], |s| {
             let max = edit::read_stat(s, &edit::OVERDRIVE_GAUGE_MAX, AURON)?;
             let full = edit::read_stat(s, &edit::OVERDRIVE_GAUGE, AURON)? == max;
-            edit::write_gauge(s, AURON, if full { 1 } else { max })
+            edit::write_stat(s, &edit::OVERDRIVE_GAUGE, AURON, if full { 1 } else { max })
         }),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["aeon::set_summoned_before"], |s| aeon::set_summoned_before(s, VALEFOR + 1, true)),
@@ -244,6 +249,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Last, because the ones above need an item that nobody wears.
+        in_save(&["arrange::delete"], |s| arrange::delete(s, spare(s, false))),
         in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| a.change(|s| misc::GIL_FIELD.write(s, 123_456))),
@@ -255,6 +261,16 @@ pub fn one_of_each() -> Vec<Edit> {
                 let v = unmapped::at(697).unwrap();
                 v.write(s, v.read(s) ^ 1)
             })
+        }),
+        // Monster Arena.
+        in_save(&["arena::catch"], |s| none_caught(s).and_then(|()| arena::catch(s, &[8], 2))),
+        in_save(&["arena::catch_for"], |s| none_caught(s).and_then(|()| arena::catch_for(s, 13))),
+        in_save(&["arena::catch_all"], |s| none_caught(s).and_then(|()| arena::catch_all(s, 4))),
+        in_save(&["arena::set_beaten"], |s| arena::set_beaten(s, 3, !arena::beaten(s, 3))),
+        in_save(&["arena::repair"], |s| {
+            // On the list to fight, but its owner hasn't made it.
+            arena::CREATIONS[0].unlocked.bits[0].write(s, true)?;
+            arena::repair(s)
         }),
         // Blitzball.
         in_save(&["blitzball::set_level"], |s| blitz::set_level(s, 5, 42)),

@@ -140,7 +140,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Summoning animation
@@ -172,8 +172,10 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first. Worn armor does come off when you give it to someone else.
 - **Some names appear twice** in the game's list, such as Buckler. They show their code so that you can tell them apart.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
+- **(?)** beside an ability shows what it does when you point at it.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
+- **Delete** empties the selected slot. Worn armor comes off first, but a weapon in use can't be deleted. Neither can the gear of Seymour, the aeons and the Magus Sisters. **Undo** brings the item back.
 - **Paste** overwrites the item in the selected slot. An item in use stays with its character, so the name and look change to ones that fit them. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items
@@ -201,7 +203,7 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
-- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10.
+- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10. The **Monster Arena** button above the tabs opens a window with more.
 - **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
 - **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
 - **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
@@ -292,6 +294,16 @@ Use the mouse wheel to zoom. Hold the left or middle button and drag to move the
 - In a tournament, pick the winners of one round before you start the next.
 - If you change a team or a winner, later results that no longer fit are cleared.
 - **Import players from another save** replaces every player and team. Your standings, bracket, prizes and total wins stay.
+
+# Monster Arena
+
+- **Fiends** has how many of each fiend you have caught, by area, and the creation each area leads to.
+- **Creations** has the 35 fiends the arena's owner makes. Point at the progress of one to see what it still needs.
+- **Catch** adds the fiends a creation still needs. In the game, talk to the owner: he creates it and gives you the reward.
+- **Ticking a creation** unlocks it right away, but you don't get the owner's reward for it.
+- **Beaten** counts towards **Nemesis**, which needs 10 of every fiend and all the other creations beaten.
+- The arena itself reopens in the game, once you bring the owner one of each fiend in the Calm Lands.
+- **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip. He can then make it again.
 
 # Chapter Skip
 

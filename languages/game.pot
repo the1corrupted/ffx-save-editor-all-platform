@@ -2723,6 +2723,514 @@ msgstr ""
 msgid "Zombietouch"
 msgstr ""
 
+#. What an ability of a weapon or armor does
+msgid "View enemy data during battle."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Act first at beginning of battle."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises party's chances for a preemptive strike."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being physically attacked."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Evade physical attack and strike back."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being attacked with magic."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Use more MP to heighten spell power."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Doubles the potency of recovery items."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to recover HP when damaged."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to cure status ailments."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use Phoenix Down on KO'd character."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Deal normal damage to armored enemies."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells by half."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells to 1."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at triple speed."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Earn more AP instead of charging Overdrive gauge."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of AP earned."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Triples amount of AP earned."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "No AP earned after battles."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Improves odds of stealing rare items."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Steal only rare items."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Allows max HP to exceed 9999."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Allows max MP to exceed 999."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Allows max damage to exceed 9999."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of gil earned."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover HP while walking."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover MP while walking."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "No random enemy encounters."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds fire element to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces fire damage by half."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to fire attacks."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Converts fire damage to HP."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds ice element to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces ice damage by half."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to ice attacks."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Converts ice damage to HP."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds lightning element to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces lightning damage by half."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to lightning attacks."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Converts lightning damage to HP."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds water element to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces water damage by half."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to water attacks."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Converts water damage to HP."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds death to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds death to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against death."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against death."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds zombie to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds zombie to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against zombie."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against zombie."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds petrification to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds petrification to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against petrification."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against petrification."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds poison to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds poison to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against poison."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against poison."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds sleep to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds sleep to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against sleep."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against sleep."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds silence to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds silence to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against silence."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against silence."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds darkness to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds darkness to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against darkness."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against darkness."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds slow to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds slow to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against slow."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against slow."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against confusion."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against confusion."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against berserk."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against berserk."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against curse."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against curse."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Shell on user."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Protect on user."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Haste on user."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Regen on user."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Reflect on user."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts Shell when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts Protect when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts Haste when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts Regen when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts Reflect when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulTide when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulFrost when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulShock when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulBlaze when HP is low."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 3%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 3%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 3%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 3%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 30%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 5%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 10%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 20%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 30%."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds Power Distiller effect to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds Mana Distiller effect to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds Speed Distiller effect to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Adds Ability Distiller effect to attacks and skills."
+msgstr ""
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against all status ailments."
+msgstr ""
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

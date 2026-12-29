@@ -2,7 +2,7 @@
 //! changed? Everything in the app that writes the open
 //! save goes through `App::request_write`. Nothing changes, in the save or on disk, before the answer is yes.
 
-use crate::extra_windows::{BLITZBALL, SPHERE_GRID};
+use crate::extra_windows::{BLITZBALL, MONSTER_ARENA, SPHERE_GRID};
 use crate::warnings::{self, Warning};
 use crate::widgets::{self, WARN};
 use crate::{App, ToOpen};
@@ -15,6 +15,7 @@ use ffx_core::translate::tr;
 pub enum Beside {
     SphereGrid,
     Blitzball,
+    MonsterArena,
 }
 
 /// What the user asked for that writes the open save.
@@ -212,6 +213,7 @@ impl App {
         let about = match what {
             Write::SaveAll(Beside::SphereGrid) if self.sphere.open => ViewportId::from_hash_of(SPHERE_GRID),
             Write::SaveAll(Beside::Blitzball) if self.blitz.open => ViewportId::from_hash_of(BLITZBALL),
+            Write::SaveAll(Beside::MonsterArena) if self.arena.open => ViewportId::from_hash_of(MONSTER_ARENA),
             _ => ViewportId::ROOT,
         };
         let export = matches!(what, Write::Export(_));

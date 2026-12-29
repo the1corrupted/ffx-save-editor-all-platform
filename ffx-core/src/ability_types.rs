@@ -2,9 +2,11 @@
 //! item; in reference to Java source, the port added this split so the editor could filter the
 //! lists and mark unexpected values. Saved values are never changed because of it.
 
+mod about;
 mod data;
 
 use crate::tables::Entry;
+use crate::translate::msg;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AbilityKind {
@@ -31,6 +33,23 @@ pub fn kind_of_entry(e: &Entry) -> Option<AbilityKind> {
         [0x80, id] => kind_of_memory([*id, 0x80]),
         _ => None,
     }
+}
+
+/// What an ability does, for a two-byte code as stored. `None` for "Empty", "Nothing" and codes outside the table.
+pub fn about(mem: [u8; 2]) -> Option<&'static str> {
+    match mem {
+        // The game has no text for these two. The second is what its table has for the ability.
+        [122, 0x80] => Some(msg!("Captures fiends for the Monster Arena when an attack with this weapon defeats them.")),
+        [123, 0x80] => Some(msg!("Protects against death, most status ailments, and Power, Magic, Armor and Mental Break.")),
+        [id, 0x80] => about::ABOUT.get(id as usize).copied(),
+        _ => None,
+    }
+}
+
+/// The game's own texts among them, which have an official translation.
+#[cfg(test)]
+pub(crate) fn game_texts() -> impl Iterator<Item = &'static str> {
+    about::ABOUT.into_iter().filter(|t| !t.is_empty())
 }
 
 /// Whether an ability fits an item of this type. Codes with no kind ("Empty", unknown) fit.

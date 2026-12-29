@@ -58,7 +58,7 @@ pub const ABILITIES_LEN: usize = schema::ABILITIES.size;
 /// Effects of the abilities on what a character wears, right after what they know.
 pub const EFFECTS_OFFSET: usize = ABILITIES_OFFSET + ABILITIES_LEN;
 
-/// How full the overdrive gauge is. Aeons have a lower limit, see `overdrive_gauge_max`.
+/// How full the overdrive gauge is, up to the character's own `OVERDRIVE_GAUGE_MAX`.
 pub use crate::schema::OVERDRIVE_GAUGE;
 /// The full gauge, which the game stores beside it. No save has another one than `overdrive_gauge_max`, but the game keeps an
 /// edited one through a battle and saving. Java let it be edited, as `write_gauge_max` does.
@@ -146,22 +146,15 @@ pub fn read_stat(save: &Save, s: &Stat, ch: usize) -> Result<u32, String> {
     save.uint(char_offset(s.offset, ch), s.size)
 }
 
-/// Highest value the editor allows for this character.
-pub fn stat_limit(s: &Stat, ch: usize) -> u32 {
-    if *s == OVERDRIVE_GAUGE { overdrive_gauge_max(ch) } else { s.max }
+/// Highest value the editor allows for this character. The overdrive gauge goes up to the maximum stored beside it.
+pub fn stat_limit(save: &Save, s: &Stat, ch: usize) -> Result<u32, String> {
+    if *s == OVERDRIVE_GAUGE { read_stat(save, &OVERDRIVE_GAUGE_MAX, ch) } else { Ok(s.max) }
 }
 
 /// Write a per-character stat, clamped to its limit. Returns the stored value.
 pub fn write_stat(save: &mut Save, s: &Stat, ch: usize, v: u32) -> Result<u32, String> {
-    let v = v.min(stat_limit(s, ch));
+    let v = v.min(stat_limit(save, s, ch)?);
     save.set_uint(char_offset(s.offset, ch), s.size, v)?;
-    Ok(v)
-}
-
-/// Write the overdrive gauge, up to the maximum stored beside it instead of the game's. Returns the stored value.
-pub fn write_gauge(save: &mut Save, ch: usize, v: u32) -> Result<u32, String> {
-    let v = v.min(read_stat(save, &OVERDRIVE_GAUGE_MAX, ch)?);
-    save.set_uint(char_offset(OVERDRIVE_GAUGE.offset, ch), OVERDRIVE_GAUGE.size, v)?;
     Ok(v)
 }
 
@@ -209,7 +202,7 @@ pub fn fix_gauges(save: &mut Save) -> Result<Vec<WrongGauge>, String> {
     let list = wrong_gauges(save);
     for w in &list {
         write_gauge_max(save, w.ch, w.fixed.1)?;
-        write_gauge(save, w.ch, w.fixed.0)?;
+        write_stat(save, &OVERDRIVE_GAUGE, w.ch, w.fixed.0)?;
     }
     Ok(list)
 }

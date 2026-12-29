@@ -7,6 +7,7 @@ pub mod abilities;
 pub mod ability_types;
 pub mod actions;
 pub mod aeon;
+pub mod arena;
 pub mod arrange;
 pub mod auto_build;
 pub mod bits;

@@ -542,6 +542,11 @@ pub fn review(ui: &mut Ui, why: &str) {
     ui.label(RichText::new("⚠").color(REVIEW)).on_hover_text(why);
 }
 
+/// A small (?) that shows what the thing beside it does, only while the pointer is on it.
+pub fn explain(ui: &mut Ui, about: &str) {
+    ui.label(RichText::new("(?)").color(MUTED)).on_hover_text(about);
+}
+
 /// Where a single bit is.
 pub fn bit_tip(byte: usize, bit: usize) -> String {
     tr!("{offset} bit {bit}", offset = offset_tip(byte, 1), bit)

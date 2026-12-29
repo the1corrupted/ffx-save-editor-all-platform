@@ -1,4 +1,4 @@
-//! Moving the party's equipment to other slots: sorting it, and removing what nobody wears.
+//! Moving the party's equipment to other slots, and removing it: sorting, deleting one item, removing what nobody wears.
 //!
 //! The game does this too, and an item's place means nothing. Who wears what is stored twice, in the item and as a record
 //! number in the character's block, so a worn item takes its number along. The fixed records of Seymour, the aeons and the
@@ -7,6 +7,7 @@
 use crate::edit::{CHARACTER_COUNT, NOBODY, TIDUS};
 use crate::equipment::{self as eq, Record};
 use crate::save::Save;
+use crate::translate::tr;
 use std::collections::BTreeMap;
 
 /// What to sort by. Items that tie keep the order they had.
@@ -48,9 +49,14 @@ fn is_brotherhood(r: &Record) -> bool {
     r.owner() as usize == TIDUS && !r.is_armor() && r.name_code() == [1, 0x50]
 }
 
+/// Whether the game gives this item only once, so that `remove_unequipped` keeps it.
+pub fn is_unique(r: &Record) -> bool {
+    r.is_celestial() || is_brotherhood(r)
+}
+
 /// The items that `remove_unequipped` removes.
 pub fn unequipped(save: &Save) -> Result<Vec<usize>, String> {
-    let removed = |(i, r): &(usize, Record)| !is_worn(save, *i, r) && !r.is_celestial() && !is_brotherhood(r);
+    let removed = |(i, r): &(usize, Record)| !is_worn(save, *i, r) && !is_unique(r);
     Ok(items(save)?.iter().filter(|x| removed(x)).map(|x| x.0).collect())
 }
 
@@ -82,6 +88,21 @@ fn place(save: &mut Save, order: &[(usize, Record)]) -> Result<Moves, String> {
         save.set(at, &[new])?;
     }
     Ok(moves)
+}
+
+/// Make the slot of a party item an empty one. The other items stay where they are. Worn armor comes off first.
+///
+/// Fails without writing anything if the slot is empty already, if the item is fixed gear of Seymour, the aeons or the
+/// Magus Sisters, or if it is a weapon someone wears (see `equipment::set_equipped_on`).
+pub fn delete(save: &mut Save, record: usize) -> Result<(), String> {
+    if !Record::read(save, record)?.occupied() {
+        return Err(tr("This slot is empty already.").into());
+    }
+    if !slots().contains(&record) {
+        return Err(tr("The gear of Seymour, the aeons and the Magus Sisters can't be deleted.").into());
+    }
+    eq::set_equipped_on(save, record, NOBODY)?;
+    save.set(eq::record_offset(record), &EMPTY.raw)
 }
 
 fn sorted(mut items: Vec<(usize, Record)>, by: SortBy, descending: bool) -> Vec<(usize, Record)> {

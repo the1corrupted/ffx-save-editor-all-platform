@@ -9,6 +9,7 @@
 //! module does the rest.
 
 mod about;
+mod arena_window;
 mod blitzball_window;
 mod chapter_window;
 mod characters;
@@ -140,6 +141,7 @@ struct App {
     sphere: sphere_window::State,
     chapter: chapter_window::State,
     blitz: blitzball_window::State,
+    arena: arena_window::State,
 }
 
 impl App {
@@ -183,6 +185,7 @@ impl App {
             sphere: Default::default(),
             chapter: Default::default(),
             blitz: Default::default(),
+            arena: Default::default(),
         }
     }
 
