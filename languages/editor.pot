@@ -1990,7 +1990,7 @@ msgid "A guess from the save's story progress, room and flags: the last chapter 
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Set as at that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests."
+msgid "Set to match that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
