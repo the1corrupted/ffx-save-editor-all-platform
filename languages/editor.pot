@@ -31,6 +31,14 @@ msgstr ""
 msgid "the sphere grid alone reaches the {stat} limit"
 msgstr ""
 
+#: ffx-core/src/arrange.rs
+msgid "This slot is empty already."
+msgstr ""
+
+#: ffx-core/src/arrange.rs
+msgid "The gear of Seymour, the aeons and the Magus Sisters can't be deleted."
+msgstr ""
+
 #: ffx-core/src/bits.rs
 msgid "Unticking also clears the flags stored next to this one."
 msgstr ""
@@ -2677,6 +2685,23 @@ msgstr ""
 
 #: ffx-gui/src/equipment.rs
 msgid "Raw bytes"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Deletes this item and leaves its slot empty. If it is worn armor, it comes off first."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "The game gives this weapon only once."
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+msgid "Delete"
+msgstr ""
+
+#: ffx-gui/src/equipment.rs
+#, python-brace-format
+msgid "Deleted {item}"
 msgstr ""
 
 #: ffx-gui/src/equipment.rs

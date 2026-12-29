@@ -320,6 +320,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) {
                         eq::paste(save, rec, c).ok();
                     }
                 }
+                delete_button(ui, save, rec, &r, status);
             });
             ui.add_space(8.0);
 
@@ -353,6 +354,21 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) {
             });
         });
     });
+}
+
+/// Empties the selected slot. Undo brings the item back, so it doesn't ask. Grayed out with the reason if it can't.
+fn delete_button(ui: &mut Ui, save: &mut Save, rec: usize, r: &Record, status: &mut String) {
+    let mut after = save.clone();
+    let blocked = arrange::delete(&mut after, rec).err();
+    let mut tip = tr("Deletes this item and leaves its slot empty. If it is worn armor, it comes off first.").to_string();
+    if arrange::is_unique(r) {
+        tip = format!("{tip}\n{}", tr("The game gives this weapon only once."));
+    }
+    let button = ui.add_enabled(blocked.is_none(), egui::Button::new(tr("Delete"))).on_hover_text(tip);
+    if button.on_disabled_hover_text(blocked.unwrap_or_default()).clicked() {
+        *save = after;
+        *status = tr!("Deleted {item}", item = label(r));
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -496,7 +512,7 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             if !on {
                 shown.on_hover_text(tr(COMBAT_LOCKED));
             }
-            match why {
+            match why.filter(|_| r.occupied()) {
                 Some(RISKY_ATTACK) => widgets::caution(ui, tr(RISKY_ATTACK)),
                 Some(why) => widgets::review(ui, tr(why)),
                 None => {}
@@ -557,7 +573,8 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
         egui::Grid::new("aa").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             // Capacity is its own byte (Java line 1229, offset 17639): the number of slots the
             // game gives the item, filled or empty. It can't be worked out from the abilities.
-            let (cap, filled) = (r.capacity() as usize, r.filled_abilities());
+            // An empty slot holds zeros, which aren't abilities.
+            let (cap, filled) = (r.capacity() as usize, if r.occupied() { r.filled_abilities() } else { 0 });
             ui.label(tr("Capacity"));
             ui.horizontal(|ui| {
                 if let Some(e) = Combo::new(tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, offset_tip(base + eq::CAPACITY, 1)).show(ui, "cap") {
@@ -565,7 +582,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                 }
                 ui.label(RichText::new(tr!("{used} used, {empty} empty", used = filled, empty = cap.saturating_sub(filled))).color(MUTED))
                     .on_hover_text(tr("Empty slots are the ones the game lets you fill later with Customize."));
-                if let Some(why) = capacity_caution(r) {
+                if let Some(why) = capacity_caution(r).filter(|_| r.occupied()) {
                     widgets::review(ui, why);
                 }
             });

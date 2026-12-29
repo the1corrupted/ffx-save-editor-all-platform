@@ -911,6 +911,12 @@ The Actions menu is made from the tables in `ffx-core/src/shortcuts.rs`. To chan
 * The looks, formulas and other bytes of all seven celestial weapons are from real saves. So are their abilities at full power: those of the five that came from
   guides match the complete PS2 save. In the game's scripts, every chest gives the weapon with nothing but No AP.
 
+### Deleting
+
+Delete (`arrange::delete`) writes the slot as the game has one that never held anything: all zero, with nobody (0xFF) in +6. Other items keep
+their records, so what the characters wear stays right. Worn armor comes off first. It refuses worn weapons, because everyone needs one, and
+the fixed gear of Seymour, the aeons and the Magus Sisters. Celestial weapons and the Brotherhood can be deleted, unlike with Remove Unequipped.
+
 ### Copy and paste
 
 With Java's rules, the target keeps byte +3, +7 and its wearer; when in use it also keeps its type, and its owner when +3 is set. Added in the
