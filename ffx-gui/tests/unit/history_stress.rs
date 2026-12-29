@@ -109,10 +109,10 @@ pub fn one_of_each() -> Vec<Edit> {
         // Characters.
         in_save(&["edit::write_stat"], |s| edit::write_stat(s, &edit::STRENGTH, AURON, 77)),
         in_save(&["edit::write_gauge_max"], |s| edit::write_gauge_max(s, AURON, 150)),
-        in_save(&["edit::write_gauge"], |s| {
+        in_save(&["edit::write_stat"], |s| {
             let max = edit::read_stat(s, &edit::OVERDRIVE_GAUGE_MAX, AURON)?;
             let full = edit::read_stat(s, &edit::OVERDRIVE_GAUGE, AURON)? == max;
-            edit::write_gauge(s, AURON, if full { 1 } else { max })
+            edit::write_stat(s, &edit::OVERDRIVE_GAUGE, AURON, if full { 1 } else { max })
         }),
         in_save(&["edit::set_affection"], |s| edit::set_affection(s, YUNA, 77)),
         in_save(&["aeon::set_summoned_before"], |s| aeon::set_summoned_before(s, VALEFOR + 1, true)),

@@ -193,7 +193,7 @@ fn the_gauge_maximum_can_be_edited() {
     assert_eq!(write_gauge_max(&mut s, 0, 0), Ok(1));
     for (ch, max) in [(0, 50), (1, 200), (FIRST_AEON, 100)] {
         assert_eq!(write_gauge_max(&mut s, ch, max), Ok(max));
-        assert_eq!(write_gauge(&mut s, ch, 255), Ok(max));
+        assert_eq!(write_stat(&mut s, &OVERDRIVE_GAUGE, ch, 255), Ok(max));
     }
     write_gauge_max(&mut s, 1, 1).unwrap();
     assert_eq!(read_stat(&s, &OVERDRIVE_GAUGE, 1), Ok(200));

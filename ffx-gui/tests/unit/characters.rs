@@ -325,7 +325,7 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     assert_eq!(max(&t), 100);
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 50));
-    t.app.change(|s| edit::write_gauge(s, 0, 50));
+    t.app.change(|s| edit::write_stat(s, &edit::OVERDRIVE_GAUGE, 0, 50));
     let found = warnings::list(t.app.opened());
     let short = found.iter().find(|w| w.fix == Some(Fix::Gauges)).unwrap();
     assert!(!short.soft && short.text == "Tidus's overdrives will fail, the gauge maximum is too low", "{found:#?}");
