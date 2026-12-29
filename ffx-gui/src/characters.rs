@@ -12,7 +12,7 @@ use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
 use ffx_core::{abilities, actions, language, misc, overdrives, tables};
-use ffx_core::translate::{msg, thousands, tr, trn};
+use ffx_core::translate::{self, msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
 Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
@@ -39,7 +39,7 @@ const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party or
 
 const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
-const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too.");
+const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
 const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again.");
@@ -452,7 +452,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             ui.spacing_mut().item_spacing.x = 3.0;
             let party = stat_caps::total(shown, ch, s, now);
             if let Some(total) = party.map(|t| t.value()).or_else(|| own.total(ch, s, now)) {
-                let tip = party.map_or(tr(TOTAL_TIP).to_string(), |t| total_tip(s, &t));
+                let tip = party.map_or(tr(TOTAL_TIP).to_string(), |t| total_tip(s, &t, stat_caps::gear_bonus(shown, ch, s).as_ref()));
                 let text = RichText::new(thousands(total)).color(MUTED);
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
                 in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
@@ -481,18 +481,31 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
     add(&mut ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout)))
 }
 
-/// How the total of a party member's stat comes about, for the hover text. HP and MP need it, since armor counts there too.
-fn total_tip(s: &edit::Stat, t: &stat_caps::Total) -> String {
-    let (stat, base, nodes, total) = (s.short(), thousands(t.base), thousands(t.nodes), thousands(t.uncut()));
-    let tip = match t.percent {
-        0 => tr!("Base {base} + {nodes} from the sphere grid = {total}", base, nodes, total),
-        percent => tr!("Base {base} + {nodes} from the sphere grid, and {percent}% more from {stat} +% armor = {total}", base, nodes, percent, stat, total),
-    };
-    if t.uncut() <= t.limit {
-        return tip;
+/// How the total of a party member's stat comes about, for the hover text, with what their gear does for the stat.
+fn total_tip(s: &edit::Stat, t: &stat_caps::Total, gear: Option<&stat_caps::GearBonus>) -> String {
+    let (stat, sum) = (s.short(), thousands(t.without_gear()));
+    let mut lines = vec![tr!("Base {base} + {nodes} from the sphere grid = {total}", base = thousands(t.base), nodes = thousands(t.nodes), total = sum)];
+    if let Some(gear) = gear {
+        let abilities = translate::list(&gear.abilities.iter().map(|&a| tr(a)).collect::<Vec<_>>());
+        let percent = gear.percent;
+        lines.push(match *s {
+            _ if gear.abilities.is_empty() => tr!("Gear: no {stat} +% on what they wear", stat),
+            edit::BASE_HP | edit::BASE_MP => tr!("Gear: {abilities} = {percent}% of {sum} = {added}", abilities, percent, sum, added = thousands(t.from_gear())),
+            edit::STRENGTH => tr!("Gear: {abilities} = {percent}% more physical damage dealt", abilities, percent),
+            edit::MAGIC => tr!("Gear: {abilities} = {percent}% more magic damage dealt", abilities, percent),
+            edit::DEFENSE => tr!("Gear: {abilities} = {percent}% less physical damage taken", abilities, percent),
+            _ => tr!("Gear: {abilities} = {percent}% less magic damage taken", abilities, percent),
+        });
+        if t.percent > 0 {
+            lines.push(tr!("Total: {sum} + {added} = {total}", sum, added = thousands(t.from_gear()), total = thousands(t.uncut())));
+        } else if percent > 0 {
+            lines.push(tr("The game counts this in battle and leaves the stat as it is, so it isn't in the total.").to_string());
+        }
     }
-    let stops = if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = thousands(t.limit), stat) } else { tr!("The game stops at {limit}.", limit = thousands(t.limit)) };
-    format!("{tip}\n{stops}")
+    if t.uncut() > t.limit {
+        lines.push(if t.limit < s.max { tr!("The game stops at {limit} without Break {stat} Limit armor.", limit = thousands(t.limit), stat) } else { tr!("The game stops at {limit}.", limit = thousands(t.limit)) });
+    }
+    lines.join("\n")
 }
 
 /// The heading of the base stats, which names the three columns. It goes across the whole card without making the first column wider.

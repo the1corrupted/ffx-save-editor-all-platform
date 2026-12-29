@@ -722,13 +722,17 @@ Seen in the Steam version:
   saves show for +5%, +10% and +20% HP and +10% MP. `stat_caps::maximum` matches all 110 developer saves and `ffx_012` for all seven characters.
 * **Two HP +% on one armor add up.** Wakka with base HP 60000, 19400 from nodes and HP +10%, HP +5% and Break HP Limit armor has 91310 HP in
   the game, which is 79400 × 1.15. One after the other would give 91707. The editor does the same for MP.
+* **Strength +%, Magic +%, Defense +% and Magic Def +%** change the damage, not the stat: the first two raise what is dealt, the others lower what is
+  taken, and several add up. That is how FFX-RNG-tracker works out damage and what the Final Fantasy Wiki says; we haven't measured the damage.
+  The totals the game stores leave them out too, and so does its status page: Auron with 100 base, 32 from nodes and a weapon with Strength +20%, +10%
+  and +5% has 132 there (Steam).
 * **With Break MP Limit armor** the game shows up to 9999 MP (seen on Wakka).
 * **Base stats don't change by playing.** Those of all 18 characters (22032 to 22047) are the same in all 110 developer saves. Only Aeon's
   Soul changes them, for an aeon.
 * **Current HP and MP** stay as they are when the game loads a save. So whatever adds nodes (Max Stats, Auto-build) fills them up with `stat_caps::fill`.
 
 The card shows sphere grid + base = total for Tidus to Seymour (`stat_caps::total`), and the field is the base. HP and MP include the
-armor they wear, which the hover text spells out.
+armor they wear. The hover text of a total has the whole sum, and what worn gear does for the stat (`stat_caps::gear_bonus`).
 
 ### Stat limits
 
