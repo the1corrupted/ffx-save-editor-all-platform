@@ -1365,7 +1365,7 @@ msgstr ""
 
 #: ffx-gui/src/arena_window.rs
 #, python-brace-format
-msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip can cause this. After Fix, he can create them again."
+msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again."
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
@@ -1990,11 +1990,11 @@ msgid "A guess from the save's story progress, room and flags: the last chapter 
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added."
+msgid "Set to match that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
+msgid "Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
