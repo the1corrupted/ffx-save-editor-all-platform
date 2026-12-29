@@ -124,6 +124,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Mainline characters** get every stat node on the grid, and a base that fills up the rest. On the Standard grid that is 83 Strength, 80,599 HP and 8,659 MP.
 - **Seymour** gets the highest base, and **aeons** get the highest bonus they can use.
 - If you change the grid afterwards, press it again.
+- **Max Base Stats**, under **More**, does it without touching the grid: the base makes up for the nodes the character has now. It leaves sphere levels, AP, the overdrive gauge and enemies defeated alone.
 
 ## Abilities
 
@@ -142,7 +143,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. Tick **Advanced Override** under **More** to edit the maximum. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Summoning animation

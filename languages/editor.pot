@@ -2187,12 +2187,11 @@ msgid "You already have enough."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid ""
-"Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal.\n"
-"Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
-"Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
-"Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
+msgid "Activates all stat-based sphere grids for characters with sphere grids"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Maxes the base stats without touching the sphere grid"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2403,11 +2402,21 @@ msgid "More"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Max Base Stats"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Remove All Abilities"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Stoic to Loner"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2482,19 +2491,11 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override lets you change it."
+msgid "Lets you edit values that are normally locked, such as the overdrive gauge's maximum"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-#: ffx-gui/src/misc_tab.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced"
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-#: ffx-gui/src/equipment.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced Override"
+msgid "Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3564,6 +3565,11 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Records & Settings"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
