@@ -495,7 +495,8 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
 }
 
 /// An entry of a menu, with a hover text unless `tip` is empty. Returns true if it was clicked, and closes the menu.
-pub fn menu_item(ui: &mut Ui, label: &str, tip: &str) -> bool {
+pub fn menu_item(ui: &mut Ui, label: &str, tip: impl Into<egui::WidgetText>) -> bool {
+    let tip = tip.into();
     let r = ui.button(label);
     let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
     if r.clicked() {

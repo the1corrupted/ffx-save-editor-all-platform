@@ -4,7 +4,7 @@ use super::*;
 use crate::tests::app::{texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
 use crate::warnings::{self, Fix};
-use eframe::egui::{pos2, vec2, Event, MouseWheelUnit, Pos2, Rect};
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
 use ffx_core::sphere;
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
@@ -98,6 +98,21 @@ fn max_stats_keeps_its_route_among_pending_changes() {
     let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::pending::Unlock::TurningOn);
     grid.toggle(&save, node, 0);
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
+}
+
+/// Max Base Stats leaves the grid alone, also what is pending, and is one step to undo.
+#[test]
+fn max_base_stats_leaves_the_grid_alone() {
+    let mut t = Test::new();
+    let before = t.app.opened().clone();
+    t.click_start("More");
+    t.click("Max Base Stats");
+    assert!(t.app.sphere.pending.is_empty() && t.app.unsaved());
+    let mut want = before.clone();
+    actions::max_base_stats(&mut want, 0).unwrap();
+    assert!(t.app.opened().bytes() == want.bytes());
+    t.undo();
+    assert!(t.app.opened().bytes() == before.bytes());
 }
 
 /// Once the nodes are saved, a later Discard leaves the stats alone.
@@ -297,26 +312,27 @@ fn discarding_abilities_leaves_other_changes() {
     }
 }
 
-/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// The overdrive gauge's maximum is locked. With Advanced Override it can be changed, and saving keeps it,
 /// also after the save is opened again. Fix puts it back.
 #[test]
 fn saving_keeps_a_gauge_maximum_with_the_override() {
     let mut t = Test::new();
     let max = |t: &Test| edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE_MAX, 0).unwrap();
-    assert!(!t.has("Advanced Override"), "folded away");
-    t.click("Advanced");
-    // It unfolds over a few frames.
-    (0..3).for_each(|_| drop(t.shown()));
-    assert!(!t.app.chars.gauge_override);
+    assert!(!t.has("Advanced Override"), "in the menu");
+    let locked = t.shown().len();
+    t.click_start("More");
+    assert!(!t.app.chars.advanced_override);
     t.click("Advanced Override");
-    assert!(t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(t.app.chars.advanced_override && !t.app.unsaved());
+    t.press(Modifiers::NONE, Key::Escape);
+    assert_eq!(t.shown().len(), locked + 1, "the maximum is a field now");
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 200));
     t.app.save();
     assert!(!t.app.unsaved(), "{}", t.app.status);
     assert_eq!(max(&t), 200);
     t.open("ffx_012");
-    assert!(!t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(!t.app.chars.advanced_override && !t.app.unsaved());
     let found = warnings::list(t.app.opened());
     assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
     t.app.save();
