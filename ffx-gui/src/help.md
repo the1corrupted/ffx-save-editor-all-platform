@@ -175,6 +175,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **(?)** beside an ability shows what it does when you point at it.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
+- **Delete** empties the selected slot. Worn armor comes off first, but a weapon in use can't be deleted. Neither can the gear of Seymour, the aeons and the Magus Sisters. **Undo** brings the item back.
 - **Paste** overwrites the item in the selected slot. An item in use stays with its character, so the name and look change to ones that fit them. **Add a copy** puts it in a free slot and leaves the others alone.
 
 # Items

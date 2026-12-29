@@ -244,6 +244,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["equipment::set_armor"], |s| eq::set_armor(s, spare(s, true), false)),
         in_save(&["equipment::set_occupied"], |s| eq::set_occupied(s, spare(s, false), false)),
         // Last, because the ones above need an item that nobody wears.
+        in_save(&["arrange::delete"], |s| arrange::delete(s, spare(s, false))),
         in_save(&["arrange::remove_unequipped"], arrange::remove_unequipped),
         // Misc / Flags.
         edit("Gil", &["misc::write"], |a| a.change(|s| misc::GIL_FIELD.write(s, 123_456))),
