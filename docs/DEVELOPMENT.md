@@ -722,8 +722,9 @@ Seen in the Steam version:
 * **Two HP +% on one armor add up.** Wakka with base HP 60000, 19400 from nodes and HP +10%, HP +5% and Break HP Limit armor has 91310 HP in
   the game, which is 79400 × 1.15. One after the other would give 91707. The editor does the same for MP.
 * **Strength +%, Magic +%, Defense +% and Magic Def +%** change the damage, not the stat: the first two raise what is dealt, the others lower what is
-  taken, and several add up. That is how FFX-RNG-tracker works out damage and what the Final Fantasy Wiki says; we haven't measured it.
-  The totals the game stores leave them out too.
+  taken, and several add up. That is how FFX-RNG-tracker works out damage and what the Final Fantasy Wiki says; we haven't measured the damage.
+  The totals the game stores leave them out too, and so does its status page: Auron with 100 base, 32 from nodes and a weapon with Strength +20%, +10%
+  and +5% has 132 there (Steam).
 * **With Break MP Limit armor** the game shows up to 9999 MP (seen on Wakka).
 * **Base stats don't change by playing.** Those of all 18 characters (22032 to 22047) are the same in all 110 developer saves. Only Aeon's
   Soul changes them, for an aeon.
