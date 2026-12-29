@@ -317,7 +317,8 @@ Moves your save to another point in the story, forward or back. **You are here**
 
 - **Changes:** where you are, the story and who is in the party. Everything the game remembers about places is set as it was at that point too: conversations you have had, rooms and puzzles, opened chests and side quests.
 - **Keeps:** stats, sphere grid, equipment, items, gil, play time, names and everything in the Monster Arena. If the arena hasn't reopened in your save, it stays closed until you reopen it in the game.
-- **Temple treasures for Anima** stay as they are too, with the seal at Baaj Temple. To count them as found, tick them under **Side Quests** on the **Misc / Flags** tab.
+- **Anima, Yojimbo and the Magus Sisters** stay as they are too. If you have them, you keep them. If not, you can still get them in the game, once the story lets you.
+- **Temple treasures for Anima** and the seal at Baaj Temple also stay. To count them as found, tick them under **Side Quests** on the **Misc / Flags** tab.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
 - **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays.

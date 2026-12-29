@@ -1994,7 +1994,7 @@ msgid "Set to match that point: place, story, conversations, rooms and puzzles, 
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena and the temple treasures for Anima, which you can tick on the Misc / Flags tab. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
+msgid "Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
