@@ -826,7 +826,7 @@ updates 22073 and 22074 with them. To find an item again, compare its contents.
   It works: a weapon changed in the editor is the one worn in the game.
 * **An item is equipped only on its owner or nobody.** Every worn item in the real saves has the same
   character in +4 and +6. Java offered all 18. A mismatch already in a save is shown as it is.
-* **Refused:** leaving a character without a weapon, giving a worn weapon away, and switching a worn item between weapon and armor.
+* **Refused:** leaving a character without a weapon (Equipped On doesn't offer Nobody for a worn one), giving a worn weapon away, and switching a worn item between weapon and armor.
   Giving worn armor to another character takes it off.
 * **Effects** at 22102 to 22104: a bit is on exactly when the weapon or armor worn has the ability. The game works them out again.
 

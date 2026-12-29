@@ -454,9 +454,15 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
             ui.end_row();
 
             // Only the item's own character or Nobody. If the save has it on someone else, the
-            // closed box still says so until it's changed.
+            // closed box still says so until it's changed. A worn weapon can't go to Nobody, so that isn't offered.
             ui.label(tr("Equipped On"));
-            if let Some(e) = Combo::new(tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, offset_tip(base + eq::EQUIPPED_ON, 1)).keep(&|e| eq::can_equip_on(r, e.id())).show(ui, "on") {
+            let stuck = eq::set_equipped_on(&mut save.clone(), rec, NOBODY).err();
+            let mut tip = offset_tip(base + eq::EQUIPPED_ON, 1);
+            if let Some(why) = &stuck {
+                tip = format!("{why}\n{tip}");
+            }
+            let keep = |e: &Entry| eq::can_equip_on(r, e.id()) && (e.id() != NOBODY || stuck.is_none());
+            if let Some(e) = Combo::new(tables::PARTY_MEMBERS, &[r.equipped_on()], 160.0, tip).keep(&keep).show(ui, "on") {
                 let res = eq::set_equipped_on(save, rec, e.id()).map(|_| false);
                 apply(save, r, rec, res, status);
             }
