@@ -8,11 +8,12 @@
 //! Added in the port; the Java editor had no such check.
 
 use crate::aeon::OwnStats;
-use crate::edit::{self, Stat, BASE_HP, BASE_MP, CURRENT_HP, CURRENT_MP};
+use crate::edit::{self, Stat, BASE_HP, BASE_MP, CURRENT_HP, CURRENT_MP, DEFENSE, MAGIC, MAGIC_DEFENSE, STRENGTH};
 use crate::equipment::{self as eq, Record};
 use crate::new_save;
 use crate::save::Save;
 use crate::sphere;
+use crate::tables;
 
 pub const HP_CAP: u32 = 9999;
 pub const HP_CAP_BREAK: u32 = 99999;
@@ -28,6 +29,11 @@ pub use crate::schema::{MAX_HP, MAX_MP};
 /// HP +5%, +10%, +20% and +30% by the first byte of their code.
 const HP_PERCENT: [(u8, u32); 4] = [(114, 5), (115, 10), (116, 20), (117, 30)];
 const MP_PERCENT: [(u8, u32); 4] = [(118, 5), (119, 10), (120, 20), (121, 30)];
+/// The same for +3%, +5%, +10% and +20% of the stats where the bonus changes the damage and not the stat.
+const STRENGTH_PERCENT: [(u8, u32); 4] = [(98, 3), (99, 5), (100, 10), (101, 20)];
+const MAGIC_PERCENT: [(u8, u32); 4] = [(102, 3), (103, 5), (104, 10), (105, 20)];
+const DEFENSE_PERCENT: [(u8, u32); 4] = [(106, 3), (107, 5), (108, 10), (109, 20)];
+const MAGIC_DEFENSE_PERCENT: [(u8, u32); 4] = [(110, 3), (111, 5), (112, 10), (113, 20)];
 
 /// Total of the nodes character `ch` (0..7) has activated for this stat.
 pub fn sphere_bonus(save: &Save, ch: usize, stat: &Stat) -> u32 {
@@ -110,6 +116,47 @@ impl Total {
     pub fn value(&self) -> u32 {
         self.uncut().min(self.limit)
     }
+
+    /// The base and the nodes, without armor.
+    pub fn without_gear(&self) -> u32 {
+        self.base + self.nodes
+    }
+
+    /// What HP +% or MP +% armor adds, if there was no limit.
+    pub fn from_gear(&self) -> u32 {
+        self.uncut() - self.without_gear()
+    }
+}
+
+/// The abilities on worn gear that raise a stat, such as Strength +5%.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GearBonus {
+    /// Their English names, in the order of the gear and its slots.
+    pub abilities: Vec<&'static str>,
+    /// What they add up to.
+    pub percent: u32,
+}
+
+/// The gear bonus for a stat of Tidus to Seymour, empty if they wear none. `None` for a stat no ability raises.
+///
+/// Only that of HP and MP, from armor, is part of the stat (`Total::percent`). In battle, Strength +% and Magic +% raise
+/// the damage dealt, and Defense +% and Magic Def +% lower the damage taken.
+pub fn gear_bonus(save: &Save, ch: usize, stat: &Stat) -> Option<GearBonus> {
+    if ch >= edit::FIRST_AEON {
+        return None;
+    }
+    let (percents, worn) = match *stat {
+        BASE_HP => (HP_PERCENT, armor_abilities(save, ch)),
+        BASE_MP => (MP_PERCENT, armor_abilities(save, ch)),
+        STRENGTH => (STRENGTH_PERCENT, worn_abilities(save, ch, |_| true)),
+        MAGIC => (MAGIC_PERCENT, worn_abilities(save, ch, |_| true)),
+        DEFENSE => (DEFENSE_PERCENT, worn_abilities(save, ch, |_| true)),
+        MAGIC_DEFENSE => (MAGIC_DEFENSE_PERCENT, worn_abilities(save, ch, |_| true)),
+        _ => return None,
+    };
+    let raises = |code: &[u8; 2]| percents.iter().any(|&(id, _)| *code == eq::ability_code(id));
+    let abilities = worn.iter().filter(|a| raises(a)).filter_map(|a| tables::find_memory(tables::AUTO_ABILITIES, a)).map(|e| e.name).collect();
+    Some(GearBonus { abilities, percent: ability_percent(&worn, percents) })
 }
 
 /// The total of a base stat with this value, and the nodes and armor in `save`. `None` for the aeons (see `aeon::OwnStats`)
@@ -129,7 +176,7 @@ pub fn total(save: &Save, ch: usize, stat: &Stat, base: u32) -> Option<Total> {
 /// What the equipped armor adds to HP or MP in percent, and the limit with it.
 fn armor_effect(save: &Save, ch: usize, percents: [(u8, u32); 4], code: [u8; 2], (normal, broken): (u32, u32)) -> (u32, u32) {
     let armor = armor_abilities(save, ch);
-    (armor_percent(&armor, percents), if armor.contains(&code) { broken } else { normal })
+    (ability_percent(&armor, percents), if armor.contains(&code) { broken } else { normal })
 }
 
 /// `OverNow` for base HP or MP of Tidus to Rikku, if it is over. With the starting base or less it isn't worth a
@@ -163,16 +210,21 @@ pub fn over_base_max(save: &Save, ch: usize, stat: &Stat) -> Option<u32> {
 
 /// The abilities on the armor equipped on `ch`.
 fn armor_abilities(save: &Save, ch: usize) -> Vec<[u8; 2]> {
+    worn_abilities(save, ch, Record::is_armor)
+}
+
+/// The abilities on the gear equipped on `ch` that `keep` picks.
+fn worn_abilities(save: &Save, ch: usize, keep: impl Fn(&Record) -> bool) -> Vec<[u8; 2]> {
     (0..eq::RECORDS)
         .filter_map(|r| Record::read(save, r).ok())
-        .filter(|r| r.occupied() && r.is_armor() && r.equipped_on() as usize == ch)
+        .filter(|r| r.occupied() && r.equipped_on() as usize == ch && keep(r))
         .flat_map(|r| (0..eq::AUTO_ABILITY_SLOTS).map(|i| r.auto_ability_code(i)).collect::<Vec<_>>())
         .collect()
 }
 
-/// How much the armor's HP +% or MP +% abilities add up to.
-fn armor_percent(armor: &[[u8; 2]], percents: [(u8, u32); 4]) -> u32 {
-    percents.iter().map(|&(id, p)| p * armor.iter().filter(|&&a| a == eq::ability_code(id)).count() as u32).sum()
+/// How much the +% abilities among these add up to.
+fn ability_percent(worn: &[[u8; 2]], percents: [(u8, u32); 4]) -> u32 {
+    percents.iter().map(|&(id, p)| p * worn.iter().filter(|&&a| a == eq::ability_code(id)).count() as u32).sum()
 }
 
 /// The most HP and MP a character can have: the base stat and the activated nodes, raised by the HP +%
