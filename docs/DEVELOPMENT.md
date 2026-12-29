@@ -959,6 +959,8 @@ The cards show the groups in `misc.rs`, and an action's button is on the card it
 * Gil and battles take up to 99,999,999 when typed. A save with more, up to 999,999,999, keeps it, also when it is cloned (`Field::highest`).
 * Buttons: capture all monsters, airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
   get all overdrives (without the Furies of spells Lulu doesn't know, unlike Java).
+* **Temple Treasures for Anima** (3228.0 to 3228.5) work in the game: with the Zanarkand chest missed in a save and then fixed, the player could
+  get Anima in Baaj Temple. The other five boxes weren't each tried by editing them.
 
 ### Checkboxes with side effects
 
