@@ -14,12 +14,8 @@ use ffx_core::tables::Entry;
 use ffx_core::{abilities, actions, language, misc, overdrives, tables};
 use ffx_core::translate::{self, msg, thousands, tr, trn};
 
-const MAX_STATS_TIP: &str = msg!("Brings HP to 99999, MP to 9999 and the other stats to 255.\n\
-Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, \
-so a base stat below the maximum is normal.\n\
-Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n\
-Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n\
-Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20).");
+const MAX_STATS_TIP: &str = msg!("Activates all stat-based sphere grids for characters with sphere grids");
+const MAX_BASE_STATS_TIP: &str = msg!("Maxes the base stats without touching the sphere grid");
 const ABILITIES_TIP: &str = msg!("For party members, also unlocks the ability nodes on the sphere grid");
 const DISCARD_TIP: &str = msg!("Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept.");
 const REMOVE_TIP: &str = msg!("For party members, also locks the ability nodes on the sphere grid");
@@ -107,7 +103,7 @@ fn activation_color(v: u8) -> egui::Color32 {
 fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: &mut Pending) {
     let everyone: [usize; CHARACTER_COUNT] = std::array::from_fn(|c| c);
     widgets::drop_menu(ui, tr("All Characters"), |ui| {
-        if widgets::menu_item(ui, tr("Max All Stats"), tr(MAX_STATS_TIP)) {
+        if widgets::menu_item(ui, tr("Max All Stats"), RichText::new(tr(MAX_STATS_TIP)).color(ACCENT)) {
             max_stats(save, grid, &everyone);
         }
         if widgets::menu_item(ui, tr("Get All Abilities"), tr(ABILITIES_TIP)) {
@@ -325,11 +321,14 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                 }
                 summoned_checkbox(ui, save, ch);
                 ui.add_space(10.0);
-                if widgets::menu_item(ui, tr("Max Stats"), tr(MAX_STATS_TIP)) {
+                if widgets::menu_item(ui, tr("Max Stats"), RichText::new(tr(MAX_STATS_TIP)).color(ACCENT)) {
                     max_stats(save, grid, &[ch]);
                 }
                 widgets::drop_menu(ui, tr("More"), |ui| {
                     ui.label(RichText::new(tr(edit::CHARACTERS[ch])).small().color(MUTED));
+                    if widgets::menu_item(ui, tr("Max Base Stats"), RichText::new(tr(MAX_BASE_STATS_TIP)).color(ACCENT)) {
+                        grid.edit_with_stats(save, |s| actions::max_base_stats(s, ch)).ok();
+                    }
                     if ui.button(tr("Get All Abilities")).on_hover_text(tr(ABILITIES_TIP)).clicked() {
                         set_abilities(save, grid, &[ch], abilities::all(), true);
                     }
@@ -340,6 +339,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         actions::get_all_overdrive_modes(save, &mut st.mode_counts, ch).ok();
                         ui.close_menu();
                     }
+                    ui.separator();
+                    ui.checkbox(&mut st.advanced_override, tr("Advanced Override")).on_hover_text(tr(OVERRIDE_TIP));
                 });
             });
             ui.add_space(10.0);
@@ -367,7 +368,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                                 stats_heading(ui, ch >= edit::FIRST_AEON);
                             }
                             for s in *group {
-                                stat_row(ui, save, &shown, own, ch, s);
+                                stat_row(ui, save, &shown, own, ch, s, st.advanced_override);
                             }
                         }
                         if ch < edit::AFFECTION_CHARACTERS {
@@ -385,7 +386,6 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     for y in dividers {
                         ui.painter().hline(table.response.rect.left()..=table.response.rect.left() + STATS_WIDTH, y, line);
                     }
-                    advanced(ui, &mut st.advanced_override, save, ch);
                 });
 
                 if beside {
@@ -430,8 +430,8 @@ const OD_CELL: f32 = 150.0;
 const OD_GAP: f32 = 8.0;
 
 /// One line of the Stats card. `shown` is the save with the pending grid changes in it, `own` what the aeons
-/// have without their bonus.
-fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) {
+/// have without their bonus. `unlocked` is Advanced Override.
+fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat, unlocked: bool) {
     let off = edit::char_offset(s.offset, ch);
     let Ok(v) = edit::read_stat(save, s, ch) else { return };
     let base_stat = edit::BASE_STATS.contains(s);
@@ -472,7 +472,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             }
         }
         if *s == edit::OVERDRIVE_GAUGE {
-            gauge_max(ui, save, ch);
+            gauge_max(ui, save, ch, unlocked);
         }
         // By the nodes with the pending ones, as after a save. The value is kept as it is.
         if let Some(why) = stat_caps::too_high(shown, ch, s) {
@@ -528,35 +528,23 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
     ui.end_row();
 }
 
+const OVERRIDE_TIP: &str = msg!("Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode");
 /// Why the overdrive gauge's maximum can't be changed without the override.
-const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override lets you change it.");
+const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it.");
 
-/// What is folded away under the stats: the overdrive gauge's maximum, which only the override unlocks.
-fn advanced(ui: &mut Ui, on: &mut bool, save: &mut Save, ch: usize) {
-    egui::CollapsingHeader::new(tr("Advanced")).id_salt("stats_advanced").show(ui, |ui| {
-        let stat = &edit::OVERDRIVE_GAUGE_MAX;
-        let Ok(max) = edit::read_stat(save, stat, ch) else { return };
-        ui.horizontal(|ui| {
-            ui.label(tr(stat.label));
-            let field = ui.add_enabled_ui(*on, |ui| number(ui, max, stat.max, edit::char_offset(stat.offset, ch), stat.size));
-            if let Some(n) = field.inner {
-                edit::write_gauge_max(save, ch, n).ok();
-            }
-            if !*on {
-                field.response.on_hover_text(tr(GAUGE_LOCKED));
-            }
-        });
-        if ui.add(egui::Button::new(tr("Advanced Override")).selected(*on)).on_hover_text(tr(GAUGE_LOCKED)).clicked() {
-            *on = !*on;
-        }
-    });
-}
-
-/// The "/ 100" after the overdrive gauge. It is edited under Advanced.
-fn gauge_max(ui: &mut Ui, save: &Save, ch: usize) {
+/// The "/ 100" after the overdrive gauge, which Advanced Override turns into a field.
+fn gauge_max(ui: &mut Ui, save: &mut Save, ch: usize, unlocked: bool) {
     let stat = &edit::OVERDRIVE_GAUGE_MAX;
     let Ok(max) = edit::read_stat(save, stat, ch) else { return };
-    ui.label(format!("/ {max}")).on_hover_text(offset_tip(edit::char_offset(stat.offset, ch), stat.size));
+    let offset = edit::char_offset(stat.offset, ch);
+    if unlocked {
+        ui.label("/");
+        if let Some(n) = number(ui, max, stat.max, offset, stat.size) {
+            edit::write_gauge_max(save, ch, n).ok();
+        }
+    } else {
+        ui.label(format!("/ {max}")).on_hover_text(format!("{}\n{}", offset_tip(offset, stat.size), tr(GAUGE_LOCKED)));
+    }
     if let Some(w) = edit::wrong_gauges(save).iter().find(|w| w.ch == ch) {
         let problem = crate::warnings::gauge_fix(w);
         if w.is_over() {

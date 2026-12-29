@@ -78,6 +78,18 @@ pub fn max_stats(s: &mut Save, ch: usize) -> R {
     Ok(())
 }
 
+/// "Max Base Stats": brings the base stats to the limit with the nodes that are activated already, and fills current HP
+/// and MP. Unlike `max_stats` it leaves the sphere grid, the sphere levels and everything else as they are. Where the
+/// nodes reach the limit on their own, the base stat is where the game starts it. An aeon's bonuses are the same as there.
+pub fn max_base_stats(s: &mut Save, ch: usize) -> R {
+    if ch >= FIRST_AEON {
+        aeon::max_bonuses(s, ch)?;
+    } else {
+        edit::BASE_STATS.iter().try_for_each(|stat| max_base(s, ch, stat))?;
+    }
+    stat_caps::fill(s, ch)
+}
+
 /// The part of `max_stats` for one of the `edit::BASE_STATS`: activates every node of that stat on the whole
 /// grid, then sets the base stat to what is missing to the limit, but not below the
 /// starting value. Nothing else changes.
@@ -85,6 +97,11 @@ fn max_stat(s: &mut Save, ch: usize, stat: &Stat) -> R {
     if let Some((lo, hi)) = sphere::nodes_for(stat).map(|n| n.types()) {
         sphere::set_category(s, Some(ch), lo, hi, true)?;
     }
+    max_base(s, ch, stat)
+}
+
+/// Set a base stat to what the activated nodes leave to the limit, but not below the starting value.
+fn max_base(s: &mut Save, ch: usize, stat: &Stat) -> R {
     let nodes = stat_caps::sphere_bonus(s, ch, stat);
     let lowest = stat_caps::start_base(ch, stat).unwrap_or(1);
     edit::write_stat(s, stat, ch, stat.max.saturating_sub(nodes).max(lowest)).map(drop)

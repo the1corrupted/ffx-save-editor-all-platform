@@ -327,6 +327,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_route"], |a| {
             characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
         }),
+        on_grid(&["actions::max_base_stats"], |p, s| _ = p.edit_with_stats(s, |s| actions::max_base_stats(s, TIDUS)).unwrap()),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
         on_grid(&["pending::build", "auto_build::apply"], |p, s| {
             let c = chapter::all().pop().unwrap();

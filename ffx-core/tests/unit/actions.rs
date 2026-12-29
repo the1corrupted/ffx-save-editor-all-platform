@@ -443,3 +443,24 @@ fn misc_actions_only_touch_their_bytes() {
     fix_dark_valefor(&mut s).unwrap();
     assert_eq!(s.get(837, 24).unwrap(), DARK_VALEFOR_FIX);
 }
+
+#[test]
+fn max_base_stats_only_changes_the_base_stats() {
+    for before in [early(), later()] {
+        for ch in 0..CHARACTER_COUNT {
+            let mut s = before.clone();
+            max_base_stats(&mut s, ch).unwrap();
+            let mut want = before.clone();
+            for stat in edit::BASE_STATS {
+                let base = edit::read_stat(&s, stat, ch).unwrap();
+                if ch < FIRST_AEON {
+                    assert_eq!(base + stat_caps::sphere_bonus(&before, ch, stat), stat.max, "{} of {ch}", stat.label);
+                }
+                // An aeon's stored total goes along.
+                aeon::set_stat(&mut want, &aeon::OwnStats::read(&before), ch, stat, base).unwrap();
+            }
+            stat_caps::fill(&mut want, ch).unwrap();
+            assert!(s.bytes() == want.bytes(), "character {ch}: the grid and the rest stay");
+        }
+    }
+}

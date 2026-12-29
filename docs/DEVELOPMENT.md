@@ -767,6 +767,7 @@ Java had no such check. The limits are 255 for Strength to Accuracy, and 9999 HP
   maximum, where Java wrote 99999 and 9999.
 * In the app the nodes wait as pending grid changes while the stats go into the open save. `Pending` keeps the old base stats and current
   HP and MP, so Discard puts those back with the nodes.
+* **Max Base Stats** (`actions::max_base_stats`, under More) goes by the nodes as they are, pending ones too, and changes only the base stats and current HP and MP.
 
 ### Aeons
 
