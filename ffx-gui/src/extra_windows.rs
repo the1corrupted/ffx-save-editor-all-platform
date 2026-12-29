@@ -1,11 +1,11 @@
-//! The windows beside the main one: Sphere Grid, Blitzball, Chapter Skip, About, Help and File details. Each has a
+//! The windows beside the main one: Sphere Grid, Blitzball, Monster Arena, Chapter Skip, About, Help and File details. Each has a
 //! module that draws what is in it; here they are opened, given what they need, and closed.
 
 use crate::save_check::{Beside, Write};
 use crate::pending::Pending;
 use crate::sphere_window;
 use crate::widgets::SaveAll;
-use crate::{about, blitzball_window, chapter_window, characters, details_window, help, history, App};
+use crate::{about, arena_window, blitzball_window, chapter_window, characters, details_window, help, history, App};
 use eframe::egui;
 use ffx_core::changes::Changes;
 use ffx_core::save::Save;
@@ -15,6 +15,7 @@ use ffx_core::translate::tr;
 /// The ids of the windows that can save.
 pub const SPHERE_GRID: &str = "sphere_grid";
 pub const BLITZBALL: &str = "blitzball";
+pub const MONSTER_ARENA: &str = "monster_arena";
 
 /// Draw one of these windows, each an OS window of its own. `min` is its smallest size.
 /// Returns true when the user closes it.
@@ -50,6 +51,9 @@ impl App {
         }
         if self.blitz.open {
             self.blitzball_window(ctx);
+        }
+        if self.arena.open {
+            self.arena_window(ctx);
         }
         if self.chapter.open {
             self.chapter_window(ctx);
@@ -114,10 +118,26 @@ impl App {
         self.save_if_asked(ctx, Beside::Blitzball);
     }
 
+    fn arena_window(&mut self, ctx: &egui::Context) {
+        let (unsaved, locked) = (self.unsaved(), self.save_locked());
+        if let Some(s) = self.session.as_mut() {
+            let st = &mut self.arena;
+            (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
+            let close = window(ctx, MONSTER_ARENA, tr("Monster Arena"), [1260.0, 720.0], Some([620.0, 420.0]), |ui| {
+                s.edit(|save, _| arena_window::show(ui, st, save));
+            });
+            st.open &= !close;
+        } else {
+            self.arena.open = false;
+        }
+        self.save_if_asked(ctx, Beside::MonsterArena);
+    }
+
     pub fn save_all(&mut self, window: Beside) -> &mut SaveAll {
         match window {
             Beside::SphereGrid => &mut self.sphere.save_all,
             Beside::Blitzball => &mut self.blitz.save_all,
+            Beside::MonsterArena => &mut self.arena.save_all,
         }
     }
 

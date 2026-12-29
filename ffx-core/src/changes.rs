@@ -18,7 +18,7 @@ use crate::schema::{self, Field, Kind, Role};
 use crate::sphere::{self, Grid, PARTY};
 use crate::tables::{self, Entry};
 use crate::unmapped::{self, Value};
-use crate::{abilities, aeon, language, monsters, overdrives};
+use crate::{abilities, aeon, arena, language, monsters, overdrives};
 use crate::translate::{self, thousands, tr, trn};
 
 /// Which way a change goes.
@@ -817,9 +817,28 @@ fn party(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
+/// The Monster Arena's creations. Whether Nemesis is unlocked is among the bosses already, as "Nemesis Disabled".
+fn creations(d: &mut Diff) -> Vec<Change> {
+    let mut changes = vec![];
+    for (i, c) in arena::CREATIONS.iter().enumerate() {
+        let name = tr(c.name);
+        if i != arena::NEMESIS {
+            if let Some(change) = d.multi(&c.unlocked) {
+                changes.push(Change::has(tr!("{creation} unlocked", creation = name), change.lines[0].sign == Sign::Up));
+            }
+        }
+        let (offset, bit) = arena::beaten_place(i);
+        if d.bit(offset, bit) {
+            changes.push(Change::has(tr!("{creation} beaten", creation = name), arena::beaten(d.after, i)));
+        }
+    }
+    changes
+}
+
 /// The rest of the Misc / Flags tab. A Fury that changed along with its spell isn't listed.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
     let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != misc::BLITZBALL.title).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
+    changes.extend(creations(d));
     for (i, f) in OVERDRIVES.iter().chain(SPECIAL_ABILITIES).enumerate() {
         if d.bit(f.offset, f.bit) && !overdrives::changed_with_spell(d.before, d.after, i) {
             changes.push(Change::has(tr(f.label), d.after.bit(f.offset, f.bit) == Ok(true)));

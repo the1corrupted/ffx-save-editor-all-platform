@@ -203,7 +203,7 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
-- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10.
+- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10. The **Monster Arena** button above the tabs opens a window with more.
 - **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
 - **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
 - **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
@@ -294,6 +294,16 @@ Use the mouse wheel to zoom. Hold the left or middle button and drag to move the
 - In a tournament, pick the winners of one round before you start the next.
 - If you change a team or a winner, later results that no longer fit are cleared.
 - **Import players from another save** replaces every player and team. Your standings, bracket, prizes and total wins stay.
+
+# Monster Arena
+
+- **Fiends** has how many of each fiend you have caught, by area, and the creation each area leads to.
+- **Creations** has the 35 fiends the arena's owner makes. Point at the progress of one to see what it still needs.
+- **Catch** adds the fiends a creation still needs. In the game, talk to the owner: he creates it and gives you the reward.
+- **Ticking a creation** unlocks it right away, but you don't get the owner's reward for it.
+- **Beaten** counts towards **Nemesis**, which needs 10 of every fiend and all the other creations beaten.
+- The arena itself reopens in the game, once you bring the owner one of each fiend in the Calm Lands.
+- **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip. He can then make it again.
 
 # Chapter Skip
 

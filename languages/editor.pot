@@ -651,6 +651,16 @@ msgstr ""
 msgid "{who} activation"
 msgstr ""
 
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{creation} unlocked"
+msgstr ""
+
+#: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{creation} beaten"
+msgstr ""
+
 #: ffx-core/src/chapter.rs
 #, python-brace-format
 msgid "Still named \"????\": {names}. The default name isn't known for this save's language ({language})."
@@ -1341,6 +1351,187 @@ msgstr ""
 msgid "Licence"
 msgstr ""
 
+#: ffx-gui/src/arena_window.rs
+msgid "Unlocks it right away, without the reward the arena's owner gives for it. To get the reward, catch the fiends instead and talk to him."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Adds the fiends it still needs. The arena's owner then creates it and gives you the reward when you talk to him."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "The game counts two entries that can't be caught, and fills them in when the arena reopens. They are empty here, so the creations of Besaid and Inside Sin can't be unlocked."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip can cause this. After Fix, he can create them again."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Fiends ({done} of {all})"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Creations ({done} of {all})"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#: ffx-gui/src/blitzball_window.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/items.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Actions"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Catch at least 1 of every fiend"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Enough for every area's creation"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Catch 10 of every fiend"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Enough for every creation. Nemesis also needs all the others beaten."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Unlock every creation"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Mark every creation as beaten"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Nemesis needs all the others beaten."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "The arena hasn't reopened yet. In the game, catch one of each fiend in the Calm Lands and talk to the owner."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Some creations can't be unlocked in the game with this save."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#: ffx-gui/src/warnings.rs
+msgid "Fix"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "{done} of {all}"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "10 of each"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Area Conquest"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "One of every fiend in an area"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Species Conquest"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Several of every fiend of a species"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Original Creations"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "For completing the others"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Unlocked"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Progress"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Beaten"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Catch"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Everything it needs is caught."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Ready: talk to the owner"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "{done} of {all} beaten"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes 1 of every fiend of this area: {place}."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes {n} of each of these fiends."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes all the fiends of {n} areas."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes all the fiends of {n} species."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes {n} of every fiend."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "Takes {n} of every fiend, and all the other creations beaten."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#, python-brace-format
+msgid "{fiend}: {n} of {all}"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "and {n} more"
+msgid_plural "and {n} more"
+msgstr[0] ""
+msgstr[1] ""
+
 #: ffx-gui/src/blitzball_window.rs
 msgid "Players"
 msgstr ""
@@ -1379,13 +1570,6 @@ msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
 msgid "Lets the player learn every technique but the Jecht Shots and Aurochs Spirit. They still have to Techcopy them in a match."
-msgstr ""
-
-#: ffx-gui/src/blitzball_window.rs
-#: ffx-gui/src/equipment.rs
-#: ffx-gui/src/items.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Actions"
 msgstr ""
 
 #: ffx-gui/src/blitzball_window.rs
@@ -4230,6 +4414,10 @@ msgid "Players, teams, league, tournament and prizes"
 msgstr ""
 
 #: ffx-gui/src/top_bar.rs
+msgid "Captured fiends, and the arena's own creations"
+msgstr ""
+
+#: ffx-gui/src/top_bar.rs
 msgid "Move this save to another point of the story"
 msgstr ""
 
@@ -4635,11 +4823,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
-msgid "and {n} more"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-#, python-brace-format
 msgid "Sphere grid: {abilities} not where the game has it"
 msgstr ""
 
@@ -4758,10 +4941,6 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 msgid "Fix Celestials"
-msgstr ""
-
-#: ffx-gui/src/warnings.rs
-msgid "Fix"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -6151,11 +6330,19 @@ msgid "Unlocking the Monster Arena"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Monster Arena, Area and Species Conquest, part #"
+msgid "Monster Arena, last Species Conquests"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Monster Arena, Original Creations, part #"
+msgid "Bits 1 to 3 are creations. The arena's script never uses the others."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "After the Monster Arena's Original Creations, part #"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "The arena's script doesn't use it."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6563,7 +6750,7 @@ msgid "Captured monster without a name"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "The finished game has no fiend with this number."
+msgid "No fiend has this number, but Inside Sin's creation needs it. The game sets it to 10 when the arena reopens."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6571,7 +6758,7 @@ msgid "Captured Piranha"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "The Monster Arena doesn't list it."
+msgid "Nobody can catch one, but Besaid's creation needs it. The game sets it to 10 when the arena reopens."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
@@ -6648,6 +6835,10 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "One bit for each message. Which one isn't known."
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Help messages shown, after the Monster Arena's, part #"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

@@ -57,6 +57,7 @@ impl App {
         self.save_check = Default::default();
         self.chapter.new_save();
         self.blitz.new_save();
+        self.arena.new_save();
         self.moves.clear();
         self.history = self.snapshot().map(History::new).unwrap_or_default();
     }

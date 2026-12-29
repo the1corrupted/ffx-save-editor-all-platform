@@ -161,8 +161,9 @@ impl App {
         };
         let tip = if grid.is_international() { tr("International / HD Remaster grid") } else { tr("First PS2 release grid") };
         let blitzball = tr("Blitzball");
+        let arena = tr("Monster Arena");
         let chapter = tr("Chapter Skip");
-        let need = button_width(ui, label) + button_width(ui, blitzball) + button_width(ui, chapter) + 2.0 * ui.spacing().item_spacing.x;
+        let need = button_width(ui, label) + button_width(ui, blitzball) + button_width(ui, arena) + button_width(ui, chapter) + 3.0 * ui.spacing().item_spacing.x;
         let spare = ui.available_size_before_wrap().x - need;
         if spare > 0.0 {
             ui.add_space(spare.floor());
@@ -173,6 +174,9 @@ impl App {
         }
         if ui.button(RichText::new(blitzball).color(ACCENT)).on_hover_text(tr("Players, teams, league, tournament and prizes")).clicked() {
             self.blitz.open = !self.blitz.open;
+        }
+        if ui.button(RichText::new(arena).color(ACCENT)).on_hover_text(tr("Captured fiends, and the arena's own creations")).clicked() {
+            self.arena.open = !self.arena.open;
         }
         if ui.button(chapter).on_hover_text(tr("Move this save to another point of the story")).clicked() {
             self.chapter.toggle();

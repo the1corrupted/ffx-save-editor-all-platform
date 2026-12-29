@@ -7,13 +7,14 @@
 //! * the undo tests, which change every field (`history_stress.rs` in `ffx-gui`)
 //!
 //! Single switches are in tables of their own, most of them generated: `flags`, `misc_flags` and `misc`. `switches` has
-//! them all, and `monsters::ARENA` the captured monsters.
+//! them all, those of `arena` included, and `monsters::ARENA` the captured monsters.
 //!
 //! This only describes one value at a time. Rules between values are plain functions on top of it, such as
 //! `actions::set_party`, `equipment::set_equipped_on` or `blitzball::set_level`. `Field::write` knows nothing of them.
 //!
 //! What the values mean, and how sure that is, is in docs/DEVELOPMENT.md.
 
+use crate::arena;
 use crate::flags::{self, Flag};
 use crate::layout::{at, At};
 use crate::misc;
@@ -367,7 +368,7 @@ pub fn fields() -> impl Iterator<Item = &'static Field> {
 pub fn switches() -> impl Iterator<Item = (usize, usize)> {
     let one = flags::OVERDRIVES.iter().chain(flags::SPECIAL_ABILITIES).map(|f| (f.offset + f.bit / 8, f.bit % 8));
     let boxes = KEY_ITEMS.iter().chain(misc::GROUPS.iter().flat_map(|g| g.flags));
-    one.chain(boxes.flat_map(|f| f.bits).map(|b| (b.offset, b.bit as usize)))
+    one.chain(boxes.flat_map(|f| f.bits).map(|b| (b.offset, b.bit as usize))).chain(arena::switches())
 }
 
 /// The bits of a save that belong to a field or switch, one mask for each byte. `unmapped` lists the others.
