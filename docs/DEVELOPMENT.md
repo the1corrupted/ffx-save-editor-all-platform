@@ -990,8 +990,10 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
 * **43 and 59 count.** The script wants 4 fiends for Besaid and 10 for Inside Sin, one more each than can be caught.
 * **The fiends of a species** aren't in the script, only how many kinds and how many of each. The lists are our own by the kind of fiend, and
   their lengths match.
-* **Chapter Skip** copies 715 to 720 but not 16972 to 17110, so the owner believes he made creations that can't be fought. `arena::repair` turns
-  their bits off again.
+* **Chapter Skip** leaves all of these as they are. Up to 0.2 it copied 715 to 720 but not 16972 to 17110, so the owner believed he had made
+  creations that can't be fought. `arena::repair` turns their bits off again in such a save.
+* **New Game+** clears 715 to 720 and keeps the rest.
+* **698.6** is set when the arena reopens, but rooms `nagi0000` and `nagi0600` use it too, so it counts as a flag of the Calm Lands.
 * **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
@@ -1264,7 +1266,7 @@ Written by a skip:
 |-------|------|
 | 5-11, 24-25, 30 | load screen, including the place name |
 | 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
-| 556-4651 | story progress (3116), story, area, chest and side quest flags |
+| 556-4651 | story progress (3116), story, area, chest and side quest flags, except 715-720 (see [Monster Arena](#monster-arena)) and the bits of `misc_flags::CLOISTERS` |
 | 4652-7211 | blitzball; kept if both saves are at story 610 or later |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined |
@@ -1273,6 +1275,11 @@ Written by a skip:
 15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+The event scripts of all 397 rooms keep what they remember (conversations, rooms, puzzles, chests) in 256-4651, or in the blitzball
+part, so a skip covers all of it. `chapter::keep` puts back the two exceptions, which are the player's: the Monster Arena and the temple
+treasures for Anima. The bits of a treasure are what its room checks before it shows the chest, except in Bevelle, where the room doesn't check. Tested in the
+game: with the missing Zanarkand treasure ticked in the editor, Anima could be had at Baaj Temple. New Game+ clears both.
 
 Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
 name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16

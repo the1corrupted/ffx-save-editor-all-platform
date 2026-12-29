@@ -122,8 +122,8 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     let mut go = false;
     egui::TopBottomPanel::bottom("chapter_actions").show_inside(ui, |ui| {
         ui.add_space(6.0);
-        ui.label(RichText::new(tr("Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added.")).small());
-        ui.label(RichText::new(tr("Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.")).small());
+        ui.label(RichText::new(tr("Set as at that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests.")).small());
+        ui.label(RichText::new(tr("Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena and the temple treasures for Anima, which you can tick on the Misc / Flags tab. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.")).small());
         if let Some(i) = st.selected {
             ui.add_space(4.0);
             if st.chapters[i].bonus {
