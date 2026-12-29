@@ -2722,6 +2722,514 @@ msgstr "ゾンビ攻撃改"
 msgid "Zombietouch"
 msgstr "ゾンビ攻撃"
 
+#. What an ability of a weapon or armor does
+msgid "View enemy data during battle."
+msgstr "バトル中に敵のデータを見ます"
+
+#. What an ability of a weapon or armor does
+msgid "Act first at beginning of battle."
+msgstr "バトルが始まったとき すぐに行動できます"
+
+#. What an ability of a weapon or armor does
+msgid "Raises party's chances for a preemptive strike."
+msgstr "ときどき先制攻撃をします"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being physically attacked."
+msgstr "物理攻撃を受けると反撃します"
+
+#. What an ability of a weapon or armor does
+msgid "Evade physical attack and strike back."
+msgstr "物理攻撃を受けると回避してから反撃します"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being attacked with magic."
+msgstr "魔法攻撃を受けると反撃します"
+
+#. What an ability of a weapon or armor does
+msgid "Use more MP to heighten spell power."
+msgstr "MPを多く消費して魔法の効果をアップします"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles the potency of recovery items."
+msgstr "回復アイテムのHP/MP回復量を2倍にします"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to recover HP when damaged."
+msgstr "ダメージを受けると自動的にアイテムで回復"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to cure status ailments."
+msgstr "ステータス異常になると自動的にアイテムで回復"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use Phoenix Down on KO'd character."
+msgstr "仲間が「戦闘不能」になるとフェニックスの尾で回復"
+
+#. What an ability of a weapon or armor does
+msgid "Deal normal damage to armored enemies."
+msgstr "「かたい」敵にも通常のダメージをあたえます"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells by half."
+msgstr "消費するMPを半分にします"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells to 1."
+msgstr "消費するMPを1にします"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed."
+msgstr "オーバードライブゲージの上がり方が2倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at triple speed."
+msgstr "オーバードライブゲージの上がり方が3倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed when HP is low."
+msgstr "ピンチのときゲージの上がり方が2倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "Earn more AP instead of charging Overdrive gauge."
+msgstr "オーバードライブしませんが手に入るAPが増えます"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of AP earned."
+msgstr "手に入るAPが2倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "Triples amount of AP earned."
+msgstr "手に入るAPが3倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "No AP earned after battles."
+msgstr "APが入らなくなります"
+
+#. What an ability of a weapon or armor does
+msgid "Improves odds of stealing rare items."
+msgstr "「盗む」でレアアイテムを入手する確率がアップ"
+
+#. What an ability of a weapon or armor does
+msgid "Steal only rare items."
+msgstr "「盗む」でレアアイテムしか入手しない"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max HP to exceed 9999."
+msgstr "9999より高いHPに成長できます"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max MP to exceed 999."
+msgstr "999より高いMPに成長できます"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max damage to exceed 9999."
+msgstr "9999より大きいダメージを与えられます"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of gil earned."
+msgstr "手に入るギルが2倍になります"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover HP while walking."
+msgstr "歩いている間にHPが回復します"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover MP while walking."
+msgstr "歩いている間にMPが回復します"
+
+#. What an ability of a weapon or armor does
+msgid "No random enemy encounters."
+msgstr "敵と出会わなくなります"
+
+#. What an ability of a weapon or armor does
+msgid "Adds fire element to attacks and skills."
+msgstr "「戦う」と「技」を炎属性の攻撃にします"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces fire damage by half."
+msgstr "炎属性の攻撃で受けるダメージを半減します"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to fire attacks."
+msgstr "炎属性の攻撃からダメージを受けません"
+
+#. What an ability of a weapon or armor does
+msgid "Converts fire damage to HP."
+msgstr "炎属性の攻撃を吸いとってHPを回復します"
+
+#. What an ability of a weapon or armor does
+msgid "Adds ice element to attacks and skills."
+msgstr "「戦う」と「技」を氷属性の攻撃にします"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces ice damage by half."
+msgstr "氷属性の攻撃で受けるダメージを半減します"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to ice attacks."
+msgstr "氷属性の攻撃からダメージを受けません"
+
+#. What an ability of a weapon or armor does
+msgid "Converts ice damage to HP."
+msgstr "氷属性の攻撃を吸いとってHPを回復します"
+
+#. What an ability of a weapon or armor does
+msgid "Adds lightning element to attacks and skills."
+msgstr "「戦う」と「技」を雷属性の攻撃にします"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces lightning damage by half."
+msgstr "雷属性の攻撃で受けるダメージを半減します"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to lightning attacks."
+msgstr "雷属性の攻撃からダメージを受けません"
+
+#. What an ability of a weapon or armor does
+msgid "Converts lightning damage to HP."
+msgstr "雷属性の攻撃を吸いとってHPを回復します"
+
+#. What an ability of a weapon or armor does
+msgid "Adds water element to attacks and skills."
+msgstr "「戦う」と「技」を水属性の攻撃にします"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces water damage by half."
+msgstr "水属性の攻撃で受けるダメージを半減します"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to water attacks."
+msgstr "水属性の攻撃からダメージを受けません"
+
+#. What an ability of a weapon or armor does
+msgid "Converts water damage to HP."
+msgstr "水属性の攻撃を吸いとってHPを回復します"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds death to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「即死」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds death to attacks and skills."
+msgstr "「戦う」と「技」に「即死」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against death."
+msgstr "「即死」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against death."
+msgstr "「即死」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds zombie to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「ゾンビ」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds zombie to attacks and skills."
+msgstr "「戦う」と「技」に「ゾンビ」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against zombie."
+msgstr "「ゾンビ」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against zombie."
+msgstr "「ゾンビ」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds petrification to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「石化」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds petrification to attacks and skills."
+msgstr "「戦う」と「技」に「石化」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against petrification."
+msgstr "「石化」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against petrification."
+msgstr "「石化」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds poison to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「毒」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds poison to attacks and skills."
+msgstr "「戦う」と「技」に「毒」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against poison."
+msgstr "「毒」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against poison."
+msgstr "「毒」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds sleep to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「睡眠」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds sleep to attacks and skills."
+msgstr "「戦う」と「技」に「睡眠」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against sleep."
+msgstr "「睡眠」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against sleep."
+msgstr "「睡眠」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds silence to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「沈黙」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds silence to attacks and skills."
+msgstr "「戦う」と「技」に「沈黙」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against silence."
+msgstr "「沈黙」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against silence."
+msgstr "「沈黙」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds darkness to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「暗闇」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds darkness to attacks and skills."
+msgstr "「戦う」と「技」に「暗闇」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against darkness."
+msgstr "「暗闇」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against darkness."
+msgstr "「暗闇」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds slow to attacks and skills."
+msgstr "「戦う」と「技」に ほぼ確実に「スロウ」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds slow to attacks and skills."
+msgstr "「戦う」と「技」に「スロウ」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against slow."
+msgstr "「スロウ」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against slow."
+msgstr "「スロウ」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against confusion."
+msgstr "「混乱」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against confusion."
+msgstr "「混乱」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against berserk."
+msgstr "「バーサク」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against berserk."
+msgstr "「バーサク」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against curse."
+msgstr "「カーズ」の効果を ほぼ確実に防ぎます"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against curse."
+msgstr "「カーズ」の効果を防ぐことがあります"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Shell on user."
+msgstr "いつも「シェル」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Protect on user."
+msgstr "いつも「プロテス」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Haste on user."
+msgstr "いつも「ヘイスト」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Regen on user."
+msgstr "いつも「リジェネ」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Reflect on user."
+msgstr "いつも「リフレク」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Shell when HP is low."
+msgstr "ピンチのときに「シェル」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Protect when HP is low."
+msgstr "ピンチのときに「プロテス」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Haste when HP is low."
+msgstr "ピンチのときに「ヘイスト」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Regen when HP is low."
+msgstr "ピンチのときに「リジェネ」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Reflect when HP is low."
+msgstr "ピンチのときに「リフレク」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulTide when HP is low."
+msgstr "ピンチのときに「バウォタ」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulFrost when HP is low."
+msgstr "ピンチのときに「バコルド」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulShock when HP is low."
+msgstr "ピンチのときに「バサンダ」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulBlaze when HP is low."
+msgstr "ピンチのときに「バファイ」の効果"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 3%."
+msgstr "物理攻撃のダメージが3%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 5%."
+msgstr "物理攻撃のダメージが5%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 10%."
+msgstr "物理攻撃のダメージが10%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 20%."
+msgstr "物理攻撃のダメージが20%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 3%."
+msgstr "魔法攻撃のダメージが3%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 5%."
+msgstr "魔法攻撃のダメージが5%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 10%."
+msgstr "魔法攻撃のダメージが10%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 20%."
+msgstr "魔法攻撃のダメージが20%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 3%."
+msgstr "物理攻撃で受けるダメージが3%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 5%."
+msgstr "物理攻撃で受けるダメージが5%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 10%."
+msgstr "物理攻撃で受けるダメージが10%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 20%."
+msgstr "物理攻撃で受けるダメージが20%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 3%."
+msgstr "魔法攻撃で受けるダメージが3%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 5%."
+msgstr "魔法攻撃で受けるダメージが5%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 10%."
+msgstr "魔法攻撃で受けるダメージが10%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 20%."
+msgstr "魔法攻撃で受けるダメージが20%ダウン"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 5%."
+msgstr "HPが5%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 10%."
+msgstr "HPが10%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 20%."
+msgstr "HPが20%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 30%."
+msgstr "HPが30%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 5%."
+msgstr "MPが5%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 10%."
+msgstr "MPが10%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 20%."
+msgstr "MPが20%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 30%."
+msgstr "MPが30%アップ"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Power Distiller effect to attacks and skills."
+msgstr "「戦う」と「技」に「力の記憶」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Mana Distiller effect to attacks and skills."
+msgstr "「戦う」と「技」に「魔法の記憶」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Speed Distiller effect to attacks and skills."
+msgstr "「戦う」と「技」に「すばやさの記憶」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Ability Distiller effect to attacks and skills."
+msgstr "「戦う」と「技」に「アビリティの記憶」の追加効果"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against all status ailments."
+msgstr "すべてのステータス異常を ほぼ確実に防ぎます"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

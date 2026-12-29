@@ -26,6 +26,14 @@ msgstr ""
 msgid "Black Magic"
 msgstr ""
 
+#: ffx-core/src/ability_types.rs
+msgid "Captures fiends for the Monster Arena when an attack with this weapon defeats them."
+msgstr ""
+
+#: ffx-core/src/ability_types.rs
+msgid "Protects against death, most status ailments, and Power, Magic, Armor and Mental Break."
+msgstr ""
+
 #: ffx-core/src/actions.rs
 #, python-brace-format
 msgid "the sphere grid alone reaches the {stat} limit"

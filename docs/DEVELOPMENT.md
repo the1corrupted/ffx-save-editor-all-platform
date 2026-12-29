@@ -868,6 +868,8 @@ They are 1, 16 and 3 on nearly all party gear, armor too, so they are locked unt
   equipment naming rules, and the lists show only the item's type unless "Show all abilities" is ticked. A stored one that doesn't fit gets a gray
   warning and is never changed. No Encounters fits both types, and so does Magic Counter, because one shop sells a shield with it. No AP and
   Aeon Immunities, and all gear of Seymour, the aeons and the Magus Sisters, are never flagged.
+* **What they do:** the (?) beside an ability shows `ability_types::about`, which is the game's own English text from
+  `a_ability.bin` (`ability_types/about.rs`). Capture and Aeon Immunities have none there, so theirs are the editor's.
 * **Twice on one item:** the lists leave out what the item's other slots hold. A save that has one twice gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
   are not a repeat: the game makes such items itself.
