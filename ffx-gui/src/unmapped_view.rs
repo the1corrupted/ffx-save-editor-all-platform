@@ -107,17 +107,18 @@ fn groups(ui: &mut Ui, st: &mut State) {
     }
 }
 
-/// Whether a value fits the search: part of its name or note, or an address inside it, in decimal or as 0x….
+/// Whether a value fits the search: part of its field, name or note, or an address inside it, in decimal or as 0x….
 fn matches(v: &Value, search: &str) -> bool {
     let q = search.trim().to_lowercase();
     let address = q.strip_prefix("0x").map_or_else(|| q.parse().ok(), |h| usize::from_str_radix(h, 16).ok());
     match address {
         Some(a) => (v.offset..v.offset + v.size).contains(&a),
-        None => [&v.name, &v.note].iter().any(|t| t.to_lowercase().contains(&q)),
+        None => [&v.field, &v.name, &v.note].iter().any(|t| t.to_lowercase().contains(&q)),
     }
 }
 
-pub const ADDRESS: f32 = 112.0;
+/// The least width of the column of field names.
+const FIELD: f32 = 112.0;
 const NUMBER: f32 = 104.0;
 const BIT: f32 = 24.0;
 const SURE: f32 = 116.0;
@@ -139,9 +140,13 @@ fn table(ui: &mut Ui, st: &mut State, group: usize, save: &mut Save) {
     });
     let in_view = |v: &Value| if st.search.trim().is_empty() { v.group == group } else { matches(v, &st.search) };
     let rows: Vec<&Value> = unmapped::values().iter().filter(|v| in_view(v) && !(st.hide_zeros && v.read(save) == 0)).collect();
+    // As wide as the longest one, so that the most is left for what is known.
+    let mono = egui::TextStyle::Monospace.resolve(ui.style());
+    let longest = rows.iter().map(|v| v.field.len()).max().unwrap_or(0) as f32;
+    let field = (longest * ui.fonts(|f| f.glyph_width(&mono, '0')) + 4.0).max(FIELD);
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        for (width, title) in [(ADDRESS, tr("Address")), (NUMBER, tr("Decimal")), (NUMBER, tr("Hex")), (8.0 * BIT, tr("Bits 7 to 0")), (SURE, tr("How sure")), (0.0, tr("What we think it is"))] {
+        for (width, title) in [(field, tr("Field")), (NUMBER, tr("Decimal")), (NUMBER, tr("Hex")), (8.0 * BIT, tr("Bits 7 to 0")), (SURE, tr("How sure")), (0.0, tr("What we think it is"))] {
             cell(ui, width, |ui| ui.label(RichText::new(title).small().color(MUTED)));
         }
     });
@@ -153,19 +158,19 @@ fn table(ui: &mut Ui, st: &mut State, group: usize, save: &mut Save) {
     let height = ui.spacing().interact_size.y;
     egui::ScrollArea::vertical().id_salt(group).auto_shrink([false; 2]).show_rows(ui, height, rows.len(), |ui, shown| {
         for v in &rows[shown] {
-            ui.push_id(v.offset, |ui| row(ui, v, save));
+            ui.push_id(v.offset, |ui| row(ui, v, save, field));
         }
     });
 }
 
 const SHARED: &str = msg!("Some of its bits have a field elsewhere in the editor, so only the other bits can be changed here.");
 
-fn row(ui: &mut Ui, v: &Value, save: &mut Save) {
+fn row(ui: &mut Ui, v: &Value, save: &mut Save, field: f32) {
     let old = v.read(save);
     let mut new = old;
     let tip = widgets::offset_tip(v.offset, v.size);
     ui.horizontal(|ui| {
-        cell(ui, ADDRESS, |ui| ui.label(RichText::new(v.address()).monospace()).on_hover_text(&tip));
+        cell(ui, field, |ui| ui.label(RichText::new(&v.field).monospace()).on_hover_text(&tip));
         let width = 2 * v.size;
         cell(ui, NUMBER, |ui| {
             if v.mapped != 0 {
@@ -217,10 +222,13 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save) {
             (true, false) => RichText::new(&v.note).color(MUTED),
             (false, _) => RichText::new(&v.name),
         };
-        ui.add(egui::Label::new(text).truncate());
+        // One label for both, as a second one with no room left would make the whole table wider than the window.
+        let mut about = egui::text::LayoutJob::default();
+        text.append_to(&mut about, ui.style(), egui::FontSelection::Default, Align::Center);
         if !v.name.is_empty() && !v.note.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&v.note).small().color(MUTED)).truncate());
+            RichText::new(format!("   {}", v.note)).small().color(MUTED).append_to(&mut about, ui.style(), egui::FontSelection::Default, Align::Center);
         }
+        ui.add(egui::Label::new(about).truncate());
     });
     if new != old {
         v.write(save, new).ok();

@@ -3614,20 +3614,6 @@ msgid "Other Bosses"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-#, python-brace-format
-msgid "(up to {n} of each)"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Captures"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-#, python-brace-format
-msgid "{place} ({done} of {n})"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
 msgid "5 dodges"
 msgstr ""
 
@@ -4578,7 +4564,7 @@ msgid "Hide values that are 0"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Address"
+msgid "Field"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -5963,10 +5949,6 @@ msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "Level 3: Board Airship"
-msgstr ""
-
-#: ffx-core/src/actions.rs
-msgid "Capture all"
 msgstr ""
 
 #: ffx-core/src/actions.rs
