@@ -1,11 +1,11 @@
 //! Tests of `ffx-gui/src/characters.rs`.
 
 use super::*;
-use crate::tests::app::{texts, Target, Test};
+use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
 use crate::warnings::{self, Fix};
-use eframe::egui::{pos2, vec2, Event, MouseWheelUnit, Pos2, Rect};
-use ffx_core::sphere;
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
+use ffx_core::{equipment as eq, sphere};
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
 #[test]
@@ -505,4 +505,71 @@ fn a_name_changed_elsewhere_stays() {
     t.app.change(|s| misc::set_character_name(s, 0, "Jecht"));
     t.app.save();
     assert_eq!(name(&t), "Jecht");
+}
+
+/// A gauge with an edited maximum can be filled without Advanced Override, and goes no higher.
+#[test]
+fn an_edited_gauge_can_be_filled() {
+    let mut t = Test::new();
+    t.app.change(|s| edit::write_gauge_max(s, 0, 200));
+    assert!(!t.app.chars.gauge_override);
+    for (typed, want) in [("150", 150), ("200", 200), ("7", 7), ("255", 200)] {
+        // The field is right before its maximum.
+        let maximum = t.places("/ 200")[0];
+        let before = |t: &&Target| t.rect.y_range().contains(maximum.center().y) && t.rect.right() <= maximum.left();
+        let field = t.shown().iter().filter(before).max_by(|a, b| a.rect.right().total_cmp(&b.rect.right())).unwrap().rect.center();
+        t.tap(field);
+        t.frame([vec![Event::Text(typed.into())], key(Modifiers::NONE, Key::Enter).into()].concat());
+        assert_eq!(edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE, 0), Ok(want), "typed {typed}");
+    }
+    assert_eq!(edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE_MAX, 0), Ok(200));
+    assert!(!t.app.chars.gauge_override);
+}
+
+/// Every kind of line the hover text of a total can have.
+#[test]
+fn the_total_explains_the_gear_bonus() {
+    let total = |base, nodes, percent, limit| stat_caps::Total { base, nodes, percent, limit };
+    let gear = |abilities: &[&'static str], percent| stat_caps::GearBonus { abilities: abilities.to_vec(), percent };
+    let tip = |s: &edit::Stat, t: stat_caps::Total, g: Option<stat_caps::GearBonus>| total_tip(s, &t, g.as_ref());
+
+    assert_eq!(tip(&edit::BASE_HP, total(1000, 200, 15, 9999), Some(gear(&["HP +5%", "HP +10%"], 15))), "\
+        Base 1,000 + 200 from the sphere grid = 1,200\n\
+        Gear: HP +5%, HP +10% = 15% of 1,200 = 180\n\
+        Total: 1,200 + 180 = 1,380");
+    assert_eq!(tip(&edit::BASE_HP, total(9000, 600, 10, 9999), Some(gear(&["HP +10%"], 10))).lines().last(), Some("The game stops at 9,999 without Break HP Limit armor."));
+    assert_eq!(tip(&edit::BASE_HP, total(90_000, 9000, 10, 99_999), Some(gear(&["HP +10%"], 10))).lines().last(), Some("The game stops at 99,999."));
+
+    let battle = "The game counts this in battle and leaves the stat as it is, so it isn't in the total.";
+    for (stat, ability, what) in [
+        (edit::STRENGTH, "Strength +5%", "more physical damage dealt"),
+        (edit::MAGIC, "Magic +5%", "more magic damage dealt"),
+        (edit::DEFENSE, "Defense +5%", "less physical damage taken"),
+        (edit::MAGIC_DEFENSE, "Magic Def +5%", "less magic damage taken"),
+    ] {
+        let sum = "Base 20 + 6 from the sphere grid = 26";
+        let with = tip(&stat, total(20, 6, 0, 255), Some(gear(&[ability], 5)));
+        assert_eq!(with, format!("{sum}\nGear: {ability} = 5% {what}\n{battle}"));
+        let without = tip(&stat, total(20, 6, 0, 255), Some(gear(&[], 0)));
+        assert_eq!(without, format!("{sum}\nGear: no {} +% on what they wear", stat.short()));
+        assert_eq!(tip(&stat, total(20, 6, 0, 255), None), sum);
+    }
+}
+
+/// The hover text goes by what the character wears in the open save.
+#[test]
+fn pointing_at_a_total_names_the_worn_gear() {
+    let mut t = Test::new();
+    t.app.change(|s| {
+        let weapon = s.u8(eq::worn_offset(0, false))? as usize;
+        (0..eq::AUTO_ABILITY_SLOTS).try_for_each(|i| eq::set_auto_ability(s, weapon, i, tables::find_name(tables::AUTO_ABILITIES, ["Strength +5%", "Empty"][i.min(1)]).unwrap()))
+    });
+    // The total is at the right of the Strength field.
+    let field = t.beside("Strength");
+    let line = t.places("Strength")[0].center().y;
+    let total = stat_caps::total(t.app.opened(), 0, &edit::STRENGTH, edit::read_stat(t.app.opened(), &edit::STRENGTH, 0).unwrap()).unwrap();
+    let at = t.places(&thousands(total.value())).into_iter().find(|r| r.y_range().contains(line) && r.left() > field.x).unwrap().center();
+    assert!(!t.texts().iter().any(|text| text.contains("more physical damage dealt")));
+    let hover = t.pointing_at(at);
+    assert!(hover.contains("Strength +5%") && hover.contains("more physical damage dealt"), "{hover}");
 }

@@ -261,3 +261,7 @@ pub fn repair(save: &mut Save) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/arena.rs"]
+mod tests;
