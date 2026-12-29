@@ -2,6 +2,7 @@
 //! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
 
 use crate::bits::{Bit, MultiFlag};
+use crate::layout::at;
 use crate::misc_flags;
 use crate::save::Save;
 use crate::schema;
@@ -35,8 +36,34 @@ impl Field {
         if let Some((_, copy)) = THEATER_SPHERES.iter().find(|t| t.0 == self.0) {
             copy.write(save, 0, v)?;
         }
+        if self.0 == schema::YOJIMBO_MODE && yojimbo_answered(save) {
+            schema::YOJIMBO_ANSWER.write(save, 0, v + 1)?;
+        }
         Ok(v)
     }
+}
+
+/// Among the Calm Lands quests: Yojimbo was hired, or was answered and then no price was agreed on.
+const YOJIMBO_HIRED: Bit = Bit::new(at!(calm_lands_quests).offset, 6, true);
+const YOJIMBO_TURNED_DOWN: Bit = Bit::new(at!(calm_lands_quests).offset, 7, true);
+
+/// Whether Yojimbo's first question, what a summoner wants of him, was answered.
+pub fn yojimbo_answered(save: &Save) -> bool {
+    schema::YOJIMBO_ANSWER.read(save, 0) != 0
+}
+
+/// Mark the question as answered with the mode the save has, or as not answered. The game's script (`nagi0600`) writes both
+/// at once. Unless he is hired, it asks again if he wasn't turned down before, so that goes with it.
+pub fn set_yojimbo_answered(save: &mut Save, on: bool) -> Result<(), String> {
+    if yojimbo_answered(save) == on {
+        return Ok(());
+    }
+    let answer = if on { schema::YOJIMBO_MODE.read(save, 0) + 1 } else { 0 };
+    schema::YOJIMBO_ANSWER.write(save, 0, answer)?;
+    if !YOJIMBO_HIRED.is_on(save)? {
+        YOJIMBO_TURNED_DOWN.write(save, on)?;
+    }
+    Ok(())
 }
 
 pub struct Group {
@@ -158,8 +185,7 @@ pub const RECORDS: Group = Group {
     fields: &[Field(schema::OAKA_GIL), Field(schema::BRIBES), Field(schema::STEALS), Field(schema::TIDUS_OVERDRIVES)],
     flags: &[],
 };
-/// On Yojimbo's screen in the Characters tab. The first starts at 128. The second looks like the answer
-/// given to him (712) minus one, but only three playthroughs show that, one of them doubtful, so it isn't confirmed.
+/// On Yojimbo's screen in the Characters tab. The first starts at 128. The second is the answer given to him, see `set_yojimbo_answered`.
 pub const YOJIMBO: Group = Group {
     title: "Yojimbo",
     fields: &[Field(schema::YOJIMBO_COMPATIBILITY), Field(schema::YOJIMBO_MODE)],

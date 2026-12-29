@@ -140,7 +140,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Lulu's Furies** follow her Black Magic, so you can't tick them. Teach her a spell and she gets its Fury. Remove the spell and the Fury goes too. If she has no Black Magic at all, she keeps Fire Fury.
 - If Lulu knows a spell but not its Fury, the editor adds the Fury when you open the save, as the game does. A gray ⚠ shows when she has a Fury without its spell, and **Fix** removes it.
 - **Energy Blast** is Valefor's optional second overdrive.
-- **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
+- **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle. The **mode** is the answer you gave when he asked what you want of him. **Answered his question** is on once you have answered, even if you didn't hire him. If you turn it off before hiring him, he asks again.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Picking an **Overdrive Mode** at the top also learns it, if it wasn't learned yet. Picking another one undoes that and brings the old number back. A mode that was already learned, or that you ticked yourself, stays learned.
 - With **Advanced Override** ticked under **More**, a character's **Overdrive Mode** also offers the modes that the game never gives them, such as **Aeons Only**. They get a yellow ⚠, because what they do for a character is untested.

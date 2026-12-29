@@ -142,7 +142,7 @@ fn editor() -> Texts {
     use blitzball::{CONTRACT, EXPERIENCE, LEAGUE_GOALS, LEVEL, LOSSES, SALARY, TOURNAMENT_GOALS, WINS};
     out.words(place, [LEVEL, EXPERIENCE, CONTRACT, SALARY, LEAGUE_GOALS, TOURNAMENT_GOALS, WINS, LOSSES].map(|s| s.label));
     out.words(place, blitzball::POSITIONS.into_iter().chain(blitzball::PRIZES.map(|p| p.0)));
-    out.words(place, [tables::BLITZ_LEAGUE_STATUS, tables::BLITZ_TOURNAMENT_STATUS].into_iter().flatten().map(|e| e.name));
+    out.words(place, [tables::BLITZ_LEAGUE_STATUS, tables::BLITZ_TOURNAMENT_STATUS, tables::YOJIMBO_MODES].into_iter().flatten().map(|e| e.name));
     // A field that has no tab yet shows in the list of changes.
     let new: Vec<_> = schema::fields().filter(|f| f.role == schema::Role::Edited).map(|f| f.label).filter(|l| !out.0.iter().any(|t| t.text == *l)).collect();
     out.words("ffx-core/src/schema.rs", new);

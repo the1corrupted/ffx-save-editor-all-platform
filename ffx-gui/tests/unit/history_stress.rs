@@ -132,6 +132,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["actions::swap_party_members"], |s| actions::swap_party_members(s, 0, 1)),
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
+        in_save(&["misc::set_yojimbo_answered"], |s| misc::set_yojimbo_answered(s, !misc::yojimbo_answered(s))),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
             aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)

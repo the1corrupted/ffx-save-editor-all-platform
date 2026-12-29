@@ -15,6 +15,7 @@ use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::schema::Kind;
 use ffx_core::sphere::PARTY;
+use ffx_core::tables;
 use ffx_core::translate::{self, msg, tr};
 
 /// Space between cards.
@@ -77,7 +78,7 @@ pub fn fields(ui: &mut Ui, save: &mut Save, id: &str, fs: &[Field]) {
 fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
     let Ok(v) = f.read(save) else { return };
     let new = match f.kind {
-        Kind::Code(t) => Combo::new(t, &[v as u8], 140.0, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
+        Kind::Code(t) => Combo::new(t, &[v as u8], if t == tables::YOJIMBO_MODES { 270.0 } else { 140.0 }, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
         // A float is shown and edited as whole gil.
         _ if f.size == 4 => amount(ui, v, f.max, f.highest, f.offset),
         _ => number(ui, v, f.max, f.offset, f.size),
