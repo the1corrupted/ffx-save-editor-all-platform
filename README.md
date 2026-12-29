@@ -2,7 +2,7 @@
 
 A save editor for Final Fantasy X from the Final Fantasy X/X-2 HD Remaster, for Windows and Linux.
 
-* Edit characters, aeons, equipment, items, story flags, the sphere grid and blitzball.
+* Edit characters, aeons, equipment, items, story flags, the sphere grid, blitzball and the Monster Arena.
 * Move a save to another point of the story, or start a New Game+.
 * Make a new save, compare two saves, or convert a save for another platform.
 
@@ -33,17 +33,18 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 
 ## What it can do
 
-| | | | |
-| --- | --- | --- | --- |
-| [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) | [![Sphere grid](docs/screenshots/sphere_grid.png)](docs/screenshots/sphere_grid.png) |
-| [![Blitzball](docs/screenshots/blitzball.png)](docs/screenshots/blitzball.png) | [![Chapter Skip](docs/screenshots/chapter_skip.png)](docs/screenshots/chapter_skip.png) | [![Help window](docs/screenshots/help.png)](docs/screenshots/help.png) | [![First screen](docs/screenshots/first_screen.png)](docs/screenshots/first_screen.png) |
+| | | |
+| --- | --- | --- |
+| [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
+| [![Sphere grid](docs/screenshots/sphere_grid.png)](docs/screenshots/sphere_grid.png) | [![Blitzball](docs/screenshots/blitzball.png)](docs/screenshots/blitzball.png) | [![Monster Arena](docs/screenshots/monster_arena.png)](docs/screenshots/monster_arena.png) |
+| [![Chapter Skip](docs/screenshots/chapter_skip.png)](docs/screenshots/chapter_skip.png) | [![Help window](docs/screenshots/help.png)](docs/screenshots/help.png) | [![First screen](docs/screenshots/first_screen.png)](docs/screenshots/first_screen.png) |
 
 ### Edit your save
 
-* **Characters:** names, stats, sphere levels, abilities, overdrives and the party order. Max out the stats with one click.
-* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, and sort it all.
+* **Characters:** names, stats, sphere levels, abilities, overdrives and the party order. Max out the stats with one click, and point at a total to see what gear adds.
+* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, delete what you don't need, and sort it all. Point at the (?) beside an ability to see what it does.
 * **Items:** the inventory and key items. Add healing items, spheres and more in bundles, or just what you lack. Get all primers, crests and sigils.
-* **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill empty nodes and move characters.
+* **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill or clear nodes, and walk or teleport characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
 * **Misc / Flags:** gil, play time, side quests, bosses, Monster Arena captures, minigames and airship destinations.
 
@@ -57,7 +58,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 ### Stay safe
 
 * **Undo and redo:** they work in every window.
-* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game.
+* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game, or if the file changed since you opened it.
 * **Details:** see your unsaved changes, and compare the save with another one.
 
 ## Known limits
@@ -66,7 +67,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 * PS4 saves can be read but not written. Xbox app / PC Game Pass saves can't be read.
 * New Game+ is tested through the opening, not the rest of the story.
 * Aeons in the party are at your own risk. They can miss turns.
-* Blitzball Tech Finds and some values under Misc / Flags haven't been tried in the game.
+* Monster Arena edits, trails on the sphere grid, Blitzball Tech Finds and some values under Misc / Flags haven't been tried in the game.
 * FFX-2 saves aren't supported.
 
 Do you have a real save from Switch, PS3, Vita or PS4? Sharing it would help get that platform verified.
