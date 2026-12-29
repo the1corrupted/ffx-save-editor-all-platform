@@ -96,7 +96,7 @@ const OPEN: Bit = Bit::new(at!(monster_arena_unlocked).offset, 3, true);
 /// Two numbers no fiend can be caught for, which Besaid (59) and Inside Sin (43) need all the same. The game fills them in when the arena reopens.
 const FILLED_IN: [usize; 2] = [43, 59];
 /// Where the switches of the beaten creations start: number 768 of the messages shown.
-const BEATEN: usize = at!(help_shown).offset + 768 / 8;
+const BEATEN: usize = at!(arena_beaten).offset;
 
 /// How far a requirement is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,9 +138,9 @@ pub fn unlocked(save: &Save, i: usize) -> bool {
     CREATIONS[i].unlocked.is_on(save) == Ok(true)
 }
 
-/// Every switch here, as its byte and bit.
+/// Every switch here, as its byte and bit. Those that unlock Nemesis are among the bosses.
 pub(crate) fn switches() -> impl Iterator<Item = (usize, usize)> {
-    let unlocked = CREATIONS.iter().flat_map(|c| c.unlocked.bits).map(|b| (b.offset, b.bit.into()));
+    let unlocked = CREATIONS[..NEMESIS].iter().flat_map(|c| c.unlocked.bits).map(|b| (b.offset, b.bit.into()));
     unlocked.chain((0..CREATIONS.len()).map(beaten_place))
 }
 

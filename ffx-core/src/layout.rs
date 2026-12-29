@@ -455,8 +455,11 @@ record! {
         712 yojimbo_answer: Likely<u8>,
         713 zero_713: AlwaysZero<2>,
         715 monster_arena_unlocked: Likely<Flags<1>>,
-        716 arena_conquests: [Likely<Flags<1>>; 4],
-        720 arena_originals: [Likely<Flags<1>>; 4],
+        /// The creations the arena's owner has made, see `arena`.
+        716 arena_conquests: [Flags<1>; 3],
+        719 arena_last_conquests: Likely<Flags<1>>,
+        720 arena_originals: Flags<1>,
+        721 after_arena_originals: [Likely<Flags<1>>; 3],
         724 wobbly_min: u8,
         725 wobbly_sec: u8,
         726 wobbly_hundredths: u8,
@@ -773,7 +776,10 @@ record! {
         15856 steals: U32,
         15860 bribes: U32,
         15864 zero_15864: AlwaysZero<20>,
-        15884 help_shown: [Likely<Flags<1>>; 256],
+        15884 help_shown: [Likely<Flags<1>>; 96],
+        /// The arena's creations that were beaten, see `arena`. The game keeps them among the messages.
+        15980 arena_beaten: [Flags<1>; 4],
+        15984 help_shown_after_arena: [Likely<Flags<1>>; 156],
 
         // Items and monsters.
         16140 item_codes: [U16; 112],

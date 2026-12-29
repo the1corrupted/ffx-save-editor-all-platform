@@ -123,7 +123,7 @@ impl App {
         if let Some(s) = self.session.as_mut() {
             let st = &mut self.arena;
             (st.save_all.unsaved, st.save_all.locked) = (unsaved, locked);
-            let close = window(ctx, MONSTER_ARENA, tr("Monster Arena"), [1160.0, 800.0], Some([620.0, 420.0]), |ui| {
+            let close = window(ctx, MONSTER_ARENA, tr("Monster Arena"), [1260.0, 720.0], Some([620.0, 420.0]), |ui| {
                 s.edit(|save, _| arena_window::show(ui, st, save));
             });
             st.open &= !close;

@@ -179,7 +179,7 @@ fn creations(ui: &mut Ui, st: &mut State, save: &mut Save) {
         (tr("Species Conquest"), tr("Several of every fiend of a species")),
         (tr("Original Creations"), tr("For completing the others")),
     ];
-    cards(ui, KINDS.len(), 380.0, |k| KINDS[k].len(), |ui, k| {
+    cards(ui, KINDS.len(), 395.0, |k| KINDS[k].len(), |ui, k| {
         let (title, about) = cards_of[k];
         card_fill(ui, title, |ui| {
             ui.label(RichText::new(about).small().color(MUTED));
@@ -190,7 +190,8 @@ fn creations(ui: &mut Ui, st: &mut State, save: &mut Save) {
                 ui.end_row();
                 for i in KINDS[k].clone() {
                     ui.push_id(i, |ui| creation(ui, st, save, i));
-                    status(ui, save, i);
+                    // As wide as the longest text, so that the columns stay where they are.
+                    widgets::cell(ui, 125.0, |ui| status(ui, save, i));
                     beaten(ui, st, save, i);
                     let done = arena::progress(save, CREATIONS[i].needs).complete();
                     if ui.add_enabled(!done, egui::Button::new(tr("Catch")).small()).on_hover_text(tr(CATCH)).on_disabled_hover_text(tr("Everything it needs is caught.")).clicked() {

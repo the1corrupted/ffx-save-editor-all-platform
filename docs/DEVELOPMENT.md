@@ -45,7 +45,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `tables`, `flags`, `misc_flags`, `ability_types` | names and codes, made by the generators below |
 | `item_groups` | the types of items, and their order in lists |
 | `bits`, `actions` | switches of several bits, and the buttons that change many values |
-| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon`, `celestial` | values that depend on each other |
+| `abilities`, `overdrives`, `overdrive_modes`, `stat_caps`, `aeon`, `celestial`, `arena` | values that depend on each other |
 | `chapter`, `strength`, `supplies`, `auto_build`, `new_save` | Chapter Skip, Auto-build, and new saves: "Generate me a save" and New Game+ |
 | `shortcuts`, `arrange` | the ready-made gear in the Equipment tab's Actions menu; sorting equipment and removing what nobody wears |
 | `bundles` | the sets of items in the Items tab's Actions menu |
@@ -59,7 +59,7 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 | `files`, `questions`, `save_check` | open, save, export and Revert; what the app asks before it goes on, and before it writes a save with yellow warnings or over a file that something else changed |
 | `top_bar`, `status_bar`, `first_screen`, `warnings` | the parts of the main window around the tabs |
 | `characters`, `equipment`, `items`, `misc_tab`, `unmapped_view` | the tabs |
-| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `chapter_window`, `details_window`, `help` and `about` |
+| `extra_windows` | opening and closing the windows, whose contents are in `sphere_window` (its map in `sphere_map`), `blitzball_window`, `arena_window`, `chapter_window`, `details_window`, `help` and `about` |
 | `pending` | changes to the sphere grid that wait for a save |
 | `history`, `patch` | undo and redo; the differences between two states that its steps hold |
 | `languages` | which language the editor is in |
@@ -119,7 +119,7 @@ Four tabs under a top bar. Drag a save onto the window to open it; Ctrl+S saves.
 1. The first row has the files at the left (Open, New, Save, Save As, Export), and at the right Undo and Redo, then Revert, then
    Help and About. Each group is set apart so that a click can't land on the wrong one (`history.rs` in the tests checks the gaps).
 2. The second is the open save: name, platform, state, Details, play time and language.
-3. The third is the tabs, with the editors that open their own window (Sphere Grid, Blitzball, Chapter Skip) at the right.
+3. The third is the tabs, with the editors that open their own window (Sphere Grid, Blitzball, Monster Arena, Chapter Skip) at the right.
 
 Hover any control to see the exact offset and size it writes.
 
@@ -541,6 +541,7 @@ Every byte is in `layout`, and every single switch in `misc_flags` and `flags`.
 | 16384 | the editor stamp's marker |
 | 16652-16763 | inventory quantities |
 | 16972-17075 | captured monsters by the arena's own number, at most 10 (`monsters::ARENA`); 43 has no fiend |
+| 17076-17110 | 1 for each arena creation that can be fought (`arena`); the first is Nemesis |
 | 17484-17547, 17548-17611 | monsters met, monsters defeated, one bit each by the number of the monster's file |
 | 17612-17618 | key items, one bit each |
 | 17628-22027 | equipment, 200 records of 22 bytes (below) |
@@ -963,6 +964,26 @@ These carry a `+`. They write what Java's `ConditionalCheckboxPanel` does:
 | Catcher Chocobo Complete | the same value to 741.0 |
 | Dark Ifrit Defeated | ticked: clears the rest of byte 3274 |
 | Dark Magus Sisters Defeated | unticked: clears all of byte 3280 |
+
+## Monster Arena
+
+`arena` has the rules and `arena_window` the window. They are from the arena's event script (`nagi0700`) of the Steam version, read by hand.
+The developer saves and the PS2 saves fit: every unlocked creation in them meets its requirement.
+
+| Address | Meaning |
+|---|---|
+| 715.3 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
+| 716.0-719.3 | area and species creations made, so the owner doesn't make them again. 719.0 isn't used |
+| 720.0-720.7 | the same for the original creations: Earth Eater, Greater Sphere, Catastrophe, Th'uban, Neslug, Ultima Buster, Shinryu, Nemesis |
+| 17076-17110 | the creations to fight, in the order of the monster files from 276 (Nemesis) on, without the Dark Aeons |
+| 15980.0-15984.2 | creations beaten, in the order of `arena::CREATIONS`. These are numbers 768 to 802 of the messages shown |
+
+* **43 and 59 count.** The script wants 4 fiends for Besaid and 10 for Inside Sin, one more each than can be caught.
+* **The fiends of a species** aren't in the script, only how many kinds and how many of each. The lists are our own by the kind of fiend, and
+  their lengths match.
+* **Chapter Skip** copies 715 to 720 but not 16972 to 17110, so the owner believes he made creations that can't be fought. `arena::repair` turns
+  their bits off again.
+* **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
 
