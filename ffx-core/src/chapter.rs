@@ -2,7 +2,8 @@
 //!
 //! `chapters.txt` describes 110 points, from Baaj Temple to the last save sphere: the place, story
 //! progress, story and area flags, party and joined characters. A skip writes those and keeps what
-//! belongs to the player: stats, sphere grid, equipment, items, gil, play time, names and settings.
+//! belongs to the player: stats, sphere grid, equipment, items, gil, play time, names, settings, the Monster Arena,
+//! the optional aeons (Anima, Yojimbo and the Magus Sisters) and the temple treasures for Anima.
 //! Only "????" and the default names of Rikku and Shiva follow the story.
 //!
 //! The table was made with `examples/chapter_table`, by comparing saves from one playthrough. It
@@ -12,9 +13,11 @@
 
 use crate::actions::{self, HEADER_PARTY, PRIMERS};
 use crate::auto_build::Build;
-use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA};
+use crate::bits::Bit;
+use crate::edit::{char_offset, ACTIVATION_OFFSET, CHARACTERS, CHARACTER_COUNT, PARTY_ORDER_OFFSET, RIKKU, SHIVA, YOJIMBO};
 use crate::language;
 use crate::layout::at;
+use crate::misc_flags::CLOISTERS;
 use crate::save::{Save, SAVE_LEN};
 use crate::schema;
 use crate::strength::{CatchUp, Goal};
@@ -51,6 +54,25 @@ const PARTY_ORDER: Range<usize> = PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + CHARA
 /// Location, then story, area, chest and side quest flags.
 pub(crate) const FLAGS: Range<usize> = at!(room_copy_3).offset..BLITZBALL.start;
 pub(crate) const BLITZBALL: Range<usize> = schema::TECHS_KNOWN.offset..schema::TECHS_FOUND.span().end;
+/// What the Monster Arena's owner has done: talked to the player, reopened the arena and made his creations. In `FLAGS`, but a skip keeps
+/// the player's, as it doesn't touch the fiends caught and the creations to fight, which have to match.
+const ARENA: Range<usize> = at!(monster_arena_unlocked).offset..at!(arena_originals).offset + 1;
+/// More switches in `FLAGS` that a skip leaves alone, besides the temple treasures. The scripts test each of them before an aeon can be
+/// had, so a chapter's would keep the player from getting the aeon.
+const KEPT: [Bit; 8] = [
+    Bit::new(at!(rusty_sword_2).offset, 6, true), // the arena has reopened, only used by its own room
+    Bit::new(at!(optional_aeons).offset, 0, true),
+    Bit::new(at!(optional_aeons).offset, 1, true),
+    Bit::new(at!(optional_aeons).offset, 2, true),
+    Bit::new(at!(calm_lands_quests).offset, 6, true), // Yojimbo was hired, so his chamber is empty
+    Bit::new(at!(calm_lands_quests).offset, 7, true), // he was asked and turned down
+    Bit::new(at!(remiem_temple).offset, 4, true),     // the two seals on the Magus Sisters' door
+    Bit::new(at!(remiem_temple).offset, 5, true),
+];
+/// What the player told Yojimbo.
+const YOJIMBO_ANSWER: usize = at!(yojimbo_answer).offset;
+/// Anima, Yojimbo and the Magus Sisters, whom the story does without.
+const OPTIONAL_AEONS: Range<usize> = YOJIMBO - 1..CHARACTER_COUNT;
 /// The Luca tournament is over from this story value on.
 pub(crate) const AFTER_TOURNAMENT: u32 = 610;
 /// Who is called "????" at first, and the story value of the first chapter that has their name. The
@@ -155,9 +177,9 @@ impl Chapter {
         format!("{}:{:02}", self.minutes / 60, self.minutes % 60)
     }
 
-    /// Characters and aeons who have joined at this point.
+    /// Characters and aeons who have joined at this point, without the optional ones.
     pub fn joined(&self) -> Vec<&'static str> {
-        (0..CHARACTER_COUNT).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| tr(CHARACTERS[c])).collect()
+        (0..OPTIONAL_AEONS.start).filter(|&c| self.save.bit(activation(c), 0) == Ok(true)).map(|c| tr(CHARACTERS[c])).collect()
     }
 
     /// The sphere levels and spheres `save` needs to reach this chapter's goal.
@@ -186,6 +208,7 @@ impl Chapter {
         // Teams and players the user built up in blitzball stay, unless either side of the skip is
         // before the end of the Luca tournament, which the story itself plays with them.
         let keep_blitzball = story(save) >= AFTER_TOURNAMENT && self.story() >= AFTER_TOURNAMENT;
+        let before = save.clone();
         let to = save.bytes_mut();
         for r in COPIED.into_iter().chain((!keep_blitzball).then_some(BLITZBALL)) {
             to[r.clone()].copy_from_slice(&from[r]);
@@ -199,6 +222,7 @@ impl Chapter {
         for i in HEADER_PARTY.chain((0..CHARACTER_COUNT).map(activation)) {
             save.bytes_mut()[i] = from[i];
         }
+        keep(save, &before);
         for (ch, story) in NAMED_FROM {
             language::set_named(save, ch, self.story() >= story);
         }
@@ -211,6 +235,19 @@ impl Chapter {
         (!who.is_empty()).then(|| {
             tr!("Still named \"????\": {names}. The default name isn't known for this save's language ({language}).", names = translate::list(&who), language = language::stored_name(save))
         })
+    }
+}
+
+/// Put back what a skip leaves alone: the Monster Arena, the optional aeons, and the temple treasures for Anima, which have their own
+/// boxes on the Misc / Flags tab.
+fn keep(save: &mut Save, before: &Save) {
+    save.bytes_mut()[ARENA].copy_from_slice(&before.bytes()[ARENA]);
+    for i in OPTIONAL_AEONS.map(activation).chain([YOJIMBO_ANSWER]) {
+        save.bytes_mut()[i] = before.bytes()[i];
+    }
+    for b in CLOISTERS.iter().flat_map(|f| f.bits).chain(&KEPT) {
+        let byte = &mut save.bytes_mut()[b.offset];
+        *byte = *byte & !(1 << b.bit) | before.bytes()[b.offset] & 1 << b.bit;
     }
 }
 
@@ -305,10 +342,13 @@ fn opening() -> Result<Chapter, String> {
 }
 
 /// Move `save` to the start of a new game: a skip to the opening that also takes away every key item
-/// except the Al Bhed primers, so the game still translates Al Bhed.
+/// except the Al Bhed primers, so the game still translates Al Bhed. The Monster Arena closes again, and the optional aeons and
+/// the temple treasures have to be found again.
 pub fn new_game_plus(save: &mut Save) -> Result<(), String> {
     let mut new = save.clone();
-    opening()?.apply(&mut new);
+    let start = opening()?;
+    start.apply(&mut new);
+    keep(&mut new, &start.save);
     let mut primers = [0u8; KEY_ITEM_BYTES.end - KEY_ITEM_BYTES.start];
     for b in PRIMERS.iter().flat_map(|p| p.bits).filter(|b| KEY_ITEM_BYTES.contains(&b.offset)) {
         primers[b.offset - KEY_ITEM_BYTES.start] |= 1 << b.bit;

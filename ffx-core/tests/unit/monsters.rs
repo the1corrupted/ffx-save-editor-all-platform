@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 #[test]
 fn every_fiend_has_its_own_byte() {
-    let offsets: HashSet<usize> = ARENA.iter().flat_map(|g| g.fields).map(|f| f.offset - CAPTURED).collect();
+    let offsets: HashSet<usize> = ARENA.iter().flat_map(|g| g.fields).map(|f| f.offset - schema::CAPTURED.offset).collect();
     assert_eq!(offsets.len(), ARENA.iter().map(|g| g.fields.len()).sum::<usize>());
     let missing: Vec<usize> = (0..FIENDS).filter(|n| !offsets.contains(n)).collect();
     assert_eq!(missing, [43, 59]);

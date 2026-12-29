@@ -37,7 +37,7 @@ impl State {
 const NO_REWARD: &str = msg!("Unlocks it right away, without the reward the arena's owner gives for it. To get the reward, catch the fiends instead and talk to him.");
 const CATCH: &str = msg!("Adds the fiends it still needs. The arena's owner then creates it and gives you the reward when you talk to him.");
 const TWO_FILLED_IN: &str = msg!("The game counts two entries that can't be caught, and fills them in when the arena reopens. They are empty here, so the creations of Besaid and Inside Sin can't be unlocked.");
-const HALF: &str = msg!("The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip can cause this. After Fix, he can create them again.");
+const HALF: &str = msg!("The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again.");
 
 /// Draws the window.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {

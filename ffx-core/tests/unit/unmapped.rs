@@ -16,6 +16,8 @@ fn nothing_is_missing_or_listed_twice() {
         assert_eq!(v.sure == Sure::Unknown, v.name.is_empty(), "{}", v.title());
         assert_eq!(v.sure == Sure::Unknown, GROUPS[v.group].is_unknown(), "{}", v.title());
     }
+    let fields: std::collections::HashSet<_> = all.iter().map(|v| &v.field).collect();
+    assert_eq!(fields.len(), all.len(), "each has a field of its own");
     assert!(GROUPS.iter().enumerate().all(|(i, _)| all.iter().any(|v| v.group == i)));
 }
 

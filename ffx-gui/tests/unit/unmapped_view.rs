@@ -15,6 +15,7 @@ fn search_finds_names_and_addresses() {
     for q in ["3195", "3200", "0xC80", "0x", "moonflow"] {
         assert!(!matches(v, q), "{q}");
     }
+    assert!(matches(v, "chocobo_"), "its field");
     assert!(matches(unmapped::at(17485).unwrap(), "dingo"), "its note");
     assert!(!matches(unmapped::at(14668 + 696).unwrap(), "697"), "a number in the name is not an address");
 }
@@ -52,7 +53,11 @@ fn unmapped_values_are_four_clicks_away_and_can_be_reverted() {
     // One row is left. Its bits are the only square things on screen, with bit 0 on the right.
     let shown = t.shown();
     let bits = shown.iter().map(|t| t.rect).filter(|r| (r.width() - r.height()).abs() < 0.1);
-    t.tap(bits.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center());
+    let last = bits.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center();
+    // The field's name is at the left, beside the list of groups.
+    let texts = t.pointing_at(egui::pos2(270.0, last.y));
+    assert!(texts.contains("calm_lands_quests") && texts.contains("offset 697 (0x02B9)"), "{texts}");
+    t.tap(last);
     assert_eq!(v.read(t.app.opened()), old ^ 1);
     assert!(t.app.unsaved());
     assert_eq!(t.app.changes().text(), "1 unmapped value");

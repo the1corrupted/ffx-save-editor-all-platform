@@ -40,6 +40,8 @@ impl Sure {
 pub struct Value {
     pub offset: usize,
     pub size: usize,
+    /// Its field in the struct, see `layout::path`.
+    pub field: String,
     /// What it seems to be. Empty if nobody knows.
     pub name: String,
     /// More about it, or a hint for an unknown one. Can be empty.
@@ -346,7 +348,7 @@ fn build() -> Vec<Value> {
     let mut taken = vec![false; SAVE_LEN];
     let mut add = |n: &Named, offset: usize, name: String| {
         taken[offset..offset + n.at.size].fill(true);
-        all.push(Value { offset, size: n.at.size, name, note: tr(n.note).into(), sure: n.sure, float: n.float, mapped: mask(offset, n.at.size), group: n.group });
+        all.push(Value { offset, size: n.at.size, field: layout::path(offset), name, note: tr(n.note).into(), sure: n.sure, float: n.float, mapped: mask(offset, n.at.size), group: n.group });
     };
     for n in NAMED {
         for (i, offset) in n.at.offsets().enumerate() {
@@ -384,7 +386,7 @@ fn build() -> Vec<Value> {
                 None if zero.iter().any(|z| z.contains(&offset)) => tr("0 in every save checked.").into(),
                 None => String::new(),
             };
-            all.push(Value { offset, size: 1, name: String::new(), note, sure: Sure::Unknown, float: false, mapped: mask(offset, 1), group });
+            all.push(Value { offset, size: 1, field: layout::path(offset), name: String::new(), note, sure: Sure::Unknown, float: false, mapped: mask(offset, 1), group });
         }
     }
     all.sort_by_key(|v| v.offset);
