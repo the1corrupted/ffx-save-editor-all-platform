@@ -51,8 +51,8 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 
 ### Change where you are
 
-* **Chapter Skip:** go forward or back to one of 110 story points, or to the Omega Ruins. You keep your stats and gear. If
-  your party is behind, the editor can catch it up.
+* **Chapter Skip:** go forward or back to one of 110 story points, or to the Omega Ruins. You keep your stats and gear,
+  your Monster Arena progress and the optional aeons. If your party is behind, the editor can catch it up.
 * **New Game+:** start the story over in a copy of your save, with your stats, gear, items, gil and Al Bhed primers.
 * **Generate me a save:** a new Steam save at Baaj Temple.
 
