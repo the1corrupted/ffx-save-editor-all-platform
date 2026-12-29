@@ -789,7 +789,8 @@ game, which adds each one.
 
 ### Overdrives and their gauge
 
-* **The gauge** (22085) and its maximum (22086): the maximum is 100, or 20 for aeons, in every save. It can be edited with Advanced Override. Tested in
+* **The gauge** (22085) and its maximum (22086): the maximum is 100, or 20 for aeons, in every save. It can be edited with Advanced Override, and the gauge
+  goes up to the stored maximum (`edit::stat_limit`), with or without the override. Tested in
   the Steam version: 50, 200 and an aeon's 100 stay after loading, a battle and saving. Every overdrive
   costs 100, or 20 for an aeon's: byte 38 of its 96-byte record in the game's `command.bin`. At 50 / 50 Tidus's Swordplay menu opened, but Slice & Dice
   and Spiral Cut didn't happen and his turn was skipped. The save made afterwards still had 50 / 50 and no new command used, while Wakka's 100 / 100 had

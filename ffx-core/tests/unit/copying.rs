@@ -143,7 +143,7 @@ fn numbers_stop_at_the_open_saves_limits() {
         for ch in [0, ch] {
             let v = edit::read_stat(&copied(Source::Stat(ch, stat), &from, &to), stat, ch).unwrap();
             let bonus = ch >= FIRST_AEON && BASE_STATS.contains(stat);
-            assert_eq!(v, if bonus { OwnStats::read(&to).limit(ch, stat) } else { edit::stat_limit(stat, ch).min(u32::MAX >> (32 - 8 * stat.size)) }, "{}", stat.label);
+            assert_eq!(v, if bonus { OwnStats::read(&to).limit(ch, stat) } else { edit::stat_limit(&to, stat, ch).unwrap().min(u32::MAX >> (32 - 8 * stat.size)) }, "{}", stat.label);
         }
     }
     let item = edit::inventory_slot(&to, 0).unwrap().entry();
@@ -179,7 +179,7 @@ fn a_damaged_save_does_no_harm() {
                 assert!(r == Record::read(&to, i).unwrap() || wrong(&r).is_none(), "{text}");
             }
             for ch in 0..edit::CHARACTER_COUNT {
-                assert!(edit::CHARACTER_STATS.iter().all(|s| edit::read_stat(&new, s, ch).unwrap() <= edit::stat_limit(s, ch)), "{text}");
+                assert!(edit::CHARACTER_STATS.iter().all(|s| edit::read_stat(&new, s, ch).unwrap() <= edit::stat_limit(&new, s, ch).unwrap()), "{text}");
                 assert!(edit::can_use_overdrive_mode(ch, edit::overdrive_mode(&new, ch).unwrap()), "{text}");
                 let name = misc::character_name(&new, ch).unwrap();
                 assert!(!name.contains('?') || name == misc::character_name(&to, ch).unwrap(), "{text}");
