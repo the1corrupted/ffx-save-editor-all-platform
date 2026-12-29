@@ -2722,6 +2722,514 @@ msgstr "좀비 공격+"
 msgid "Zombietouch"
 msgstr "좀비 공격"
 
+#. What an ability of a weapon or armor does
+msgid "View enemy data during battle."
+msgstr "배틀 중에 적의 데이터를 봅니다"
+
+#. What an ability of a weapon or armor does
+msgid "Act first at beginning of battle."
+msgstr "배틀이 시작되면 즉시 행동할 수 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Raises party's chances for a preemptive strike."
+msgstr "때때로 선제 공격을 합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being physically attacked."
+msgstr "물리 공격을 받으면 반격합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Evade physical attack and strike back."
+msgstr "물리 공격을 받으면 회피 후에 반격합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being attacked with magic."
+msgstr "마법 공격을 받으면 반격합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Use more MP to heighten spell power."
+msgstr "MP를 많이 소비해 마법의 효과를 증가시킵니다"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles the potency of recovery items."
+msgstr "회복 아이템의 HP/MP 회복량을 2배로 높여 줍니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to recover HP when damaged."
+msgstr "대미지를 받으면 아이템으로 자동 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to cure status ailments."
+msgstr "상태 이상에 걸리면 아이템으로 자동 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use Phoenix Down on KO'd character."
+msgstr "아군이 「전투 불능」이 되면 피닉스의 꼬리로 회복"
+
+#. What an ability of a weapon or armor does
+msgid "Deal normal damage to armored enemies."
+msgstr "「견고」의 적에게도 통상적인 대미지를 줍니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells by half."
+msgstr "소비 MP가 절반이 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells to 1."
+msgstr "소비 MP가 1이 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed."
+msgstr "오버 드라이브 게이지가 2배로 증가합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at triple speed."
+msgstr "오버 드라이브 게이지가 3배로 증가합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed when HP is low."
+msgstr "핀치 시에 게이지가 2배로 증가합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Earn more AP instead of charging Overdrive gauge."
+msgstr "오버 드라이브가 게이지가 모이지 않지만 입수 AP가 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of AP earned."
+msgstr "입수 AP가 2배가 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Triples amount of AP earned."
+msgstr "입수 AP가 3배가 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "No AP earned after battles."
+msgstr "AP를 획득하지 못합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Improves odds of stealing rare items."
+msgstr "「훔치기」 시에 레어 아이템의 입수 확률이 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Steal only rare items."
+msgstr "「훔치기」 시에 레어 아이템만 입수"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max HP to exceed 9999."
+msgstr "9999보다 높은 HP로 성장 가능"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max MP to exceed 999."
+msgstr "999보다 높은 MP로 성장 가능"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max damage to exceed 9999."
+msgstr "9999보다 큰 대미지를 줄 수 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of gil earned."
+msgstr "획득 GIL이 2배가 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover HP while walking."
+msgstr "걷고 있을 때 HP가 회복됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover MP while walking."
+msgstr "걷고 있을 때 MP가 회복됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "No random enemy encounters."
+msgstr "적과 조우하지 않습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds fire element to attacks and skills."
+msgstr "염 속성의 「싸우기」와 「기술」 공격을 합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces fire damage by half."
+msgstr "염 속성 공격으로 받는 대미지가 반감됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to fire attacks."
+msgstr "염 속성 공격의 데미지를 받지 않게 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Converts fire damage to HP."
+msgstr "염 속성의 공격을 흡수하여 HP를 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds ice element to attacks and skills."
+msgstr "빙 속성의 「싸우기」와 「기술」 공격을 합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces ice damage by half."
+msgstr "빙 속성 공격으로 받는 대미지가 반감됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to ice attacks."
+msgstr "빙 속성 공격의 데미지를 받지 않게 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Converts ice damage to HP."
+msgstr "빙 속성의 공격을 흡수하여 HP를 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds lightning element to attacks and skills."
+msgstr "뇌 속성의 「싸우기」와 「기술」 공격을 합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces lightning damage by half."
+msgstr "뇌 속성 공격으로 받는 대미지가 반감됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to lightning attacks."
+msgstr "뇌 속성 공격의 데미지를 받지 않게 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Converts lightning damage to HP."
+msgstr "뇌 속성의 공격을 흡수하여 HP를 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds water element to attacks and skills."
+msgstr "수 속성의 「싸우기」와 「기술」 공격을 합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces water damage by half."
+msgstr "수 속성 공격으로 받는 대미지가 반감됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to water attacks."
+msgstr "수 속성 공격의 데미지를 받지 않게 됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Converts water damage to HP."
+msgstr "수 속성의 공격을 흡수하여 HP를 회복합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds death to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「즉사」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds death to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「즉사」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against death."
+msgstr "「즉사」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against death."
+msgstr "「즉사」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds zombie to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「좀비」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds zombie to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「좀비」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against zombie."
+msgstr "「좀비」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against zombie."
+msgstr "「좀비」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds petrification to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「석화」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds petrification to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「석화」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against petrification."
+msgstr "「석화」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against petrification."
+msgstr "「석화」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds poison to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「독」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds poison to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「독」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against poison."
+msgstr "「독」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against poison."
+msgstr "「독」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds sleep to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「수면」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds sleep to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「수면」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against sleep."
+msgstr "「수면」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against sleep."
+msgstr "「수면」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds silence to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「침묵」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds silence to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「침묵」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against silence."
+msgstr "「침묵」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against silence."
+msgstr "「침묵」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds darkness to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「어둠」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds darkness to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「어둠」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against darkness."
+msgstr "「어둠」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against darkness."
+msgstr "「어둠」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds slow to attacks and skills."
+msgstr "「싸우기」와 「기술」에 거의 확실히 「슬로우」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds slow to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「슬로우」의 추가 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against slow."
+msgstr "「슬로우」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against slow."
+msgstr "「슬로우」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against confusion."
+msgstr "「혼란」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against confusion."
+msgstr "「혼란」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against berserk."
+msgstr "「버서크」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against berserk."
+msgstr "「버서크」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against curse."
+msgstr "「커스」의 효과를 거의 확실히 방어합니다"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against curse."
+msgstr "「커스」의 효과를 막을 때가 있습니다"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Shell on user."
+msgstr "항상 「셸」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Protect on user."
+msgstr "항상 「프로테스」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Haste on user."
+msgstr "항상 「헤이스트」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Regen on user."
+msgstr "항상 「리제네」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Reflect on user."
+msgstr "항상 「리플렉」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Shell when HP is low."
+msgstr "핀치 시에 「셸」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Protect when HP is low."
+msgstr "핀치 시에 「프로테스」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Haste when HP is low."
+msgstr "핀치 시에 「헤이스트」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Regen when HP is low."
+msgstr "핀치 시에 「리제네」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Reflect when HP is low."
+msgstr "핀치 시에 「리플렉」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulTide when HP is low."
+msgstr "핀치 시에 「바워터」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulFrost when HP is low."
+msgstr "핀치 시에 「바콜드」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulShock when HP is low."
+msgstr "핀치 시에 「바선더」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulBlaze when HP is low."
+msgstr "핀치 시에 「바파이」의 효과"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 3%."
+msgstr "물리 공격의 대미지가 3% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 5%."
+msgstr "물리 공격의 대미지가 5% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 10%."
+msgstr "물리 공격의 대미지가 10% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 20%."
+msgstr "물리 공격의 대미지가 20% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 3%."
+msgstr "마법 공격의 대미지가 3% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 5%."
+msgstr "마법 공격의 대미지가 5% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 10%."
+msgstr "마법 공격의 대미지가 10% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 20%."
+msgstr "마법 공격의 대미지가 20% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 3%."
+msgstr "물리 공격으로 받는 대미지가 3% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 5%."
+msgstr "물리 공격으로 받는 대미지가 5% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 10%."
+msgstr "물리 공격으로 받는 대미지가 10% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 20%."
+msgstr "물리 공격으로 받는 대미지가 20% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 3%."
+msgstr "마법 공격으로 받는 대미지가 3% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 5%."
+msgstr "마법 공격으로 받는 대미지가 5% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 10%."
+msgstr "마법 공격으로 받는 대미지가 10% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 20%."
+msgstr "마법 공격으로 받는 대미지가 20% 감소"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 5%."
+msgstr "HP가 5% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 10%."
+msgstr "HP가 10% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 20%."
+msgstr "HP가 20% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 30%."
+msgstr "HP가 30% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 5%."
+msgstr "MP가 5% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 10%."
+msgstr "MP가 10% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 20%."
+msgstr "MP가 20% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 30%."
+msgstr "MP가 30% 증가"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Power Distiller effect to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「힘의 기억」 효과가 추가됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Mana Distiller effect to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「마법의 기억」 효과가 추가됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Speed Distiller effect to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「민첩의 기억」 효과가 추가됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Ability Distiller effect to attacks and skills."
+msgstr "「싸우기」와 「기술」에 「어빌리티의 기억」 효과가 추가됩니다"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against all status ailments."
+msgstr "모든 상태 이상을 방지합니다"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

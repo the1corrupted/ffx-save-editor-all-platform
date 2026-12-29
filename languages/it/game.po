@@ -2722,6 +2722,514 @@ msgstr "ATT Zombie +"
 msgid "Zombietouch"
 msgstr "ATT Zombie"
 
+#. What an ability of a weapon or armor does
+msgid "View enemy data during battle."
+msgstr "Visualizza i dati del nemico in battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Act first at beginning of battle."
+msgstr "Ha il primo turno in battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Raises party's chances for a preemptive strike."
+msgstr "Aumenta la possibilità di un attacco prioritario."
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being physically attacked."
+msgstr "Contrattacca quando subisce un attacco fisico."
+
+#. What an ability of a weapon or armor does
+msgid "Evade physical attack and strike back."
+msgstr "Schiva un attacco fisico e contrattacca."
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being attacked with magic."
+msgstr "Contrattacca quando subisce un attacco magico."
+
+#. What an ability of a weapon or armor does
+msgid "Use more MP to heighten spell power."
+msgstr "Potenzia le magie consumando più MP."
+
+#. What an ability of a weapon or armor does
+msgid "Doubles the potency of recovery items."
+msgstr "Raddoppia l’effetto degli oggetti di recupero."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to recover HP when damaged."
+msgstr "Usa automaticamente le pozioni."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to cure status ailments."
+msgstr "Cura automaticamente status alterati."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use Phoenix Down on KO'd character."
+msgstr "Cura automaticamente K.O. alla squadra."
+
+#. What an ability of a weapon or armor does
+msgid "Deal normal damage to armored enemies."
+msgstr "Causa danni normali ai nemici con corazza."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells by half."
+msgstr "Dimezza il consumo degli MP in battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells to 1."
+msgstr "Consuma 1 solo MP in battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed."
+msgstr "La barra Turbo si riempie a doppia velocità."
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at triple speed."
+msgstr "La barra Turbo si riempie a tripla velocità."
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed when HP is low."
+msgstr "Effetto Biturbo quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Earn more AP instead of charging Overdrive gauge."
+msgstr "Non entra in Turbo, ma ottiene più AP."
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of AP earned."
+msgstr "Raddoppia gli AP ottenuti a fine battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Triples amount of AP earned."
+msgstr "Triplica gli AP ottenuti a fine battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "No AP earned after battles."
+msgstr "Non ottiene nessun AP a fine battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Improves odds of stealing rare items."
+msgstr "Aumenta la possibilità di rubare rarità."
+
+#. What an ability of a weapon or armor does
+msgid "Steal only rare items."
+msgstr "Con Ruba, sottrae soltanto rarità."
+
+#. What an ability of a weapon or armor does
+msgid "Allows max HP to exceed 9999."
+msgstr "Permette di avere più di 9999 HP."
+
+#. What an ability of a weapon or armor does
+msgid "Allows max MP to exceed 999."
+msgstr "Permette di avere più di 999 MP."
+
+#. What an ability of a weapon or armor does
+msgid "Allows max damage to exceed 9999."
+msgstr "Può causare un danno superiore a 9999 HP."
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of gil earned."
+msgstr "Raddoppia i guil ottenuti a fine battaglia."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover HP while walking."
+msgstr "Recupera HP camminando."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover MP while walking."
+msgstr "Recupera MP camminando."
+
+#. What an ability of a weapon or armor does
+msgid "No random enemy encounters."
+msgstr "Elimina gli incontri casuali coi nemici."
+
+#. What an ability of a weapon or armor does
+msgid "Adds fire element to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono elemento Fuoco."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces fire damage by half."
+msgstr "Dimezza i danni subiti di elemento Fuoco."
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to fire attacks."
+msgstr "Immunizza da elemento Fuoco."
+
+#. What an ability of a weapon or armor does
+msgid "Converts fire damage to HP."
+msgstr "Assorbe elemento Fuoco e recupera HP."
+
+#. What an ability of a weapon or armor does
+msgid "Adds ice element to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono elemento Gelo."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces ice damage by half."
+msgstr "Dimezza i danni subiti di elemento Gelo."
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to ice attacks."
+msgstr "Immunizza da elemento Gelo."
+
+#. What an ability of a weapon or armor does
+msgid "Converts ice damage to HP."
+msgstr "Assorbe elemento Gelo e recupera HP."
+
+#. What an ability of a weapon or armor does
+msgid "Adds lightning element to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono elemento Tuono."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces lightning damage by half."
+msgstr "Dimezza i danni subiti di elemento Tuono."
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to lightning attacks."
+msgstr "Immunizza da elemento Tuono."
+
+#. What an ability of a weapon or armor does
+msgid "Converts lightning damage to HP."
+msgstr "Assorbe elemento Tuono e recupera HP."
+
+#. What an ability of a weapon or armor does
+msgid "Adds water element to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono elemento Acqua."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces water damage by half."
+msgstr "Dimezza i danni subiti di elemento Acqua."
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to water attacks."
+msgstr "Immunizza da elemento Acqua."
+
+#. What an ability of a weapon or armor does
+msgid "Converts water damage to HP."
+msgstr "Assorbe elemento Acqua e recupera HP."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds death to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Morte quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds death to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Morte."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against death."
+msgstr "Difende quasi sempre da status Morte."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against death."
+msgstr "Difende a volte da status Morte."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds zombie to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Zombie quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds zombie to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Zombie."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against zombie."
+msgstr "Difende quasi sempre da status Zombie."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against zombie."
+msgstr "Difende a volte da status Zombie."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds petrification to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Pietra quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds petrification to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Pietra."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against petrification."
+msgstr "Difende quasi sempre da status Pietra."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against petrification."
+msgstr "Difende a volte da status Pietra."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds poison to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Veleno quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds poison to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Veleno."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against poison."
+msgstr "Difende quasi sempre da status Veleno."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against poison."
+msgstr "Difende a volte da status Veleno."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds sleep to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Sonno quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds sleep to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Sonno."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against sleep."
+msgstr "Difende quasi sempre da status Sonno."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against sleep."
+msgstr "Difende a volte da status Sonno."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds silence to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Mutismo quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds silence to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Mutismo."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against silence."
+msgstr "Difende quasi sempre da status Mutismo."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against silence."
+msgstr "Difende a volte da status Mutismo."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds darkness to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Blind quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds darkness to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Blind."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against darkness."
+msgstr "Difende quasi sempre da status Blind."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against darkness."
+msgstr "Difende a volte da status Blind."
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds slow to attacks and skills."
+msgstr "Attacca e Tecniche infliggono Lentezza quasi sempre."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds slow to attacks and skills."
+msgstr "Attacca e Tecniche a volte infliggono Lentezza."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against slow."
+msgstr "Difende quasi sempre da status Lentezza."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against slow."
+msgstr "Difende a volte da status Lentezza."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against confusion."
+msgstr "Difende quasi sempre da status Caos."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against confusion."
+msgstr "Difende a volte da status Caos."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against berserk."
+msgstr "Difende quasi sempre da status Berserk."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against berserk."
+msgstr "Difende a volte da status Berserk."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against curse."
+msgstr "Difende quasi sempre da status Maledizione."
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against curse."
+msgstr "Difende a volte da status Maledizione."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Shell on user."
+msgstr "Shell sempre attivato."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Protect on user."
+msgstr "Protect sempre attivato."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Haste on user."
+msgstr "Haste sempre attivato."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Regen on user."
+msgstr "Rigene sempre attivato."
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Reflect on user."
+msgstr "Reflex sempre attivato."
+
+#. What an ability of a weapon or armor does
+msgid "Casts Shell when HP is low."
+msgstr "Attiva Shell quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts Protect when HP is low."
+msgstr "Attiva Protect quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts Haste when HP is low."
+msgstr "Attiva Haste quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts Regen when HP is low."
+msgstr "Attiva Rigene quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts Reflect when HP is low."
+msgstr "Attiva Reflex quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulTide when HP is low."
+msgstr "Attiva Paraidro quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulFrost when HP is low."
+msgstr "Attiva Parabliz quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulShock when HP is low."
+msgstr "Attiva Parathund quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulBlaze when HP is low."
+msgstr "Attiva Parafire quando gli HP sono bassi."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 3%."
+msgstr "Aumenta i danni fisici inflitti del 3%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 5%."
+msgstr "Aumenta i danni fisici inflitti del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 10%."
+msgstr "Aumenta i danni fisici inflitti del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 20%."
+msgstr "Aumenta i danni fisici inflitti del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 3%."
+msgstr "Aumenta i danni magici inflitti del 3%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 5%."
+msgstr "Aumenta i danni magici inflitti del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 10%."
+msgstr "Aumenta i danni magici inflitti del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 20%."
+msgstr "Aumenta i danni magici inflitti del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 3%."
+msgstr "Riduce i danni fisici subiti del 3%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 5%."
+msgstr "Riduce i danni fisici subiti del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 10%."
+msgstr "Riduce i danni fisici subiti del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 20%."
+msgstr "Riduce i danni fisici subiti del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 3%."
+msgstr "Riduce i danni magici subiti del 3%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 5%."
+msgstr "Riduce i danni magici subiti del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 10%."
+msgstr "Riduce i danni magici subiti del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 20%."
+msgstr "Riduce i danni magici subiti del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 5%."
+msgstr "Aumenta gli HP massimi del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 10%."
+msgstr "Aumenta gli HP massimi del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 20%."
+msgstr "Aumenta gli HP massimi del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 30%."
+msgstr "Aumenta gli HP massimi del 30%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 5%."
+msgstr "Aumenta gli MP massimi del 5%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 10%."
+msgstr "Aumenta gli MP massimi del 10%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 20%."
+msgstr "Aumenta gli MP massimi del 20%."
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 30%."
+msgstr "Aumenta gli MP massimi del 30%."
+
+#. What an ability of a weapon or armor does
+msgid "Adds Power Distiller effect to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono effetto Protoenergia."
+
+#. What an ability of a weapon or armor does
+msgid "Adds Mana Distiller effect to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono effetto Protomagia."
+
+#. What an ability of a weapon or armor does
+msgid "Adds Speed Distiller effect to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono effetto Protorapidità."
+
+#. What an ability of a weapon or armor does
+msgid "Adds Ability Distiller effect to attacks and skills."
+msgstr "Attacca e Tecniche acquisiscono effetto Protoabilità."
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against all status ailments."
+msgstr "Difende quasi sempre da tutti gli status alterati."
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

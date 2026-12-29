@@ -593,6 +593,9 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                     if let Some(e) = Combo::new(tables::AUTO_ABILITIES, &own, 200.0, offset_tip(off, 2)).keep(&keep).show(ui, ("aa", i)) {
                         eq::set_auto_ability(save, rec, i, e).ok();
                     }
+                    if let Some(about) = ability_types::about(own) {
+                        widgets::explain(ui, tr(about));
+                    }
                     if let Some(why) = ability_caution(r, i) {
                         widgets::review(ui, why);
                     }

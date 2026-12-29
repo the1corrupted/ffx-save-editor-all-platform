@@ -172,6 +172,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first. Worn armor does come off when you give it to someone else.
 - **Some names appear twice** in the game's list, such as Buckler. They show their code so that you can tell them apart.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
+- **(?)** beside an ability shows what it does when you point at it.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
 - **Paste** overwrites the item in the selected slot. An item in use stays with its character, so the name and look change to ones that fit them. **Add a copy** puts it in a free slot and leaves the others alone.

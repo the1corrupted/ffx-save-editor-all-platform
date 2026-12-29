@@ -2722,6 +2722,514 @@ msgstr "殭屍攻擊（改良版）"
 msgid "Zombietouch"
 msgstr "殭屍攻擊"
 
+#. What an ability of a weapon or armor does
+msgid "View enemy data during battle."
+msgstr "在戰鬥中察看敵人的資料。"
+
+#. What an ability of a weapon or armor does
+msgid "Act first at beginning of battle."
+msgstr "戰鬥開始後可立即行動。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises party's chances for a preemptive strike."
+msgstr "偶爾可進行先制攻擊。"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being physically attacked."
+msgstr "遭受物理攻擊時會進行反擊。"
+
+#. What an ability of a weapon or armor does
+msgid "Evade physical attack and strike back."
+msgstr "遭受物理攻擊時會先閃避再進行反擊。"
+
+#. What an ability of a weapon or armor does
+msgid "Strike back after being attacked with magic."
+msgstr "遭受魔法攻擊時會進行反擊。"
+
+#. What an ability of a weapon or armor does
+msgid "Use more MP to heighten spell power."
+msgstr "消耗更多MP以提昇魔法效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles the potency of recovery items."
+msgstr "使用回復道具時的HP/MP回復量變為2倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to recover HP when damaged."
+msgstr "遭受損傷時會自動使用道具回復。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use items to cure status ailments."
+msgstr "陷入狀態異常時會自動使用道具回復。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically use Phoenix Down on KO'd character."
+msgstr "若有夥伴陷入「無法戰鬥」狀態時，會對其使用鳳凰尾巴進行回復。"
+
+#. What an ability of a weapon or armor does
+msgid "Deal normal damage to armored enemies."
+msgstr "對具有「堅硬」特性的敵人仍能造成一般損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells by half."
+msgstr "消耗MP減半。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces MP cost of spells to 1."
+msgstr "消耗MP成為1。"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed."
+msgstr "增驅指數的累積速度變為2倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at triple speed."
+msgstr "增驅指數的累積速度變為3倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Charges Overdrive at double speed when HP is low."
+msgstr "陷入危機時增驅指數的累積速度變為2倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Earn more AP instead of charging Overdrive gauge."
+msgstr "雖然增驅指數不再累積，但獲得的AP會增加。"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of AP earned."
+msgstr "獲得的AP變為2倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Triples amount of AP earned."
+msgstr "獲得的AP變為3倍。"
+
+#. What an ability of a weapon or armor does
+msgid "No AP earned after battles."
+msgstr "不再獲得AP。"
+
+#. What an ability of a weapon or armor does
+msgid "Improves odds of stealing rare items."
+msgstr "使用「盜取」指令獲得稀有道具的機率上昇。"
+
+#. What an ability of a weapon or armor does
+msgid "Steal only rare items."
+msgstr "使用「盜取」指令只會獲得稀有道具。"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max HP to exceed 9999."
+msgstr "HP可以成長至超過9999。"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max MP to exceed 999."
+msgstr "MP可以成長至超過999。"
+
+#. What an ability of a weapon or armor does
+msgid "Allows max damage to exceed 9999."
+msgstr "可以造成超過9999的損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Doubles amount of gil earned."
+msgstr "獲得的GIL變為2倍。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover HP while walking."
+msgstr "步行時可回復HP。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically recover MP while walking."
+msgstr "步行時可回復MP。"
+
+#. What an ability of a weapon or armor does
+msgid "No random enemy encounters."
+msgstr "不會遭遇敵人。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds fire element to attacks and skills."
+msgstr "將「戰鬥」與「技巧」的攻擊轉為火屬性。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces fire damage by half."
+msgstr "遭受火屬性攻擊時損傷減半。"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to fire attacks."
+msgstr "遭受火屬性攻擊時不會受到損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Converts fire damage to HP."
+msgstr "遭受火屬性攻擊時吸收損傷以回復HP。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds ice element to attacks and skills."
+msgstr "將「戰鬥」與「技巧」的攻擊轉為冰屬性。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces ice damage by half."
+msgstr "遭受冰屬性攻擊時損傷減半。"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to ice attacks."
+msgstr "遭受冰屬性攻擊時不會受到損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Converts ice damage to HP."
+msgstr "遭受冰屬性攻擊時吸收損傷以回復HP。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds lightning element to attacks and skills."
+msgstr "將「戰鬥」與「技巧」的攻擊轉為雷屬性。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces lightning damage by half."
+msgstr "遭受雷屬性攻擊時損傷減半。"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to lightning attacks."
+msgstr "遭受雷屬性攻擊時不會受到損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Converts lightning damage to HP."
+msgstr "遭受雷屬性攻擊時吸收損傷以回復HP。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds water element to attacks and skills."
+msgstr "將「戰鬥」與「技巧」的攻擊轉為水屬性。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces water damage by half."
+msgstr "遭受水屬性攻擊時損傷減半。"
+
+#. What an ability of a weapon or armor does
+msgid "Grants immunity to water attacks."
+msgstr "遭受水屬性攻擊時不會受到損傷。"
+
+#. What an ability of a weapon or armor does
+msgid "Converts water damage to HP."
+msgstr "遭受水屬性攻擊時吸收損傷以回復HP。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds death to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「即死」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds death to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「即死」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against death."
+msgstr "幾乎必定能防禦「即死」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against death."
+msgstr "有時可防禦「即死」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds zombie to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「殭屍」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds zombie to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「殭屍」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against zombie."
+msgstr "幾乎必定能防禦「殭屍」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against zombie."
+msgstr "有時可防禦「殭屍」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds petrification to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「石化」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds petrification to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「石化」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against petrification."
+msgstr "幾乎必定能防禦「石化」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against petrification."
+msgstr "有時可防禦「石化」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds poison to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「中毒」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds poison to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「中毒」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against poison."
+msgstr "幾乎必定能防禦「中毒」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against poison."
+msgstr "有時可防禦「中毒」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds sleep to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「睡眠」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds sleep to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「睡眠」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against sleep."
+msgstr "幾乎必定能防禦「睡眠」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against sleep."
+msgstr "有時可防禦「睡眠」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds silence to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「沉默」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds silence to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「沉默」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against silence."
+msgstr "幾乎必定能防禦「沉默」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against silence."
+msgstr "有時可防禦「沉默」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds darkness to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「黑暗」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds darkness to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「黑暗」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against darkness."
+msgstr "幾乎必定能防禦「黑暗」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against darkness."
+msgstr "有時可防禦「黑暗」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost always adds slow to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊幾乎必定附加「緩慢」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes adds slow to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「緩慢」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against slow."
+msgstr "幾乎必定能防禦「緩慢」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against slow."
+msgstr "有時可防禦「緩慢」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against confusion."
+msgstr "幾乎必定能防禦「混亂」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against confusion."
+msgstr "有時可防禦「混亂」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against berserk."
+msgstr "幾乎必定能防禦「狂暴」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against berserk."
+msgstr "有時可防禦「狂暴」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against curse."
+msgstr "幾乎必定能防禦「咒罵」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Sometimes protects against curse."
+msgstr "有時可防禦「咒罵」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Shell on user."
+msgstr "常駐「魔防殼」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Protect on user."
+msgstr "常駐「物防護」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Haste on user."
+msgstr "常駐「急速」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Regen on user."
+msgstr "常駐「治療」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Automatically casts Reflect on user."
+msgstr "常駐「反射」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Shell when HP is low."
+msgstr "陷入危機時立刻發動「魔防殼」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Protect when HP is low."
+msgstr "陷入危機時立刻發動「物防護」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Haste when HP is low."
+msgstr "陷入危機時立刻發動「急速」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Regen when HP is low."
+msgstr "陷入危機時立刻發動「治療」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts Reflect when HP is low."
+msgstr "陷入危機時立刻發動「反射」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulTide when HP is low."
+msgstr "陷入危機時立刻發動「防水罩」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulFrost when HP is low."
+msgstr "陷入危機時立刻發動「防冰罩」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulShock when HP is low."
+msgstr "陷入危機時立刻發動「防雷罩」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Casts NulBlaze when HP is low."
+msgstr "陷入危機時立刻發動「防火罩」的效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 3%."
+msgstr "物理攻擊損傷增加3%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 5%."
+msgstr "物理攻擊損傷增加5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 10%."
+msgstr "物理攻擊損傷增加10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances physical attack power by 20%."
+msgstr "物理攻擊損傷增加20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 3%."
+msgstr "魔法攻擊損傷增加3%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 5%."
+msgstr "魔法攻擊損傷增加5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 10%."
+msgstr "魔法攻擊損傷增加10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Enhances magic attack power by 20%."
+msgstr "魔法攻擊損傷增加20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 3%."
+msgstr "遭受物理攻擊損傷減少3%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 5%."
+msgstr "遭受物理攻擊損傷減少5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 10%."
+msgstr "遭受物理攻擊損傷減少10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from physical attacks by 20%."
+msgstr "遭受物理攻擊損傷減少20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 3%."
+msgstr "遭受魔法攻擊損傷減少3%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 5%."
+msgstr "遭受魔法攻擊損傷減少5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 10%."
+msgstr "遭受魔法攻擊損傷減少10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Reduces damage from magical attacks by 20%."
+msgstr "遭受魔法攻擊損傷減少20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 5%."
+msgstr "HP增加5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 10%."
+msgstr "HP增加10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 20%."
+msgstr "HP增加20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max HP by 30%."
+msgstr "HP增加30%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 5%."
+msgstr "MP增加5%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 10%."
+msgstr "MP增加10%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 20%."
+msgstr "MP增加20%。"
+
+#. What an ability of a weapon or armor does
+msgid "Raises max MP by 30%."
+msgstr "MP增加30%。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Power Distiller effect to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「力之記憶」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Mana Distiller effect to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「魔法之記憶」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Speed Distiller effect to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「速度之記憶」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Adds Ability Distiller effect to attacks and skills."
+msgstr "「戰鬥」與「技巧」的攻擊附加「技能之記憶」效果。"
+
+#. What an ability of a weapon or armor does
+msgid "Almost completely protects against all status ailments."
+msgstr "幾乎必定能防禦所有狀態異常。"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"
