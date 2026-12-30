@@ -46,7 +46,7 @@ impl App {
 
     /// What a new save can be, in the menu of the button on the first screen and of New in the top bar.
     pub fn generate_menu(&mut self, ui: &mut egui::Ui) {
-        ui.strong(tr("New game"));
+        widgets::menu_heading(ui, tr("New game"));
         ui.label(RichText::new(tr("The game can't change this later:")).small().color(MUTED));
         for grid in new_save::GRIDS {
             if ui.selectable_label(false, tr!("{grid} Sphere Grid", grid = grid.name())).clicked() {
@@ -55,7 +55,7 @@ impl App {
         }
         ui.label(RichText::new(tr("The save will be in English.")).small().color(MUTED));
         ui.separator();
-        ui.strong(tr(NEW_GAME_PLUS));
+        widgets::menu_heading(ui, tr(NEW_GAME_PLUS));
         let open = self.session.as_ref().map(|s| s.path.clone());
         if let Some(path) = &open {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
