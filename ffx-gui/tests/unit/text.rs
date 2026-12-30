@@ -44,7 +44,7 @@ fn text_has_three_sizes_and_no_colored_italics() {
         // The windows are drawn over the main one here, and debug builds of egui write on lists that then share an ID.
         t.ctx.options_mut(|o| o.warn_on_id_clash = false);
         // Gives pending sphere grid nodes, unsaved changes and warnings, all of them in color.
-        characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]);
+        characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]).unwrap();
         t.click_start(view);
         for page in ["", "Creations", "Teams", "League & Prizes", "Tournament", "Bosses", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
             if !page.is_empty() {

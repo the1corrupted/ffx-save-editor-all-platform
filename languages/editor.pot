@@ -440,6 +440,11 @@ msgid "{who} {stat}"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{stat} without the bonus"
+msgstr ""
+
+#: ffx-core/src/changes.rs
 #: ffx-gui/src/characters.rs
 msgid "Affection"
 msgstr ""
@@ -848,6 +853,7 @@ msgid "The save's checksum doesn't match (stored {stored}, computed {computed}).
 msgstr ""
 
 #: ffx-core/src/detect.rs
+#: ffx-gui/src/widgets.rs
 msgid "sphere grid"
 msgstr ""
 
@@ -2211,6 +2217,10 @@ msgid "Activates all stat-based sphere grids for characters with sphere grids"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Gives every stat the highest Aeon's Soul bonus that counts"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Maxes the base stats without touching the sphere grid"
 msgstr ""
 
@@ -2260,12 +2270,8 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid ""
-"The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\n"
-"The field is what Aeon's Soul has added to this aeon."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-msgid "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save."
+"The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\n"
+"The base follows changes to Yuna. Point at the question mark beside a stat for the numbers, and see Characters in Help for how it works. Advanced Override lets you edit it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2462,6 +2468,51 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
+msgid "Yuna's Luck: {luck}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Yuna's {stat}: {yuna} × {percent}% = {own}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Her stats added up: {sum} × {n} = {part}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Her stats added up: {sum} × {n} ÷ 10 = {part}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Her stats added up: {sum} ÷ {n} = {part}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Together: {total}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Minimum: {least}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Minimum from {battles} battles on: {least}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "Limit: {limit}"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
 msgid "Base {base} + {nodes} from the sphere grid = {total}"
 msgstr ""
 
@@ -2523,7 +2574,7 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode"
+msgid "Lets you edit an aeon's base stats, and shows the fields that normally don't matter, such as Poison Damage %. It also lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3566,6 +3617,11 @@ msgstr ""
 
 #: ffx-gui/src/main.rs
 msgid "Misc / Flags"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
+msgid "Could not bring the aeons' stats in line: {why}"
 msgstr ""
 
 #: ffx-gui/src/main.rs

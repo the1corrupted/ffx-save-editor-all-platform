@@ -4,13 +4,14 @@
 use crate::status_bar::OrTell;
 use crate::pending::Unlock;
 use eframe::egui::containers::menu::{MenuButton, MenuConfig};
-use eframe::egui::{self, Color32, RichText, Ui};
+use eframe::egui::{self, text::LayoutJob, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
 use ffx_core::flags::{Flag, OVERDRIVES};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
 use ffx_core::translate::{self, thousands, tr, trn};
+use std::ops::Range;
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -26,6 +27,53 @@ pub const MUTED: Color32 = Color32::from_rgb(130, 136, 148);
 pub const SMALL: f32 = 8.0 * 4.0 / 3.0;
 pub const NORMAL: f32 = 10.0 * 4.0 / 3.0;
 pub const BIG: f32 = 13.0 * 4.0 / 3.0;
+
+/// Text that explains something, with every "sphere grid" in it in the color of the Sphere Grid button. The rest has this
+/// color, or that of the text around it with `Color32::PLACEHOLDER`.
+pub fn help_text(ui: &Ui, text: &str, style: egui::TextStyle, color: Color32) -> LayoutJob {
+    let format = |color| egui::TextFormat::simple(style.resolve(ui.style()), color);
+    let (mut job, mut rest) = (LayoutJob::default(), text);
+    while let Some(found) = find_term(rest, tr("sphere grid")) {
+        job.append(&rest[..found.start], 0.0, format(color));
+        job.append(&rest[found.clone()], 0.0, format(ACCENT));
+        rest = &rest[found.end..];
+    }
+    job.append(rest, 0.0, format(color));
+    job
+}
+
+/// Where a term is in a text, whatever the capitals, with an ending such as the "s" of a plural.
+fn find_term(text: &str, term: &str) -> Option<Range<usize>> {
+    let same = |a: char, b: char| a.to_lowercase().eq(b.to_lowercase());
+    let start = text.char_indices().map(|(i, _)| i).find(|&i| {
+        let mut chars = text[i..].chars();
+        !term.is_empty() && term.chars().all(|t| chars.next().is_some_and(|c| same(c, t)))
+    })?;
+    let after = text[start..].char_indices().skip(term.chars().count());
+    let end = after.skip_while(|(_, c)| c.is_ascii_lowercase()).map(|(i, _)| start + i).next();
+    Some(start..end.unwrap_or(text.len()))
+}
+
+/// Hover text that goes through `help_text`. Use it for every hover text that can name the sphere grid.
+pub trait HelpText {
+    fn on_hover_help(self, text: impl AsRef<str>) -> Self;
+    /// With a text that is only put together once it shows.
+    fn on_hover_help_from(self, text: impl FnOnce() -> String) -> Self;
+}
+
+impl HelpText for egui::Response {
+    fn on_hover_help(self, text: impl AsRef<str>) -> Self {
+        self.on_hover_help_from(|| text.as_ref().to_string())
+    }
+
+    fn on_hover_help_from(self, text: impl FnOnce() -> String) -> Self {
+        self.on_hover_ui(|ui| {
+            // As `on_hover_text` does it.
+            ui.set_max_width(ui.spacing().tooltip_width);
+            ui.label(help_text(ui, &text(), egui::TextStyle::Body, Color32::PLACEHOLDER));
+        })
+    }
+}
 
 /// Markdown with its headings in the editor's font sizes. The renderer gives each level below the first a size of its
 /// own, so the second level becomes the first, and deeper ones become bold text.
@@ -140,7 +188,7 @@ fn card_with_note<R>(ui: &mut Ui, title: &str, unsaved: &[Unsaved], note: &str, 
                     ui.label(title);
                     unsaved_counts(ui, unsaved);
                     if !note.is_empty() {
-                        ui.label(RichText::new(note).color(MUTED));
+                        ui.label(help_text(ui, note, egui::TextStyle::Body, MUTED));
                     }
                 });
             });
@@ -290,7 +338,7 @@ pub struct Group<'a> {
     /// If it is empty, only a line sets the group apart from the one above it.
     pub title: &'a str,
     /// Mark every entry of the group with a warning triangle, explained by this text on hover.
-    pub warn: Option<&'a str>,
+    pub warn: Option<&'static str>,
 }
 
 /// A box that opens a list of a table's entries to pick from, with a search box when the list is long.
@@ -304,13 +352,14 @@ pub struct Combo<'a> {
     keep: &'a dyn Fn(&Entry) -> bool,
     groups: &'a [Group<'a>],
     place: &'a dyn Fn(&Entry) -> (usize, usize),
+    about: &'a dyn Fn(&Entry) -> Option<&'static str>,
 }
 
 impl<'a> Combo<'a> {
     /// `mem` is the code as stored in the save (low byte first). The closed box names it from the whole table, so a value
     /// that isn't in the list is shown as it is.
     pub fn new(table: &'static [Entry], mem: &'a [u8], width: f32, tip: String) -> Self {
-        Combo { table, mem, width, tip, text: entry_label(table, mem), none: "", keep: &|_| true, groups: &[Group { title: "", warn: None }], place: &|_| (0, 0) }
+        Combo { table, mem, width, tip, text: entry_label(table, mem), none: "", keep: &|_| true, groups: &[Group { title: "", warn: None }], place: &|_| (0, 0), about: &|_| None }
     }
 
     /// For picking something to add: the closed box says `text`, and the list says `none` when nothing matches the search.
@@ -327,6 +376,11 @@ impl<'a> Combo<'a> {
     /// Entries with the same place keep the table's order.
     pub fn grouped(self, groups: &'a [Group<'a>], place: &'a dyn Fn(&Entry) -> (usize, usize)) -> Self {
         Combo { groups, place, ..self }
+    }
+
+    /// Explain entries of the list on hover, unless their group has a warning.
+    pub fn explained(self, about: &'a dyn Fn(&Entry) -> Option<&'static str>) -> Self {
+        Combo { about, ..self }
     }
 
     /// Draws the box, and the list if it is open. Returns the entry that was picked.
@@ -355,7 +409,7 @@ impl<'a> Combo<'a> {
             ui.set_min_height(((size + titles) as f32 * row_h).min(360.0));
             self.list(ui, &search.to_lowercase())
         });
-        r.response.on_hover_text(self.tip);
+        r.response.on_hover_help(self.tip);
         let picked = r.inner.flatten();
         ui.data_mut(|d| match search {
             Some(text) if r.inner.is_some() && picked.is_none() => drop(d.insert_temp(search_id, text)),
@@ -388,7 +442,13 @@ impl<'a> Combo<'a> {
             let name = entry_name(self.table, e);
             let row = match warn {
                 Some(why) => ui.selectable_label(e.matches_memory(self.mem), RichText::new(format!("⚠ {name}")).color(WARN)).on_hover_text(why),
-                None => ui.selectable_label(e.matches_memory(self.mem), name),
+                None => {
+                    let row = ui.selectable_label(e.matches_memory(self.mem), name);
+                    match (self.about)(e) {
+                        Some(about) => row.on_hover_help(about),
+                        None => row,
+                    }
+                }
             };
             if row.clicked() {
                 picked = Some(e);
@@ -467,10 +527,10 @@ impl AddList<'_> {
             if let Some(e) = pick.inner {
                 edit = Some(ListEdit::Add(e));
             }
-            if ui.add_enabled(any, egui::Button::new(self.all)).on_hover_text(self.all_tip).clicked() {
+            if ui.add_enabled(any, egui::Button::new(self.all)).on_hover_help(self.all_tip).clicked() {
                 edit = Some(ListEdit::All);
             }
-            if ui.add_enabled(self.unsaved, egui::Button::new(tr("Discard"))).on_hover_text(self.discard_tip).clicked() {
+            if ui.add_enabled(self.unsaved, egui::Button::new(tr("Discard"))).on_hover_help(self.discard_tip).clicked() {
                 edit = Some(ListEdit::Discard);
             }
         });
@@ -481,7 +541,7 @@ impl AddList<'_> {
         let rows: Vec<_> = self.list.iter().enumerate().collect();
         columns_grid_fill(ui, id, &rows, 150.0, |ui, (i, l)| {
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::new("×").small()).on_hover_text(self.remove_tip).clicked() {
+                if ui.add(egui::Button::new("×").small()).on_hover_help(self.remove_tip).clicked() {
                     edit = Some(ListEdit::Remove(*i));
                 }
                 let name = RichText::new(l.name);
@@ -510,10 +570,9 @@ pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
 }
 
 /// An entry of a menu, with a hover text unless `tip` is empty. Returns true if it was clicked, and closes the menu.
-pub fn menu_item(ui: &mut Ui, label: &str, tip: impl Into<egui::WidgetText>) -> bool {
-    let tip = tip.into();
+pub fn menu_item(ui: &mut Ui, label: &str, tip: &str) -> bool {
     let r = ui.button(label);
-    let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
+    let r = if tip.is_empty() { r } else { r.on_hover_help(tip) };
     if r.clicked() {
         ui.close();
     }
@@ -526,12 +585,12 @@ pub fn menu_item(ui: &mut Ui, label: &str, tip: impl Into<egui::WidgetText>) -> 
 pub fn menu_action(ui: &mut Ui, label: impl Into<egui::WidgetText>, about: &str, adds: Vec<String>, note: &str, blocked: Option<String>) -> bool {
     const ROWS: usize = 10;
     let tip = |ui: &mut Ui| {
-        ui.label(about);
+        ui.label(help_text(ui, about, egui::TextStyle::Body, Color32::PLACEHOLDER));
         ui.horizontal_top(|ui| {
             let columns = adds.len().div_ceil(ROWS);
             for column in 0..columns {
                 let lines: Vec<&str> = adds.iter().skip(column).step_by(columns).map(String::as_str).collect();
-                ui.label(RichText::new(lines.join("\n")).color(ACCENT));
+                ui.label(lines.join("\n"));
             }
         });
         match &blocked {
@@ -550,17 +609,32 @@ pub fn menu_action(ui: &mut Ui, label: impl Into<egui::WidgetText>, about: &str,
 /// The value itself is left as it is.
 pub fn caution(ui: &mut Ui, why: &str) {
     let text = tr!("This is not an expected value. {why}", why);
-    ui.label(RichText::new("⚠").color(WARN)).on_hover_text(text);
+    ui.label(RichText::new("⚠").color(WARN)).on_hover_help(text);
 }
 
 /// The grey version of `caution`, for something that won't break anything as it is.
 pub fn review(ui: &mut Ui, why: &str) {
-    ui.label(RichText::new("⚠").color(REVIEW)).on_hover_text(why);
+    ui.label(RichText::new("⚠").color(REVIEW)).on_hover_help(why);
 }
 
-/// A small (?) that shows what the thing beside it does, only while the pointer is on it.
+/// A small question mark in a circle, for a hover text about the thing beside it. Unicode has no such character, so it is drawn.
+pub fn question_mark(ui: &mut Ui) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(egui::Vec2::splat(QUESTION_MARK), egui::Sense::hover());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "?"));
+    ui.painter().circle_filled(rect.center(), QUESTION_MARK / 2.0, QUESTION_FILL);
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "?", egui::TextStyle::Small.resolve(ui.style()), crate::sphere_window::cat::TEXT);
+    r
+}
+
+/// How wide `question_mark` is.
+const QUESTION_MARK: f32 = 15.0;
+/// The background of the cards (#20232b), a little shifted to blue. The one color that is in no palette on purpose: a column of these is to stay in
+/// the background.
+const QUESTION_FILL: Color32 = Color32::from_rgb(0x26, 0x30, 0x4b);
+
+/// A `question_mark` that shows what the thing beside it does, only while the pointer is on it.
 pub fn explain(ui: &mut Ui, about: &str) {
-    ui.label(RichText::new("(?)").color(MUTED)).on_hover_text(about);
+    question_mark(ui).on_hover_help(about);
 }
 
 /// Where a single bit is.
@@ -575,7 +649,7 @@ pub fn bit_checkbox(ui: &mut Ui, label: &str, on: bool, off: usize, bit: usize) 
 
 pub fn checkbox_with_tip(ui: &mut Ui, label: &str, on: bool, tip: String) -> Option<bool> {
     let mut v = on;
-    ui.checkbox(&mut v, label).on_hover_text(tip).changed().then_some(v)
+    ui.checkbox(&mut v, label).on_hover_help(tip).changed().then_some(v)
 }
 
 /// Checkbox for one of `OVERDRIVES`, by its place in the list. It can't be unticked while its owner would be left without.
@@ -631,7 +705,7 @@ fn fury(ui: &mut Ui, shown: &Save, saved: &Save, i: usize, spell: &Flag, owner: 
             let at = |x: f32, y: f32| r.center() + egui::vec2(x, y);
             ui.painter().add(egui::Shape::line(vec![at(-4.0, 0.0), at(-1.0, 3.5), at(4.0, -3.5)], egui::Stroke::new(1.5_f32, color)));
         }
-        ui.label(RichText::new(tr(f.label)).color(color)).on_hover_text(tip);
+        ui.label(RichText::new(tr(f.label)).color(color)).on_hover_help(tip);
         if on && !earned {
             review(ui, &why);
         }

@@ -331,7 +331,7 @@ fn an_ability_changes_as_a_whole_from_the_map_too() {
                 } else {
                     s.drag(PointerButton::Primary, at, &[]);
                 }
-                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
+                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on).unwrap();
                 assert!(s.st.pending == page.1 && page.0.bytes() == save.bytes(), "{nodes:?}, menu {by_menu}: {on}");
                 assert!(nodes.iter().all(|&n| s.st.pending.active(&save, n, 0) == on), "{nodes:?}, menu {by_menu}: {on}");
             }

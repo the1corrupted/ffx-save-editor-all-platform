@@ -137,6 +137,11 @@ impl History {
         .map(|s| &s.name)
     }
 
+    /// The open save as of the last `record`.
+    pub fn last(&self) -> Option<&Snapshot> {
+        self.now.as_ref()
+    }
+
     /// Whether the open save is byte for byte as last recorded.
     pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>, counts: &Counts) -> bool {
         self.now.as_ref().is_some_and(|n| n.save.bytes() == save.bytes() && n.pending == *pending && n.language == language && n.counts == *counts)

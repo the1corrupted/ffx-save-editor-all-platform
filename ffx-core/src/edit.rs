@@ -108,6 +108,13 @@ pub static BASE_STATS: &[Stat] = CHARACTER_STATS.split_at(3).1.split_at(10).0;
 /// `CHARACTER_STATS` as shown, with a divider between: the current values, base HP and MP, the other base stats, the rest.
 pub static STAT_GROUPS: [&[Stat]; 4] = [CHARACTER_STATS.split_at(3).0, BASE_STATS.split_at(2).0, BASE_STATS.split_at(2).1, CHARACTER_STATS.split_at(13).1];
 
+/// Whether a stat says something about the character. The others are the same in the game's own saves whatever happens: the
+/// poison damage, and what an aeon has no use for, because they don't fight for AP and aren't on the sphere grid.
+pub fn is_useful_stat(ch: usize, s: &Stat) -> bool {
+    let not_for_aeons = [SPHERE_LEVEL, SPHERE_LEVELS_USED, ABILITY_POINTS, TOTAL_AP, schema::BATTLES_JOINED];
+    *s != POISON_DAMAGE && (ch < FIRST_AEON || !not_for_aeons.contains(s))
+}
+
 /// Affection toward Tidus, 4 bytes per character from offset 108 (Java "Affection:" field).
 /// The Java field passes a special mode (-2) whose code we don't have; the 4-byte stride is
 /// inferred from the real saves (Yuna 12, Wakka 10, Lulu 12, Rikku 8 in the later save).
@@ -324,7 +331,7 @@ pub fn can_use_overdrive_mode(ch: usize, id: u8) -> bool {
 }
 
 /// The mode's id, as stored at `OVERDRIVE_MODE_OFFSET`. The learned bits are in its order.
-pub(crate) fn overdrive_mode_id(f: &Flag) -> u8 {
+pub fn overdrive_mode_id(f: &Flag) -> u8 {
     (8 * (f.offset - OVERDRIVE_MODE_FLAGS_OFFSET) + f.bit) as u8
 }
 

@@ -1,5 +1,6 @@
 //! Tests of `ffx-gui/src/widgets.rs`.
 
+use eframe::egui::epaint::text::ByteRangeExt;
 use super::*;
 use crate::tests::app::{button, draw, key};
 use eframe::egui::{pos2, vec2, Event, Key, Modifiers, Pos2};
@@ -15,9 +16,9 @@ fn menu_headings_are_drawn_twice_a_pixel_apart() {
     for scale in [1.0, 1.25, 1.5, 2.0] {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(scale);
-        let draw = || ctx.run(Default::default(), |ctx| drop(egui::CentralPanel::default().show(ctx, |ui| menu_heading(ui, "New game"))));
-        draw();
-        let at: Vec<f32> = draw().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
+        let heading = || draw(&ctx, vec2(200.0, 100.0), vec![], |ui| menu_heading(ui, "New game"));
+        heading();
+        let at: Vec<f32> = heading().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
         assert_eq!(at.len(), 2, "at {scale}");
         let apart = at[1] - at[0];
         assert!(apart > 0.99 && (apart - apart.round()).abs() < 0.01, "{apart} pixels at {scale}");
@@ -70,4 +71,25 @@ fn list_rows_are_clickable_across_their_cell() {
         });
     }
     assert!(clicked);
+}
+
+/// The pieces of a help text that are in the color for the sphere grid.
+fn highlighted(text: &str) -> Vec<String> {
+    let mut found = vec![];
+    drop(draw(&egui::Context::default(), vec2(400.0, 100.0), vec![], |ui| {
+        let job = help_text(ui, text, egui::TextStyle::Body, Color32::PLACEHOLDER);
+        assert_eq!(job.text, text);
+        found = job.sections.iter().filter(|s| s.format.color == ACCENT).map(|s| s.byte_range.slice(&job.text).to_string()).collect();
+    }));
+    found
+}
+
+#[test]
+fn help_text_highlights_only_the_sphere_grid() {
+    assert_eq!(highlighted("Activates all stat-based sphere grids for characters with sphere grids"), ["sphere grids", "sphere grids"]);
+    assert_eq!(highlighted("Sphere grid: 3 “é” nodes. On the sphere grid."), ["Sphere grid", "sphere grid"]);
+    assert_eq!(highlighted("sphere grid"), ["sphere grid"]);
+    for text in ["", "The spheres of a grid", "sphere gri", "Maxes the base stats"] {
+        assert!(highlighted(text).is_empty(), "{text}");
+    }
 }

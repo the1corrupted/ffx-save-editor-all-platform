@@ -40,6 +40,7 @@ fn every_area_in_order() {
 /// The stored total that goes along with an aeon's bonus isn't a change of its own.
 #[test]
 fn an_aeon_bonus_counts_once() {
+    assert_eq!(text(|s| aeon::set_base(s, 8, stat("Strength"), 200)), "Valefor: 1 stat");
     assert_eq!(text(|s| aeon::write_bonus(s, &aeon::OwnStats::read(s), 8, stat("Strength"), 5)), "Valefor: 1 stat");
 }
 

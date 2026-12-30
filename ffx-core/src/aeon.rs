@@ -77,16 +77,85 @@ const AT_LEAST: [(u32, [u32; 9]); 20] = [
 
 /// The stats these stats of Yuna's give one aeon.
 fn from_yuna(yuna: &[u32; 9], shares: &[(u32, u32); 9]) -> [u32; 9] {
-    let sum = yuna[0] / 100 + yuna[1] / 10 + yuna[2..].iter().sum::<u32>();
+    let sum = sum_of(yuna);
     std::array::from_fn(|i| {
         let (percent, part) = shares[i];
-        yuna[i] * percent / 100
-            + match i {
-                0 => sum * part,
-                1 => sum * part / 10,
-                _ => sum / part,
-            }
+        yuna[i] * percent / 100 + Share::of(i, part).amount(sum)
     })
+}
+
+/// All of Yuna's stats added up.
+fn sum_of(yuna: &[u32; 9]) -> u32 {
+    yuna[0] / 100 + yuna[1] / 10 + yuna[2..].iter().sum::<u32>()
+}
+
+/// How much of the sum of Yuna's stats goes into an aeon's stat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Share {
+    /// HP
+    Times(u32),
+    /// MP
+    Tenths(u32),
+    /// The others
+    DividedBy(u32),
+}
+
+impl Share {
+    /// For stat `i` of the tables.
+    fn of(i: usize, part: u32) -> Share {
+        match i {
+            0 => Share::Times(part),
+            1 => Share::Tenths(part),
+            _ => Share::DividedBy(part),
+        }
+    }
+
+    pub fn amount(self, sum: u32) -> u32 {
+        match self {
+            Share::Times(n) => sum * n,
+            Share::Tenths(n) => sum * n / 10,
+            Share::DividedBy(n) => sum / n,
+        }
+    }
+}
+
+/// Where the stat of an aeon without its bonus comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// The same as Yuna's Luck, which is this.
+    Luck(u32),
+    Formula {
+        /// Yuna's own stat, and the percentage of it that the aeon gets.
+        yuna: u32,
+        percent: u32,
+        /// All her stats added up, and what the aeon gets of that.
+        sum: u32,
+        share: Share,
+        /// The minimum for the number of battles, and from how many battles on it is that.
+        least: u32,
+        battles: u32,
+    },
+}
+
+impl Origin {
+    /// `None` for anyone but an aeon.
+    pub fn read(save: &Save, ch: usize, stat: &Stat) -> Option<Origin> {
+        let shares = SHARES.get(ch.checked_sub(FIRST_AEON)?)?;
+        let at = BASE_STATS.iter().position(|s| s == stat)?;
+        let yuna = yuna(save);
+        let Some(i) = IN_TABLES.iter().position(|&n| n == at) else { return Some(Origin::Luck(yuna[at])) };
+        let hers = IN_TABLES.map(|n| yuna[n]);
+        let (battles, least) = at_least(save);
+        let (percent, part) = shares[i];
+        Some(Origin::Formula { yuna: hers[i], percent, sum: sum_of(&hers), share: Share::of(i, part), least: from_yuna(least, shares)[i], battles })
+    }
+}
+
+/// The row of `AT_LEAST` for the battles in the save.
+fn at_least(save: &Save) -> (u32, &'static [u32; 9]) {
+    let battles = save.uint(BATTLES_FOUGHT, 4).unwrap_or(0);
+    let (from, stats) = AT_LEAST.iter().rev().find(|(from, _)| battles >= *from).unwrap_or(&AT_LEAST[0]);
+    (*from, stats)
 }
 
 /// Yuna's stats with the sphere grid and without her armor, in the order of `BASE_STATS`.
@@ -112,16 +181,27 @@ impl OwnStats {
     pub fn read(save: &Save) -> OwnStats {
         let yuna = yuna(save);
         let hers = IN_TABLES.map(|i| yuna[i]);
-        let battles = save.uint(BATTLES_FOUGHT, 4).unwrap_or(0);
-        let least = AT_LEAST.iter().rev().find(|(from, _)| battles >= *from).map_or(AT_LEAST[0].1, |r| r.1);
+        let least = at_least(save).1;
         OwnStats(SHARES.map(|shares| {
-            let (a, b) = (from_yuna(&hers, &shares), from_yuna(&least, &shares));
+            let (a, b) = (from_yuna(&hers, &shares), from_yuna(least, &shares));
             let mut own = [yuna[LUCK]; 10];
             for (n, &i) in IN_TABLES.iter().enumerate() {
                 own[i] = a[n].max(b[n]).min(BASE_STATS[i].max);
             }
             own
         }))
+    }
+
+    /// `read`, but with what someone typed in instead (`set_base`), which the game replaces when it loads the save.
+    pub fn as_stored(save: &Save) -> OwnStats {
+        let mut own = OwnStats::read(save);
+        for ch in FIRST_AEON..CHARACTER_COUNT {
+            let typed: Vec<_> = BASE_STATS.iter().map(|stat| typed_base(save, &[&own], ch, stat)).collect();
+            for (stat, typed) in own.0[ch - FIRST_AEON].iter_mut().zip(typed) {
+                *stat = typed.unwrap_or(*stat);
+            }
+        }
+        own
     }
 
     /// The stat without a bonus. `None` for anyone but an aeon.
@@ -147,10 +227,38 @@ impl OwnStats {
     }
 }
 
-/// Set an aeon's bonus, at most `OwnStats::limit`, and the stored total with it. The game writes both too.
+/// The stat without the bonus that someone gave an aeon with `set_base`, going by the stored total. `None` if the total is what any of
+/// `own` makes of the bonus.
+fn typed_base(save: &Save, own: &[&OwnStats], ch: usize, stat: &Stat) -> Option<u32> {
+    let bonus = edit::read_stat(save, stat, ch).ok()?;
+    let total = edit::read_stat(save, &total_stat(stat), ch).ok()?;
+    let follows = own.iter().any(|own| own.total(ch, stat, bonus).is_none_or(|t| t == total));
+    (!follows).then(|| total.saturating_sub(bonus))
+}
+
+/// A stat of an aeon without the bonus, in two saves.
+pub struct BaseChange {
+    pub before: u32,
+    pub after: u32,
+}
+
+/// Whether `set_base` changed an aeon's stat between these two saves. One that changed along with Yuna doesn't count.
+pub fn base_change(before: (&Save, &OwnStats), after: (&Save, &OwnStats), ch: usize, stat: &Stat) -> Option<BaseChange> {
+    let typed = |(save, own): (&Save, &OwnStats)| typed_base(save, &[own], ch, stat);
+    let (old, new) = (typed(before), typed(after));
+    let total = total_stat(stat);
+    if old == new || edit::read_stat(before.0, &total, ch) == edit::read_stat(after.0, &total, ch) {
+        return None;
+    }
+    Some(BaseChange { before: old.or(before.1.base(ch, stat))?, after: new.or(after.1.base(ch, stat))? })
+}
+
+/// Set an aeon's bonus, at most `OwnStats::limit`, and the stored total with it. The game writes both too. A base from `set_base` stays.
 pub fn write_bonus(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, bonus: u32) -> Result<(), String> {
+    let typed = typed_base(save, &[own, &OwnStats::read(save)], ch, stat);
     let bonus = edit::write_stat(save, stat, ch, bonus.min(own.limit(ch, stat)))?;
-    if let Some(total) = own.total(ch, stat, bonus) {
+    let total = typed.map(|base| base.saturating_add(bonus).min(stat.max)).or(own.total(ch, stat, bonus));
+    if let Some(total) = total {
         edit::write_stat(save, &total_stat(stat), ch, total)?;
     }
     Ok(())
@@ -161,10 +269,49 @@ pub fn set_stat(save: &mut Save, own: &OwnStats, ch: usize, stat: &Stat, v: u32)
     if ch >= FIRST_AEON && BASE_STATS.contains(stat) { write_bonus(save, own, ch, stat, v) } else { edit::write_stat(save, stat, ch, v).map(drop) }
 }
 
-/// Bring every bonus of an aeon to the game's limit and no further.
+/// The highest number `set_base` takes with the bonus in `save`. `None` for anyone but an aeon.
+pub fn highest_base(save: &Save, ch: usize, stat: &Stat) -> Option<u32> {
+    let bonus = edit::read_stat(save, stat, ch).ok()?;
+    (ch >= FIRST_AEON).then(|| stat.max.saturating_sub(bonus))
+}
+
+/// Set an aeon's stat without the bonus to anything. The save only has the total, so that is what changes, and the bonus stays.
+pub fn set_base(save: &mut Save, ch: usize, stat: &Stat, base: u32) -> Result<(), String> {
+    let highest = highest_base(save, ch, stat).ok_or("not an aeon")?;
+    let bonus = edit::read_stat(save, stat, ch)?;
+    edit::write_stat(save, &total_stat(stat), ch, base.min(highest) + bonus).map(drop)
+}
+
+/// The stored totals in `after` to bring in line with an edit of Yuna's stats or the number of battles, as
+/// (aeon, where it is stored, total). One that didn't go by them in `before` stays, such as after `set_base`.
+pub fn outdated(before: &Save, after: &Save) -> Vec<(usize, Stat, u32)> {
+    let (old, new) = (OwnStats::read(before), OwnStats::read(after));
+    if old == new {
+        return vec![];
+    }
+    let each = (FIRST_AEON..CHARACTER_COUNT).flat_map(|ch| BASE_STATS.iter().map(move |stat| (ch, stat)));
+    each.filter_map(|(ch, stat)| {
+        if old.base(ch, stat) == new.base(ch, stat) || typed_base(before, &[&old], ch, stat).is_some() {
+            return None;
+        }
+        typed_base(after, &[&new], ch, stat)?;
+        Some((ch, total_stat(stat), new.total(ch, stat, edit::read_stat(after, stat, ch).ok()?)?))
+    })
+    .collect()
+}
+
+/// Bring the stored totals in line with Yuna, see `outdated`.
+pub fn follow_yuna(before: &Save, save: &mut Save) -> Result<(), String> {
+    outdated(before, save).into_iter().try_for_each(|(ch, stat, total)| edit::write_stat(save, &stat, ch, total).map(drop))
+}
+
+/// Bring every bonus of an aeon to the game's limit and no further. The totals are what the game makes of that.
 pub fn max_bonuses(save: &mut Save, ch: usize) -> Result<(), String> {
     let own = OwnStats::read(save);
-    BASE_STATS.iter().try_for_each(|stat| write_bonus(save, &own, ch, stat, own.limit(ch, stat)))
+    BASE_STATS.iter().try_for_each(|stat| {
+        edit::write_stat(save, stat, ch, own.limit(ch, stat))?;
+        edit::write_stat(save, &total_stat(stat), ch, stat.max).map(drop)
+    })
 }
 
 /// A bonus that takes a stat over the game's limit.

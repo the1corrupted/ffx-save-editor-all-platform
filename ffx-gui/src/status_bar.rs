@@ -1,6 +1,6 @@
 //! The bar at the bottom: the last message, and what a save would change.
 
-use crate::widgets::{ACCENT, MUTED, WARN};
+use crate::widgets::{MUTED, WARN};
 use crate::{characters, App};
 use eframe::egui::{self, RichText};
 use ffx_core::changes::Changes;
@@ -49,7 +49,7 @@ impl App {
 
 /// Where an edit that failed waits for the bar.
 fn failed_edit() -> egui::Id {
-    egui::Id::new("failed edit")
+    egui::Id::unique("failed edit")
 }
 
 /// For the edits behind fields and buttons. What can't work is mostly not offered, so an error here is rare, but a click
@@ -87,7 +87,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
                     ui.label(RichText::new(names).color(MUTED));
                 });
             }
-            ui.label(RichText::new(tr("Click for the full list.")).small().color(ACCENT));
+            ui.label(RichText::new(tr("Click for the full list.")).small());
         })
         .clicked()
     })

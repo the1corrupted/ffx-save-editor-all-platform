@@ -21,6 +21,38 @@ const START: [[u32; PARTY_MODES]; 7] = [
     [0, 140, 100, 70, 90, 90, 200, 90, 100, 50, 120, 140, 450, 320, 125, 110, 170],
 ];
 
+/// How each mode fills the gauge, by its id, in the words of the game's own menu: the English text in `menu_txt.bin` of the Steam version.
+static ABOUT: [&str; PARTY_MODES] = [
+    "Charges when character damages enemy.",
+    "Charges when allies take damage.",
+    "Charges when character takes damage.",
+    "Charges when character heals allies.",
+    "Charges when status attack succeeds.",
+    "Charges when character hit with status attack.",
+    "Charges when character evades attack.",
+    "Charges when allies are KO'd.",
+    "Charges when character defeats an enemy.",
+    "Charges when character defeats powerful enemy.",
+    "Charges when character magically blocks attack.",
+    "Charges when party wins a battle.",
+    "Charges when character flees from battle.",
+    "Charges on character's turn.",
+    "Charges while character suffers status ailments.",
+    "Charges while character fights with low HP.",
+    "Charges when character fights alone.",
+];
+
+/// How the mode with this id fills the gauge. The game has no text for the ones that nobody learns.
+pub fn about(id: u8) -> Option<&'static str> {
+    ABOUT.get(usize::from(id)).copied()
+}
+
+/// All of `about`, which have an official translation.
+#[cfg(test)]
+pub(crate) fn game_texts() -> impl Iterator<Item = &'static str> {
+    ABOUT.into_iter()
+}
+
 /// The counter of mode `i` in a new game. Seymour joins with every mode learned, so his are 0.
 pub(crate) fn start(ch: usize, i: usize) -> u32 {
     START.get(ch).and_then(|modes| modes.get(i)).copied().unwrap_or(0)

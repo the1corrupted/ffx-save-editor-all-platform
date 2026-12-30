@@ -1,6 +1,7 @@
 //! Every text the app shows has to go through a language pack. These tests run the whole app in a made-up language,
 //! click and point at everything, and look for text that is still English.
 
+use eframe::egui::epaint::text::ByteRangeExt;
 use crate::tests::app::{click, key, Target, Test, SCREEN};
 use crate::tests::write::{NOT_CLICKED, VIEWS};
 use crate::warnings::tests::odd_save;
@@ -67,6 +68,27 @@ fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
     }
 }
 
+/// Every mention of the sphere grid in text with the normal color has to stand out (`widgets::help_text`). Names such as
+/// "Sphere Grid (Standard)" have capitals.
+fn check_highlights(shape: &Shape) {
+    match shape {
+        Shape::Vec(list) => list.iter().for_each(check_highlights),
+        Shape::Text(t) => {
+            let job = &t.galley.job;
+            for s in job.sections.iter().filter(|s| s.format.color == egui::Color32::PLACEHOLDER) {
+                let text = back(s.byte_range.slice(&job.text));
+                // Lists aren't help: "485 sphere grid" in the changes, and what Details found in the file.
+                if text.starts_with("sphere grid: ") {
+                    continue;
+                }
+                let named = text.match_indices("sphere grid").any(|(i, _)| !text[..i].trim_end().ends_with(|c: char| c.is_ascii_digit()));
+                assert!(!named, "use help_text or on_hover_help: {text}");
+            }
+        }
+        _ => {}
+    }
+}
+
 /// The app with one part of it on screen, and every text it has shown.
 struct Crawl {
     t: Test,
@@ -91,7 +113,10 @@ impl Crawl {
 
     fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
         let (targets, shapes) = self.t.frame_with_shapes(events);
-        shapes.iter().for_each(|s| texts(&s.shape, &mut self.seen));
+        shapes.iter().for_each(|s| {
+            texts(&s.shape, &mut self.seen);
+            check_highlights(&s.shape);
+        });
         targets
     }
 
