@@ -5,6 +5,8 @@ use crate::widgets::{ACCENT, BIG, NORMAL, SMALL};
 use crate::App;
 use eframe::egui::{self, Color32, TextStyle};
 use std::path::PathBuf;
+#[cfg(target_os = "linux")]
+use winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
 
 pub fn run() {
     std::panic::set_hook(Box::new(|info| log_error(&format!("The editor crashed: {info}"))));
@@ -12,19 +14,11 @@ pub fn run() {
     languages::follow_system();
     let arg = std::env::args().nth(1);
     let renderer = pick_renderer();
-    let prefer_x11 = prefer_x11();
-    #[allow(unused_mut)]
-    let mut opts = eframe::NativeOptions {
+    let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1180.0, 800.0]).with_min_inner_size([900.0, 600.0]).with_title("FFX Save Editor"),
         renderer,
         ..Default::default()
     };
-    #[cfg(target_os = "linux")]
-    if prefer_x11 {
-        opts.event_loop_builder = Some(Box::new(|builder| {
-            winit::platform::x11::EventLoopBuilderExtX11::with_x11(builder);
-        }));
-    }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eframe::run_native(
             "FFX Save Editor",
@@ -48,9 +42,9 @@ pub fn run() {
         }
     };
     // A window system can only be set up once per process, so try the other choices in a fresh copy.
-    if prefer_x11 {
-        log_error(&format!("Could not open the window through X11, trying Wayland: {e}"));
-        relaunch(&[(WINDOW_SYSTEM_VAR, "wayland")]);
+    if can_try_x11() {
+        log_error(&format!("Could not open the window on Wayland, trying X11: {e}"));
+        relaunch(&WAYLAND_VARS.map(|name| (name, "")));
     }
     let first = format!("Could not open the window with the {} renderer: {e}", renderer_name(renderer));
     log_error(&first);
@@ -107,19 +101,33 @@ const RENDERER_VAR: &str = "FFX_RENDERER";
 /// Set on the relaunched copy so a second failure is reported instead of retried forever.
 const FALLBACK_VAR: &str = "FFX_RENDERER_FALLBACK";
 
-/// Environment variable naming the window system on Linux: `x11` or `wayland`.
-const WINDOW_SYSTEM_VAR: &str = "FFX_WINDOW_SYSTEM";
+/// winit opens the window on Wayland if one of these is set and not empty, and through X11 otherwise.
+const WAYLAND_VARS: [&str; 2] = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"];
 
-/// Whether to open the window through X11 although the desktop runs Wayland. winit 0.30 doesn't report files
-/// dropped on a Wayland window. Nearly every Wayland desktop also runs X11 apps (through Xwayland), and there it does.
-fn prefer_x11() -> bool {
-    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
-    cfg!(target_os = "linux") && choose_x11(std::env::var(WINDOW_SYSTEM_VAR).ok().as_deref(), set("WAYLAND_DISPLAY") || set("WAYLAND_SOCKET"), set("DISPLAY"))
+/// Whether the window was meant for Wayland, and X11 is there to try instead.
+fn can_try_x11() -> bool {
+    cfg!(target_os = "linux") && x11_is_left(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()))
 }
 
-/// Without Wayland there is nothing to choose: winit takes X11 by itself.
-fn choose_x11(asked: Option<&str>, wayland: bool, x11: bool) -> bool {
-    wayland && x11 && asked != Some("wayland")
+fn x11_is_left(set: impl Fn(&str) -> bool) -> bool {
+    WAYLAND_VARS.into_iter().any(&set) && set("DISPLAY")
+}
+
+/// Whether files can be dropped on the app's window.
+#[cfg(target_os = "linux")]
+pub fn takes_drops(cc: &eframe::CreationContext) -> bool {
+    cc.display_handle().map_or(true, |d| reports_drops(d.as_raw()))
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn takes_drops(_cc: &eframe::CreationContext) -> bool {
+    true
+}
+
+/// winit 0.30 doesn't say when a file is dropped on a Wayland window.
+#[cfg(target_os = "linux")]
+fn reports_drops(display: RawDisplayHandle) -> bool {
+    !matches!(display, RawDisplayHandle::Wayland(_))
 }
 
 /// Set once the window is up, so a later crash is reported rather than retried with another renderer.

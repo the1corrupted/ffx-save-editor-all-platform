@@ -25,7 +25,8 @@ If it doesn't open, see [Troubleshooting](#troubleshooting).
 ## Getting started
 
 1. Close the game and copy your save.
-2. Drag the save onto the window, or use "Open detected saves folder". No save yet? Use "Generate me a save".
+2. Drag the save onto the window, or use "Open detected saves folder". On Linux with Wayland (SteamOS, for example), files can't be
+   dragged in, so use the button or "Open…". No save yet? Use "Generate me a save".
 3. Make your changes. Point at almost anything for an explanation.
 4. Save with Ctrl+S. The first time, the original is kept beside it as a `.bak` file.
 
@@ -99,7 +100,7 @@ language in the "Save as" box in the top bar, and save again.
 * **The app doesn't open:** it needs Direct3D 12 or OpenGL. Set `FFX_RENDERER=glow` (OpenGL) or `FFX_RENDERER=wgpu` to choose one.
   The error is also in `ffx-save-editor-error.log` in your temp folder (`%TEMP%` on Windows, usually `/tmp` on Linux).
 * **Linux, missing libraries:** install the usual X11/Wayland ones, such as `libxkbcommon-x11-0` and `libgl1`.
-* **Linux, blurry text on Wayland:** set `FFX_WINDOW_SYSTEM=wayland`. Dropping files on the window doesn't work then, so use "Open…".
+* **Linux, trouble with the window on Wayland:** start it with `WAYLAND_DISPLAY= ./ffx-gui` to use X11 instead.
 
 ## Command-line tool
 

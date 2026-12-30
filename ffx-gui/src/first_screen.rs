@@ -9,6 +9,9 @@ use ffx_core::session::Session;
 use ffx_core::translate::{msg, tr};
 use std::path::{Path, PathBuf};
 
+/// How to open a save, where files can be dropped on the window and where they can't.
+pub const DROP_OR_OPEN: &str = msg!("Drop a Final Fantasy X save here, or use Open…");
+pub const ONLY_OPEN: &str = msg!("Use Open… to pick a Final Fantasy X save");
 /// The shortcuts on the first screen.
 pub const OPEN_SAVES_FOLDER: &str = msg!("Open detected saves folder");
 pub const GENERATE: &str = msg!("Generate me a save");
@@ -27,7 +30,8 @@ impl App {
         let high = widgets::BIG + buttons * (GAP + button.y);
         ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(tr("Drop a Final Fantasy X save here, or use Open…")).heading().color(MUTED));
+            let how = if self.takes_drops { DROP_OR_OPEN } else { ONLY_OPEN };
+            ui.label(RichText::new(tr(how)).heading().color(MUTED));
             if let Some(folder) = self.saves_folder.clone() {
                 ui.add_space(GAP);
                 if ui.add(egui::Button::new(tr(OPEN_SAVES_FOLDER)).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
