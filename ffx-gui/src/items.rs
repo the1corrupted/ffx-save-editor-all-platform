@@ -3,6 +3,7 @@
 
 use crate::widgets::{self, card, number, offset_tip, Combo, MUTED};
 use eframe::egui::{self, RichText, Ui};
+use crate::status_bar::OrTell;
 use ffx_core::bundles::{self, Bundle, BUNDLES, MISC};
 use ffx_core::chapter::{self, Chapter};
 use ffx_core::edit::{self, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY};
@@ -169,7 +170,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
         st.confirm = Some(Confirm::Fill);
     }
     if item(ui, tr("Set owned items to 99"), tr("Fills up what you have, without adding anything new")) {
-        edit::max_owned_quantities(save).ok();
+        edit::max_owned_quantities(save).or_tell(ui.ctx());
     }
     if item(ui, tr("Clear Inventory"), tr("Empties all 112 slots. Key items stay.")) {
         st.confirm = Some(Confirm::Clear);
@@ -219,7 +220,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
 fn key_items_menu(ui: &mut Ui, save: &mut Save) {
     let about = tr("Everything except the Cloudy Mirror, which becomes the Celestial Mirror.");
     if widgets::menu_action(ui, tr("Get All Key Items"), about, vec![], tr("The Rusty Sword depends on the save's story flags."), None) {
-        actions::get_all_key_items(save).ok();
+        actions::get_all_key_items(save).or_tell(ui.ctx());
     }
     let groups = [
         (tr("Get All Al Bhed Primers"), tr("All 26, so the game translates all Al Bhed."), actions::PRIMERS),
@@ -228,7 +229,7 @@ fn key_items_menu(ui: &mut Ui, save: &mut Save) {
     for (label, about, items) in groups {
         let blocked = actions::has_key_items(save, items).unwrap_or(true).then(|| tr("You have all of them already.").to_string());
         if widgets::menu_action(ui, label, about, vec![], tr("Other key items stay as they are."), blocked) {
-            actions::get_key_items(save, items).ok();
+            actions::get_key_items(save, items).or_tell(ui.ctx());
         }
     }
 }
@@ -260,7 +261,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
                 Confirm::Fill => actions::get_99_of_every_item(save),
                 Confirm::Clear => edit::clear_inventory(save),
             };
-            done.ok();
+            done.or_tell(ui.ctx());
         }
         if answer.is_some() {
             st.confirm = None;
@@ -292,7 +293,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr!("⚠ On more than one line: {items}", items = doubles.iter().map(Double::text).collect::<Vec<_>>().join("; "))).color(widgets::WARN)).on_hover_text(tr(ONE_LINE));
                 if ui.button(tr("Combine duplicates")).on_hover_text(tr(COMBINE_TIP)).clicked() {
-                    edit::combine_duplicates(save).ok();
+                    edit::combine_duplicates(save).or_tell(ui.ctx());
                 }
             });
         }
@@ -334,10 +335,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
                         .join("\n");
                         let code = [slot.index, slot.kind];
                         if let Some(e) = item_combo(ui, ("item", i), Combo::new(tables::ITEMS, &code, item_w, tip), &|e| e.matches_memory(&code) || !held(e)) {
-                            edit::set_slot_item(save, i, e).ok();
+                            edit::set_slot_item(save, i, e).or_tell(ui.ctx());
                         }
                         if let Some(v) = number(ui, slot.quantity as u32, MAX_QUANTITY as u32, ITEM_QUANTITIES_OFFSET + i, 1) {
-                            edit::set_slot_quantity(save, i, v as u8).ok();
+                            edit::set_slot_quantity(save, i, v as u8).or_tell(ui.ctx());
                         }
                         column = (column + 1) % columns;
                         if column == 0 {

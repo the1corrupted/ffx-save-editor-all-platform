@@ -1,6 +1,7 @@
 //! Misc / Flags › Advanced › Unmapped values: the values no other part of the editor covers. It is a few clicks
 //! away on purpose, behind a note that nobody fully knows what they do.
 
+use crate::status_bar::OrTell;
 use crate::widgets::{self, list_row, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Ui};
 use ffx_core::layout;
@@ -231,7 +232,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save, field: f32) {
         ui.add(egui::Label::new(about).truncate());
     });
     if new != old {
-        v.write(save, new).ok();
+        v.write(save, new).or_tell(ui.ctx());
     }
 }
 

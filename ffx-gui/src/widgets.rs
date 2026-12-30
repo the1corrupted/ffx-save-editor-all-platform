@@ -1,6 +1,7 @@
 //! Small reusable widgets. Every editable widget shows the save offset it writes on hover,
 //! so it is always clear which bytes a control touches.
 
+use crate::status_bar::OrTell;
 use crate::pending::Unlock;
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
@@ -577,7 +578,7 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Sa
         return always_on(ui, f, &owner);
     }
     if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))) {
-        overdrives::set_on(save, f, v).ok();
+        overdrives::set_on(save, f, v).or_tell(ui.ctx());
     }
 }
 
@@ -656,7 +657,7 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
             ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
         }
         if r.changed() {
-            f.write(save, on).ok();
+            f.write(save, on).or_tell(ui.ctx());
         }
     });
 }

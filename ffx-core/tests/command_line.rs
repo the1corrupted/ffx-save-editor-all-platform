@@ -1,5 +1,7 @@
 //! What the command-line tool does with arguments it can't use.
 
+#![allow(clippy::unwrap_used)]
+
 use std::process::{Command, Output};
 
 const SAVE: &[u8] = include_bytes!("fixtures/ffx_012");

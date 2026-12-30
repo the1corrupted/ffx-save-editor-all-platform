@@ -1,5 +1,6 @@
 //! Sphere grid editor, opened as its own window from the top bar.
 
+use crate::status_bar::OrTell;
 use crate::pending::{Pending, Unlock};
 use crate::sphere_map::{self, ring, Map, Menu, Press};
 use crate::widgets::{self, card, offset_tip, Combo, ACCENT, MUTED, WARN};
@@ -181,7 +182,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
                 st.pending.discard(save);
                 st.msg.clear();
                 // An ability whose node was only pending may be left without it.
-                abilities::sync(save).ok();
+                abilities::sync(save).or_tell(ui.ctx());
             }
             ui.separator();
             if ui.button(tr("Clean empty nodes")).on_hover_text(tr("Clear character bits on empty nodes as the game leaves them")).clicked() {
@@ -267,7 +268,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
         let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
         if r.clicked() {
             let old = save.clone();
-            f(save).ok();
+            f(save).or_tell(ui.ctx());
             st.pending.yield_to(&old, save);
             ui.close_menu();
         }

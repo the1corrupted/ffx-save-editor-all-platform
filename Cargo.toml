@@ -2,6 +2,11 @@
 resolver = "2"
 members = ["ffx-core", "ffx-gui"]
 
+[workspace.lints]
+rust.unsafe_code = "deny"
+# Tests may (clippy.toml). `expect` is for what the app ships with, such as its own tables, and says what must hold.
+clippy.unwrap_used = "deny"
+
 [profile.release]
 opt-level = 3
 

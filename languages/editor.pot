@@ -4344,6 +4344,11 @@ msgid "Like the game's spheres: the node changes for the whole party, and each c
 msgstr ""
 
 #: ffx-gui/src/status_bar.rs
+#, python-brace-format
+msgid "Could not make that change: {why}"
+msgstr ""
+
+#: ffx-gui/src/status_bar.rs
 msgid "Saving applies the Editor stamp"
 msgstr ""
 

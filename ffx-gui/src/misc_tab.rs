@@ -1,6 +1,7 @@
 //! Misc / Flags tab: whole-save numbers in a row at the top, and below it pages of cards about quests, bosses, the story
 //! and so on, picked from a list on the left.
 
+use crate::status_bar::OrTell;
 use crate::equipment::LIST_W;
 use crate::unmapped_view;
 use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number, offset_tip, Combo, MUTED};
@@ -87,7 +88,7 @@ fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
         ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
     }
     if let Some(n) = new {
-        f.write(save, n).ok();
+        f.write(save, n).or_tell(ui.ctx());
     }
 }
 
@@ -127,7 +128,7 @@ fn columns(ui: &mut Ui, save: &mut Save, left: &[Card], right: &[Card]) {
 /// A card with an action's button beside its title.
 fn action_card(ui: &mut Ui, save: &mut Save, title: &str, note: &str, action: &MiscAction, add: impl FnOnce(&mut Ui, &mut Save)) {
     if card_fill_with_button(ui, title, note, tr(action.label), |ui| add(ui, save)) {
-        (action.run)(save).ok();
+        (action.run)(save).or_tell(ui.ctx());
     }
 }
 
@@ -222,7 +223,7 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
                 ui.horizontal_wrapped(|ui| {
                     for a in [actions::RESET_SANDRAGORAS, actions::RESET_OMEGA_TREASURE] {
                         if ui.button(tr(a.label)).clicked() {
-                            (a.run)(save).ok();
+                            (a.run)(save).or_tell(ui.ctx());
                         }
                     }
                 });
@@ -312,7 +313,7 @@ fn commands(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save) {
         columns_grid_fill(ui, "specials", SPECIAL_ABILITIES, CELL, |ui, f| {
             let Ok(on) = save.bit(f.offset, f.bit) else { return };
             if let Some(v) = widgets::bit_checkbox(ui, tr(f.label), on, f.offset, f.bit) {
-                save.set_bit(f.offset, f.bit, v).ok();
+                save.set_bit(f.offset, f.bit, v).or_tell(ui.ctx());
             }
         });
     });
@@ -367,7 +368,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &
     egui::CentralPanel::default().show_inside(ui, |ui| page(ui, st, save, shown, saved));
     if save.bytes() != before.bytes() {
         // The Java Misc dialog's Apply refreshes Rikku's wetsuit model in bytes 5-11.
-        let _ = actions::sync_wetsuit(save);
+        actions::sync_wetsuit(save).or_tell(ui.ctx());
     }
 }
 

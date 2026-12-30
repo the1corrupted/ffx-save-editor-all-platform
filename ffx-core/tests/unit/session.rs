@@ -298,7 +298,8 @@ fn a_replaced_file_keeps_its_link_and_permissions() {
     assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
 }
 
-/// Without a backup, the file isn't overwritten either.
+/// Without a backup, the file isn't overwritten either. The backup's name is too long here.
+#[cfg(unix)]
 #[test]
 fn a_backup_that_fails_stops_the_save() {
     let (dir, mut s) = opened(EARLY);

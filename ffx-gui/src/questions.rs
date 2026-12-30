@@ -1,6 +1,7 @@
 //! What the app asks or tells the user over the main window: before it quits or opens another save, about a save that
 //! may be damaged or has an item twice, when the saves folder is full, and after an export.
 
+use crate::status_bar::OrTell;
 use crate::first_screen::NEW_GAME_PLUS;
 use crate::save_check::Write;
 use crate::widgets::{self, MUTED, WARN};
@@ -173,7 +174,7 @@ impl App {
         });
         let Some(combine) = answer else { return };
         self.warn_duplicates = false;
-        if combine && edit::combine_duplicates(&mut s.opened.save).is_ok() {
+        if combine && edit::combine_duplicates(&mut s.opened.save).or_tell(ctx).is_some() {
             s.dirty = true;
             self.status = tr("Combined the duplicate inventory lines").into();
         }
