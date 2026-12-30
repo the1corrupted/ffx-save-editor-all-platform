@@ -91,6 +91,10 @@ pub static CREATIONS: [Creation; 35] = creations![
 pub const KINDS: [std::ops::Range<usize>; 3] = [0..13, 13..27, 27..35];
 pub const NEMESIS: usize = 34;
 
+/// You have agreed to catch fiends for the owner.
+const AGREED: Bit = Bit::new(at!(monster_arena_unlocked).offset, 1, true);
+/// The first conversation: he has explained the arena, and you have agreed. Without these he starts from there again, even with the arena open.
+pub static MET: MultiFlag = MultiFlag::new("Monster Arena owner met", &[Bit::new(at!(monster_arena_unlocked).offset, 0, true), AGREED], None);
 /// The owner has reopened the arena, which takes one of each fiend of the Calm Lands.
 const OPEN: Bit = Bit::new(at!(monster_arena_unlocked).offset, 3, true);
 /// The same with the second switch, which only the arena's own room uses. The game sets both together.
@@ -117,10 +121,24 @@ pub fn is_open(save: &Save) -> bool {
     OPEN.is_on(save) == Ok(true)
 }
 
+/// Whether the first conversation with the owner is over. Turning him down doesn't count.
+pub fn is_met(save: &Save) -> bool {
+    AGREED.is_on(save) == Ok(true)
+}
+
+/// Skip the first conversation with the owner, or have it again. The arena can't be open before it.
+pub fn set_met(save: &mut Save, on: bool) -> Result<(), String> {
+    if !on {
+        REOPENED.write(save, false)?;
+    }
+    MET.write(save, on).map(drop)
+}
+
 /// Reopen the arena as its script does, with the numbers it fills in, or close it again. Closing keeps the fiends caught.
 pub fn set_open(save: &mut Save, on: bool) -> Result<(), String> {
     REOPENED.write(save, on)?;
     if on {
+        MET.write(save, true)?;
         catch(save, &FILLED_IN, MOST)?;
     }
     Ok(())
@@ -152,7 +170,7 @@ pub fn unlocked(save: &Save, i: usize) -> bool {
 /// Every switch here, as its byte and bit. Those that unlock Nemesis are among the bosses.
 pub(crate) fn switches() -> impl Iterator<Item = (usize, usize)> {
     let unlocked = CREATIONS[..NEMESIS].iter().flat_map(|c| c.unlocked.bits).map(|b| (b.offset, b.bit.into()));
-    unlocked.chain(REOPENED.bits.iter().map(|b| (b.offset, b.bit.into()))).chain((0..CREATIONS.len()).map(beaten_place))
+    unlocked.chain(MET.bits.iter().chain(REOPENED.bits).map(|b| (b.offset, b.bit.into()))).chain((0..CREATIONS.len()).map(beaten_place))
 }
 
 /// The fiend with this number, or `None` for the two in `FILLED_IN`.

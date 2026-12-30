@@ -28,8 +28,8 @@ fn every_creation_has_its_own_switches() {
     assert!(CREATIONS.iter().all(|c| c.unlocked.bits.len() == 2 && c.name == c.unlocked.label));
     let all: Vec<_> = switches().collect();
     // Two for each but Nemesis, which only has the one for being beaten here.
-    // And the two for the arena itself.
-    assert_eq!(all.len(), 2 * NEMESIS + CREATIONS.len() + 2);
+    // And the four for the arena itself.
+    assert_eq!(all.len(), 2 * NEMESIS + CREATIONS.len() + 4);
     assert_eq!(all.iter().collect::<HashSet<_>>().len(), all.len());
     assert_eq!((beaten_place(0), beaten_place(NEMESIS)), ((15980, 0), (15984, 2)));
     assert_eq!((CREATIONS[NEMESIS].name, place(NEMESIS).offset), ("Nemesis", 17076));
@@ -186,6 +186,7 @@ fn repair_lets_the_owner_make_it_again() {
 fn repair_fills_in_what_cant_be_caught() {
     let mut s = later();
     assert!(!is_open(&s) && !not_filled_in(&s));
+    MET.write(&mut s, true).unwrap();
     REOPENED.write(&mut s, true).unwrap();
     assert!(is_open(&s) && not_filled_in(&s));
     catch(&mut s, &FILLED_IN[..1], MOST).unwrap();
@@ -221,5 +222,27 @@ fn reopening_writes_what_the_script_does() {
     set_open(&mut s, false).unwrap();
     assert!(!is_open(&s));
     assert_eq!([8, 43, 59].map(|n| caught(&s, n)), [4, MOST, MOST]);
+    // So does having talked to the owner.
+    assert!(is_met(&s));
+    set_met(&mut s, false).unwrap();
     assert_eq!(changed(&before, &s), [captured(8), captured(43), captured(59)]);
+}
+
+#[test]
+fn the_first_conversation_is_two_switches() {
+    let before = later();
+    let mut s = before.clone();
+    let byte = |s: &Save| s.bytes()[715];
+    set_met(&mut s, true).unwrap();
+    assert!(is_met(&s) && !is_open(&s));
+    assert_eq!((byte(&s), changed(&before, &s)), (0b0011, vec![715]));
+    set_open(&mut s, true).unwrap();
+    assert_eq!(byte(&s), 0b1011);
+    // The arena can't be open before that conversation.
+    set_met(&mut s, false).unwrap();
+    assert!(!is_met(&s) && !is_open(&s));
+    assert_eq!((byte(&s), s.bytes()[698]), (0, before.bytes()[698]));
+    // He explained it, but you turned him down.
+    MET.bits[0].write(&mut s, true).unwrap();
+    assert!(!is_met(&s));
 }

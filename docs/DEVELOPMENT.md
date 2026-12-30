@@ -991,6 +991,8 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
 
 | Address | Meaning |
 |---|---|
+| 715.0 | the owner has explained the arena. Without it he starts from there, even with 715.3 set |
+| 715.1 | you agreed to catch fiends for him. If you turn him down, only 715.0 is set and he asks again |
 | 715.3, 698.6 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
 | 716.0-719.3 | area and species creations made, so the owner doesn't make them again. 719.0 isn't used |
 | 720.0-720.7 | the same for the original creations: Earth Eater, Greater Sphere, Catastrophe, Th'uban, Neslug, Ultima Buster, Shinryu, Nemesis |

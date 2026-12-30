@@ -2,6 +2,7 @@
 
 use crate::widgets::{self, card_fill, card_fill_with_button, number, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, RichText, Ui};
+use ffx_core::bits::MultiFlag;
 use ffx_core::arena::{self, Needs, Progress, CREATIONS, KINDS, NEMESIS};
 use ffx_core::monsters::{ARENA, MOST};
 use ffx_core::save::Save;
@@ -37,6 +38,7 @@ impl State {
 const NO_REWARD: &str = msg!("Unlocks it right away, without the reward the arena's owner gives for it. To get the reward, catch the fiends instead and talk to him.");
 const CATCH: &str = msg!("Adds the fiends it still needs. The arena's owner then creates it and gives you the reward when you talk to him.");
 const TWO_FILLED_IN: &str = msg!("The game counts two entries that can't be caught, and fills them in when the arena reopens. They are empty here, so the creations of Besaid and Inside Sin can't be unlocked.");
+const MET: &str = msg!("Your first conversation with the owner, where you agree to catch fiends for him. Unticking it also closes the arena.");
 const REOPENED: &str = msg!("The game does this once you catch one of each fiend in the Calm Lands and talk to the owner. Ticking it here skips that.");
 const HALF: &str = msg!("The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again.");
 
@@ -58,7 +60,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
             ui.selectable_value(&mut st.page, Page::Creations, tr!("Creations ({done} of {all})", done = unlocked, all = CREATIONS.len()));
             ui.separator();
             widgets::drop_menu(ui, tr("Actions"), |ui| actions(ui, st, save));
-            reopened(ui, st, save);
+            owner(ui, st, save);
             if !st.error.is_empty() {
                 ui.colored_label(WARN, &st.error);
             }
@@ -90,11 +92,16 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) {
     }
 }
 
-/// The checkbox that reopens the arena.
-fn reopened(ui: &mut Ui, st: &mut State, save: &mut Save) {
-    let bits: Vec<_> = arena::REOPENED.bits.iter().map(|b| widgets::bit_tip(b.offset, b.bit.into())).collect();
-    let tip = format!("{}\n\n{}", tr(REOPENED), bits.join("\n"));
-    if let Some(on) = widgets::checkbox_with_tip(ui, tr("Arena reopened"), arena::is_open(save), tip) {
+/// The checkboxes for how far you are with the arena's owner.
+fn owner(ui: &mut Ui, st: &mut State, save: &mut Save) {
+    let tip = |text, flag: &MultiFlag| {
+        let bits: Vec<_> = flag.bits.iter().map(|b| widgets::bit_tip(b.offset, b.bit.into())).collect();
+        format!("{}\n\n{}", tr(text), bits.join("\n"))
+    };
+    if let Some(on) = widgets::checkbox_with_tip(ui, tr("Talked to the owner"), arena::is_met(save), tip(MET, &arena::MET)) {
+        st.did(arena::set_met(save, on));
+    }
+    if let Some(on) = widgets::checkbox_with_tip(ui, tr("Arena reopened"), arena::is_open(save), tip(REOPENED, &arena::REOPENED)) {
         st.did(arena::set_open(save, on));
     }
 }

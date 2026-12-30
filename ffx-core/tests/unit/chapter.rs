@@ -394,10 +394,10 @@ fn a_skip_leaves_the_arena_and_the_optional_aeons_alone() {
 fn what_a_skip_leaves_alone_can_be_edited() {
     let mapped = schema::covered();
     for (i, mask) in left_alone() {
-        // Nobody knows what the last three bits of 719 and the other bits of 715 mean.
+        // Nobody knows what the other bits of 715 and 719 mean, and no script uses them.
         let known = match i {
             697 => mask & !(1 << 7),
-            715 => 1 << 3,
+            715 => 0b1011,
             719 => 0b1110,
             _ => mask,
         };

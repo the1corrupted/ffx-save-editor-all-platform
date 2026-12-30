@@ -1368,6 +1368,10 @@ msgid "The game counts two entries that can't be caught, and fills them in when 
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
+msgid "Your first conversation with the owner, where you agree to catch fiends for him. Unticking it also closes the arena."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
 msgid "The game does this once you catch one of each fiend in the Calm Lands and talk to the owner. Ticking it here skips that."
 msgstr ""
 
@@ -1420,6 +1424,10 @@ msgstr ""
 
 #: ffx-gui/src/arena_window.rs
 msgid "Nemesis needs all the others beaten."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Talked to the owner"
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
@@ -6412,6 +6420,10 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "Unlocking the Monster Arena"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bits 0, 1 and 3 are in the Monster Arena window. No script uses the others."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

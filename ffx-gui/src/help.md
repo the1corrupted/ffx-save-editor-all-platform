@@ -307,6 +307,7 @@ Use the mouse wheel to zoom. Hold the left or middle button and drag to move the
 - **Catch** adds the fiends a creation still needs. In the game, talk to the owner: he creates it and gives you the reward.
 - **Ticking a creation** unlocks it right away, but you don't get the owner's reward for it.
 - **Beaten** counts towards **Nemesis**, which needs 10 of every fiend and all the other creations beaten.
+- **Talked to the owner** is your first conversation with him, where you agree to catch fiends. It opens the side quest.
 - **Arena reopened** is ticked once you bring the owner one of each fiend in the Calm Lands. You can also tick it here.
 - **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip in older versions of the editor. He can then make it again.
 

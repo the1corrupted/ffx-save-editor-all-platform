@@ -819,7 +819,7 @@ fn party(d: &mut Diff) -> Vec<Change> {
 
 /// The Monster Arena's creations. Whether Nemesis is unlocked is among the bosses already, as "Nemesis Disabled".
 fn creations(d: &mut Diff) -> Vec<Change> {
-    let mut changes: Vec<Change> = d.multi(&arena::REOPENED).into_iter().collect();
+    let mut changes: Vec<Change> = [&arena::MET, &arena::REOPENED].into_iter().filter_map(|f| d.multi(f)).collect();
     for (i, c) in arena::CREATIONS.iter().enumerate() {
         let name = tr(c.name);
         if i != arena::NEMESIS {
