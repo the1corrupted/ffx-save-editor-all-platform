@@ -54,6 +54,8 @@ const PARTY_ORDER: Range<usize> = PARTY_ORDER_OFFSET..PARTY_ORDER_OFFSET + CHARA
 /// Location, then story, area, chest and side quest flags.
 pub(crate) const FLAGS: Range<usize> = at!(room_copy_3).offset..BLITZBALL.start;
 pub(crate) const BLITZBALL: Range<usize> = schema::TECHS_KNOWN.offset..schema::TECHS_FOUND.span().end;
+/// How many players each blitzball team has. In `FLAGS`, but it has to match the rosters in `BLITZBALL`.
+const TEAM_SIZES: Range<usize> = schema::TEAM_SIZE.span();
 /// What the Monster Arena's owner has done: talked to the player, reopened the arena and made his creations. In `FLAGS`, but a skip keeps
 /// the player's, as it doesn't touch the fiends caught and the creations to fight, which have to match.
 const ARENA: Range<usize> = at!(monster_arena_unlocked).offset..at!(arena_originals).offset + 1;
@@ -223,6 +225,9 @@ impl Chapter {
             save.bytes_mut()[i] = from[i];
         }
         keep(save, &before);
+        if keep_blitzball {
+            save.bytes_mut()[TEAM_SIZES].copy_from_slice(&before.bytes()[TEAM_SIZES]);
+        }
         for (ch, story) in NAMED_FROM {
             language::set_named(save, ch, self.story() >= story);
         }

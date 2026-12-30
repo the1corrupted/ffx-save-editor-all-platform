@@ -205,7 +205,15 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
         },
         |ui, save| {
             let g = &misc::OPTIONAL_AEONS;
-            card_fill(ui, tr(g.title), |ui| short_flags(ui, save, g.title, g.flags, &[tr("Anima"), tr("Yojimbo"), tr("Magus Sisters")], 100.0))
+            let labels = [tr("Anima"), tr("Yojimbo"), tr("Magus Sisters")];
+            card_fill(ui, tr(g.title), |ui| {
+                let (obtained, before) = g.flags.split_at(labels.len());
+                short_flags(ui, save, g.title, obtained, &labels, 100.0);
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("What the game checks before you can get them")).small().color(MUTED));
+                // Below each other, as three of these side by side would push the cards on the right out of the window.
+                before.iter().for_each(|f| widgets::multi_flag(ui, save, f));
+            })
         },
         |ui, save| {
             let g = &misc::TEMPLE_TREASURES;

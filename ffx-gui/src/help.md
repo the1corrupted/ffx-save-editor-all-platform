@@ -316,7 +316,8 @@ Use the mouse wheel to zoom. Hold the left or middle button and drag to move the
 - **Catch** adds the fiends a creation still needs. In the game, talk to the owner: he creates it and gives you the reward.
 - **Ticking a creation** unlocks it right away, but you don't get the owner's reward for it.
 - **Beaten** counts towards **Nemesis**, which needs 10 of every fiend and all the other creations beaten.
-- The arena itself reopens in the game, once you bring the owner one of each fiend in the Calm Lands.
+- **Talked to the owner** is your first conversation with him, where you agree to catch fiends. It opens the side quest.
+- **Arena reopened** is ticked once you bring the owner one of each fiend in the Calm Lands. You can also tick it here.
 - **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip in older versions of the editor. He can then make it again.
 
 # Chapter Skip
@@ -328,8 +329,8 @@ Moves your save to another point in the story, forward or back. **You are here**
 ## What a skip does
 
 - **Changes:** where you are, the story and who is in the party. Everything the game remembers about places is set as it was at that point too: conversations you have had, rooms and puzzles, opened chests and side quests.
-- **Keeps:** stats, sphere grid, equipment, items, gil, play time, names and everything in the Monster Arena. If the arena hasn't reopened in your save, it stays closed until you reopen it in the game.
-- **Anima, Yojimbo and the Magus Sisters** stay as they are too. If you have them, you keep them. If not, you can still get them in the game, once the story lets you.
+- **Keeps:** stats, sphere grid, equipment, items, gil, play time, names and everything in the Monster Arena. If the arena hasn't reopened in your save, it stays closed until you reopen it, in the game or in the **Monster Arena** window.
+- **Anima, Yojimbo and the Magus Sisters** stay as they are too. If you have them, you keep them. If not, you can still get them in the game, once the story lets you. **Side Quests** on the **Misc / Flags** tab has the boxes for all of that, and the **Characters** tab turns an aeon on.
 - **Temple treasures for Anima** and the seal at Baaj Temple also stay. To count them as found, tick them under **Side Quests** on the **Misc / Flags** tab.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.

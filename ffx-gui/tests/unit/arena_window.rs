@@ -185,6 +185,44 @@ fn a_half_unlocked_creation_can_be_fixed() {
     assert!(!t.has("Fix") && t.app.opened().bytes() == start.bytes());
 }
 
+/// The checkbox reopens the arena in one step, and the note about it goes.
+#[test]
+fn the_arena_can_be_reopened() {
+    let mut t = window(Page::Fiends);
+    let start = t.app.opened().clone();
+    let note = |t: &mut Test| t.texts().iter().any(|text| text.contains("hasn't reopened yet"));
+    assert!(note(&mut t));
+    t.click("Arena reopened");
+    assert!(arena::is_open(t.app.opened()) && arena::is_met(t.app.opened()) && !note(&mut t) && !t.has("Fix"));
+    t.undo();
+    assert!(t.app.opened().bytes() == start.bytes());
+}
+
+/// The first conversation has its own checkbox, which leaves the arena closed. Unticking it closes the arena too.
+#[test]
+fn the_first_conversation_can_be_skipped() {
+    let mut t = window(Page::Fiends);
+    let state = |t: &Test| (arena::is_met(t.app.opened()), arena::is_open(t.app.opened()));
+    t.click("Talked to the owner");
+    assert_eq!(state(&t), (true, false));
+    t.click("Arena reopened");
+    assert_eq!(state(&t), (true, true));
+    t.click("Talked to the owner");
+    assert_eq!(state(&t), (false, false));
+}
+
+/// After New Game+ the creations are still there to fight, and the window has no warning about them.
+#[test]
+fn new_game_plus_gets_no_warning() {
+    let mut t = window(Page::Creations);
+    t.app.change(|s| {
+        arena::set_open(s, true)?;
+        CREATIONS[2].unlocked.write(s, true)?;
+        ffx_core::chapter::new_game_plus(s)
+    });
+    assert!(!t.has("Fix") && !t.texts().iter().any(|text| text.contains('⚠')));
+}
+
 /// Save all is the main window's Save: it writes the edits made elsewhere too.
 #[test]
 fn save_all_saves_everything() {

@@ -180,6 +180,10 @@ static AEONS_OBTAINED: &[MultiFlag] = one_bit![
     "Anima obtained": 3259, 0, Obtained;
     "Yojimbo obtained": 3259, 1, Obtained;
     "Magus Sisters obtained": 3259, 2, Obtained;
+    // What the scripts test before Yojimbo and the Magus Sisters can be had.
+    "Yojimbo hired": 697, 6;
+    "Blossom Crown seal broken": 832, 4;
+    "Flower Scepter seal broken": 832, 5;
 ];
 
 /// By the place, in the order of the story. The script of the room each one lies in sets its bit.
