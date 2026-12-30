@@ -108,6 +108,17 @@ pub fn arrow_button(ui: &mut Ui, enabled: bool, name: &str, right: bool) -> egui
     .inner
 }
 
+/// The name of a group of choices in a menu: gray and bold, so that it doesn't look like a choice itself.
+/// egui has no bold font, so the text is drawn a second time, slightly to the right.
+pub fn menu_heading(ui: &mut Ui, text: &str) {
+    let r = ui.add(egui::Label::new(RichText::new(text).color(MUTED)).selectable(false));
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    // Whole pixels, because egui rounds the place of text to them: less could end up exactly on the first copy.
+    let scale = ui.ctx().pixels_per_point();
+    let right = (0.7 * scale).round().max(1.0) / scale;
+    ui.painter().text(r.rect.min + egui::vec2(right, 0.0), egui::Align2::LEFT_TOP, text, font, MUTED);
+}
+
 /// A titled card.
 pub fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     card_with_note(ui, title, &[], "", add)

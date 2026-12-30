@@ -9,6 +9,21 @@ fn markdown_headings_keep_to_the_font_sizes() {
     assert_eq!(two_headings("# A\n\n## B\ntext # c\n\n### C\n- d"), "# A\n\n# B\ntext # c\n\n**C**\n- d");
 }
 
+/// The second copy of a menu heading is what makes it bold, so it has to be whole pixels away from the first.
+#[test]
+fn menu_headings_are_drawn_twice_a_pixel_apart() {
+    for scale in [1.0, 1.25, 1.5, 2.0] {
+        let ctx = egui::Context::default();
+        ctx.set_pixels_per_point(scale);
+        let draw = || ctx.run(Default::default(), |ctx| drop(egui::CentralPanel::default().show(ctx, |ui| menu_heading(ui, "New game"))));
+        draw();
+        let at: Vec<f32> = draw().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
+        assert_eq!(at.len(), 2, "at {scale}");
+        let apart = at[1] - at[0];
+        assert!(apart > 0.99 && (apart - apart.round()).abs() < 0.01, "{apart} pixels at {scale}");
+    }
+}
+
 /// Gil above what can be entered, but not above what the game allows, looks like any other number and stays until it is edited.
 #[test]
 fn high_gil_is_no_warning() {
