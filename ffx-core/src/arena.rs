@@ -93,6 +93,8 @@ pub const NEMESIS: usize = 34;
 
 /// The owner has reopened the arena, which takes one of each fiend of the Calm Lands.
 const OPEN: Bit = Bit::new(at!(monster_arena_unlocked).offset, 3, true);
+/// The same with the second switch, which only the arena's own room uses. The game sets both together.
+pub static REOPENED: MultiFlag = MultiFlag::new("Monster Arena reopened", &[OPEN, Bit::new(at!(rusty_sword_2).offset, 6, true)], None);
 /// Two numbers no fiend can be caught for, which Besaid (59) and Inside Sin (43) need all the same. The game fills them in when the arena reopens.
 const FILLED_IN: [usize; 2] = [43, 59];
 /// Where the switches of the beaten creations start: number 768 of the messages shown.
@@ -113,6 +115,15 @@ impl Progress {
 
 pub fn is_open(save: &Save) -> bool {
     OPEN.is_on(save) == Ok(true)
+}
+
+/// Reopen the arena as its script does, with the numbers it fills in, or close it again. Closing keeps the fiends caught.
+pub fn set_open(save: &mut Save, on: bool) -> Result<(), String> {
+    REOPENED.write(save, on)?;
+    if on {
+        catch(save, &FILLED_IN, MOST)?;
+    }
+    Ok(())
 }
 
 /// Whether creation `i` was beaten. Nemesis needs that of all the others.
@@ -141,7 +152,7 @@ pub fn unlocked(save: &Save, i: usize) -> bool {
 /// Every switch here, as its byte and bit. Those that unlock Nemesis are among the bosses.
 pub(crate) fn switches() -> impl Iterator<Item = (usize, usize)> {
     let unlocked = CREATIONS[..NEMESIS].iter().flat_map(|c| c.unlocked.bits).map(|b| (b.offset, b.bit.into()));
-    unlocked.chain((0..CREATIONS.len()).map(beaten_place))
+    unlocked.chain(REOPENED.bits.iter().map(|b| (b.offset, b.bit.into()))).chain((0..CREATIONS.len()).map(beaten_place))
 }
 
 /// The fiend with this number, or `None` for the two in `FILLED_IN`.
@@ -238,26 +249,31 @@ pub fn catch_for(save: &mut Save, i: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// Creations whose two switches disagree. A chapter skip up to version 0.2 left them like that: the owner thinks he made them already, but they
-/// aren't on the list to fight.
+/// Whether only one of the two switches of creation `i` is on.
+pub fn is_mixed(save: &Save, i: usize) -> bool {
+    CREATIONS[i].unlocked.state(save) == Ok(FlagState::Mixed)
+}
+
+/// Creations that the owner thinks he made already, but that aren't on the list to fight. A chapter skip up to version 0.2 left them
+/// like that. The other way round nothing is wrong: after New Game+ he makes them once more, with the reward.
 pub fn half_unlocked(save: &Save) -> Vec<usize> {
-    (0..CREATIONS.len()).filter(|&i| CREATIONS[i].unlocked.state(save) == Ok(FlagState::Mixed)).collect()
+    let listed = |i: usize| CREATIONS[i].unlocked.bits.first().is_some_and(|b| b.is_on(save) == Ok(true));
+    (0..CREATIONS.len()).filter(|&i| is_mixed(save, i) && !listed(i)).collect()
 }
 
-/// The arena is open, but the numbers the game fills in then are missing.
+/// The arena is open, but the numbers the game fills in then are missing, or lower than the game makes them.
 pub fn not_filled_in(save: &Save) -> bool {
-    is_open(save) && FILLED_IN.iter().any(|&i| caught(save, i) == 0)
+    is_open(save) && FILLED_IN.iter().any(|&i| caught(save, i) < MOST)
 }
 
-/// Repair what `half_unlocked` and `not_filled_in` find. The list to fight decides, so the owner can still create what isn't on
-/// it, and gives the reward.
+/// Repair what `half_unlocked` and `not_filled_in` find. The owner can then create what isn't on the list to fight, and gives
+/// the reward.
 pub fn repair(save: &mut Save) -> Result<(), String> {
     if not_filled_in(save) {
         catch(save, &FILLED_IN, MOST)?;
     }
     for i in half_unlocked(save) {
-        let [list, owner] = CREATIONS[i].unlocked.bits else { continue };
-        owner.write(save, list.is_on(save)?)?;
+        CREATIONS[i].unlocked.bits.iter().try_for_each(|b| b.write(save, false))?;
     }
     Ok(())
 }

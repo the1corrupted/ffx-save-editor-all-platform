@@ -16,8 +16,7 @@ fn all_ready(s: &Save) -> Vec<&'static str> {
 /// A save where the owner has reopened the arena, as the game leaves it.
 fn reopened() -> Save {
     let mut s = later();
-    OPEN.write(&mut s, true).unwrap();
-    catch(&mut s, &FILLED_IN, MOST).unwrap();
+    set_open(&mut s, true).unwrap();
     s
 }
 
@@ -29,7 +28,8 @@ fn every_creation_has_its_own_switches() {
     assert!(CREATIONS.iter().all(|c| c.unlocked.bits.len() == 2 && c.name == c.unlocked.label));
     let all: Vec<_> = switches().collect();
     // Two for each but Nemesis, which only has the one for being beaten here.
-    assert_eq!(all.len(), 2 * NEMESIS + CREATIONS.len());
+    // And the two for the arena itself.
+    assert_eq!(all.len(), 2 * NEMESIS + CREATIONS.len() + 2);
     assert_eq!(all.iter().collect::<HashSet<_>>().len(), all.len());
     assert_eq!((beaten_place(0), beaten_place(NEMESIS)), ((15980, 0), (15984, 2)));
     assert_eq!((CREATIONS[NEMESIS].name, place(NEMESIS).offset), ("Nemesis", 17076));
@@ -158,9 +158,9 @@ fn beaten_is_one_bit() {
     }
 }
 
-/// The list to fight decides: the owner's switch follows it, whichever of the two is on.
+/// Only what the owner thinks he made and nobody can fight is wrong. The other way round he can still make it.
 #[test]
-fn repair_makes_the_two_switches_agree() {
+fn repair_lets_the_owner_make_it_again() {
     let before = reopened();
     let (kottos, espada, fenrir) = (creation("Kottos"), creation("Espada"), creation("Fenrir"));
     let mut s = before.clone();
@@ -168,16 +168,16 @@ fn repair_makes_the_two_switches_agree() {
     switch(&mut s, kottos, 1); // only the owner's
     switch(&mut s, espada, 0); // only in the list
     CREATIONS[fenrir].unlocked.write(&mut s, true).unwrap();
-    assert_eq!(half_unlocked(&s), [kottos, espada]);
+    assert_eq!(half_unlocked(&s), [kottos]);
+    assert!(is_mixed(&s, kottos) && is_mixed(&s, espada) && !is_mixed(&s, fenrir));
     assert!(!unlocked(&s, kottos) && !unlocked(&s, espada) && unlocked(&s, fenrir));
     repair(&mut s).unwrap();
     assert!(half_unlocked(&s).is_empty());
-    assert!(!unlocked(&s, kottos) && unlocked(&s, espada) && unlocked(&s, fenrir));
+    assert!(!is_mixed(&s, kottos) && is_mixed(&s, espada) && unlocked(&s, fenrir));
 
     let mut want = before;
-    for i in [espada, fenrir] {
-        CREATIONS[i].unlocked.write(&mut want, true).unwrap();
-    }
+    switch(&mut want, espada, 0);
+    CREATIONS[fenrir].unlocked.write(&mut want, true).unwrap();
     assert!(s.bytes() == want.bytes(), "nothing else changed");
 }
 
@@ -186,12 +186,15 @@ fn repair_makes_the_two_switches_agree() {
 fn repair_fills_in_what_cant_be_caught() {
     let mut s = later();
     assert!(!is_open(&s) && !not_filled_in(&s));
-    OPEN.write(&mut s, true).unwrap();
+    REOPENED.write(&mut s, true).unwrap();
     assert!(is_open(&s) && not_filled_in(&s));
     catch(&mut s, &FILLED_IN[..1], MOST).unwrap();
     assert!(not_filled_in(&s), "one is still missing");
+    catch_all(&mut s, 1).unwrap();
+    assert!(not_filled_in(&s), "the game sets both to 10");
     repair(&mut s).unwrap();
     assert!(!not_filled_in(&s));
+    (0..FIENDS).filter(|n| !FILLED_IN.contains(n)).for_each(|n| assert_eq!(schema::CAPTURED.write(&mut s, n, 0), Ok(0)));
     assert!(s.bytes() == reopened().bytes());
 }
 
@@ -203,4 +206,20 @@ fn real_saves_need_no_repair() {
         repair(&mut s).unwrap();
         assert!(s.bytes() == before.bytes());
     }
+}
+
+#[test]
+fn reopening_writes_what_the_script_does() {
+    let before = later();
+    let mut s = before.clone();
+    set_open(&mut s, true).unwrap();
+    assert!(is_open(&s) && !not_filled_in(&s));
+    let captured = |n: usize| schema::CAPTURED.at(n);
+    assert_eq!(changed(&before, &s), [698, 715, captured(43), captured(59)]);
+    // Closing it keeps what was caught.
+    catch(&mut s, &[8], 4).unwrap();
+    set_open(&mut s, false).unwrap();
+    assert!(!is_open(&s));
+    assert_eq!([8, 43, 59].map(|n| caught(&s, n)), [4, MOST, MOST]);
+    assert_eq!(changed(&before, &s), [captured(8), captured(43), captured(59)]);
 }

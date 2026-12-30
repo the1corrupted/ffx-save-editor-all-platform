@@ -1002,7 +1002,8 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
   their lengths match.
 * **Chapter Skip** leaves all of these as they are. Up to 0.2 it copied 715 to 720 but not 16972 to 17110, so the owner believed he had made
   creations that can't be fought. `arena::repair` turns their bits off again in such a save.
-* **New Game+** clears 698.6 and 715 to 720 and keeps the rest.
+* **New Game+** clears 698.6 and 715 to 720 and keeps the rest. So creations made before are still on the list to fight while the owner's switch is
+  off. That isn't an error: he makes them once more, with the reward. `arena::half_unlocked` only finds the other way round.
 * **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
@@ -1276,7 +1277,7 @@ Written by a skip:
 | 5-11, 24-25, 30 | load screen, including the place name |
 | 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
 | 556-4651 | story progress (3116), story, area, chest and side quest flags, except 715-720 (see [Monster Arena](#monster-arena)) and what `chapter::keep` puts back, see below |
-| 4652-7211 | blitzball; kept if both saves are at story 610 or later |
+| 4652-7211 | blitzball; kept if both saves are at story 610 or later, along with the team sizes at 3252-3257 |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined, except Anima, Yojimbo and the Magus Sisters |
 | 25604, 25704 | Rikku's and Shiva's names, see below |

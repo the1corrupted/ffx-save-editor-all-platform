@@ -351,3 +351,98 @@ fn a_broken_table_is_an_error() {
         assert!(parse(bad).is_err(), "{bad}");
     }
 }
+
+/// Every byte and bit that a skip leaves alone inside the part it copies.
+fn left_alone() -> Vec<(usize, u8)> {
+    let bytes = ARENA.chain([YOJIMBO_ANSWER]).chain(OPTIONAL_AEONS.map(activation)).map(|i| (i, 0xFF));
+    bytes.chain(CLOISTERS.iter().flat_map(|f| f.bits).chain(&KEPT).map(|b| (b.offset, 1 << b.bit))).collect()
+}
+
+/// A skip keeps the player's arena, optional aeons and temple treasures, whether they have them or not, and in both directions.
+#[test]
+fn a_skip_leaves_the_arena_and_the_optional_aeons_alone() {
+    let all = all();
+    for value in [0, 0xFF] {
+        let mut start = later();
+        for (i, mask) in left_alone() {
+            let byte = &mut start.bytes_mut()[i];
+            *byte = *byte & !mask | value & mask;
+        }
+        for c in all.iter().step_by(4).chain(&all[104..]).chain(&all[..1]) {
+            let mut s = start.clone();
+            c.apply(&mut s);
+            for (i, mask) in left_alone() {
+                assert_eq!(s.bytes()[i] & mask, value & mask, "{i} at {}", c.number);
+            }
+            // The bits beside them follow the story.
+            for b in &KEPT {
+                let rest = left_alone().iter().filter(|x| x.0 == b.offset).fold(0xFF, |m, x| m & !x.1);
+                assert_eq!(s.bytes()[b.offset] & rest, c.save.bytes()[b.offset] & rest, "{} at {}", b.offset, c.number);
+            }
+        }
+        // New Game+ starts them over instead.
+        new_game_plus(&mut start).unwrap();
+        for (i, mask) in left_alone() {
+            assert_eq!(start.bytes()[i] & mask, 0, "{i}");
+        }
+    }
+}
+
+/// Whatever a skip no longer sets has a box or field of its own, so nobody needs the unmapped values for it. Only
+/// Yojimbo's 697.7 has none: the box for his answer writes it.
+#[test]
+fn what_a_skip_leaves_alone_can_be_edited() {
+    let mapped = schema::covered();
+    for (i, mask) in left_alone() {
+        // Nobody knows what the last three bits of 719 and the other bits of 715 mean.
+        let known = match i {
+            697 => mask & !(1 << 7),
+            715 => 1 << 3,
+            719 => 0b1110,
+            _ => mask,
+        };
+        assert_eq!(mapped[i] & known, known, "{i}");
+    }
+    let mut s = later();
+    crate::misc::set_yojimbo_answered(&mut s, true).unwrap();
+    assert!(s.bit(697, 7).unwrap());
+}
+
+/// New Game+ keeps the fiends and the creations to fight. The owner makes those once more, which is nothing to repair.
+#[test]
+fn new_game_plus_leaves_the_arena_in_order() {
+    use crate::arena;
+    let mut s = later();
+    arena::set_open(&mut s, true).unwrap();
+    arena::catch_all(&mut s, 10).unwrap();
+    for c in &arena::CREATIONS {
+        c.unlocked.write(&mut s, true).unwrap();
+    }
+    new_game_plus(&mut s).unwrap();
+    assert!(!arena::is_open(&s) && arena::half_unlocked(&s).is_empty() && !arena::not_filled_in(&s));
+    assert!((0..arena::NEMESIS).all(|i| arena::is_mixed(&s, i) && arena::ready(&s, i)));
+    let after = s.clone();
+    arena::repair(&mut s).unwrap();
+    assert!(s.bytes() == after.bytes());
+}
+
+/// The number of players of each team is stored apart from the roster and has to match it, whichever of the two saves the teams are from.
+#[test]
+fn the_team_sizes_go_with_the_rosters() {
+    use crate::blitzball::problems;
+    let all = all();
+    let mut from: Vec<Save> = [0, 32, 109].map(|i| {
+        let mut s = later();
+        all[i].apply(&mut s);
+        s
+    }).into();
+    from.push(early());
+    for start in &from {
+        assert_eq!(problems(start), [""; 0]);
+        for c in &all {
+            let mut s = start.clone();
+            c.apply(&mut s);
+            assert_eq!(problems(&s), [""; 0], "to {}", c.number);
+        }
+    }
+}

@@ -37,6 +37,7 @@ impl State {
 const NO_REWARD: &str = msg!("Unlocks it right away, without the reward the arena's owner gives for it. To get the reward, catch the fiends instead and talk to him.");
 const CATCH: &str = msg!("Adds the fiends it still needs. The arena's owner then creates it and gives you the reward when you talk to him.");
 const TWO_FILLED_IN: &str = msg!("The game counts two entries that can't be caught, and fills them in when the arena reopens. They are empty here, so the creations of Besaid and Inside Sin can't be unlocked.");
+const REOPENED: &str = msg!("The game does this once you catch one of each fiend in the Calm Lands and talk to the owner. Ticking it here skips that.");
 const HALF: &str = msg!("The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again.");
 
 /// Draws the window.
@@ -57,6 +58,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
             ui.selectable_value(&mut st.page, Page::Creations, tr!("Creations ({done} of {all})", done = unlocked, all = CREATIONS.len()));
             ui.separator();
             widgets::drop_menu(ui, tr("Actions"), |ui| actions(ui, st, save));
+            reopened(ui, st, save);
             if !st.error.is_empty() {
                 ui.colored_label(WARN, &st.error);
             }
@@ -88,10 +90,19 @@ fn actions(ui: &mut Ui, st: &mut State, save: &mut Save) {
     }
 }
 
+/// The checkbox that reopens the arena.
+fn reopened(ui: &mut Ui, st: &mut State, save: &mut Save) {
+    let bits: Vec<_> = arena::REOPENED.bits.iter().map(|b| widgets::bit_tip(b.offset, b.bit.into())).collect();
+    let tip = format!("{}\n\n{}", tr(REOPENED), bits.join("\n"));
+    if let Some(on) = widgets::checkbox_with_tip(ui, tr("Arena reopened"), arena::is_open(save), tip) {
+        st.did(arena::set_open(save, on));
+    }
+}
+
 /// What is unusual about the arena in this save.
 fn notes(ui: &mut Ui, st: &mut State, save: &mut Save) {
     if !arena::is_open(save) {
-        ui.colored_label(WARN, tr("The arena hasn't reopened yet. In the game, catch one of each fiend in the Calm Lands and talk to the owner."));
+        ui.colored_label(WARN, tr("The arena hasn't reopened yet. In the game, catch one of each fiend in the Calm Lands and talk to the owner. Or tick Arena reopened here."));
     }
     let half: Vec<&str> = arena::half_unlocked(save).into_iter().map(|i| tr(CREATIONS[i].name)).collect();
     let empty = arena::not_filled_in(save);
@@ -209,7 +220,7 @@ fn creation(ui: &mut Ui, st: &mut State, save: &mut Save, i: usize) {
     let c = &CREATIONS[i];
     let mut on = arena::unlocked(save, i);
     let bits = c.unlocked.bits.iter().map(|b| widgets::bit_tip(b.offset, b.bit.into())).collect::<Vec<_>>().join("\n");
-    let half = arena::half_unlocked(save).contains(&i);
+    let half = arena::is_mixed(save, i);
     let r = ui.add(egui::Checkbox::new(&mut on, tr(c.name)).indeterminate(half)).on_hover_text(format!("{}\n\n{bits}", tr(NO_REWARD)));
     if r.changed() {
         st.did(c.unlocked.write(save, on).map(drop));

@@ -140,6 +140,10 @@ static AEONS_OBTAINED: &[MultiFlag] = one_bit![
     "Anima obtained": 3259, 0;
     "Yojimbo obtained": 3259, 1;
     "Magus Sisters obtained": 3259, 2;
+    // What the scripts test before Yojimbo and the Magus Sisters can be had.
+    "Yojimbo hired": 697, 6;
+    "Blossom Crown seal broken": 832, 4;
+    "Flower Scepter seal broken": 832, 5;
 ];
 
 static SPHERES_FOUND: &[MultiFlag] = one_bit![
