@@ -3,6 +3,7 @@
 use super::*;
 use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
+use crate::history::Move;
 use crate::warnings::{self, Fix};
 use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
 use ffx_core::{equipment as eq, sphere};
@@ -723,11 +724,28 @@ fn an_aeons_base_explains_itself() {
     let right = t.places("Strength")[0].right();
     let field = on_line(&mut t).iter().find(|r| r.left() > right + 8.0).unwrap().center();
     let hover = t.pointing_at(field);
-    assert!(hover.contains("the difference goes into the Aeon's Soul bonus") && hover.contains("160% of Yuna's Strength"), "{hover}");
-    edit_to(&mut t, field, base + 20);
-    assert_eq!(bonus(&t), 29);
-    t.undo();
-    assert_eq!(bonus(&t), 9, "one step");
+    assert!(hover.contains("160% of Yuna's Strength"), "{hover}");
+    let total = |t: &Test| edit::read_stat(t.app.opened(), &aeon::total_stat(&edit::STRENGTH), bahamut).unwrap();
+    for typed in [base + 20, 3] {
+        edit_to(&mut t, field, typed);
+        t.frame(vec![]);
+        assert_eq!((bonus(&t), total(&t)), (9, typed + 9), "written as typed, and the bonus stays");
+        for shown in [typed, typed + 9] {
+            assert!(t.places(&shown.to_string()).iter().any(|r| r.y_range().contains(strength)), "{shown}");
+        }
+        assert!(t.app.history.next(Move::Undo).unwrap().title.contains(&format!("Strength without the bonus {base} ➡ {typed}")));
+        assert!(!t.app.changes().is_empty());
+        // An edit of Yuna's changes every other total, and not this one.
+        let hp = |t: &Test| edit::read_stat(t.app.opened(), &aeon::total_stat(&edit::BASE_HP), bahamut).unwrap();
+        let before = hp(&t);
+        t.app.change(|s| edit::write_stat(s, &edit::BASE_HP, 1, 5000));
+        t.frame(vec![]);
+        assert!(hp(&t) > before && total(&t) == typed + 9);
+        t.undo();
+        assert_eq!(hp(&t), before, "the same step");
+        t.undo();
+        assert_eq!((bonus(&t), total(&t)), (9, base + 9), "one step");
+    }
     t.undo();
     t.app.chars.advanced_override = false;
 
@@ -747,4 +765,31 @@ fn an_aeons_base_explains_itself() {
     };
     assert!(base_tip(&with(700, 1), bahamut, &edit::MAGIC_DEFENSE).contains("less than 600 battles give"));
     assert!(!base_tip(&with(700, 9999), bahamut, &edit::BASE_HP).contains("battles give"));
+}
+
+/// A typed base is in the file as it was typed, also with nodes of Yuna's that were still pending, and the override shows it again.
+#[test]
+fn a_typed_base_is_saved_as_it_is() {
+    let mut t = Test::new();
+    let (ch, strength) = (edit::FIRST_AEON, &edit::STRENGTH);
+    let bonus = edit::read_stat(t.app.opened(), strength, ch);
+    t.app.change(|s| aeon::set_base(s, ch, strength, 200));
+    t.frame(vec![]);
+    // Enough that the minimum for the battles doesn't hide the node.
+    t.app.change(|s| edit::write_stat(s, &edit::BASE_HP, 1, 5000));
+    t.frame(vec![]);
+    let save = t.app.opened().clone();
+    let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(34) && sphere::activated(&save, n, 1) == Ok(false)).unwrap();
+    t.app.sphere.pending.toggle(&save, node, 1);
+    t.frame(vec![]);
+    let shown = t.app.now().applied();
+    t.app.save();
+    let saved = t.app.opened();
+    assert!(!t.app.unsaved(), "{}", t.app.status);
+    assert_eq!(edit::read_stat(saved, strength, ch), bonus);
+    assert_eq!(OwnStats::as_stored(saved).base(ch, strength), Some(200));
+    // The other totals went along with the node.
+    let hp = OwnStats::read(saved).base(ch, &edit::BASE_HP);
+    assert!(hp > OwnStats::read(&save).base(ch, &edit::BASE_HP));
+    assert_eq!((OwnStats::as_stored(saved).base(ch, &edit::BASE_HP), OwnStats::as_stored(&shown)), (hp, OwnStats::as_stored(saved)));
 }

@@ -134,9 +134,8 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
         in_save(&["misc::set_yojimbo_answered"], |s| misc::set_yojimbo_answered(s, !misc::yojimbo_answered(s))),
         in_save(&["aeon::set_base"], |s| {
-            let own = aeon::OwnStats::read(s);
-            let base = own.base(edit::FIRST_AEON, &edit::STRENGTH).ok_or("no aeon")?;
-            aeon::set_base(s, &own, edit::FIRST_AEON, &edit::STRENGTH, if edit::read_stat(s, &edit::STRENGTH, edit::FIRST_AEON)? < 5 { base + 5 } else { base - 5 })
+            let base = aeon::OwnStats::as_stored(s).base(edit::FIRST_AEON, &edit::STRENGTH).ok_or("no aeon")?;
+            aeon::set_base(s, edit::FIRST_AEON, &edit::STRENGTH, if base == 100 { 101 } else { 100 })
         }),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
@@ -417,7 +416,8 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 15] = [
+const NO_EDIT: [(&str, &str); 16] = [
+    ("aeon::follow_yuna", "goes along with an edit of Yuna or the battles"),
     ("session::edit", "hands the save to whatever edits it"),
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
@@ -523,6 +523,8 @@ fn every_kind_of_edit_comes_back_after_revert() {
     for e in one_of_each() {
         let (before, steps) = (t.app.now(), t.app.history.len(Move::Undo));
         (e.run)(&mut t.app);
+        // The aeons' totals go along with Yuna in the same step.
+        t.app.record(Default::default());
         let edited = t.app.now();
         t.frame(vec![]);
         assert_same(&t.app.now(), &edited, &format!("drawing after {}", e.name));
@@ -658,7 +660,8 @@ fn every_field_comes_back_after_revert() {
                 Ok(())
             });
             t.app.record(Default::default());
-            states.push(s.clone());
+            // With the aeons' totals, which go along with Yuna.
+            states.push(t.app.opened().clone());
         }
     });
 

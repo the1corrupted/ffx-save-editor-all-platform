@@ -440,6 +440,11 @@ msgid "{who} {stat}"
 msgstr ""
 
 #: ffx-core/src/changes.rs
+#, python-brace-format
+msgid "{stat} without the bonus"
+msgstr ""
+
+#: ffx-core/src/changes.rs
 #: ffx-gui/src/characters.rs
 msgid "Affection"
 msgstr ""
@@ -2254,10 +2259,6 @@ msgid ""
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "The game works this number out again whenever it loads the save. So that your change stays, the difference goes into the Aeon's Soul bonus. It can't go lower than the bonus allows."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
 msgid "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save."
 msgstr ""
 
@@ -3603,6 +3604,11 @@ msgstr ""
 
 #: ffx-gui/src/main.rs
 msgid "Misc / Flags"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
+msgid "Could not bring the aeons' stats in line: {why}"
 msgstr ""
 
 #: ffx-gui/src/main.rs

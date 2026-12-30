@@ -238,11 +238,16 @@ pub fn maximum(save: &Save, ch: usize) -> Result<(u32, u32), String> {
     Ok((most(&BASE_HP)?, most(&BASE_MP)?))
 }
 
-/// Set a character's current HP and MP to their `maximum`, and store that maximum too.
+/// Set a character's current HP and MP to their `maximum`, and store that maximum too. An aeon's stored one is a total like
+/// those of the other stats, which `aeon` looks after.
 pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
     let (hp, mp) = maximum(save, ch)?;
-    for (stat, full) in [(CURRENT_HP, hp), (MAX_HP, hp), (CURRENT_MP, mp), (MAX_MP, mp)] {
+    for (stat, full) in [(CURRENT_HP, hp), (CURRENT_MP, mp)] {
         edit::write_stat(save, &stat, ch, full)?;
+    }
+    if ch < edit::FIRST_AEON {
+        edit::write_stat(save, &MAX_HP, ch, hp)?;
+        edit::write_stat(save, &MAX_MP, ch, mp)?;
     }
     Ok(())
 }

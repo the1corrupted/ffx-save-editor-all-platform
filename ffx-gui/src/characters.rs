@@ -35,7 +35,6 @@ const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if 
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
 const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at a (?) to see how. Advanced Override lets you edit it.");
-const BASE_FIELD_TIP: &str = msg!("The game works this number out again whenever it loads the save. So that your change stays, the difference goes into the Aeon's Soul bonus. It can't go lower than the bonus allows.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
@@ -360,7 +359,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = grid.shown(save);
-                let own = &OwnStats::read(&shown);
+                let own = &if st.advanced_override { OwnStats::as_stored(&shown) } else { OwnStats::read(&shown) };
                 card(ui, tr("Stats"), |ui| {
                     let mut dividers = vec![];
                     ui.set_width(STATS_WIDTH);
@@ -441,7 +440,7 @@ const OD_GAP: f32 = 8.0;
 /// have without their bonus. `unlocked` is Advanced Override.
 fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat, unlocked: bool) {
     let off = edit::char_offset(s.offset, ch);
-    let Ok(mut v) = edit::read_stat(save, s, ch) else { return };
+    let Ok(v) = edit::read_stat(save, s, ch) else { return };
     let base_stat = edit::BASE_STATS.contains(s);
     let bonus = ch >= edit::FIRST_AEON && base_stat;
     let width = if bonus { NAME_WIDTH + BASE_EXTRA } else { NAME_WIDTH };
@@ -464,10 +463,6 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
                 ui.label(number).on_hover_help_from(|| base_tip(shown, ch, s));
             }
         });
-    }
-    // The base field changes it.
-    if bonus {
-        v = edit::read_stat(save, s, ch).unwrap_or(v);
     }
     ui.horizontal(|ui| {
         let limit = if bonus { own.limit(ch, s) } else { edit::stat_limit(save, s, ch).unwrap_or(s.max) };
@@ -511,16 +506,16 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
     add(&mut ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout)))
 }
 
-/// An aeon's stat without the bonus, as a field. What is typed changes the bonus (`aeon::set_base`).
+/// An aeon's stat without the bonus, as a field. What is typed goes into the save as it is (`aeon::set_base`).
 fn base_field(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) {
-    let Some((base, range)) = own.base(ch, s).zip(aeon::base_range(save, own, ch, s)) else { return };
+    let Some((base, highest)) = own.base(ch, s).zip(aeon::highest_base(save, ch, s)) else { return };
     ui.spacing_mut().interact_size.x = if s.max > 999 { FIELD_WIDTH } else { SMALL_FIELD_WIDTH };
     let mut wanted = base;
-    // Only once the number is complete, because each change moves the bonus.
-    let field = egui::DragValue::new(&mut wanted).range(range).speed(1.0).update_while_editing(false);
-    let r = ui.add(field).on_hover_help_from(|| format!("{}\n\n{}", tr(BASE_FIELD_TIP), base_tip(shown, ch, s)));
+    // Only once the number is complete, so that a digit on the way doesn't pass for the one the game works out.
+    let field = egui::DragValue::new(&mut wanted).range(0..=highest.max(base)).speed(1.0).update_while_editing(false);
+    let r = ui.add(field).on_hover_help_from(|| base_tip(shown, ch, s));
     if r.changed() && wanted != base {
-        aeon::set_base(save, own, ch, s, wanted).ok();
+        aeon::set_base(save, ch, s, wanted).ok();
     }
 }
 

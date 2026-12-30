@@ -310,7 +310,7 @@ fn write_characters(s: &mut Save) -> Result<(), String> {
     // The totals, once Yuna has her stats.
     let own = OwnStats::read(s);
     for ch in 0..CHARACTER_COUNT {
-        for stat in &BASE_STATS[2..] {
+        for stat in BASE_STATS {
             let base = edit::read_stat(s, stat, ch)?;
             let total = if ch >= FIRST_AEON { own.total(ch, stat, base).unwrap_or(0) } else { base };
             edit::write_stat(s, &aeon::total_stat(stat), ch, total)?;

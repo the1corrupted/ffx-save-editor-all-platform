@@ -109,6 +109,7 @@ fn the_formula_gives_what_the_game_showed() {
         for ((stat, bonus), total) in BASE_STATS.iter().zip(bonuses).zip(totals) {
             assert_eq!(own.total(ch, stat, bonus), Some(total), "{} of {ch}", stat.label);
             edit::write_stat(&mut s, stat, ch, bonus).unwrap();
+            edit::write_stat(&mut s, &total_stat(stat), ch, total).unwrap();
         }
         assert_eq!(stat_caps::maximum(&s, ch), Ok((totals[0], totals[1])));
     }
@@ -255,19 +256,58 @@ fn the_origin_adds_up_to_the_stat() {
     assert_eq!(Origin::read(&later(), 0, &edit::STRENGTH), None, "Tidus has real base stats");
 }
 
-/// An edited base makes the total what it would be, by way of the bonus, and stops where the bonus or the game does.
+/// The stored total without the bonus.
+fn stored_base(s: &Save, ch: usize, stat: &Stat) -> u32 {
+    edit::read_stat(s, &total_stat(stat), ch).unwrap() - edit::read_stat(s, stat, ch).unwrap()
+}
+
+/// A base goes into the save as typed, above or below what the game works out, and stops where the total does. The bonus is left alone.
 #[test]
-fn an_edited_base_goes_into_the_bonus() {
+fn an_edited_base_is_stored_as_it_is() {
     let start = later();
-    let (own, stat) = (OwnStats::read(&start), &edit::STRENGTH);
-    let base = own.base(VALEFOR, stat).unwrap();
-    for (bonus, wanted, want) in [(0, base + 10, 10), (5, base + 10, 15), (5, base, 5), (5, base - 3, 2), (5, 0, 0), (0, 0, 0), (5, 9999, 255 - base)] {
+    let own = OwnStats::read(&start);
+    for (stat, bonus, wanted, want) in [(&edit::STRENGTH, 5, 200, 200), (&edit::STRENGTH, 5, 1, 1), (&edit::STRENGTH, 0, 0, 0), (&edit::STRENGTH, 5, 9999, 250), (&BASE_HP, 300, 50000, 50000), (&BASE_MP, 0, 7, 7)] {
         let mut s = start.clone();
         write_bonus(&mut s, &own, VALEFOR, stat, bonus).unwrap();
-        set_base(&mut s, &own, VALEFOR, stat, wanted).unwrap();
-        assert_eq!(edit::read_stat(&s, stat, VALEFOR), Ok(want), "bonus {bonus}, base {wanted}");
-        assert_eq!(edit::read_stat(&s, &total_stat(stat), VALEFOR), Ok(base + want));
-        assert_eq!(OwnStats::read(&s), own);
+        assert_eq!(OwnStats::as_stored(&s), own, "nothing typed yet");
+        set_base(&mut s, VALEFOR, stat, wanted).unwrap();
+        assert_eq!((edit::read_stat(&s, stat, VALEFOR), stored_base(&s, VALEFOR, stat)), (Ok(bonus), want));
+        assert_eq!((OwnStats::read(&s), OwnStats::as_stored(&s).base(VALEFOR, stat)), (own.clone(), Some(want)));
+        // It stays when the bonus is edited, with either view of the base.
+        for view in [OwnStats::read(&s), OwnStats::as_stored(&s)] {
+            let mut s = s.clone();
+            write_bonus(&mut s, &view, VALEFOR, stat, 2).unwrap();
+            assert_eq!((edit::read_stat(&s, stat, VALEFOR), stored_base(&s, VALEFOR, stat)), (Ok(2), want));
+        }
+        // Filling up HP and MP leaves it too. Only Max Stats sets everything.
+        stat_caps::fill(&mut s, VALEFOR).unwrap();
+        assert_eq!(stored_base(&s, VALEFOR, stat), want);
+        max_bonuses(&mut s, VALEFOR).unwrap();
+        assert_eq!(OwnStats::as_stored(&s), own);
     }
-    assert!(set_base(&mut start.clone(), &own, 0, stat, 10).is_err(), "Tidus has real base stats");
+    assert!(set_base(&mut start.clone(), 0, &edit::STRENGTH, 10).is_err(), "Tidus has real base stats");
+}
+
+/// The stored totals go along with Yuna and the battles, except for a base that was typed in.
+#[test]
+fn stored_totals_follow_yuna() {
+    let mut start = later();
+    set_base(&mut start, BAHAMUT, &edit::STRENGTH, 200).unwrap();
+    let edits: [fn(&mut Save); 2] = [|s| edit::write_stat(s, &edit::STRENGTH, YUNA, 150).map(drop).unwrap(), |s| s.set_uint(BATTLES_FOUGHT, 4, 600).unwrap()];
+    for edit in edits {
+        let mut s = start.clone();
+        edit(&mut s);
+        let own = OwnStats::read(&s);
+        assert_ne!(own, OwnStats::read(&start));
+        follow_yuna(&start, &mut s).unwrap();
+        for ch in FIRST_AEON..CHARACTER_COUNT {
+            for stat in BASE_STATS {
+                let want = if (ch, stat) == (BAHAMUT, &edit::STRENGTH) { Some(200) } else { own.base(ch, stat) };
+                assert_eq!(Some(stored_base(&s, ch, stat)), want, "{} of {ch}", stat.label);
+            }
+        }
+    }
+    let mut s = start.clone();
+    follow_yuna(&start, &mut s).unwrap();
+    assert!(s.bytes() == start.bytes());
 }

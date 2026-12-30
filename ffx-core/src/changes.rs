@@ -5,6 +5,7 @@
 //! character. Bytes that only follow from another value (a copy of the play time, a team's size) aren't
 //! counted. Anything that differs and belongs to no area is reported as "other changes".
 
+use crate::aeon::OwnStats;
 use crate::bits::MultiFlag;
 use crate::blitzball as blitz;
 use crate::copying::{self, Source};
@@ -484,8 +485,9 @@ fn fields(d: &mut Diff, synced: &[(usize, &'static str)], out: &mut Changes) -> 
     let (before, after) = (d.before, d.after);
     ignore_derived(d);
     let on_grid = grid_abilities(before, after)?;
+    let own = (OwnStats::read(before), OwnStats::read(after));
     for ch in 0..CHARACTER_COUNT {
-        let areas = character(d, ch, &on_grid);
+        let areas = character(d, &own, ch, &on_grid);
         if !areas.is_empty() {
             out.characters.push(Character { ch, areas });
         }
@@ -547,13 +549,19 @@ fn grid_abilities(before: &Save, after: &Save) -> Result<Vec<&'static Flag>, Str
     Ok(abilities::all().iter().filter(|a| types[a.node as usize]).map(|a| a.flag).collect())
 }
 
-fn character(d: &mut Diff, ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
+fn character(d: &mut Diff, own: &(OwnStats, OwnStats), ch: usize, on_grid: &[&'static Flag]) -> Vec<Area> {
     let mut stats = vec![];
     for s in CHARACTER_STATS.iter().chain([&edit::OVERDRIVE_GAUGE_MAX]) {
         let change = d.field(|| tr(s.label).into(), s, ch);
         // These depend on the character's maximum, which another save may not have.
         let derived = [edit::OVERDRIVE_GAUGE_MAX.offset, edit::CURRENT_HP.offset, edit::CURRENT_MP.offset].contains(&s.offset);
         stats.extend(change.map(|c| if derived { c } else { c.from(Source::Stat(ch, s)) }));
+    }
+    for s in edit::BASE_STATS {
+        // The bonus from Aeon's Soul is the one above.
+        if let Some(c) = aeon::base_change((d.before, &own.0), (d.after, &own.1), ch, s) {
+            stats.push(Change::number(tr!("{stat} without the bonus", stat = tr(s.label)), c.before, c.after));
+        }
     }
     if ch < edit::AFFECTION_CHARACTERS {
         stats.extend(d.field(|| tr("Affection").into(), &schema::AFFECTION, ch).map(|c| c.from(Source::Affection(ch))));

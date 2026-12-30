@@ -356,7 +356,9 @@ fn staging_a_change_ends_up_as_the_change() {
     let (mut p, mut direct) = (Pending::default(), save.clone());
     for op in ops {
         p.stage(&save, op).unwrap();
+        let before = direct.clone();
         op(&mut direct).unwrap();
+        aeon::follow_yuna(&before, &mut direct).unwrap();
         p.prune(&save);
         assert!(save.bytes() == start);
         assert!(p.applied(&save).unwrap().bytes() == direct.bytes());
@@ -450,6 +452,7 @@ fn auto_build_waits_for_save() {
     let build = ffx_core::chapter::all()[84].auto_build(&save).unwrap();
     let mut built = save.clone();
     build.apply(&mut built).unwrap();
+    aeon::follow_yuna(&save, &mut built).unwrap();
     let mut pending = Pending::default();
     pending.toggle(&save, 300, 0);
     let mut open = save.clone();
