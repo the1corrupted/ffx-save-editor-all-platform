@@ -16,19 +16,21 @@ OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "THIRD_PARTY_LICENSES.txt")
 
 # These ask for nothing in a compiled program.
 NO_NOTICE = {"Zlib", "BSL-1.0", "CC0-1.0"}
+LIBM = [
+    "Copyright (c) 2018 Jorge Aparicio",
+    "Copyright © 2005-2020 Rich Felker, et al.",
+    "Copyright © 1993,2004 Sun Microsystems",
+    "Copyright © 2003-2011 David Schultz",
+    "Copyright © 2003-2009 Steven G. Kargl",
+    "Copyright © 2003-2009 Bruce D. Evans",
+    "Copyright © 2008 Stephen L. Moshier",
+    "Copyright © 2017-2018 Arm Limited",
+]
 # Crates that ship no copyright line in a license file; taken from their source.
 COPYRIGHT = {
     "zbus_xml": ["Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors"],
-    "dpi": [
-        "Copyright (c) 2018 Jorge Aparicio",
-        "Copyright © 2005-2020 Rich Felker, et al.",
-        "Copyright © 1993,2004 Sun Microsystems",
-        "Copyright © 2003-2011 David Schultz",
-        "Copyright © 2003-2009 Steven G. Kargl",
-        "Copyright © 2003-2009 Bruce D. Evans",
-        "Copyright © 2008 Stephen L. Moshier",
-        "Copyright © 2017-2018 Arm Limited",
-    ],
+    "dpi": LIBM,  # holds a part of it
+    "libm": LIBM + ["Copyright (c) 2021-2022 Alexei Sibidanov"],
 }
 # MIT-licensed material that isn't a crate of its own.
 MIT_EXTRA = {

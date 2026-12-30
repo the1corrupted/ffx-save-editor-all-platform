@@ -2,6 +2,7 @@
 //! so it is always clear which bytes a control touches.
 
 use crate::pending::Unlock;
+use eframe::egui::containers::menu::{MenuButton, MenuConfig};
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
 use ffx_core::flags::{Flag, OVERDRIVES};
@@ -95,7 +96,7 @@ pub fn arrow_button(ui: &mut Ui, enabled: bool, name: &str, right: bool) -> egui
     ui.add_enabled_ui(enabled, |ui| {
         let size = egui::vec2(36.0, ui.spacing().interact_size.y);
         let r = ui.add(egui::Button::new("").min_size(size));
-        r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
         let color = ui.style().interact(&r).fg_stroke.color;
         let at = |x: f32, y: f32| r.rect.center() + egui::vec2(if right { -x } else { x }, y);
         let stroke = egui::Stroke::new(1.75_f32, color);
@@ -328,7 +329,7 @@ impl<'a> Combo<'a> {
     }
 
     /// Draws the box, and the list if it is open. Returns the entry that was picked.
-    pub fn show(self, ui: &mut Ui, id: impl std::hash::Hash) -> Option<&'static Entry> {
+    pub fn show(self, ui: &mut Ui, id: impl egui::AsIdSalt) -> Option<&'static Entry> {
         let id = ui.make_persistent_id(id);
         // What was typed in the search box, kept while the list is open.
         let search_id = id.with("search");
@@ -356,7 +357,7 @@ impl<'a> Combo<'a> {
         r.response.on_hover_text(self.tip);
         let picked = r.inner.flatten();
         ui.data_mut(|d| match search {
-            Some(text) if r.inner.is_some() && picked.is_none() => d.insert_temp(search_id, text),
+            Some(text) if r.inner.is_some() && picked.is_none() => drop(d.insert_temp(search_id, text)),
             _ => d.remove::<String>(search_id),
         });
         picked
@@ -501,8 +502,10 @@ pub fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
 }
 
 /// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
+/// An entry closes the menu itself, as some, such as checkboxes, leave it open. Submenus do the same.
 pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
-    ui.menu_button(format!("{label} ⏷"), contents);
+    let config = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    MenuButton::new(format!("{label} ⏷")).config(config).ui(ui, contents);
 }
 
 /// An entry of a menu, with a hover text unless `tip` is empty. Returns true if it was clicked, and closes the menu.
@@ -511,7 +514,7 @@ pub fn menu_item(ui: &mut Ui, label: &str, tip: impl Into<egui::WidgetText>) -> 
     let r = ui.button(label);
     let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
     if r.clicked() {
-        ui.close_menu();
+        ui.close();
     }
     r.clicked()
 }
@@ -537,7 +540,7 @@ pub fn menu_action(ui: &mut Ui, label: impl Into<egui::WidgetText>, about: &str,
     };
     let clicked = ui.add_enabled(blocked.is_none(), egui::Button::new(label)).on_hover_ui(tip).on_disabled_hover_ui(tip).clicked();
     if clicked {
-        ui.close_menu();
+        ui.close();
     }
     clicked
 }

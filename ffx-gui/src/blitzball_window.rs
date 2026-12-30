@@ -79,14 +79,14 @@ impl State {
 
 /// Draws the window.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) {
-    egui::TopBottomPanel::bottom("blitz_save").show_inside(ui, |ui| {
+    egui::Panel::bottom("blitz_save").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             st.save_all.button(ui);
             st.save_all.message(ui);
         });
     });
-    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| pages(ui, st, save, saved));
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| pages(ui, st, save, saved));
 }
 
 fn pages(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) {
@@ -177,7 +177,7 @@ fn team_name(t: Option<usize>) -> &'static str {
 
 fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) {
     // A striped list like those of the Characters and Equipment tabs.
-    egui::SidePanel::left("blitz_players").resizable(false).exact_width(290.0).show_inside(ui, |ui| {
+    egui::Panel::left("blitz_players").resizable(false).exact_size(290.0).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text(tr("Search players…")).desired_width(ui.available_width() - 154.0));
             egui::ComboBox::from_id_salt("team_filter").width(130.0).selected_text(st.team.map_or(tr("All players"), |t| team_name((t < 6).then_some(t)))).show_ui(ui, |ui| {
@@ -223,7 +223,7 @@ fn players(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) {
             });
         });
     });
-    egui::CentralPanel::default().show_inside(ui, |ui| scroll(ui, "player", |ui| player(ui, st, save, saved)));
+    egui::CentralPanel::default().show(ui, |ui| scroll(ui, "player", |ui| player(ui, st, save, saved)));
 }
 
 fn player(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save) {

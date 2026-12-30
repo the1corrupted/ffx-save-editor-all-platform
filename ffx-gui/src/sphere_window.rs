@@ -132,7 +132,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
     st.ensure_map(grid);
     st.pending.prune(save);
 
-    egui::TopBottomPanel::top("sg_top").show_inside(ui, |ui| {
+    egui::Panel::top("sg_top").show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr!("{grid} grid", grid = grid.name())).heading().color(ACCENT));
             ui.label(RichText::new(trn!(grid.node_count(), "{n} node", "{n} nodes", n = grid.node_count())).color(MUTED));
@@ -171,7 +171,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         }
     });
 
-    egui::TopBottomPanel::bottom("sg_pending").show_inside(ui, |ui| {
+    egui::Panel::bottom("sg_pending").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let has = !st.pending.is_empty();
@@ -197,7 +197,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         ui.add_space(4.0);
     });
 
-    egui::SidePanel::right("sg_side").resizable(true).default_width(330.0).show_inside(ui, |ui| {
+    egui::Panel::right("sg_side").resizable(true).default_size(330.0).show(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             positions_card(ui, st, save);
             ui.add_space(8.0);
@@ -207,7 +207,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         });
     });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         sphere_map::show(ui, st, save);
     });
 }
@@ -269,7 +269,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
             let old = save.clone();
             f(save).ok();
             st.pending.yield_to(&old, save);
-            ui.close_menu();
+            ui.close();
         }
     };
     ui.label(RichText::new(tr!("{who} only", who = tr(NAMES[ch]))).small().color(MUTED));
@@ -312,11 +312,11 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
     }
     if reset {
         st.msg = st.pending.reset(save).err().unwrap_or_default();
-        ui.close_menu();
+        ui.close();
     }
     if let Some(chars) = clear {
         chars.for_each(|c| st.pending.clear_trails(save, c));
-        ui.close_menu();
+        ui.close();
     }
 }
 

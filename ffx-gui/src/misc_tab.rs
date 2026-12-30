@@ -29,7 +29,7 @@ pub fn clock(secs: u32) -> String {
     format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
-#[derive(Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Page {
     #[default]
     SideQuests,
@@ -371,8 +371,8 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &
     top_row(ui, save);
     ui.add_space(2.0);
     ui.separator();
-    egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));
-    egui::CentralPanel::default().show_inside(ui, |ui| page(ui, st, save, shown, saved));
+    egui::Panel::left("misc_page_list").resizable(false).exact_size(LIST_W).show(ui, |ui| page_list(ui, st));
+    egui::CentralPanel::default().show(ui, |ui| page(ui, st, save, shown, saved));
     if save.bytes() != before.bytes() {
         // The Java Misc dialog's Apply refreshes Rikku's wetsuit model in bytes 5-11.
         let _ = actions::sync_wetsuit(save);

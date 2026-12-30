@@ -186,7 +186,7 @@ impl App {
         }
         let mut choice = None;
         // No `dialog`: with an id of its own it can be open along with `ask_open`, which has the same title.
-        egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Unsaved changes")).id(egui::Id::unique("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             ui.set_min_width(380.0);
             ui.label(tr(CLOSE_QUESTION));
             choice = self.close_buttons(ui, tr(SAVE_AND_QUIT), tr(QUIT_WITHOUT_SAVING));

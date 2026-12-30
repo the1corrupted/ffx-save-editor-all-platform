@@ -21,7 +21,7 @@ const CLICKS_PER_VIEW: usize = 200;
 /// Click, then type a digit and Enter if that put the cursor in a field. Returns what is on screen after that.
 fn click_and_type(t: &mut Test, pos: Pos2) -> Vec<Target> {
     let shown = t.tap(pos);
-    if !t.ctx.wants_keyboard_input() {
+    if !t.ctx.egui_wants_keyboard_input() {
         return shown;
     }
     let [down, up] = key(Modifiers::NONE, Key::Enter);
@@ -66,7 +66,8 @@ fn click_everything(view: &str, prepare: impl FnOnce(&mut App)) {
     for n in 0..CLICKS_PER_VIEW {
         let writes: Vec<Rect> = on_screen.iter().filter(|t| NOT_CLICKED.contains(&t.label.as_str())).map(|t| t.rect).collect();
         on_screen.retain(|t| !skipped(t));
-        let count = |t: &Target| (things.get(&t.id).copied().unwrap_or(0), labels.get(&t.label).copied().unwrap_or(0));
+        // Ties go by id, which is no order in particular: from the top, a filter would hide its list before that was clicked.
+        let count = |t: &Target| (things.get(&t.id).copied().unwrap_or(0), labels.get(&t.label).copied().unwrap_or(0), t.id.0);
         let anywhere = view == SPHERE_GRID && n % 4 == 3;
         let target = on_screen.iter().min_by_key(|t| count(t)).filter(|_| !anywhere);
         let pos = match target {
@@ -109,6 +110,10 @@ fn click_everything(view: &str, prepare: impl FnOnce(&mut App)) {
     assert!(edited || ["About", "Help", "Details"].contains(&view), "{view}: the clicks edited nothing");
 
     // Whatever the clicks edited can be undone, step by step, and redone.
+    // The clicks may have undone some of it already.
+    while t.app.history.next(Move::Redo).is_some() {
+        t.app.go(Move::Redo);
+    }
     let end = t.app.now();
     for (m, goal, word) in [(Move::Undo, &start, "undoing"), (Move::Redo, &end, "redoing")] {
         for n in 0.. {

@@ -127,6 +127,8 @@ fn save_all_asks_too() {
         open(&mut t, false);
         assert!(t.has("Save anyway"));
         open(&mut t, true);
+        t.frame(vec![]);
+        t.raise("save_check");
         t.click("Save anyway");
         assert!(!t.app.unsaved() && !t.folder.untouched(), "{}", t.app.status);
     }
@@ -141,7 +143,7 @@ fn the_question_turns_saving_off() {
     for label in saves {
         assert!(t.has(label), "{label} is on at first");
     }
-    t.click("Save");
+    t.app.request_write(&t.ctx, Write::Save);
     for label in saves {
         assert!(!t.has(label), "{label} is off");
     }

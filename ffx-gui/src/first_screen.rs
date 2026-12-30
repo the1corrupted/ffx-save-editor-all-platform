@@ -35,12 +35,12 @@ impl App {
                 }
             }
             ui.add_space(GAP);
-            let popup = ui.make_persistent_id(tr(GENERATE));
             let r = ui.add(egui::Button::new(format!("{} ⏷", tr(GENERATE))).min_size(button)).on_hover_text(tr(GENERATE_TIP));
-            if r.clicked() {
-                ui.memory_mut(|m| m.toggle_popup(popup));
-            }
-            egui::popup_below_widget(ui, popup, &r, egui::PopupCloseBehavior::CloseOnClick, |ui| self.generate_menu(ui));
+            egui::Popup::menu(&r).show(|ui| {
+                // As wide as the button.
+                ui.set_min_width(r.rect.width() - egui::Frame::popup(ui.style()).total_margin().sum().x);
+                self.generate_menu(ui);
+            });
         });
     }
 

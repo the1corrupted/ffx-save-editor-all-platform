@@ -4,7 +4,7 @@ use super::*;
 use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
 use crate::warnings::{self, Fix};
-use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, Rect, TouchPhase};
 use ffx_core::{equipment as eq, sphere};
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
@@ -445,7 +445,10 @@ fn swaps(t: &mut Test) -> Vec<Rect> {
 fn offered(t: &mut Test, picker: Pos2) -> Vec<String> {
     let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
     t.tap(picker);
-    let mut new: Vec<_> = t.shown().into_iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
+    let mut new = t.shown();
+    // Long lists scroll.
+    new.append(&mut t.hidden);
+    let mut new: Vec<_> = new.into_iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
     new.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
     t.tap(picker);
     new.into_iter().map(|t| t.label).collect()
@@ -537,7 +540,7 @@ fn the_mouse_wheel_scrolls_the_party_order() {
     t.app.chars.party_override = true;
     let before = swaps(&mut t)[0].center();
     // The slots that hold someone are the first three, so their ↔ leave on the left.
-    let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -100.0), modifiers: Default::default() };
+    let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -100.0), phase: TouchPhase::Move, modifiers: Default::default(), source: MouseWheelSource::Wheel };
     t.frame(vec![Event::PointerMoved(before + vec2(60.0, 0.0)), wheel]);
     (0..30).for_each(|_| drop(t.frame(vec![])));
     let after = swaps(&mut t)[0].center();
@@ -553,7 +556,7 @@ fn a_name_still_being_typed_can_be_undone() {
     // The name's box is in the row above.
     let found = (0..60).map(|i| pos2(heading.left() - 200.0 + 10.0 * i as f32, heading.top() - 24.0)).find(|&at| {
         t.tap(at);
-        t.ctx.wants_keyboard_input()
+        t.ctx.egui_wants_keyboard_input()
     });
     assert!(found.is_some(), "the box");
     t.frame(vec![Event::Text("X".into())]);
