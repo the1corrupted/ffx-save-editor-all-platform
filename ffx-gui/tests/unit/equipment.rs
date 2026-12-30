@@ -84,7 +84,7 @@ fn worn(save: &Save, armor: bool) -> usize {
     save.u8(eq::worn_offset(0, armor)).unwrap() as usize
 }
 
-/// The (?) is only beside a chosen ability, and what it says only shows on hover.
+/// The question mark is only beside a chosen ability, and what it says only shows on hover.
 #[test]
 fn an_ability_explains_itself_on_hover() {
     let mut save = later();
@@ -93,7 +93,7 @@ fn an_ability_explains_itself_on_hover() {
         eq::set_auto_ability(&mut save, armor, slot, tables::find_name(tables::AUTO_ABILITIES, name).unwrap()).unwrap();
     }
     let mut t = selected(&save, armor);
-    let marks = t.places("(?)");
+    let marks = t.places("?");
     let lines: Vec<_> = (1..=4).map(|i| t.places(&format!("Ability {i}"))[0].center().y).collect();
     let marked: Vec<_> = lines.iter().map(|&y| marks.iter().filter(|m| m.y_range().contains(y)).count()).collect();
     assert_eq!(marked, [1, 0, 1, 0]);
@@ -120,7 +120,7 @@ fn delete_empties_the_slot() {
     assert_eq!(t.app.status, format!("Deleted {name}"));
     // An empty slot has nothing to delete, and gets no warnings about its zeros.
     assert!(!t.has("Delete"));
-    assert!(t.places("(?)").is_empty() && t.texts().contains(&"0 used, 0 empty".to_string()));
+    assert!(t.places("?").is_empty() && t.texts().contains(&"0 used, 0 empty".to_string()));
     t.undo();
     assert!(t.app.opened().bytes() == start.bytes() && t.has("Delete"));
 }

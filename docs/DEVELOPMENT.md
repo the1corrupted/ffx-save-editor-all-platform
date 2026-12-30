@@ -67,10 +67,11 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 
 ### Windows, X11 and renderers
 
-* **Wayland:** `startup.rs` opens the window through X11 if `DISPLAY` is set, and starts over on Wayland if that fails.
-  `FFX_WINDOW_SYSTEM=wayland` skips X11. The reason is drag and drop: winit 0.30 has no file drops on Wayland. Listening for them
-  beside winit doesn't work either: KWin 5.27 to at least 6.4 tells only an app's first `wl_data_device` about a drag, and
-  that one belongs to egui's clipboard. Try Wayland again once eframe uses a winit that reports drops there.
+* **Wayland:** the window opens on Wayland where the desktop runs it. If that fails and `DISPLAY` is set, `startup.rs` starts over
+  through X11. An empty `WAYLAND_DISPLAY` does that from the start. There is no drag and drop on Wayland, and the first screen doesn't
+  offer it: winit 0.30 has no file drops there. Listening for them beside winit doesn't work either: KWin 5.27 to at least 6.4 tells
+  only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. `takes_drops` can go once eframe uses
+  a winit that reports drops there.
 * **Renderer:** on Windows the app draws with Direct3D 12 (through wgpu), and starts over once with OpenGL if that fails.
   Elsewhere OpenGL comes first, then wgpu. `FFX_RENDERER=glow` or `FFX_RENDERER=wgpu` picks one. If neither works, an error box
   says why, and the error goes to `ffx-save-editor-error.log` in the temp folder.
@@ -129,7 +130,10 @@ Text has three sizes, set in `startup.rs` from the constants in `widgets.rs`: sm
 Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the sphere grid has other sizes, as its text follows the zoom.
 
 One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
-`.strong()` is only brighter. `text.rs` checks the sizes and that no colored text is italic.
+`.strong()` is only brighter. Headings in a menu are the exception: `widgets::menu_heading` draws gray text twice to make it bold. `text.rs` checks the sizes and that no colored text is italic.
+
+Help has the normal text color, or gray for a note. Only "sphere grid" stands out in it, in the blue of the Sphere Grid button: use `on_hover_help`
+and `widgets::help_text` for text that can name it. `no_text_stays_english` fails if it finds one without.
 
 ### Languages
 
@@ -677,10 +681,13 @@ and ffx-rust for the settings, counters, airship places and Jecht's Spheres, ffx
 * **Name:** up to 16 characters, one byte each, in a fixed 20-byte slot from 25484. A rename also clears the slot's "default name" mark
   (see [Save language](#save-language)).
 * **Stats card:** current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison % and affection, grouped as in `edit::STAT_GROUPS`.
+  Without Advanced Override it leaves out what never matters (`edit::is_useful_stat`). In 164 saves the poison damage is 25 for everyone but one aeon of a downloaded PS2 save, and an
+  aeon's AP, total AP and battles fought are always 0. So are an aeon's sphere levels, unless an editor's Max Stats set them.
 * **Abilities:** the 85 of the sphere grid, see [Abilities and nodes](#abilities-and-nodes).
 * **Overdrive modes:** those the character can learn, with their counters (`edit::listed_overdrive_modes`). A counter falls to 0, and a mode is
   learned exactly when it is 0. Picking the mode in use learns it, and picking another one takes that back (`Counts::pick`). Advanced Override
   also offers the ids from 17 on. 17 to 19 have a learned bit, whose counter stays 65535, and 20 to 22 have neither.
+  The hover text says how a mode fills the gauge, in the game's own words from its `menu_txt.bin` (`overdrive_modes::about`).
 
 ### Party order
 
@@ -779,6 +786,11 @@ game, which adds each one.
 * **The part before the bonus** is worked out by `aeon::OwnStats` as the game does it, from Yuna's stats and the number of battles. The tables are
   from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
   game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's.
+  The question mark beside each stat has the save's numbers (`aeon::Origin`), and Help explains the steps. Advanced Override makes it a field.
+* **A base typed in** (`aeon::set_base`) goes into the stored total, the only place there is for it, and the bonus stays. The game works the total
+  out again when it loads the save. A total that isn't what Yuna and the bonus give counts as typed in: with the
+  override the tab shows it (`OwnStats::as_stored`), and nothing but Max Stats replaces it. All other totals follow edits of Yuna's stats and the
+  battles (`aeon::follow_yuna`), so that they don't pass for typed ones.
 * **Not confirmed**, from the FAQ alone: the 17 battle rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP over 999 add nothing.
 * **HP +% on Yuna's armor doesn't count:** a PS2 save after 1,245 battles, where she wears HP +45%, stores all 90 stats (without Luck) for
   her 8,875 HP without it. The other saves come out the same either way. MP +% is left out too, but no save shows it.
@@ -880,7 +892,7 @@ They are 1, 16 and 3 on nearly all party gear, armor too, so they are locked unt
   equipment naming rules, and the lists show only the item's type unless "Show all abilities" is ticked. A stored one that doesn't fit gets a gray
   warning and is never changed. No Encounters fits both types, and so does Magic Counter, because one shop sells a shield with it. No AP and
   Aeon Immunities, and all gear of Seymour, the aeons and the Magus Sisters, are never flagged.
-* **What they do:** the (?) beside an ability shows `ability_types::about`, which is the game's own English text from
+* **What they do:** the question mark beside an ability shows `ability_types::about`, which is the game's own English text from
   `a_ability.bin` (`ability_types/about.rs`). Capture and Aeon Immunities have none there, so theirs are the editor's.
 * **Twice on one item:** the lists leave out what the item's other slots hold. A save that has one twice gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)
@@ -993,6 +1005,8 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
 
 | Address | Meaning |
 |---|---|
+| 715.0 | the owner has explained the arena. Without it he starts from there, even with 715.3 set |
+| 715.1 | you agreed to catch fiends for him. If you turn him down, only 715.0 is set and he asks again |
 | 715.3, 698.6 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
 | 716.0-719.3 | area and species creations made, so the owner doesn't make them again. 719.0 isn't used |
 | 720.0-720.7 | the same for the original creations: Earth Eater, Greater Sphere, Catastrophe, Th'uban, Neslug, Ultima Buster, Shinryu, Nemesis |
@@ -1004,7 +1018,8 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
   their lengths match.
 * **Chapter Skip** leaves all of these as they are. Up to 0.2 it copied 715 to 720 but not 16972 to 17110, so the owner believed he had made
   creations that can't be fought. `arena::repair` turns their bits off again in such a save.
-* **New Game+** clears 698.6 and 715 to 720 and keeps the rest.
+* **New Game+** clears 698.6 and 715 to 720 and keeps the rest. So creations made before are still on the list to fight while the owner's switch is
+  off. That isn't an error: he makes them once more, with the reward. `arena::half_unlocked` only finds the other way round.
 * **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
@@ -1278,7 +1293,7 @@ Written by a skip:
 | 5-11, 24-25, 30 | load screen, including the place name |
 | 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
 | 556-4651 | story progress (3116), story, area, chest and side quest flags, except 715-720 (see [Monster Arena](#monster-arena)) and what `chapter::keep` puts back, see below |
-| 4652-7211 | blitzball; kept if both saves are at story 610 or later |
+| 4652-7211 | blitzball; kept if both saves are at story 610 or later, along with the team sizes at 3252-3257 |
 | 15768-15787 | party order |
 | 22072 + 148 per character | who has joined, except Anima, Yojimbo and the Magus Sisters |
 | 25604, 25704 | Rikku's and Shiva's names, see below |

@@ -1,8 +1,9 @@
 //! Sphere grid editor, opened as its own window from the top bar.
 
+use crate::status_bar::OrTell;
 use crate::pending::{Pending, Unlock};
 use crate::sphere_map::{self, ring, Map, Menu, Press};
-use crate::widgets::{self, card, offset_tip, Combo, ACCENT, MUTED, WARN};
+use crate::widgets::{self, card, offset_tip, Combo, HelpText, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, RichText, Ui, Vec2};
 use ffx_core::abilities;
 use ffx_core::edit::{self, CHARACTERS};
@@ -132,7 +133,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
     st.ensure_map(grid);
     st.pending.prune(save);
 
-    egui::TopBottomPanel::top("sg_top").show_inside(ui, |ui| {
+    egui::Panel::top("sg_top").show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr!("{grid} grid", grid = grid.name())).heading().color(ACCENT));
             ui.label(RichText::new(trn!(grid.node_count(), "{n} node", "{n} nodes", n = grid.node_count())).color(MUTED));
@@ -171,7 +172,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         }
     });
 
-    egui::TopBottomPanel::bottom("sg_pending").show_inside(ui, |ui| {
+    egui::Panel::bottom("sg_pending").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let has = !st.pending.is_empty();
@@ -181,7 +182,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
                 st.pending.discard(save);
                 st.msg.clear();
                 // An ability whose node was only pending may be left without it.
-                abilities::sync(save).ok();
+                abilities::sync(save).or_tell(ui.ctx());
             }
             ui.separator();
             if ui.button(tr("Clean empty nodes")).on_hover_text(tr("Clear character bits on empty nodes as the game leaves them")).clicked() {
@@ -197,7 +198,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         ui.add_space(4.0);
     });
 
-    egui::SidePanel::right("sg_side").resizable(true).default_width(330.0).show_inside(ui, |ui| {
+    egui::Panel::right("sg_side").resizable(true).default_size(330.0).show(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             positions_card(ui, st, save);
             ui.add_space(8.0);
@@ -207,7 +208,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         });
     });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         sphere_map::show(ui, st, save);
     });
 }
@@ -267,9 +268,9 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
         let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
         if r.clicked() {
             let old = save.clone();
-            f(save).ok();
+            f(save).or_tell(ui.ctx());
             st.pending.yield_to(&old, save);
-            ui.close_menu();
+            ui.close();
         }
     };
     ui.label(RichText::new(tr!("{who} only", who = tr(NAMES[ch]))).small().color(MUTED));
@@ -290,7 +291,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
     ui.separator();
     ui.label(RichText::new(tr("Grid contents")).small().color(MUTED));
     let reset = ui.add_enabled(changed, egui::Button::new(tr("Reset All Nodes")));
-    let reset = reset.on_hover_text(tr("Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."));
+    let reset = reset.on_hover_help(tr("Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."));
     let reset = reset.on_disabled_hover_text(tr("Every node already has what it starts the game with.")).clicked();
     run(ui, tr("Max Sphere Grid"), tr("Fills every node that isn't an ability with +4 stats"), &mut |s| sphere::max_sphere_grid(s));
     run(ui, tr("Maximize All Stat Nodes"), "", &mut |s| sphere::maximize_stat_nodes(s));
@@ -312,11 +313,11 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
     }
     if reset {
         st.msg = st.pending.reset(save).err().unwrap_or_default();
-        ui.close_menu();
+        ui.close();
     }
     if let Some(chars) = clear {
         chars.for_each(|c| st.pending.clear_trails(save, c));
-        ui.close_menu();
+        ui.close();
     }
 }
 

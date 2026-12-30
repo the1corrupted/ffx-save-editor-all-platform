@@ -3,9 +3,9 @@
 use crate::history::Snapshot;
 use crate::tests::fixtures;
 use crate::App;
-use eframe::egui::{self, accesskit, pos2, vec2, Event, FullOutput, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, Vec2};
+use eframe::egui::{self, accesskit, pos2, vec2, Event, FullOutput, Id, Key, LayerId, Modifiers, Order, PointerButton, Pos2, RawInput, Rect, Role, Shape, Vec2, ViewportId};
 use ffx_core::save::Save;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
@@ -79,6 +79,7 @@ impl App {
 /// Something on screen that reacts to a click.
 pub struct Target {
     pub id: accesskit::NodeId,
+    /// Empty for a field, a box with a list or a row of a table.
     pub label: String,
     pub rect: Rect,
 }
@@ -104,11 +105,18 @@ pub fn texts(shapes: &[egui::epaint::ClippedShape]) -> Vec<(String, Rect)> {
     shapes.iter().filter_map(text).collect()
 }
 
+/// Draw a frame. The textures in it are for a window to paint, and egui insists that they aren't just dropped.
+pub fn run(ctx: &egui::Context, input: RawInput, add: impl FnMut(&mut egui::Ui)) -> FullOutput {
+    let mut out = ctx.run_ui(input, add);
+    out.textures_delta.clear();
+    out
+}
+
 /// Draw one part of the app by itself.
 pub fn draw(ctx: &egui::Context, size: Vec2, events: Vec<Event>, mut add: impl FnMut(&mut egui::Ui)) -> FullOutput {
     let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), events, ..Default::default() };
-    ctx.run(input, |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| add(ui));
+    run(ctx, input, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| add(ui));
     })
 }
 
@@ -117,6 +125,10 @@ pub struct Test {
     pub folder: Folder,
     pub ctx: egui::Context,
     pub app: App,
+    /// The size of the window.
+    pub screen: Rect,
+    /// What could be clicked in the last frame if it were scrolled into view.
+    pub hidden: Vec<Target>,
 }
 
 impl Test {
@@ -141,7 +153,7 @@ impl Test {
     pub fn nothing_open(files: &[(&str, &[u8])]) -> Test {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        Test { folder: Folder::new(files), ctx, app: App::empty() }
+        Test { folder: Folder::new(files), ctx, app: App::empty(), screen: SCREEN, hidden: vec![] }
     }
 
     pub fn open(&mut self, name: &str) {
@@ -150,7 +162,7 @@ impl Test {
 
     /// Draw a frame, whatever it takes in and gives out.
     pub fn run(&mut self, input: RawInput) -> FullOutput {
-        self.ctx.run(input, |ctx| self.app.frame(ctx))
+        run(&self.ctx, input, |ui| self.app.frame(ui))
     }
 
     /// Draw a frame, and return what can be clicked in it.
@@ -160,13 +172,20 @@ impl Test {
 
     /// `frame`, with everything it drew.
     pub fn frame_with_shapes(&mut self, events: Vec<Event>) -> (Vec<Target>, Vec<egui::epaint::ClippedShape>) {
-        let out = self.run(RawInput { screen_rect: Some(SCREEN), events, focused: true, ..Default::default() });
+        let out = self.run(RawInput { screen_rect: Some(self.screen), events, focused: true, ..Default::default() });
         let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
+        let visible: HashMap<_, _> = self.ctx.viewport(|v| v.prev_pass.widgets.layers().flat_map(|(_, all)| all).map(|w| (w.id.accesskit_id(), w.interact_rect)).collect());
         let target = |(id, n): (accesskit::NodeId, accesskit::Node)| {
             let rect = bounds(&n).filter(|_| n.supports_action(accesskit::Action::Click) && !n.is_disabled())?;
-            Some(Target { id, label: n.label().unwrap_or_default().to_string(), rect })
+            // egui names a field after its hover text. Here only what shows its own name has one.
+            let named = matches!(n.role(), Role::Button | Role::CheckBox | Role::RadioButton | Role::Link);
+            Some(Target { id, label: n.label().filter(|_| named).unwrap_or_default().to_string(), rect })
         };
-        let targets = nodes.into_iter().filter_map(target).filter(|t| SCREEN.contains(t.rect.center())).collect();
+        let mut targets: Vec<Target> = nodes.into_iter().filter_map(target).filter(|t| self.screen.contains(t.rect.center())).collect();
+        // From the top, then from the left. egui lists them in any order.
+        // What is scrolled out of sight can be under something else.
+        self.hidden = targets.extract_if(.., |t| !visible.get(&t.id).is_some_and(|r| r.contains(t.rect.center()))).collect();
+        targets.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()).then(a.rect.left().total_cmp(&b.rect.left())));
         (targets, out.shapes)
     }
 
@@ -174,6 +193,12 @@ impl Test {
     pub fn shown(&mut self) -> Vec<Target> {
         self.frame(vec![]);
         self.frame(vec![])
+    }
+
+    /// Bring one of the extra windows to the front. They are drawn inside the main one here.
+    pub fn raise(&mut self, window: &str) {
+        let id = Id::unique(ViewportId::from_hash_of(window));
+        self.ctx.move_to_top(LayerId::new(Order::Middle, id));
     }
 
     /// Every text on screen.
@@ -255,13 +280,13 @@ impl Test {
 
     /// Every text on screen while the mouse rests here.
     pub fn pointing_at(&mut self, at: Pos2) -> String {
-        let delay = self.ctx.style().interaction.tooltip_delay;
-        self.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        let delay = self.ctx.global_style().interaction.tooltip_delay;
+        self.ctx.global_style_mut(|s| s.interaction.tooltip_delay = 0.0);
         // As a mouse moves: egui waits until it has, and then until it rests.
         (0..5).for_each(|i| drop(self.frame(vec![Event::PointerMoved(at + vec2(i as f32 - 4.0, 0.0))])));
         (0..20).for_each(|_| drop(self.frame(vec![])));
         let texts = self.texts().join("\n");
-        self.ctx.style_mut(|s| s.interaction.tooltip_delay = delay);
+        self.ctx.global_style_mut(|s| s.interaction.tooltip_delay = delay);
         texts
     }
 }

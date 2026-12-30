@@ -67,9 +67,9 @@ fn tidus_alone_sets_the_pace_before_wakka_joins() {
 #[test]
 fn goals_rise_past_the_cap_and_never_fall() {
     let mut capped = later();
-    for c in 0..PARTY {
-        capped.characters[c].sphere_levels_used = SPENT_CAP as u8;
-        capped.characters[c].sphere_level = 0;
+    for c in &mut capped.characters[..PARTY] {
+        c.sphere_levels_used = SPENT_CAP as u8;
+        c.sphere_level = 0;
     }
     let mut more = capped.clone();
     for node in more.nodes.iter_mut().filter(|n| sphere_for(n.kind).is_some() && n.activated.0[0] == 0).take(10) {

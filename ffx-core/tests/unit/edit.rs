@@ -356,3 +356,18 @@ fn yojimbo_and_the_sisters_have_fixed_abilities() {
     let fixed: Vec<_> = (0..CHARACTER_COUNT).filter(|&ch| has_fixed_abilities(ch)).map(|ch| CHARACTERS[ch]).collect();
     assert_eq!(fixed, ["Yojimbo", "Cindy", "Sandy", "Mindy"]);
 }
+
+/// What the editor hides for an aeon is 0 for all of them in the game's own saves, and the poison damage is 25 for everyone.
+#[test]
+fn stats_that_are_not_useful_never_change() {
+    for s in [early(), later()] {
+        for ch in 0..CHARACTER_COUNT {
+            for stat in CHARACTER_STATS.iter().filter(|stat| !is_useful_stat(ch, stat)) {
+                let want = if *stat == POISON_DAMAGE { 25 } else { 0 };
+                assert_eq!(read_stat(&s, stat, ch), Ok(want), "{} of {ch}", stat.label);
+            }
+        }
+    }
+    let hidden = |ch| CHARACTER_STATS.iter().filter(|s| !is_useful_stat(ch, s)).count();
+    assert_eq!([0, SEYMOUR, FIRST_AEON, CHARACTER_COUNT - 1].map(hidden), [1, 1, 6, 6]);
+}

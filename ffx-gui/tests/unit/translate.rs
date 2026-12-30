@@ -1,6 +1,7 @@
 //! Every text the app shows has to go through a language pack. These tests run the whole app in a made-up language,
 //! click and point at everything, and look for text that is still English.
 
+use eframe::egui::epaint::text::ByteRangeExt;
 use crate::tests::app::{click, key, Target, Test, SCREEN};
 use crate::tests::write::{NOT_CLICKED, VIEWS};
 use crate::warnings::tests::odd_save;
@@ -67,6 +68,27 @@ fn texts(shape: &Shape, out: &mut BTreeSet<String>) {
     }
 }
 
+/// Every mention of the sphere grid in text with the normal color has to stand out (`widgets::help_text`). Names such as
+/// "Sphere Grid (Standard)" have capitals.
+fn check_highlights(shape: &Shape) {
+    match shape {
+        Shape::Vec(list) => list.iter().for_each(check_highlights),
+        Shape::Text(t) => {
+            let job = &t.galley.job;
+            for s in job.sections.iter().filter(|s| s.format.color == egui::Color32::PLACEHOLDER) {
+                let text = back(s.byte_range.slice(&job.text));
+                // Lists aren't help: "485 sphere grid" in the changes, and what Details found in the file.
+                if text.starts_with("sphere grid: ") {
+                    continue;
+                }
+                let named = text.match_indices("sphere grid").any(|(i, _)| !text[..i].trim_end().ends_with(|c: char| c.is_ascii_digit()));
+                assert!(!named, "use help_text or on_hover_help: {text}");
+            }
+        }
+        _ => {}
+    }
+}
+
 /// The app with one part of it on screen, and every text it has shown.
 struct Crawl {
     t: Test,
@@ -76,9 +98,9 @@ struct Crawl {
 impl Crawl {
     /// Nothing open yet, in a folder with two of the game's saves and an odd one.
     fn new() -> Crawl {
-        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd_save().bytes())]);
+        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", odd_save().bytes())]);
         // Hover texts come up at once.
-        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        t.ctx.global_style_mut(|s| s.interaction.tooltip_delay = 0.0);
         Crawl { t, seen: Default::default() }
     }
 
@@ -91,7 +113,10 @@ impl Crawl {
 
     fn frame(&mut self, events: Vec<Event>) -> Vec<Target> {
         let (targets, shapes) = self.t.frame_with_shapes(events);
-        shapes.iter().for_each(|s| texts(&s.shape, &mut self.seen));
+        shapes.iter().for_each(|s| {
+            texts(&s.shape, &mut self.seen);
+            check_highlights(&s.shape);
+        });
         targets
     }
 
@@ -109,7 +134,7 @@ impl Crawl {
     fn click(&mut self, pos: egui::Pos2) -> Vec<Target> {
         self.point(pos);
         self.frame(click(pos).into());
-        if self.t.ctx.wants_keyboard_input() {
+        if self.t.ctx.egui_wants_keyboard_input() {
             let [down, up] = key(Modifiers::NONE, Key::Enter);
             self.frame(vec![Event::Text("7".into()), down, up]);
         }
@@ -266,10 +291,10 @@ impl App {
     }
 }
 
-/// What stays as it is in every language: names of files, numbers in hex, and names that come from the save.
+/// What stays as it is in every language: names of files and keys, numbers in hex, and names that come from the save.
 fn stays(word: &str) -> bool {
     let word = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-    word.starts_with("0x") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || ["Pc", "Ps2Raw"].contains(&word) || edit::CHARACTERS.contains(&word)
+    word.starts_with("0x") || word.starts_with("Ctrl+") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || ["Pc", "Ps2Raw"].contains(&word) || edit::CHARACTERS.contains(&word)
 }
 
 /// If this fails, the text it lists doesn't go through `tr`, or the templates don't have it. The names of characters

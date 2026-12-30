@@ -1,13 +1,14 @@
 //! Tests of `ffx-gui/src/files.rs`, with the questions the app asks before it goes on and the first screen.
 
 use super::*;
-use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::first_screen::{DROP_OR_OPEN, GENERATE, ONLY_OPEN, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
-use crate::tests::app::Test;
+use crate::tests::app::{key, Test};
 use crate::tests::fixtures::{later, EARLY, LATER};
 use eframe::egui;
 use ffx_core::{edit, misc::GIL_FIELD};
+use std::sync::Arc;
 
 /// An unsaved edit, and a pending sphere grid change.
 fn edit_and_toggle(app: &mut App) {
@@ -357,6 +358,20 @@ fn saving_over_a_changed_file_asks_first() {
     }
 }
 
+/// A file dropped on the window.
+#[derive(Debug)]
+struct Dropped(PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
+
 /// Everything else that handles files: opening, dropping a file on the window, reverting, and quitting
 /// without saving.
 #[test]
@@ -365,8 +380,8 @@ fn opening_reverting_and_quitting_write_nothing() {
     damaged[300] ^= 1;
     let mut t = Test::nothing_open(&[("ffx_012", LATER), ("ffx_000", EARLY), ("other", &damaged)]);
     let drop_file = |t: &mut Test, name: &str| {
-        let file = egui::DroppedFile { path: Some(t.folder.path(name)), ..Default::default() };
-        t.run(egui::RawInput { dropped_files: vec![file], ..Default::default() });
+        let file = Dropped(t.folder.path(name));
+        t.run(egui::RawInput { dropped_files: vec![Arc::new(file)], ..Default::default() });
         assert!(t.folder.untouched(), "dropping {name}");
     };
 
@@ -396,4 +411,48 @@ fn opening_reverting_and_quitting_write_nothing() {
     assert!(t.app.allow_close);
     drop(t.app);
     assert!(t.folder.untouched(), "quitting without saving");
+}
+
+/// Ctrl+Q closes the window, which asks about unsaved edits as its close button does.
+#[test]
+fn ctrl_q_asks_to_close() {
+    let mut t = Test::new();
+    let input = egui::RawInput { events: key(egui::Modifiers::COMMAND, egui::Key::Q).into(), ..Default::default() };
+    let out = t.run(input);
+    let commands = &out.viewport_output[&egui::ViewportId::ROOT].commands;
+    assert!(commands.contains(&egui::ViewportCommand::Close), "{commands:?}");
+}
+
+/// The list under the button on the first screen is as wide as the button.
+#[test]
+fn the_new_save_menu_is_as_wide_as_its_button() {
+    let mut t = Test::nothing_open(&[]);
+    let button = format!("{} ⏷", tr(GENERATE));
+    let at = t.at(&button);
+    t.click(&button);
+    let grid = t.at("Standard Sphere Grid");
+    assert!(grid.width() > at.width() - 40.0 && grid.width() <= at.width(), "{grid} {at}");
+}
+
+/// Advanced Override is a tick box in a menu: the menu stays open for it, and closes for a button.
+#[test]
+fn a_tick_box_leaves_its_menu_open() {
+    let mut t = Test::new();
+    t.click("More ⏷");
+    t.click("Advanced Override");
+    assert!(t.app.chars.advanced_override && t.has("Remove All Abilities"));
+    t.click("Remove All Abilities");
+    assert!(!t.has("Advanced Override"));
+}
+
+/// The first screen offers drag and drop only where the window can take it.
+#[test]
+fn the_first_screen_says_how_to_open_a_save() {
+    let mut t = Test::nothing_open(&[]);
+    for (takes_drops, says) in [(true, DROP_OR_OPEN), (false, ONLY_OPEN)] {
+        t.app.takes_drops = takes_drops;
+        let texts = t.texts();
+        let shown = [DROP_OR_OPEN, ONLY_OPEN].map(|text| texts.iter().any(|shown| *shown == tr(text)));
+        assert_eq!(shown, [says == DROP_OR_OPEN, says == ONLY_OPEN], "{texts:?}");
+    }
 }

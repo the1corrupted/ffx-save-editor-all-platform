@@ -345,7 +345,7 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
     let everyone: Vec<usize> = (0..edit::CHARACTER_COUNT).collect();
     let chapters = chapter::all();
     match which {
-        0 => grid(app, |p, s| _ = characters::max_stats(s, p, &everyone)),
+        0 => grid(app, |p, s| _ = characters::max_stats(s, p, &everyone).unwrap()),
         1 => app.change(actions::get_99_of_every_item),
         3 => grid(app, |p, s| {
             let b = chapters[round % chapters.len()].auto_build(s).unwrap();
@@ -355,7 +355,7 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
             chapters[(37 * round) % chapters.len()].apply(s);
             Ok(())
         }),
-        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2))),
+        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2)).unwrap()),
         6 => app.change(|s| actions::get_all_overdrive_modes_everyone(s, &mut Default::default())),
         7 => app.change(|s| misc::GIL_FIELD.write(s, round as u32)),
         8 => grid(app, |p, s| drop(p.stage(s, |s| sphere::deactivate_all(s, None)).unwrap())),
@@ -549,7 +549,7 @@ fn endurance_in_a_real_window() {
             self.pointer = to;
         }
 
-        fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
             self.frames += 1;
             if self.start.elapsed() > self.time / 10 * self.memory.len() as u32 {
                 self.memory.push(memory("VmRSS"));
@@ -561,7 +561,7 @@ fn endurance_in_a_real_window() {
                 look_around(&mut self.app, self.random.seed.below(1000));
             }
             let start = Instant::now();
-            self.app.frame(ctx);
+            self.app.frame(ui);
             self.slowest = self.slowest.max(start.elapsed());
             if !self.clicking() {
                 self.random.recorded(&self.app, "drawing");
@@ -582,15 +582,15 @@ fn endurance_in_a_real_window() {
                 }
                 assert_same(&self.app.now(), &end, "all the way back and forward");
                 let full = fill(&mut self.app);
-                self.app.frame(ctx);
+                self.app.frame(ui);
                 eprintln!("window: {} frames, the slowest took the app {:?}, {steps} steps left by clicking, {}", self.frames, self.slowest, self.random.report());
                 eprintln!("memory every tenth of the time: {:?} MB", self.memory);
                 eprintln!("memory: {used} MB after all that, {} MB with {full} of the heaviest steps, {} MB at most", memory("VmRSS"), memory("VmHWM"));
                 self.finished.store(true, std::sync::atomic::Ordering::SeqCst);
                 self.app.allow_close = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                ui.send_viewport_cmd(egui::ViewportCommand::Close);
             }
-            ctx.request_repaint();
+            ui.request_repaint();
         }
     }
 

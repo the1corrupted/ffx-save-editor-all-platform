@@ -1,9 +1,10 @@
 //! The text of the whole app: three font sizes, and no italics on colored text. (egui has no bold font: bold text is only brighter, so text with a color can't be bold.)
 
 use crate::widgets::{BIG, NORMAL, SMALL};
-use crate::tests::app::Test;
+use crate::tests::app::{run, Test};
 use crate::tests::write::VIEWS;
 use crate::{characters, help, startup, App};
+use eframe::egui::epaint::text::ByteRangeExt;
 use eframe::egui::{self, Color32, Rect, Shape};
 
 /// Every piece of text in a shape, and the circles.
@@ -18,7 +19,7 @@ fn collect(clip: Rect, shape: &Shape, texts: &mut Vec<(Rect, String, egui::TextF
                 if format.color == Color32::PLACEHOLDER {
                     format.color = t.fallback_color;
                 }
-                texts.push((clip, job.text[s.byte_range.clone()].to_string(), format));
+                texts.push((clip, s.byte_range.slice(&job.text).to_string(), format));
             }
         }
         _ => {}
@@ -43,7 +44,7 @@ fn text_has_three_sizes_and_no_colored_italics() {
         // The windows are drawn over the main one here, and debug builds of egui write on lists that then share an ID.
         t.ctx.options_mut(|o| o.warn_on_id_clash = false);
         // Gives pending sphere grid nodes, unsaved changes and warnings, all of them in color.
-        characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]);
+        characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]).unwrap();
         t.click_start(view);
         for page in ["", "Creations", "Teams", "League & Prizes", "Tournament", "Bosses", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
             if !page.is_empty() {
@@ -72,8 +73,8 @@ fn long_texts_have_three_sizes_too() {
     startup::style(&ctx);
     let shapes = |app: &mut App| {
         let input = || egui::RawInput { screen_rect: Some(Rect::from_min_size(Default::default(), egui::vec2(1600.0, 40_000.0))), ..Default::default() };
-        (0..3).for_each(|_| drop(ctx.run(input(), |ctx| app.frame(ctx))));
-        ctx.run(input(), |ctx| app.frame(ctx)).shapes
+        (0..3).for_each(|_| drop(run(&ctx, input(), |ui| app.frame(ui))));
+        run(&ctx, input(), |ui| app.frame(ui)).shapes
     };
     let mut app = App::empty();
     app.show_about = true;

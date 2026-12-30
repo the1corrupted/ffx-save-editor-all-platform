@@ -92,7 +92,7 @@ fn a_technique_stays_in_its_slot_while_the_slot_is_closed() {
     let below = t.at("Max level");
     let shown = t.shown();
     let fields = shown.iter().filter(|t| t.label.is_empty() && t.rect.width() < 50.0).map(|t| t.rect);
-    let near = fields.filter(|r| r.left() > below.right() && r.left() < below.right() + 100.0 && (below.top() - 150.0..below.top()).contains(&r.top()));
+    let near = fields.filter(|r| r.left() > below.right() && r.left() < below.right() + 100.0 && (below.top() - 160.0..below.top()).contains(&r.top()));
     let level = near.min_by(|a, b| a.top().total_cmp(&b.top())).expect("the level").center();
     for (typed, slots, what) in [("3", 1, "opened"), ("2", 0, "closed"), ("12", 3, "past level 1"), ("20", 4, "past level 2")] {
         t.tap(level);

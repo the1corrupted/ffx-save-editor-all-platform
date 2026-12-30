@@ -1,6 +1,6 @@
 //! The bar at the bottom: the last message, and what a save would change.
 
-use crate::widgets::{ACCENT, MUTED, WARN};
+use crate::widgets::{MUTED, WARN};
 use crate::{characters, App};
 use eframe::egui::{self, RichText};
 use ffx_core::changes::Changes;
@@ -9,6 +9,9 @@ use ffx_core::translate::tr;
 impl App {
     /// Draw the bar. A click on the changes opens the full list.
     pub fn status_bar(&mut self, ui: &mut egui::Ui, changes: &Changes) {
+        if let Some(why) = ui.data_mut(|d| d.remove_temp::<String>(failed_edit())) {
+            self.status = tr!("Could not make that change: {why}", why);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(RichText::new(tr("Saving applies the Editor stamp")).small().color(MUTED));
             if !changes.is_empty() && !self.status.is_empty() {
@@ -44,6 +47,29 @@ impl App {
     }
 }
 
+/// Where an edit that failed waits for the bar.
+fn failed_edit() -> egui::Id {
+    egui::Id::unique("failed edit")
+}
+
+/// For the edits behind fields and buttons. What can't work is mostly not offered, so an error here is rare, but a click
+/// that does nothing should say why.
+pub trait OrTell<T> {
+    /// The value, or `None` after passing the error on to the bar at the bottom.
+    fn or_tell(self, ctx: &egui::Context) -> Option<T>;
+}
+
+impl<T> OrTell<T> for Result<T, String> {
+    fn or_tell(self, ctx: &egui::Context) -> Option<T> {
+        self.map_err(|why| {
+            ctx.data_mut(|d| d.insert_temp(failed_edit(), why));
+            // The bar may be drawn already, and in another window.
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
+        })
+        .ok()
+    }
+}
+
 /// How many changes of one kind the bar at the bottom names on hover.
 const NAMED_ON_HOVER: usize = 12;
 
@@ -61,7 +87,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
                     ui.label(RichText::new(names).color(MUTED));
                 });
             }
-            ui.label(RichText::new(tr("Click for the full list.")).small().color(ACCENT));
+            ui.label(RichText::new(tr("Click for the full list.")).small());
         })
         .clicked()
     })
@@ -72,7 +98,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
 /// sits, and shows in full on hover.
 fn status_line(ui: &mut egui::Ui, status: &str, room: f32) {
     let font = egui::TextStyle::Small.resolve(ui.style());
-    let shown = elide_middle(status, |t| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
+    let shown = elide_middle(status, |t| ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
     let r = ui.label(RichText::new(&shown).small());
     if shown != status {
         r.on_hover_text(status);

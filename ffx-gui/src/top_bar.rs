@@ -4,7 +4,7 @@
 use crate::first_screen::GENERATE_TIP;
 use crate::history::{self, Move};
 use crate::save_check::Write;
-use crate::widgets::{self, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, HelpText, ACCENT, MUTED, OK, WARN};
 use crate::{characters, help, misc_tab, warnings, App, Tab};
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::language::{self, Language};
@@ -43,7 +43,7 @@ impl App {
                     // Selected: filled accent. Others: outlined chips that light up on hover, so
                     // they read as clickable tabs rather than labels.
                     let b = if selected {
-                        egui::Button::new(text.color(Color32::WHITE)).fill(ACCENT.linear_multiply(0.55)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
+                        egui::Button::new(text.color(Color32::WHITE)).fill(ACCENT.gamma_multiply(0.81)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
                     } else {
                         egui::Button::new(text.color(Color32::from_gray(200))).fill(Color32::from_rgb(38, 42, 52)).stroke(egui::Stroke::new(1.0_f32, Color32::from_gray(90)))
                     }
@@ -72,15 +72,12 @@ impl App {
         if has {
             let r = ui.menu_button(format!("{} ⏷", tr("New")), |ui| {
                 self.generate_menu(ui);
-                if ui.ui_contains_pointer() && ui.input(|i| i.pointer.primary_clicked()) {
-                    ui.close_menu();
-                }
             });
             r.response.on_hover_text(tr(GENERATE_TIP));
         }
         let can_save = has && !self.save_locked();
         let dirty = self.unsaved();
-        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
+        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_help(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
             self.request_write(ui.ctx(), Write::Save);
         }
         if ui.add_enabled(can_save, egui::Button::new(tr("Save As…"))).clicked() {
@@ -92,7 +89,7 @@ impl App {
                 for p in EXPORT_TARGETS {
                     let label = if p.verified() { p.name().to_string() } else { tr!("{platform}  (unverified)", platform = p.name()) };
                     if ui.add_enabled(Some(p) != from, egui::Button::new(label)).clicked() {
-                        ui.close_menu();
+                        ui.close();
                         self.request_write(ui.ctx(), Write::Export(p));
                     }
                 }
@@ -212,7 +209,7 @@ impl App {
         if let Some((txt, color, tip)) = state {
             let r = pill(ui, txt, color);
             if let Some(tip) = tip {
-                r.on_hover_text(tip);
+                r.on_hover_help(tip);
             }
         }
         if ui.button(tr("Details")).on_hover_text(tr("About this file, its unsaved changes, and what differs from another save")).clicked() {
@@ -251,7 +248,7 @@ impl App {
 
 fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
     egui::Frame::new()
-        .fill(c.linear_multiply(0.18))
+        .fill(c.gamma_multiply(0.45))
         .stroke(egui::Stroke::new(1.0_f32, c))
         .corner_radius(10.0)
         .inner_margin(egui::Margin::symmetric(8, 2))

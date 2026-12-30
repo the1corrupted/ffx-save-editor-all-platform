@@ -604,8 +604,7 @@ fn fix_look_and_name(save: &mut Save, record: usize) -> Result<bool, String> {
             changed = true;
         }
     }
-    if name_is_armor(&r).is_some_and(|a| a != armor) {
-        let t = r.name_table().expect("name_is_armor needs a table");
+    if let Some(t) = r.name_table().filter(|_| name_is_armor(&r).is_some_and(|a| a != armor)) {
         set_name(save, record, &t[if armor { FIRST_ARMOR_NAME as usize } else { 0 }])?;
         changed = true;
     }

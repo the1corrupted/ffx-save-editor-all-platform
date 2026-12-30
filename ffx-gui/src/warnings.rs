@@ -1,8 +1,9 @@
 //! The ⚠ menu at the right end of the open save's row: everything the app finds odd in the save, in one list.
 //! Most of it is also marked beside its field. Nothing here changes the save until a button is clicked.
 
-use crate::widgets::{self, REVIEW, WARN};
+use crate::widgets::{self, HelpText, REVIEW, WARN};
 use crate::{characters, equipment, items, App, Tab};
+use eframe::egui::containers::menu::{MenuButton, MenuConfig};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use ffx_core::abilities;
 use ffx_core::actions::{self, StatFix};
@@ -307,7 +308,7 @@ pub fn mark_stat(ui: &mut Ui, save: &Save, ch: usize, stat: &Stat, why: &TooHigh
         TooHigh::Now(_) => widgets::review(ui, &text),
         TooHigh::Sum(_) | TooHigh::NodesAlone(_) => widgets::caution(ui, &tip),
         TooHigh::Recommended(_) => {
-            ui.label(RichText::new("⚠").small().color(REVIEW)).on_hover_text(tip);
+            ui.label(RichText::new("⚠").small().color(REVIEW)).on_hover_help(tip);
         }
     }
 }
@@ -597,10 +598,10 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
     }
     let level = |soft: bool| if soft { REVIEW } else { WARN };
     let button = egui::Button::new(RichText::new("⚠ ⏷").color(Color32::BLACK)).fill(level(list.iter().all(|w| w.soft)));
-    // egui hands on what the closure returns only when the menu closes, so the click comes out this way.
-    let (mut action, mut open) = (None, false);
-    let r = egui::menu::menu_custom_button(ui, button, |ui| {
-        open = true;
+    let mut action = None;
+    // Clicks in the list don't close it by themselves: after a fix it stays open for the next one.
+    let keep_open = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    let (r, open) = MenuButton::from_button(button).config(keep_open).ui(ui, |ui| {
         ui.set_width(TEXT_W + FIX_W + 2.0 * ui.spacing().item_spacing.x);
         // Menus take the padding away.
         ui.spacing_mut().button_padding = egui::vec2(8.0, 5.0);
@@ -611,7 +612,7 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
                     ui.allocate_ui_with_layout(egui::vec2(TEXT_W, 0.0), Layout::top_down_justified(Align::Min), |ui| {
                         let color = level(w.soft);
                         let r = ui.add(egui::Button::new(RichText::new(&w.text).color(color)).wrap());
-                        let r = if w.tip.is_empty() { r } else { r.on_hover_text(&w.tip) };
+                        let r = if w.tip.is_empty() { r } else { r.on_hover_help(&w.tip) };
                         if r.clicked() {
                             action = Some(Action::Go(w.place.clone()));
                         }
@@ -619,20 +620,19 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
                     if let Some(fix) = w.fix {
                         // Menus draw buttons without a background; these should stand out from the text.
                         let b = egui::Button::new(RichText::new(fix.label()).color(Color32::BLACK)).fill(level(w.soft)).min_size(egui::vec2(FIX_W, 0.0));
-                        if ui.add(b).on_hover_text(fix.tip(save)).clicked() {
+                        if ui.add(b).on_hover_help(fix.tip(save)).clicked() {
                             action = Some(Action::Fix(fix));
                         }
                     }
                 });
             }
         });
-        // After a fix the list stays open for the next one.
         if matches!(action, Some(Action::Go(_))) || (action.is_some() && list.len() == 1) {
-            ui.close_menu();
+            ui.close();
         }
     });
-    if !open {
-        r.response.on_hover_text(button_tip(list));
+    if open.is_none() {
+        r.on_hover_help(button_tip(list));
     }
     action
 }

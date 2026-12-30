@@ -9,6 +9,9 @@ use ffx_core::session::Session;
 use ffx_core::translate::{msg, tr};
 use std::path::{Path, PathBuf};
 
+/// How to open a save, where files can be dropped on the window and where they can't.
+pub const DROP_OR_OPEN: &str = msg!("Drop a Final Fantasy X save here, or use Open…");
+pub const ONLY_OPEN: &str = msg!("Use Open… to pick a Final Fantasy X save");
 /// The shortcuts on the first screen.
 pub const OPEN_SAVES_FOLDER: &str = msg!("Open detected saves folder");
 pub const GENERATE: &str = msg!("Generate me a save");
@@ -27,7 +30,8 @@ impl App {
         let high = widgets::BIG + buttons * (GAP + button.y);
         ui.add_space(((ui.available_height() - high) / 2.0).max(0.0));
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(tr("Drop a Final Fantasy X save here, or use Open…")).heading().color(MUTED));
+            let how = if self.takes_drops { DROP_OR_OPEN } else { ONLY_OPEN };
+            ui.label(RichText::new(tr(how)).heading().color(MUTED));
             if let Some(folder) = self.saves_folder.clone() {
                 ui.add_space(GAP);
                 if ui.add(egui::Button::new(tr(OPEN_SAVES_FOLDER)).min_size(button)).on_hover_text(folder.display().to_string()).clicked() {
@@ -35,18 +39,18 @@ impl App {
                 }
             }
             ui.add_space(GAP);
-            let popup = ui.make_persistent_id(tr(GENERATE));
             let r = ui.add(egui::Button::new(format!("{} ⏷", tr(GENERATE))).min_size(button)).on_hover_text(tr(GENERATE_TIP));
-            if r.clicked() {
-                ui.memory_mut(|m| m.toggle_popup(popup));
-            }
-            egui::popup_below_widget(ui, popup, &r, egui::PopupCloseBehavior::CloseOnClick, |ui| self.generate_menu(ui));
+            egui::Popup::menu(&r).show(|ui| {
+                // As wide as the button.
+                ui.set_min_width(r.rect.width() - egui::Frame::popup(ui.style()).total_margin().sum().x);
+                self.generate_menu(ui);
+            });
         });
     }
 
     /// What a new save can be, in the menu of the button on the first screen and of New in the top bar.
     pub fn generate_menu(&mut self, ui: &mut egui::Ui) {
-        ui.strong(tr("New game"));
+        widgets::menu_heading(ui, tr("New game"));
         ui.label(RichText::new(tr("The game can't change this later:")).small().color(MUTED));
         for grid in new_save::GRIDS {
             if ui.selectable_label(false, tr!("{grid} Sphere Grid", grid = grid.name())).clicked() {
@@ -55,7 +59,7 @@ impl App {
         }
         ui.label(RichText::new(tr("The save will be in English.")).small().color(MUTED));
         ui.separator();
-        ui.strong(tr(NEW_GAME_PLUS));
+        widgets::menu_heading(ui, tr(NEW_GAME_PLUS));
         let open = self.session.as_ref().map(|s| s.path.clone());
         if let Some(path) = &open {
             let name = path.file_name().unwrap_or_default().to_string_lossy();

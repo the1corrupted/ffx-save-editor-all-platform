@@ -1,7 +1,7 @@
 //! Tests of `ffx-gui/src/sphere_window.rs`.
 
 use super::*;
-use crate::tests::app::texts;
+use crate::tests::app::{run, texts};
 use crate::tests::fixtures::later;
 use crate::pending::tests::free_node;
 use crate::sphere_map::{CLICK_ROOM, MAX_ZOOM, MIN_ZOOM};
@@ -88,8 +88,8 @@ impl Screen {
         input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().native_pixels_per_point = Some(self.scale);
         let (st, save) = (&mut self.st, &mut self.save);
         let before = save.bytes().to_vec();
-        self.shapes = self.ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| show(ui, st, save));
+        self.shapes = run(&self.ctx, input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| show(ui, st, save));
         }).shapes;
         assert!(self.save.bytes() == before, "the map changed the save itself");
     }
@@ -331,7 +331,7 @@ fn an_ability_changes_as_a_whole_from_the_map_too() {
                 } else {
                     s.drag(PointerButton::Primary, at, &[]);
                 }
-                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on);
+                crate::characters::set_abilities(&mut page.0, &mut page.1, &[0], std::slice::from_ref(a), on).unwrap();
                 assert!(s.st.pending == page.1 && page.0.bytes() == save.bytes(), "{nodes:?}, menu {by_menu}: {on}");
                 assert!(nodes.iter().all(|&n| s.st.pending.active(&save, n, 0) == on), "{nodes:?}, menu {by_menu}: {on}");
             }

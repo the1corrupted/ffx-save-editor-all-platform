@@ -1,6 +1,7 @@
 //! Misc / Flags tab: whole-save numbers in a row at the top, and below it pages of cards about quests, bosses, the story
 //! and so on, picked from a list on the left.
 
+use crate::status_bar::OrTell;
 use crate::equipment::LIST_W;
 use crate::unmapped_view;
 use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number, offset_tip, Combo, MUTED};
@@ -29,7 +30,7 @@ pub fn clock(secs: u32) -> String {
     format!("{}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
-#[derive(Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Page {
     #[default]
     SideQuests,
@@ -87,7 +88,7 @@ fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
         ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
     }
     if let Some(n) = new {
-        f.write(save, n).ok();
+        f.write(save, n).or_tell(ui.ctx());
     }
 }
 
@@ -127,7 +128,7 @@ fn columns(ui: &mut Ui, save: &mut Save, left: &[Card], right: &[Card]) {
 /// A card with an action's button beside its title.
 fn action_card(ui: &mut Ui, save: &mut Save, title: &str, note: &str, action: &MiscAction, add: impl FnOnce(&mut Ui, &mut Save)) {
     if card_fill_with_button(ui, title, note, tr(action.label), |ui| add(ui, save)) {
-        (action.run)(save).ok();
+        (action.run)(save).or_tell(ui.ctx());
     }
 }
 
@@ -191,7 +192,15 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
         },
         |ui, save| {
             let g = &misc::OPTIONAL_AEONS;
-            card_fill(ui, tr(g.title), |ui| short_flags(ui, save, g.title, g.flags, &[tr("Anima"), tr("Yojimbo"), tr("Magus Sisters")], 100.0))
+            let labels = [tr("Anima"), tr("Yojimbo"), tr("Magus Sisters")];
+            card_fill(ui, tr(g.title), |ui| {
+                let (obtained, before) = g.flags.split_at(labels.len());
+                short_flags(ui, save, g.title, obtained, &labels, 100.0);
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("What the game checks before you can get them")).small().color(MUTED));
+                // Below each other, as three of these side by side would push the cards on the right out of the window.
+                before.iter().for_each(|f| widgets::multi_flag(ui, save, f));
+            })
         },
         |ui, save| {
             let g = &misc::TEMPLE_TREASURES;
@@ -222,7 +231,7 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
                 ui.horizontal_wrapped(|ui| {
                     for a in [actions::RESET_SANDRAGORAS, actions::RESET_OMEGA_TREASURE] {
                         if ui.button(tr(a.label)).clicked() {
-                            (a.run)(save).ok();
+                            (a.run)(save).or_tell(ui.ctx());
                         }
                     }
                 });
@@ -312,7 +321,7 @@ fn commands(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Save) {
         columns_grid_fill(ui, "specials", SPECIAL_ABILITIES, CELL, |ui, f| {
             let Ok(on) = save.bit(f.offset, f.bit) else { return };
             if let Some(v) = widgets::bit_checkbox(ui, tr(f.label), on, f.offset, f.bit) {
-                save.set_bit(f.offset, f.bit, v).ok();
+                save.set_bit(f.offset, f.bit, v).or_tell(ui.ctx());
             }
         });
     });
@@ -363,11 +372,11 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &
     top_row(ui, save);
     ui.add_space(2.0);
     ui.separator();
-    egui::SidePanel::left("misc_page_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| page_list(ui, st));
-    egui::CentralPanel::default().show_inside(ui, |ui| page(ui, st, save, shown, saved));
+    egui::Panel::left("misc_page_list").resizable(false).exact_size(LIST_W).show(ui, |ui| page_list(ui, st));
+    egui::CentralPanel::default().show(ui, |ui| page(ui, st, save, shown, saved));
     if save.bytes() != before.bytes() {
         // The Java Misc dialog's Apply refreshes Rikku's wetsuit model in bytes 5-11.
-        let _ = actions::sync_wetsuit(save);
+        actions::sync_wetsuit(save).or_tell(ui.ctx());
     }
 }
 

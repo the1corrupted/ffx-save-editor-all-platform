@@ -5,42 +5,28 @@ use crate::tests::history_endurance::{attempt, large_edit, look_around, LARGEST}
 use crate::tests::history_stress::one_of_each;
 use crate::tests::app::Test;
 use crate::{characters, details_window, App, Changes};
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 
-struct Counting;
-
-thread_local! {
-    static HELD: Cell<isize> = const { Cell::new(0) };
-}
-
-fn count(bytes: isize) {
-    // Fails only while the thread ends.
-    let _ = HELD.try_with(|h| h.set(h.get() + bytes));
-}
-
-// SAFETY: everything is passed on to the system's allocator as it came.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        count(l.size() as isize);
-        unsafe { System.alloc(l) }
-    }
-
-    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-        count(-(l.size() as isize));
-        unsafe { System.dealloc(p, l) }
-    }
-}
-
-#[global_allocator]
-static COUNTING: Counting = Counting;
-
-fn held() -> isize {
-    HELD.get()
+/// How many more bytes this thread holds after `what` than before it.
+fn growth(what: impl FnOnce()) -> isize {
+    allocation_counter::measure(what).bytes_current as isize
 }
 
 /// Less than a copy of the save (26 KB), so that not even one can be left over.
 const NOTHING: isize = 8_000;
+
+/// Run a test again in a process of its own and return true there. Debug builds of egui keep the names of all ids in one
+/// list for the whole process, so that other tests running at the same time would count here.
+fn alone(test: &str) -> bool {
+    const ALONE: &str = "FFX_TEST_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        return true;
+    }
+    let exe = std::env::current_exe().unwrap();
+    let out = std::process::Command::new(exe).args(["--exact", &format!("tests::memory::{test}")]).env(ALONE, "1").output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success() && text.contains("1 passed"), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    false
+}
 
 /// One edit of every kind and the largest ones, looking at every tab and window in between.
 fn edit_everything(t: &mut Test) {
@@ -75,9 +61,7 @@ fn at_the_start() -> Test {
 
 /// How many bytes something frees when it is dropped.
 fn freed(what: impl Sized) -> isize {
-    let before = held();
-    drop(what);
-    before - held()
+    -growth(|| drop(what))
 }
 
 /// The bytes the app holds, without what egui keeps for drawing.
@@ -94,6 +78,9 @@ fn revert_and_look(t: &mut Test) {
 
 #[test]
 fn revert_leaves_only_the_history_in_memory() {
+    if !alone("revert_leaves_only_the_history_in_memory") {
+        return;
+    }
     let start = size(&mut at_the_start().app);
     let mut t = at_the_start();
     revert_and_look(&mut t);
@@ -120,6 +107,9 @@ fn revert_leaves_only_the_history_in_memory() {
 
 #[test]
 fn opening_another_save_clears_the_history_from_memory() {
+    if !alone("opening_another_save_clears_the_history_from_memory") {
+        return;
+    }
     let start = size(&mut at_the_start().app);
     let mut t = at_the_start();
     edit_everything(&mut t);
@@ -138,22 +128,28 @@ fn opening_another_save_clears_the_history_from_memory() {
 /// egui keeps its buffers for the next frame. They count here too, and none of it adds up.
 #[test]
 fn editing_and_reverting_again_takes_no_more_memory() {
+    if !alone("editing_and_reverting_again_takes_no_more_memory") {
+        return;
+    }
     let mut t = at_the_start();
     let mut round = || {
         revert_and_look(&mut t);
         t.open("ffx_012");
         settle(&mut t);
-        held()
     };
     // egui's buffers are as large as they get after the first.
-    let first = round();
-    let more = round().max(round()) - first;
+    round();
+    let second = growth(&mut round);
+    let more = second.max(second + growth(&mut round));
     assert!(more < NOTHING, "{more} bytes more");
 }
 
 /// The save chosen in Compare stays on purpose: it is no edit, and Revert is about the open file, not that one.
 #[test]
 fn revert_keeps_the_save_chosen_to_compare_with() {
+    if !alone("revert_keeps_the_save_chosen_to_compare_with") {
+        return;
+    }
     let mut t = Test::new();
     details_window::tests::compare_with(&mut t.app.details, &t.folder.path("ffx_000"));
     t.frame(vec![]);

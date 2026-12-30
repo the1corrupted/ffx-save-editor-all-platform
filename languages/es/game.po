@@ -3230,6 +3230,74 @@ msgstr "Atacar y Técnica siembran una Semilla de habilidad."
 msgid "Almost completely protects against all status ailments."
 msgstr "Ofrece inmunidad casi total a los estados alterados."
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "Sube al dañar a un rival."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "Sube cuando un aliado sufre daño."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "Sube al ser dañado por el enemigo."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "Sube al sanar a un aliado."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "Sube al causar un estado alterado."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "Sube al caer en un estado alterado."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "Sube al esquivar los ataques enemigos."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "Sube cuando un aliado queda K.O."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "Sube al derribar a un rival."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "Sube al vencer a un rival con mucha VIT."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "Sube al defenderse de ataques enemigos."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "Sube al ganar la batalla."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "Sube al huir de la batalla."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "Sube al participar en batalla."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "Sube mientras se sufre un estado alterado."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "Sube al luchar con poca VIT."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "Sube al luchar solo."
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

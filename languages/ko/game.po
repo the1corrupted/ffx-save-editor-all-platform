@@ -3230,6 +3230,74 @@ msgstr "「싸우기」와 「기술」에 「어빌리티의 기억」 효과�
 msgid "Almost completely protects against all status ailments."
 msgstr "모든 상태 이상을 방지합니다"
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "적에게 대미지를 주면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "동료가 대미지를 받으면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "적으로부터 대미지를 받으면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "동료를 회복하면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "적을 상태 이상으로 만들면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "적에게 상태 이상을 당하면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "적의 공격을 피하면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "동료가 「전투 불능」에 빠지면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "적을 쓰러트리면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "HP가 큰 적을 쓰러트리면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "적의 공격을 막으면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "배틀에서 이기면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "배틀에서 도망치면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "배틀에 참가 중일 때 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "상태 이상이 되어 있으면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "HP가 적은 상태에서 싸우면 UP"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "혼자서 싸우면 UP"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

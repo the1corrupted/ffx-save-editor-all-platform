@@ -4,7 +4,7 @@ use super::*;
 use crate::history::Move;
 use crate::tests::app::{bounds, Test, SCREEN};
 use crate::Tab;
-use eframe::egui::vec2;
+use eframe::egui::{vec2, Pos2, Rect};
 use ffx_core::misc;
 
 #[test]
@@ -71,9 +71,10 @@ fn an_item_bundle_is_one_step() {
     assert!(!t.has("10 × Ether"), "at 99");
     // In the smallest window, each list is on the screen as a whole.
     let lists = BUNDLES.iter().map(|b| (b.name, b)).chain(MISC.iter().map(|b| ("Misc", b)));
+    t.screen = Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0));
     for (menu, bundle) in lists {
         t.click(menu);
-        let nodes = t.nodes(vec2(900.0, 600.0));
+        let nodes = t.nodes(t.screen.size());
         let places: Vec<_> = bundle.items.iter().map(|(name, n)| {
             let b = nodes.iter().find(|x| x.label() == Some(&format!("{n} × {name}"))).and_then(bounds).unwrap();
             assert!(b.min.x >= 0.0 && b.max.x <= 900.0 && b.min.y >= 0.0 && b.max.y <= 600.0, "{name}: {b:?}");
@@ -82,6 +83,7 @@ fn an_item_bundle_is_one_step() {
         // From left to right, then down.
         assert!(places.is_sorted(), "{}: {places:?}", bundle.name);
     }
+    t.screen = SCREEN;
     t.click("Remedies");
     assert!(!t.has("All of these") && !t.has("10 × Remedy"), "all at 99");
     t.click("Actions ⏷");

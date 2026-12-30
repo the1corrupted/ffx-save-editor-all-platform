@@ -43,6 +43,7 @@ use ffx_core::platform::Platform;
 use ffx_core::session::Session;
 use ffx_core::sphere::Grid;
 use ffx_core::translate::{msg, tr};
+use ffx_core::{aeon, edit};
 use files::ExportResult;
 use history::{History, Move, Snapshot};
 use save_check::Write;
@@ -104,6 +105,8 @@ struct App {
     session: Option<Session>,
     /// The game's saves folder, if it was found when the app started. The first screen has a shortcut to it.
     saves_folder: Option<PathBuf>,
+    /// Files can be dropped on the window. Not on Wayland.
+    takes_drops: bool,
     tab: Tab,
     status: String,
     /// The status last seen, and what was unsaved then.
@@ -149,6 +152,7 @@ impl App {
         startup::style(&cc.egui_ctx);
         let mut a = App::empty();
         a.saves_folder = ffx_core::saves_folder::find();
+        a.takes_drops = startup::takes_drops(cc);
         if let Some(p) = arg {
             a.open(Path::new(&p));
         }
@@ -159,6 +163,7 @@ impl App {
         App {
             session: None,
             saves_folder: None,
+            takes_drops: true,
             tab: Tab::Characters,
             status: String::new(),
             status_seen: Default::default(),
@@ -197,11 +202,30 @@ impl App {
     /// Give the history whatever was edited since the last time.
     fn record(&mut self, input: history::Input) {
         let named = self.edit_name.take();
+        self.follow_yuna();
         let Some(s) = self.session.as_ref() else { return };
         if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
             self.history.follow(input.gesture);
         } else if let Some(now) = self.snapshot() {
             self.history.record(now, input.gesture, named, input.button);
+        }
+    }
+
+    /// Bring the aeons' stored stats in line after an edit of Yuna's stats or the number of battles. It becomes part of the same step.
+    fn follow_yuna(&mut self) {
+        let Some(s) = self.session.as_mut() else { return };
+        let save = &mut s.opened.save;
+        // After Revert, the save is to be as it was in the file, whatever it holds.
+        let untouched = self.sphere.pending.is_empty() && save.bytes() == s.saved.bytes();
+        if untouched || self.history.unchanged(save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
+            return;
+        }
+        let Some(last) = self.history.last() else { return };
+        for (ch, stat, total) in aeon::outdated(&last.applied(), &self.sphere.pending.shown(save)) {
+            if let Err(why) = edit::write_stat(save, &stat, ch, total) {
+                self.status = tr!("Could not bring the aeons' stats in line: {why}", why);
+            }
+            s.dirty = true;
         }
     }
 
@@ -252,47 +276,47 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
-        self.frame(ctx);
+    fn ui(&mut self, ui: &mut egui::Ui, _f: &mut eframe::Frame) {
+        self.frame(ui);
     }
 }
 
 impl App {
-    /// One frame of the whole app. Apart from `update` so that the tests can run it without a window.
-    fn frame(&mut self, ctx: &egui::Context) {
-        history::shortcuts(ctx);
-        self.draw(ctx);
-        history::watch(ctx);
-        let mut input = history::take_input(ctx);
+    /// One frame of the whole app. Apart from `ui` so that the tests can run it without a window.
+    fn frame(&mut self, ui: &mut egui::Ui) {
+        history::shortcuts(ui);
+        self.draw(ui);
+        history::watch(ui);
+        let mut input = history::take_input(ui);
         let moves = std::mem::replace(&mut self.moves, std::mem::take(&mut input.moves));
         self.record(input);
         for &m in &moves {
             self.go(m);
         }
         if !moves.is_empty() || !self.moves.is_empty() {
-            ctx.request_repaint();
+            ui.request_repaint();
         }
     }
 
-    fn draw(&mut self, ctx: &egui::Context) {
-        // Drag and drop a save onto the window.
-        if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
+    fn draw(&mut self, ui: &mut egui::Ui) {
+        // Drag and drop a save onto the window. On Wayland none ever arrives.
+        if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
             self.request_open(p);
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
-            self.request_write(ctx, Write::Save);
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
+            self.request_write(ui, Write::Save);
         }
-        self.hold_close(ctx);
+        self.hold_close(ui);
 
-        egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
+        egui::Panel::top("top").show(ui, |ui| self.top_bar(ui));
         let changes = self.changes();
         self.drop_old_status(&changes);
-        egui::TopBottomPanel::bottom("status").exact_height(26.0).show(ctx, |ui| self.status_bar(ui, &changes));
+        egui::Panel::bottom("status").exact_size(26.0).show(ui, |ui| self.status_bar(ui, &changes));
 
-        egui::CentralPanel::default().show(ctx, |ui| self.tab_contents(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.tab_contents(ui));
 
-        self.extra_windows(ctx, &changes);
-        self.questions(ctx);
+        self.extra_windows(ui, &changes);
+        self.questions(ui);
     }
 
     /// What is under the top bar: the open tab, or the first screen while no save is open.

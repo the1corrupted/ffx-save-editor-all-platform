@@ -3230,6 +3230,74 @@ msgstr "Donne aux attaques l’effet d’un Réminicomp."
 msgid "Almost completely protects against all status ailments."
 msgstr "Protège de presque toutes les altérations d’état."
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "A chaque blessure infligée à un ennemi."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "A chaque fois qu’un allié subit des dégâts."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "A chaque blessure infligée par un ennemi."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "A chaque soin de HP procuré à un allié."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "A chaque altération d’état infligée à un ennemi."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "A chaque altération d’état infligée par un ennemi."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "A chaque esquive d’une attaque ennemie."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "A chaque fois qu’un allié est mis KO."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "A chaque ennemi vaincu."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "A chaque ennemi robuste (HP élevés) vaincu."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "A chaque atq. ennemie contrée par un sort de défense."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "A chaque victoire."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "A chaque combat fui."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "A chaque tour d’action lors d’un combat."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "A chaque tour d’action passé en état altéré."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "A chaque tour d’action passé en danger (HP bas)."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "A chaque tour d’action passé à combattre seul."
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

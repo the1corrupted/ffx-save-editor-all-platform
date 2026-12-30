@@ -1,11 +1,12 @@
 //! What the app asks or tells the user over the main window: before it quits or opens another save, about a save that
 //! may be damaged or has an item twice, when the saves folder is full, and after an export.
 
+use crate::status_bar::OrTell;
 use crate::first_screen::NEW_GAME_PLUS;
 use crate::save_check::Write;
-use crate::widgets::{self, MUTED, WARN};
+use crate::widgets::{self, help_text, MUTED, WARN};
 use crate::{items, App, NewSave, ToOpen};
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Color32, RichText};
 use ffx_core::edit;
 use ffx_core::new_save;
 use ffx_core::translate::{msg, tr};
@@ -168,12 +169,12 @@ impl App {
                     ui.label(RichText::new(format!("⚠ {}", d.text())).color(WARN));
                 }
             });
-            ui.label(tr(items::ONE_LINE));
+            ui.label(help_text(ui, tr(items::ONE_LINE), egui::TextStyle::Body, Color32::PLACEHOLDER));
             ui.label(RichText::new(tr(items::COMBINE_TIP)).color(MUTED));
         });
         let Some(combine) = answer else { return };
         self.warn_duplicates = false;
-        if combine && edit::combine_duplicates(&mut s.opened.save).is_ok() {
+        if combine && edit::combine_duplicates(&mut s.opened.save).or_tell(ctx).is_some() {
             s.dirty = true;
             self.status = tr("Combined the duplicate inventory lines").into();
         }
@@ -186,7 +187,7 @@ impl App {
         }
         let mut choice = None;
         // No `dialog`: with an id of its own it can be open along with `ask_open`, which has the same title.
-        egui::Window::new(tr("Unsaved changes")).id(egui::Id::new("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+        egui::Window::new(tr("Unsaved changes")).id(egui::Id::unique("confirm_close")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             ui.set_min_width(380.0);
             ui.label(tr(CLOSE_QUESTION));
             choice = self.close_buttons(ui, tr(SAVE_AND_QUIT), tr(QUIT_WITHOUT_SAVING));

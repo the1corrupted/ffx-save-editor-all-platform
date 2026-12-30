@@ -2,12 +2,13 @@
 
 use crate::misc_tab;
 use crate::pending::{Pending, Unlock};
-use crate::widgets::{self, card, card_fill, number, offset_tip, Combo, Group, ListEdit, Unsaved, ACCENT, MUTED, OK, WARN};
+use crate::status_bar::OrTell;
+use crate::widgets::{self, card, card_fill, number, offset_tip, Combo, Group, ListEdit, HelpText, Unsaved, MUTED, OK, WARN};
 use eframe::egui::{self, Align, Layout, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT};
-use ffx_core::aeon::{self, OwnStats};
+use ffx_core::aeon::{self, Origin, OwnStats, Share};
 use ffx_core::stat_caps;
-use ffx_core::overdrive_modes::Counts;
+use ffx_core::overdrive_modes::{self, Counts};
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
 use ffx_core::save::Save;
 use ffx_core::tables::Entry;
@@ -15,6 +16,7 @@ use ffx_core::{abilities, actions, language, misc, overdrives, schema, tables};
 use ffx_core::translate::{self, msg, thousands, tr, trn};
 
 const MAX_STATS_TIP: &str = msg!("Activates all stat-based sphere grids for characters with sphere grids");
+const AEON_MAX_STATS_TIP: &str = msg!("Gives every stat the highest Aeon's Soul bonus that counts");
 const MAX_BASE_STATS_TIP: &str = msg!("Maxes the base stats without touching the sphere grid");
 const ABILITIES_TIP: &str = msg!("For party members, also unlocks the ability nodes on the sphere grid");
 const DISCARD_TIP: &str = msg!("Forget this character's unsaved ability changes, on every tab. Other edits, and other pending sphere grid changes, are kept.");
@@ -33,8 +35,7 @@ const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party sw
 const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
-const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
-const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
+const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at the question mark beside a stat for the numbers, and see Characters in Help for how it works. Advanced Override lets you edit it.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
@@ -42,11 +43,15 @@ const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long
 const SISTERS_TIP: &str = msg!("Cindy, Sandy and Mindy are summoned together, so they share this one.");
 const UNUSUAL_MODE: &str = msg!("The game never gives this mode to a character. What it does for one is untested, so use it at your own risk.");
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
-const STATS_WIDTH: f32 = 246.0;
+const STATS_WIDTH: f32 = 254.0;
 /// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
 const NAME_WIDTH: f32 = 121.0;
 const FIELD_WIDTH: f32 = 51.0;
 const TOTAL_WIDTH: f32 = 41.0;
+/// The base of an aeon is a field with Advanced Override: up to "255", or as wide as the others for HP and MP.
+const SMALL_FIELD_WIDTH: f32 = 34.0;
+/// How much wider the first column is for an aeon, with the question mark and room for that field.
+const BASE_EXTRA: f32 = 22.0;
 
 #[derive(Default)]
 pub struct State {
@@ -58,7 +63,8 @@ pub struct State {
     name_was: String,
     name_for: Option<usize>,
     pub party_override: bool,
-    /// Whether values that are normally locked, such as the overdrive gauge's maximum, can be changed.
+    /// Whether values that are normally locked, such as the overdrive gauge's maximum, can be changed, and fields that
+    /// normally don't matter are shown.
     pub advanced_override: bool,
     /// The counters of overdrive modes marked as learned here.
     pub mode_counts: Counts,
@@ -103,24 +109,24 @@ fn activation_color(v: u8) -> egui::Color32 {
 fn all_characters_menu(ui: &mut Ui, counts: &mut Counts, save: &mut Save, grid: &mut Pending) {
     let everyone: [usize; CHARACTER_COUNT] = std::array::from_fn(|c| c);
     widgets::drop_menu(ui, tr("All Characters"), |ui| {
-        if widgets::menu_item(ui, tr("Max All Stats"), RichText::new(tr(MAX_STATS_TIP)).color(ACCENT)) {
-            max_stats(save, grid, &everyone);
+        if widgets::menu_item(ui, tr("Max All Stats"), tr(MAX_STATS_TIP)) {
+            max_stats(save, grid, &everyone).or_tell(ui.ctx());
         }
         if widgets::menu_item(ui, tr("Get All Abilities"), tr(ABILITIES_TIP)) {
-            set_abilities(save, grid, &everyone, abilities::all(), true);
+            set_abilities(save, grid, &everyone, abilities::all(), true).or_tell(ui.ctx());
         }
         if widgets::menu_item(ui, tr("Get All Overdrive Modes"), tr("Stoic to Loner, for the mainline characters and Seymour. Aeons can't use these modes and are left alone.")) {
-            actions::get_all_overdrive_modes_everyone(save, counts).ok();
+            actions::get_all_overdrive_modes_everyone(save, counts).or_tell(ui.ctx());
         }
         ui.menu_button(tr("Set Activation"), |ui| {
             for e in tables::ACTIVATION {
                 if widgets::menu_item(ui, tr(e.name), tr(ACTIVATION_ALL_TIP)) {
-                    actions::set_activation_everyone(save, e.id()).ok();
+                    actions::set_activation_everyone(save, e.id()).or_tell(ui.ctx());
                 }
             }
         });
         if widgets::menu_item(ui, tr("Only Tidus In Party"), tr(ONLY_TIDUS_TIP)) {
-            actions::only_tidus_in_party(save).ok();
+            actions::only_tidus_in_party(save).or_tell(ui.ctx());
         }
     });
 }
@@ -131,7 +137,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
     // The party order is one list for the whole save (18 bytes from PARTY_ORDER_OFFSET), not
     // per character, so it sits in its own strip above the character list. It scrolls sideways
     // when the window is too narrow for all 18 slots.
-    egui::TopBottomPanel::top("party_strip").show_inside(ui, |ui| {
+    egui::Panel::top("party_strip").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("PARTY ORDER")).small().color(MUTED));
@@ -157,7 +163,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                         let swap = ui.add_enabled(can_swap, egui::Button::new(RichText::new("↔").color(MUTED)).frame(false));
                         let swap = swap.on_disabled_hover_text(tr("Only two slots that both hold someone can be swapped."));
                         if swap.on_hover_text(tr!("Swap slots {a} and {b}", a = slot, b = slot + 1)).clicked() {
-                            actions::swap_party_members(save, slot - 1, slot).ok();
+                            actions::swap_party_members(save, slot - 1, slot).or_tell(ui.ctx());
                         }
                     }
                     let Ok(cur) = edit::party_member(save, slot) else { continue };
@@ -191,7 +197,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     // An open list keeps its size, so the long one with Override has an id of its own.
                     let picked = Combo::new(tables::PARTY_MEMBERS, &[cur], 92.0, tip).keep(&keep).grouped(&groups, &place).show(ui, ("party", slot, anyone));
                     if let Some(e) = picked {
-                        actions::pick_for_party_slot(save, slot, e.id()).ok();
+                        actions::pick_for_party_slot(save, slot, e.id()).or_tell(ui.ctx());
                     }
                     // The save is kept as it is; flag someone who wouldn't normally be here.
                     if let Some(why) = party_caution(save, slot) {
@@ -205,7 +211,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
     });
 
     // A fixed-width striped list, like the Equipment list.
-    egui::SidePanel::left("char_list").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
+    egui::Panel::left("char_list").resizable(false).exact_size(crate::equipment::LIST_W).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             // One column as wide as the panel, so every stripe and highlight runs full width.
             let row_w = ui.available_width();
@@ -273,7 +279,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         st.name_for = Some(ch);
     }
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         // Full width, so the scrollbar sits on the window's right edge.
         egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
             // Keep the full-width cards clear of the scrollbar, which floats over the content.
@@ -287,7 +293,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     .add(egui::TextEdit::singleline(&mut st.name_buf).char_limit(misc::NAME_MAX_CHARS).desired_width(160.0))
                     .on_hover_text(format!("{}\n{}", offset_tip(misc::name_offset(ch), misc::NAME_SLOT), tr!("Up to {n} characters. Applied when you press Enter or leave the box.", n = misc::NAME_MAX_CHARS)));
                 if r.lost_focus() && st.name_buf != misc::character_name(save, ch).unwrap_or_default() {
-                    misc::set_character_name(save, ch, &st.name_buf).ok();
+                    misc::set_character_name(save, ch, &st.name_buf).or_tell(ui.ctx());
                 }
             });
             ui.add_space(6.0);
@@ -301,7 +307,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     }
                     let allowed: Vec<u8> = tables::ACTIVATION.iter().map(Entry::id).filter(|&v| v == a || actions::can_set_activation(save, ch, v)).collect();
                     if let Some(e) = Combo::new(tables::ACTIVATION, &[a], 120.0, tip).keep(&|e| allowed.contains(&e.id())).show(ui, ("act", ch)) {
-                        actions::set_activation(save, ch, e.id()).ok();
+                        actions::set_activation(save, ch, e.id()).or_tell(ui.ctx());
                     }
                 }
                 // An aeon has only the one mode, so there is nothing to pick unless the save holds another.
@@ -310,49 +316,50 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     ui.add_space(10.0);
                     ui.label(tr("Overdrive Mode"));
                     let off = edit::char_offset(edit::OVERDRIVE_MODE_OFFSET, ch);
-                    let tip = format!("{}\n{}", offset_tip(off, 1), tr("Picking a mode also learns it. Picking another one undoes that."));
+                    let mode_tip = with_mode_help(m, offset_tip(off, 1));
+                    let tip = format!("{mode_tip}\n{}", tr("Picking a mode also learns it. Picking another one undoes that."));
                     let usual = |e: &Entry| edit::can_use_overdrive_mode(ch, e.id());
                     let all = st.advanced_override && !aeon;
                     let groups = [Group { title: "", warn: None }, Group { title: tr("Not for this character"), warn: Some(tr(UNUSUAL_MODE)) }];
                     let (keep, place) = (|e: &Entry| all || usual(e), |e: &Entry| (usize::from(!usual(e)), 0));
-                    if let Some(e) = Combo::new(tables::OVERDRIVE_MODES, &[m], 140.0, tip).keep(&keep).grouped(&groups, &place).show(ui, ("odm", ch)) {
-                        st.mode_counts.pick(save, ch, e.id()).ok();
+                    if let Some(e) = Combo::new(tables::OVERDRIVE_MODES, &[m], 140.0, tip).keep(&keep).grouped(&groups, &place).explained(&|e| overdrive_modes::about(e.id()).map(tr)).show(ui, ("odm", ch)) {
+                        st.mode_counts.pick(save, ch, e.id()).or_tell(ui.ctx());
                     }
                 }
                 summoned_checkbox(ui, save, ch);
                 ui.add_space(10.0);
-                if widgets::menu_item(ui, tr("Max Stats"), RichText::new(tr(MAX_STATS_TIP)).color(ACCENT)) {
-                    max_stats(save, grid, &[ch]);
+                if widgets::menu_item(ui, tr("Max Stats"), tr(if aeon { AEON_MAX_STATS_TIP } else { MAX_STATS_TIP })) {
+                    max_stats(save, grid, &[ch]).or_tell(ui.ctx());
                 }
                 widgets::drop_menu(ui, tr("More"), |ui| {
                     ui.label(RichText::new(tr(edit::CHARACTERS[ch])).small().color(MUTED));
-                    if widgets::menu_item(ui, tr("Max Base Stats"), RichText::new(tr(MAX_BASE_STATS_TIP)).color(ACCENT)) {
-                        grid.edit_with_stats(save, |s| actions::max_base_stats(s, ch)).ok();
+                    if widgets::menu_item(ui, tr("Max Base Stats"), tr(MAX_BASE_STATS_TIP)) {
+                        grid.edit_with_stats(save, |s| actions::max_base_stats(s, ch)).or_tell(ui.ctx());
                     }
-                    if ui.button(tr("Get All Abilities")).on_hover_text(tr(ABILITIES_TIP)).clicked() {
-                        set_abilities(save, grid, &[ch], abilities::all(), true);
+                    if ui.button(tr("Get All Abilities")).on_hover_help(tr(ABILITIES_TIP)).clicked() {
+                        set_abilities(save, grid, &[ch], abilities::all(), true).or_tell(ui.ctx());
                     }
                     if widgets::menu_item(ui, tr("Remove All Abilities"), tr(REMOVE_TIP)) {
-                        set_abilities(save, grid, &[ch], abilities::all(), false);
+                        set_abilities(save, grid, &[ch], abilities::all(), false).or_tell(ui.ctx());
                     }
                     if !aeon && ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner")).clicked() {
-                        actions::get_all_overdrive_modes(save, &mut st.mode_counts, ch).ok();
-                        ui.close_menu();
+                        actions::get_all_overdrive_modes(save, &mut st.mode_counts, ch).or_tell(ui.ctx());
+                        ui.close();
                     }
                     ui.separator();
-                    ui.checkbox(&mut st.advanced_override, tr("Advanced Override")).on_hover_text(tr(OVERRIDE_TIP));
+                    ui.checkbox(&mut st.advanced_override, tr("Advanced Override")).on_hover_help(tr(OVERRIDE_TIP));
                 });
             });
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats take about 274 px; the other cards fit beside them when at least two
+            // Stats take about 282 px; the other cards fit beside them when at least two
             // ability columns do. Overdrives and their modes come first: abilities can be a long list.
-            let beside_w = ui.available_width() - 274.0;
+            let beside_w = ui.available_width() - 282.0;
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = grid.shown(save);
-                let own = &OwnStats::read(&shown);
+                let own = &if st.advanced_override { OwnStats::as_stored(&shown) } else { OwnStats::read(&shown) };
                 card(ui, tr("Stats"), |ui| {
                     let mut dividers = vec![];
                     ui.set_width(STATS_WIDTH);
@@ -367,7 +374,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                             if i == 1 {
                                 stats_heading(ui, ch >= edit::FIRST_AEON);
                             }
-                            for s in *group {
+                            for s in group.iter().filter(|s| st.advanced_override || edit::is_useful_stat(ch, s)) {
                                 stat_row(ui, save, &shown, own, ch, s, st.advanced_override);
                             }
                         }
@@ -375,7 +382,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                             if let Ok(v) = edit::affection(save, ch) {
                                 ui.label(tr("Affection"));
                                 if let Some(n) = number(ui, v, u32::MAX, edit::AFFECTION_OFFSET + 4 * ch, 4) {
-                                    edit::set_affection(save, ch, n).ok();
+                                    edit::set_affection(save, ch, n).or_tell(ui.ctx());
                                 }
                                 ui.end_row();
                             }
@@ -404,7 +411,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                 abilities_card(ui, st, save, saved, grid, ch);
                 ui.add_space(10.0);
             }
-            ui.label(RichText::new(tr("Hover any control to see the exact save offset it writes.")).small().color(ACCENT));
+            ui.label(RichText::new(tr("Hover any control to see the exact save offset it writes.")).small());
         });
     });
 }
@@ -418,7 +425,7 @@ fn summoned_checkbox(ui: &mut Ui, save: &mut Save, ch: usize) {
         tip = format!("{tip}\n{}", tr(SISTERS_TIP));
     }
     if let Some(v) = widgets::checkbox_with_tip(ui, tr("Summoned before"), on, tip) {
-        aeon::set_summoned_before(save, ch, v).ok();
+        aeon::set_summoned_before(save, ch, v).or_tell(ui.ctx());
     }
 }
 
@@ -436,20 +443,32 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
     let Ok(v) = edit::read_stat(save, s, ch) else { return };
     let base_stat = edit::BASE_STATS.contains(s);
     let bonus = ch >= edit::FIRST_AEON && base_stat;
-    let name = ui.allocate_exact_size(egui::vec2(NAME_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
+    let width = if bonus { NAME_WIDTH + BASE_EXTRA } else { NAME_WIDTH };
+    let name = ui.allocate_exact_size(egui::vec2(width, ui.spacing().interact_size.y), egui::Sense::hover()).0;
     in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(s.short()));
     // What is added to the field: an aeon's own part, or the sphere grid.
     let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
     if let Some(added) = added {
-        let text = RichText::new(thousands(added)).color(MUTED);
-        let tip = if bonus { tr(BASE_TIP) } else { tr(GRID_TIP) };
-        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
+        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| {
+            let number = RichText::new(thousands(added)).color(MUTED);
+            if !bonus {
+                ui.label(number).on_hover_help(tr(GRID_TIP));
+                return;
+            }
+            ui.spacing_mut().item_spacing.x = 3.0;
+            widgets::question_mark(ui).on_hover_help_from(|| base_tip(shown, ch, s));
+            if unlocked {
+                base_field(ui, save, shown, own, ch, s);
+            } else {
+                ui.label(number).on_hover_help_from(|| base_tip(shown, ch, s));
+            }
+        });
     }
     ui.horizontal(|ui| {
         let limit = if bonus { own.limit(ch, s) } else { edit::stat_limit(save, s, ch).unwrap_or(s.max) };
         let now = match number(ui, v, limit, off, s.size) {
             Some(n) => {
-                aeon::set_stat(save, own, ch, s, n).ok();
+                aeon::set_stat(save, own, ch, s, n).or_tell(ui.ctx());
                 n
             }
             None => v,
@@ -461,7 +480,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
                 let tip = party.map_or(tr(TOTAL_TIP).to_string(), |t| total_tip(s, &t, stat_caps::gear_bonus(shown, ch, s).as_ref()));
                 let text = RichText::new(thousands(total)).color(MUTED);
                 let at = ui.allocate_exact_size(egui::vec2(TOTAL_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
-                in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
+                in_rect(ui, at, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_help(tip);
             }
             if bonus && aeon::is_wasted(s, now, own.limit(ch, s)) {
                 widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
@@ -485,6 +504,50 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
 /// Draw something in a space that is already set aside, or over more than one column of a table.
 fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&mut Ui) -> R) -> R {
     add(&mut ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout)))
+}
+
+/// An aeon's stat without the bonus, as a field. What is typed goes into the save as it is (`aeon::set_base`).
+fn base_field(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) {
+    let Some((base, highest)) = own.base(ch, s).zip(aeon::highest_base(save, ch, s)) else { return };
+    ui.spacing_mut().interact_size.x = if s.max > 999 { FIELD_WIDTH } else { SMALL_FIELD_WIDTH };
+    let mut wanted = base;
+    // Only once the number is complete, so that a digit on the way doesn't pass for the one the game works out.
+    let field = egui::DragValue::new(&mut wanted).range(0..=highest.max(base)).speed(1.0).update_while_editing(false);
+    let r = ui.add(field).on_hover_help_from(|| base_tip(shown, ch, s));
+    if r.changed() && wanted != base {
+        aeon::set_base(save, ch, s, wanted).or_tell(ui.ctx());
+    }
+}
+
+/// The numbers of this save that make up an aeon's stat without the bonus. Help explains how the game gets there. `shown` has the pending grid changes in it.
+fn base_tip(shown: &Save, ch: usize, s: &edit::Stat) -> String {
+    let mut lines = vec![];
+    match Origin::read(shown, ch, s) {
+        None => {}
+        Some(Origin::Luck(luck)) => lines.push(tr!("Yuna's Luck: {luck}", luck)),
+        Some(Origin::Formula { yuna, percent, sum, share, least, battles }) => {
+            let (own, part) = (yuna * percent / 100, share.amount(sum));
+            lines.push(tr!("Yuna's {stat}: {yuna} × {percent}% = {own}", stat = s.short(), yuna = thousands(yuna), percent, own = thousands(own)));
+            let (sum, part_text) = (thousands(sum), thousands(part));
+            lines.push(match share {
+                Share::Times(n) => tr!("Her stats added up: {sum} × {n} = {part}", sum, n, part = part_text),
+                Share::Tenths(n) => tr!("Her stats added up: {sum} × {n} ÷ 10 = {part}", sum, n, part = part_text),
+                Share::DividedBy(n) => tr!("Her stats added up: {sum} ÷ {n} = {part}", sum, n, part = part_text),
+            });
+            let total = own + part;
+            lines.push(tr!("Together: {total}", total = thousands(total)));
+            if least > total {
+                lines.push(match battles {
+                    0 => tr!("Minimum: {least}", least = thousands(least)),
+                    _ => tr!("Minimum from {battles} battles on: {least}", battles, least = thousands(least)),
+                });
+            }
+            if total.max(least) > s.max {
+                lines.push(tr!("Limit: {limit}", limit = thousands(s.max)));
+            }
+        }
+    }
+    lines.join("\n")
 }
 
 /// How the total of a party member's stat comes about, for the hover text, with what their gear does for the stat.
@@ -524,11 +587,11 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
     let start = ui.allocate_exact_size(egui::vec2(1.0, height), egui::Sense::hover()).0.min;
     let rect = egui::Rect::from_min_size(start, egui::vec2(STATS_WIDTH, height));
     let text = RichText::new(text).small().color(MUTED);
-    in_rect(ui, rect, Layout::left_to_right(Align::Center), |ui| ui.label(text)).on_hover_text(tip);
+    in_rect(ui, rect, Layout::left_to_right(Align::Center), |ui| ui.label(text)).on_hover_help(tip);
     ui.end_row();
 }
 
-const OVERRIDE_TIP: &str = msg!("Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode");
+const OVERRIDE_TIP: &str = msg!("Lets you edit an aeon's base stats, and shows the fields that normally don't matter, such as Poison Damage %. It also lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode.");
 /// Why the overdrive gauge's maximum can't be changed without the override.
 const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it.");
 
@@ -540,7 +603,7 @@ fn gauge_max(ui: &mut Ui, save: &mut Save, ch: usize, unlocked: bool) {
     if unlocked {
         ui.label("/");
         if let Some(n) = number(ui, max, stat.max, offset, stat.size) {
-            edit::write_gauge_max(save, ch, n).ok();
+            edit::write_gauge_max(save, ch, n).or_tell(ui.ctx());
         }
     } else {
         ui.label(format!("/ {max}")).on_hover_text(format!("{}\n{}", offset_tip(offset, stat.size), tr(GAUGE_LOCKED)));
@@ -559,27 +622,26 @@ fn gauge_max(ui: &mut Ui, save: &mut Save, ch: usize, unlocked: bool) {
 
 /// `actions::max_stats` with the stat nodes as pending grid changes. The stats themselves go into the
 /// save, and `grid` remembers the old ones so that Discard takes both back.
-pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> bool {
-    let Ok((maxed, changed)) = grid.edit_with_stats(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch))) else { return false };
+pub fn max_stats(save: &mut Save, grid: &mut Pending, chars: &[usize]) -> Result<bool, String> {
+    let (maxed, changed) = grid.edit_with_stats(save, |s| chars.iter().try_for_each(|&ch| actions::max_stats(s, ch)))?;
     grid.keep_route(save, &maxed, chars);
-    changed
+    Ok(changed)
 }
 
 /// Teach or take away abilities (Java actions 1, 8 and 10 for all of them). Those with a node on the grid become pending grid changes, which set
 /// the ability too when they are saved. The rest (aeons, Seymour, abilities this grid doesn't have) go
 /// straight into the save. Returns whether the save itself changed.
-pub fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> bool {
+pub fn set_abilities(save: &mut Save, grid: &mut Pending, chars: &[usize], list: &[abilities::GridAbility], on: bool) -> Result<bool, String> {
     let mut each = chars.iter().flat_map(|&ch| list.iter().map(move |a| (ch, a)));
-    grid.edit(save, |s| each.try_for_each(|(ch, a)| abilities::set(s, ch, a, on))).unwrap_or(false)
+    grid.edit(save, |s| each.try_for_each(|(ch, a)| abilities::set(s, ch, a, on)))
 }
 
 /// Put what one character knows back to how it was last opened or saved. Returns whether the save itself changed.
-pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> bool {
-    let restored = grid.edit(save, |s| {
+pub fn discard_abilities(save: &mut Save, on_disk: &Save, grid: &mut Pending, ch: usize) -> Result<bool, String> {
+    grid.edit(save, |s| {
         let list: Vec<_> = abilities::all().iter().filter(|a| abilities::can_restore(s, on_disk, ch, a)).collect();
         list.into_iter().try_for_each(|a| abilities::restore(s, on_disk, ch, a))
-    });
-    restored.unwrap_or(false)
+    })
 }
 
 /// The character's overdrives, with the space below the card. Yojimbo has none in the list, but his compatibility.
@@ -591,7 +653,7 @@ fn overdrives_card(ui: &mut Ui, save: &mut Save, on_disk: &Save, grid: &Pending,
             misc_tab::fields(ui, save, "yojimbo", misc::YOJIMBO.fields);
             let tip = format!("{}\n{}", tr("On once he has asked what you want of him and you chose an answer, hired or not. The mode is that answer."), offset_tip(schema::YOJIMBO_ANSWER.offset, 1));
             if let Some(on) = widgets::checkbox_with_tip(ui, tr("Answered his question"), misc::yojimbo_answered(save), tip) {
-                misc::set_yojimbo_answered(save, on).ok();
+                misc::set_yojimbo_answered(save, on).or_tell(ui.ctx());
             }
         });
     } else {
@@ -608,6 +670,14 @@ fn overdrives_card(ui: &mut Ui, save: &mut Save, on_disk: &Save, grid: &Pending,
     ui.add_space(2.0);
 }
 
+/// A hover text with how the overdrive mode fills the gauge above it.
+fn with_mode_help(id: u8, tip: String) -> String {
+    match overdrive_modes::about(id) {
+        Some(about) => format!("{}\n{tip}", tr(about)),
+        None => tip,
+    }
+}
+
 /// The modes the character can learn, with the space below the card. Nothing for an aeon.
 fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: usize) {
     let rows = edit::listed_overdrive_modes(save, ch);
@@ -619,7 +689,7 @@ fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: u
         ui.add_space(2.0);
         // The longest name is as wide as the name column, so that the counters line up.
         let font = egui::TextStyle::Button.resolve(ui.style());
-        let width = |i: &usize| ui.fonts(|f| f.layout_no_wrap(tr(OVERDRIVE_MODE_FLAGS[*i].label).into(), font.clone(), MUTED).size().x);
+        let width = |i: &usize| ui.fonts_mut(|f| f.layout_no_wrap(tr(OVERDRIVE_MODE_FLAGS[*i].label).into(), font.clone(), MUTED).size().x);
         let name_w = rows.iter().map(width).fold(0.0, f32::max);
         widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
             let f = &OVERDRIVE_MODE_FLAGS[i];
@@ -632,15 +702,16 @@ fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: u
                 let count_at = ui.cursor().left() + ui.spacing().icon_width + OD_GAP + name_w + OD_GAP;
                 if let Ok(on) = edit::character_flag(save, f, ch) {
                     let off = f.offset + CHARACTER_STRIDE * ch;
-                    if let Some(v) = widgets::bit_checkbox(ui, tr(f.label), on, off, f.bit) {
-                        counts.set_learned(save, ch, i, v).ok();
+                    let tip = with_mode_help(edit::overdrive_mode_id(f), widgets::bit_tip(off, f.bit));
+                    if let Some(v) = widgets::checkbox_with_tip(ui, tr(f.label), on, tip) {
+                        counts.set_learned(save, ch, i, v).or_tell(ui.ctx());
                     }
                     ui.add_space((count_at - ui.cursor().left()).max(0.0));
                 }
                 let coff = edit::char_offset(c.offset, ch);
                 if let Ok(n) = save.uint(coff, c.size) {
                     if let Some(v) = number(ui, n, 65535, coff, c.size) {
-                        counts.set_count(save, ch, i, v).ok();
+                        counts.set_count(save, ch, i, v).or_tell(ui.ctx());
                     }
                 }
             });
@@ -705,8 +776,8 @@ fn abilities_card(ui: &mut Ui, st: &mut State, save: &mut Save, on_disk: &Save, 
         }))
     });
     match edited {
-        Some(Some((changed, on))) => _ = set_abilities(save, grid, &[ch], &changed, on),
-        Some(None) => _ = discard_abilities(save, on_disk, grid, ch),
+        Some(Some((changed, on))) => _ = set_abilities(save, grid, &[ch], &changed, on).or_tell(ui.ctx()),
+        Some(None) => _ = discard_abilities(save, on_disk, grid, ch).or_tell(ui.ctx()),
         None => {}
     }
 }
