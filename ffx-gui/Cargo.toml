@@ -22,3 +22,7 @@ sys-locale = "0.3"
 [target.'cfg(target_os = "linux")'.dependencies]
 # Tells the app whether its window is on Wayland (`startup.rs`), and lets a test open the app's window.
 winit = "0.30"
+
+[dev-dependencies]
+# Counts the bytes a test holds in memory (tests/unit/memory.rs).
+allocation-counter = "0.8"
