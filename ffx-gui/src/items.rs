@@ -47,7 +47,7 @@ enum Confirm {
 }
 
 /// List the items under a heading for each type. "Nothing" comes first and the battle moves last.
-fn item_combo(ui: &mut Ui, id: impl std::hash::Hash, combo: Combo, keep: &dyn Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
+fn item_combo(ui: &mut Ui, id: impl egui::AsIdSalt, combo: Combo, keep: &dyn Fn(&tables::Entry) -> bool) -> Option<&'static tables::Entry> {
     let titles = std::iter::once("").chain(ITEM_GROUPS.iter().map(|g| tr(g.title))).chain([tr("Not inventory items")]);
     let groups: Vec<_> = titles.map(|title| widgets::Group { title, warn: None }).collect();
     let place = |e: &tables::Entry| match item_groups::place_of_entry(e) {
@@ -161,7 +161,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
         let clicked = ui.button(label).on_hover_text(tip).clicked();
         if clicked {
             st.action_msg = None;
-            ui.close_menu();
+            ui.close();
         }
         clicked
     };
@@ -235,7 +235,7 @@ fn key_items_menu(ui: &mut Ui, save: &mut Save) {
 
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
     // A fixed width that fits the longest key item (Al Bhed Primer XXIV) and the scroll bar.
-    egui::SidePanel::right("key_items").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
+    egui::Panel::right("key_items").resizable(false).exact_size(crate::equipment::LIST_W).show(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Key Items")).color(widgets::ACCENT));
         ui.add(egui::TextEdit::singleline(&mut st.key_filter).hint_text(tr("Filter…")).desired_width(f32::INFINITY));
@@ -267,7 +267,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         }
     }
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         // Filter bar first, the Actions menu on their own row underneath. Both rows wrap, so
         // nothing is cut off at the window's minimum size.
         ui.horizontal_wrapped(|ui| {

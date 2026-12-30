@@ -41,14 +41,14 @@ const HALF: &str = msg!("The arena's owner counts these as done, but they aren't
 
 /// Draws the window.
 pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
-    egui::TopBottomPanel::bottom("arena_save").show_inside(ui, |ui| {
+    egui::Panel::bottom("arena_save").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             st.save_all.button(ui);
             st.save_all.message(ui);
         });
     });
-    egui::CentralPanel::default().frame(egui::Frame::NONE).show_inside(ui, |ui| {
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| {
         let caught = ARENA.iter().flat_map(|g| g.fields);
         let (some, all) = (caught.clone().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count(), caught.count());
         let unlocked = (0..CREATIONS.len()).filter(|&i| arena::unlocked(save, i)).count();

@@ -72,7 +72,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
 /// sits, and shows in full on hover.
 fn status_line(ui: &mut egui::Ui, status: &str, room: f32) {
     let font = egui::TextStyle::Small.resolve(ui.style());
-    let shown = elide_middle(status, |t| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
+    let shown = elide_middle(status, |t| ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font.clone(), MUTED).size().x) <= room);
     let r = ui.label(RichText::new(&shown).small());
     if shown != status {
         r.on_hover_text(status);

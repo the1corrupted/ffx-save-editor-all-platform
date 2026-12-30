@@ -42,6 +42,20 @@ fn held() -> isize {
 /// Less than a copy of the save (26 KB), so that not even one can be left over.
 const NOTHING: isize = 8_000;
 
+/// Run a test again in a process of its own and return true there. Debug builds of egui keep the names of all ids in one
+/// list for the whole process, so that other tests running at the same time would count here.
+fn alone(test: &str) -> bool {
+    const ALONE: &str = "FFX_TEST_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        return true;
+    }
+    let exe = std::env::current_exe().unwrap();
+    let out = std::process::Command::new(exe).args(["--exact", &format!("tests::memory::{test}")]).env(ALONE, "1").output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success() && text.contains("1 passed"), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    false
+}
+
 /// One edit of every kind and the largest ones, looking at every tab and window in between.
 fn edit_everything(t: &mut Test) {
     for (i, e) in one_of_each().iter().enumerate() {
@@ -94,6 +108,9 @@ fn revert_and_look(t: &mut Test) {
 
 #[test]
 fn revert_leaves_only_the_history_in_memory() {
+    if !alone("revert_leaves_only_the_history_in_memory") {
+        return;
+    }
     let start = size(&mut at_the_start().app);
     let mut t = at_the_start();
     revert_and_look(&mut t);
@@ -120,6 +137,9 @@ fn revert_leaves_only_the_history_in_memory() {
 
 #[test]
 fn opening_another_save_clears_the_history_from_memory() {
+    if !alone("opening_another_save_clears_the_history_from_memory") {
+        return;
+    }
     let start = size(&mut at_the_start().app);
     let mut t = at_the_start();
     edit_everything(&mut t);
@@ -138,6 +158,9 @@ fn opening_another_save_clears_the_history_from_memory() {
 /// egui keeps its buffers for the next frame. They count here too, and none of it adds up.
 #[test]
 fn editing_and_reverting_again_takes_no_more_memory() {
+    if !alone("editing_and_reverting_again_takes_no_more_memory") {
+        return;
+    }
     let mut t = at_the_start();
     let mut round = || {
         revert_and_look(&mut t);
@@ -154,6 +177,9 @@ fn editing_and_reverting_again_takes_no_more_memory() {
 /// The save chosen in Compare stays on purpose: it is no edit, and Revert is about the open file, not that one.
 #[test]
 fn revert_keeps_the_save_chosen_to_compare_with() {
+    if !alone("revert_keeps_the_save_chosen_to_compare_with") {
+        return;
+    }
     let mut t = Test::new();
     details_window::tests::compare_with(&mut t.app.details, &t.folder.path("ffx_000"));
     t.frame(vec![]);

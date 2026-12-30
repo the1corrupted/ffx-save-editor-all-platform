@@ -549,7 +549,7 @@ fn endurance_in_a_real_window() {
             self.pointer = to;
         }
 
-        fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
             self.frames += 1;
             if self.start.elapsed() > self.time / 10 * self.memory.len() as u32 {
                 self.memory.push(memory("VmRSS"));
@@ -561,7 +561,7 @@ fn endurance_in_a_real_window() {
                 look_around(&mut self.app, self.random.seed.below(1000));
             }
             let start = Instant::now();
-            self.app.frame(ctx);
+            self.app.frame(ui);
             self.slowest = self.slowest.max(start.elapsed());
             if !self.clicking() {
                 self.random.recorded(&self.app, "drawing");
@@ -582,15 +582,15 @@ fn endurance_in_a_real_window() {
                 }
                 assert_same(&self.app.now(), &end, "all the way back and forward");
                 let full = fill(&mut self.app);
-                self.app.frame(ctx);
+                self.app.frame(ui);
                 eprintln!("window: {} frames, the slowest took the app {:?}, {steps} steps left by clicking, {}", self.frames, self.slowest, self.random.report());
                 eprintln!("memory every tenth of the time: {:?} MB", self.memory);
                 eprintln!("memory: {used} MB after all that, {} MB with {full} of the heaviest steps, {} MB at most", memory("VmRSS"), memory("VmHWM"));
                 self.finished.store(true, std::sync::atomic::Ordering::SeqCst);
                 self.app.allow_close = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                ui.send_viewport_cmd(egui::ViewportCommand::Close);
             }
-            ctx.request_repaint();
+            ui.request_repaint();
         }
     }
 

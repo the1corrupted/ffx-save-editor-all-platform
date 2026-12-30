@@ -198,7 +198,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) {
     }
 
     // A fixed width: the longest name (Elemental Armguard) plus the slot number fits.
-    egui::SidePanel::left("equip_list").resizable(false).exact_width(LIST_W).show_inside(ui, |ui| {
+    egui::Panel::left("equip_list").resizable(false).exact_size(LIST_W).show(ui, |ui| {
         ui.add_space(6.0);
         widgets::drop_menu(ui, tr("Actions"), |ui| actions_menu(ui, st, save, status));
         ui.add(egui::TextEdit::singleline(&mut st.search).hint_text(tr("Search equipment…")).desired_width(f32::INFINITY));
@@ -289,7 +289,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) {
         }
     });
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let entry = st.list[st.selected].clone();
         let rec = entry.record;
         let Ok(r) = Record::read(save, rec) else { return };

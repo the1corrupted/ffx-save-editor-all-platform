@@ -78,15 +78,17 @@ pub fn style(ctx: &egui::Context) {
     v.window_fill = Color32::from_rgb(30, 33, 40);
     v.faint_bg_color = Color32::from_rgb(32, 35, 43);
     v.extreme_bg_color = Color32::from_rgb(18, 20, 24);
-    v.selection.bg_fill = ACCENT.linear_multiply(0.6);
+    v.selection.bg_fill = ACCENT.gamma_multiply(0.83);
     v.hyperlink_color = ACCENT;
     v.widgets.noninteractive.corner_radius = 6.0.into();
     v.widgets.inactive.corner_radius = 6.0.into();
     v.widgets.hovered.corner_radius = 6.0.into();
     v.widgets.active.corner_radius = 6.0.into();
     v.window_corner_radius = 10.0.into();
-    ctx.set_visuals(v);
-    ctx.style_mut(|s| {
+    // The editor has one look, whatever the desktop's theme. This makes the title bar dark as well, where the system lets it.
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.style_mut_of(egui::Theme::Dark, |s| {
+        s.visuals = v;
         for (style, font) in &mut s.text_styles {
             font.size = match style {
                 TextStyle::Small => SMALL,
