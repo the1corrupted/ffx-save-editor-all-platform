@@ -1,11 +1,13 @@
 //! Whole-save fields for the "Misc / Flags" view, ported from the Java Misc, Minigame and
 //! Blitzball dialogs. Each group pairs numeric/choice fields with checkbox flags.
 
-use crate::bits::{Bit, MultiFlag};
+use crate::bits::{Bit, MultiFlag, SideEffect};
 use crate::layout::at;
 use crate::misc_flags;
+use crate::overdrives;
 use crate::save::Save;
 use crate::schema;
+use crate::translate::tr;
 use std::ops::Deref;
 
 /// A value there is one of, with what goes along with writing it. Where it is and how it is stored is in `schema`.
@@ -28,7 +30,7 @@ impl Field {
 
     /// Returns the stored value.
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
-        let v = self.0.write(save, 0, v)?;
+        let v = self.0.write(save, 0, v.max(self.lowest(save)))?;
         if self.0 == schema::GAMES_WON {
             // The blitzball rank goes with it.
             crate::blitzball::set_games_won(save, v)?;
@@ -39,8 +41,47 @@ impl Field {
         if self.0 == schema::YOJIMBO_MODE && yojimbo_answered(save) {
             schema::YOJIMBO_ANSWER.write(save, 0, v + 1)?;
         }
+        if self.0 == schema::TIDUS_OVERDRIVES {
+            overdrives::learn_by_count(save, v)?;
+        }
+        if self.0 == schema::LIGHTNING_IN_A_ROW && schema::LIGHTNING_DODGED.read(save, 0) < v {
+            schema::LIGHTNING_DODGED.write(save, 0, v)?;
+        }
+        if let Some(i) = CHOCOBO_TRAINING.fields.chunks(3).position(|time| time.contains(self)) {
+            follow_training_time(save, i)?;
+        }
         Ok(v)
     }
+
+    /// The lowest number it takes next to the save's other values: the dodges in a row are among all of them.
+    pub fn lowest(&self, save: &Save) -> u32 {
+        if self.0 == schema::LIGHTNING_DODGED { schema::LIGHTNING_IN_A_ROW.read(save, 0) } else { 0 }
+    }
+
+    /// One line about other values that go with this one, for a hover text.
+    pub fn note(&self) -> Option<&'static str> {
+        match self.0 {
+            schema::TIDUS_OVERDRIVES => Some(tr("At 10, 30 and 80 uses, Tidus learns Slice & Dice, Energy Rain and Blitz Ace.")),
+            schema::LIGHTNING_DODGED => Some(tr("Can't be lower than the consecutive dodges.")),
+            schema::LIGHTNING_IN_A_ROW => Some(tr("Also raises the total dodges if they are lower.")),
+            _ => None,
+        }
+    }
+}
+
+/// The slowest time that passes each chocobo training, in tenths of a second, from the script of the Calm Lands (`nagi0000`).
+/// `None` for Catcher Chocobo, where Tidus has to beat the trainer.
+pub const TIMES_TO_BEAT: [Option<u32>; 4] = [Some(128), Some(168), Some(185), None];
+
+/// Someone changed a best time: the training is complete if it passes. The game only stores a time that does, so a slower one
+/// takes "complete" away. No time says nothing: the game also stores 0 when catching balloons brings Catcher Chocobo down to it.
+fn follow_training_time(save: &mut Save, i: usize) -> Result<(), String> {
+    let time = CHOCOBO_TRAINING.fields.chunks(3).nth(i).unwrap_or_default();
+    let tenths = time.iter().zip([600, 10, 1]).try_fold(0, |sum, (f, unit)| Ok::<_, String>(sum + unit * f.read(save)?))?;
+    if tenths > 0 {
+        CHOCOBO_TRAINING.flags[i].write(save, TIMES_TO_BEAT[i].is_none_or(|most| tenths <= most))?;
+    }
+    Ok(())
 }
 
 /// Among the Calm Lands quests: Yojimbo was hired, or was answered and then no price was agreed on.
@@ -84,74 +125,88 @@ pub fn game_time(save: &Save) -> u32 {
 // The lists below aren't from the Java editor. They hold only what several saves and another source agree on. The bits
 // next to them that are less certain are in `unmapped`.
 
-/// Checkboxes for one bit each: the label, the byte and the bit.
+/// Checkboxes for one bit each: the label, the byte, the bit, and what else changes along with it, if anything.
 macro_rules! one_bit {
-    ($($label:literal: $offset:literal, $bit:literal;)*) => {
-        &[$(MultiFlag::new($label, &[Bit::new($offset, $bit, true)], None)),*]
+    ($($label:literal: $offset:literal, $bit:literal $(, $effect:ident)?;)*) => {
+        &[$(MultiFlag::new($label, &[Bit::new($offset, $bit, true)], one_bit!(@effect $($effect)?))),*]
     };
+    (@effect) => { None };
+    (@effect $effect:ident) => { Some(SideEffect::$effect) };
 }
 
 static LIGHTNING_PRIZES: &[MultiFlag] = one_bit![
-    "Prize earned: 5 dodges": 1076, 0;
-    "Prize earned: 10 dodges": 1076, 1;
-    "Prize earned: 20 dodges": 1076, 2;
-    "Prize earned: 50 dodges": 1076, 3;
-    "Prize earned: 100 dodges": 1076, 4;
-    "Prize earned: 150 dodges": 1076, 5;
-    "Prize earned: struck 30 times": 1076, 6;
-    "Prize earned: struck 80 times": 1076, 7;
-    "Prize taken: 5 dodges": 1090, 0;
-    "Prize taken: 10 dodges": 1090, 1;
-    "Prize taken: 20 dodges": 1090, 2;
-    "Prize taken: 50 dodges": 1090, 3;
-    "Prize taken: 100 dodges": 1090, 4;
-    "Prize taken: 150 dodges": 1090, 5;
-    "Prize taken: struck 30 times": 1090, 6;
-    "Prize taken: struck 80 times": 1090, 7;
+    "Prize earned: 5 dodges": 1076, 0, Prize;
+    "Prize earned: 10 dodges": 1076, 1, Prize;
+    "Prize earned: 20 dodges": 1076, 2, Prize;
+    "Prize earned: 50 dodges": 1076, 3, Prize;
+    "Prize earned: 100 dodges": 1076, 4, Prize;
+    "Prize earned: 150 dodges": 1076, 5, Prize;
+    "Prize earned: struck 30 times": 1076, 6, Prize;
+    "Prize earned: struck 80 times": 1076, 7, Prize;
+    "Prize taken: 5 dodges": 1090, 0, Prize;
+    "Prize taken: 10 dodges": 1090, 1, Prize;
+    "Prize taken: 20 dodges": 1090, 2, Prize;
+    "Prize taken: 50 dodges": 1090, 3, Prize;
+    "Prize taken: 100 dodges": 1090, 4, Prize;
+    "Prize taken: 150 dodges": 1090, 5, Prize;
+    "Prize taken: struck 30 times": 1090, 6, Prize;
+    "Prize taken: struck 80 times": 1090, 7, Prize;
 ];
 
 /// Three for each party member, as `celestial::steps` expects. The game's scripts have the bits: the weapons' chests, and the
 /// spring in Macalania Woods for the other two.
 static WEAPON_STEPS: &[MultiFlag] = one_bit![
-    "Tidus: weapon found": 3193, 0;
-    "Tidus: crest used": 3244, 0;
-    "Tidus: crest and sigil used": 3245, 0;
-    "Yuna: weapon found": 3193, 1;
-    "Yuna: crest used": 3244, 1;
-    "Yuna: crest and sigil used": 3245, 1;
-    "Auron: weapon found": 3193, 3;
-    "Auron: crest used": 3244, 2;
-    "Auron: crest and sigil used": 3245, 2;
-    "Kimahri: weapon found": 3193, 4;
-    "Kimahri: crest used": 3244, 3;
-    "Kimahri: crest and sigil used": 3245, 3;
-    "Wakka: weapon found": 3193, 2;
-    "Wakka: crest used": 3244, 4;
-    "Wakka: crest and sigil used": 3245, 4;
-    "Lulu: weapon found": 3193, 5;
-    "Lulu: crest used": 3244, 5;
-    "Lulu: crest and sigil used": 3245, 5;
-    "Rikku: weapon found": 3193, 6;
-    "Rikku: crest used": 3244, 6;
-    "Rikku: crest and sigil used": 3245, 6;
+    "Tidus: weapon found": 3193, 0, WeaponStep;
+    "Tidus: crest used": 3244, 0, WeaponStep;
+    "Tidus: crest and sigil used": 3245, 0, WeaponStep;
+    "Yuna: weapon found": 3193, 1, WeaponStep;
+    "Yuna: crest used": 3244, 1, WeaponStep;
+    "Yuna: crest and sigil used": 3245, 1, WeaponStep;
+    "Auron: weapon found": 3193, 3, WeaponStep;
+    "Auron: crest used": 3244, 2, WeaponStep;
+    "Auron: crest and sigil used": 3245, 2, WeaponStep;
+    "Kimahri: weapon found": 3193, 4, WeaponStep;
+    "Kimahri: crest used": 3244, 3, WeaponStep;
+    "Kimahri: crest and sigil used": 3245, 3, WeaponStep;
+    "Wakka: weapon found": 3193, 2, WeaponStep;
+    "Wakka: crest used": 3244, 4, WeaponStep;
+    "Wakka: crest and sigil used": 3245, 4, WeaponStep;
+    "Lulu: weapon found": 3193, 5, WeaponStep;
+    "Lulu: crest used": 3244, 5, WeaponStep;
+    "Lulu: crest and sigil used": 3245, 5, WeaponStep;
+    "Rikku: weapon found": 3193, 6, WeaponStep;
+    "Rikku: crest used": 3244, 6, WeaponStep;
+    "Rikku: crest and sigil used": 3245, 6, WeaponStep;
 ];
 
 static AEONS_OBTAINED: &[MultiFlag] = one_bit![
-    "Anima obtained": 3259, 0;
-    "Yojimbo obtained": 3259, 1;
-    "Magus Sisters obtained": 3259, 2;
+    "Anima obtained": 3259, 0, Obtained;
+    "Yojimbo obtained": 3259, 1, Obtained;
+    "Magus Sisters obtained": 3259, 2, Obtained;
     // What the scripts test before Yojimbo and the Magus Sisters can be had.
     "Yojimbo hired": 697, 6;
     "Blossom Crown seal broken": 832, 4;
     "Flower Scepter seal broken": 832, 5;
 ];
 
+/// By the place, in the order of the story. The script of the room each one lies in sets its bit.
 static SPHERES_FOUND: &[MultiFlag] = one_bit![
-    "Thunder Plains": 3260, 1;
+    "Besaid": 3260, 0;
+    "S.S. Liki": 3260, 5;
     "Luca": 3260, 4;
-    "Mt. Gagazet": 3260, 6;
+    "Mi'ihen Highroad": 3260, 3;
+    "Mushroom Rock Road": 3261, 0;
+    "Moonflow": 3260, 2;
+    "Thunder Plains": 3260, 1;
     "Macalania Woods": 3260, 7;
+    "Mt. Gagazet": 3260, 6;
 ];
+
+/// How many of Jecht's Spheres were found. The save holds the number too, and in all saves checked it is how many of the
+/// bits are on, so `actions::sync_copies` writes it.
+pub fn spheres_found(save: &Save) -> Result<u8, String> {
+    SPHERES_FOUND.iter().try_fold(0, |n, f| Ok(n + f.is_on(save)? as u8))
+}
 
 static AIRSHIP_DESTINATIONS: &[MultiFlag] = one_bit![
     "Baaj Temple": 3265, 0;
@@ -210,10 +265,10 @@ pub const LIGHTNING_DODGING: Group = Group {
 pub const CHOCOBO_TRAINING: Group = Group {
     title: "Chocobo Training",
     fields: &[
-        Field(schema::WOBBLY_MIN), Field(schema::WOBBLY_SEC), Field(schema::WOBBLY_HUNDREDTHS),
-        Field(schema::DODGER_MIN), Field(schema::DODGER_SEC), Field(schema::DODGER_HUNDREDTHS),
-        Field(schema::HYPER_DODGER_MIN), Field(schema::HYPER_DODGER_SEC), Field(schema::HYPER_DODGER_HUNDREDTHS),
-        Field(schema::CATCHER_MIN), Field(schema::CATCHER_SEC), Field(schema::CATCHER_HUNDREDTHS),
+        Field(schema::WOBBLY_MIN), Field(schema::WOBBLY_SEC), Field(schema::WOBBLY_TENTHS),
+        Field(schema::DODGER_MIN), Field(schema::DODGER_SEC), Field(schema::DODGER_TENTHS),
+        Field(schema::HYPER_DODGER_MIN), Field(schema::HYPER_DODGER_SEC), Field(schema::HYPER_DODGER_TENTHS),
+        Field(schema::CATCHER_MIN), Field(schema::CATCHER_SEC), Field(schema::CATCHER_TENTHS),
     ],
     flags: misc_flags::CHOCOBO_TRAINING,
 };
@@ -234,7 +289,7 @@ pub const TEMPLE_TREASURES: Group = Group { title: "Temple Treasures for Anima",
 pub const BLITZBALL: Group = Group { title: "Blitzball", fields: &[Field(schema::GAMES_WON)], flags: misc_flags::BLITZBALL };
 pub const CELESTIAL_WEAPONS: Group = Group { title: "Celestial Weapons", fields: &[], flags: WEAPON_STEPS };
 pub const OPTIONAL_AEONS: Group = Group { title: "Optional Aeons", fields: &[], flags: AEONS_OBTAINED };
-pub const JECHT_SPHERES: Group = Group { title: "Jecht's Spheres", fields: &[Field(schema::JECHT_SPHERES)], flags: SPHERES_FOUND };
+pub const JECHT_SPHERES: Group = Group { title: "Jecht's Spheres", fields: &[], flags: SPHERES_FOUND };
 pub const AIRSHIP: Group = Group { title: "Airship Destinations", fields: &[], flags: AIRSHIP_DESTINATIONS };
 pub const SETTINGS: Group = Group { title: "Game Settings", fields: &[], flags: CONFIG };
 pub const SAVE_SPHERE_TIPS: Group = Group { title: "Save Sphere Tips Seen", fields: &[], flags: TIPS };

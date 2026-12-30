@@ -224,3 +224,50 @@ fn only_hp_and_mp_have_the_gear_in_the_total() {
     let strength = of(&edit::STRENGTH, 50);
     assert_eq!((strength.from_gear(), strength.value()), (0, 56));
 }
+
+/// Full stays full, a hurt character only comes down to the maximum, and what the edit wrote itself is kept if it fits.
+#[test]
+fn current_hp_and_mp_follow_the_maximum() {
+    let start = later();
+    let hp = |s: &Save| edit::read_stat(s, &CURRENT_HP, 0).unwrap();
+    let most = |s: &Save| maximum(s, 0).unwrap().0;
+    let nodes = most(&start) - 520;
+    assert_eq!(hp(&start), most(&start), "Tidus starts out full");
+    let edited = |current: u32, base: u32, written: Option<u32>| {
+        let mut s = start.clone();
+        edit::write_stat(&mut s, &CURRENT_HP, 0, current).unwrap();
+        let before = Vitals::read(&s);
+        edit::write_stat(&mut s, &BASE_HP, 0, base).unwrap();
+        written.map(|v| edit::write_stat(&mut s, &CURRENT_HP, 0, v).unwrap());
+        let now = Vitals::read(&s);
+        let changed = follow_maximum(&mut s, &before, &before, &now).unwrap();
+        (hp(&s), changed)
+    };
+    let full = 520 + nodes;
+    assert_eq!(edited(full, 3000, None), (3000 + nodes, true), "full stays full");
+    assert_eq!(edited(full, 100, None), (100 + nodes, true));
+    assert_eq!(edited(300, 3000, None), (300, false), "hurt stays hurt");
+    assert_eq!(edited(full - 1, 100, None), (100 + nodes, true), "but comes down");
+    assert_eq!(edited(full + 5000, 3000, None), (3000 + nodes, true), "too high comes down");
+    assert_eq!(edited(300, 520, None), (300, false));
+    assert_eq!(edited(full + 5000, 520, None), (full + 5000, false), "without a new maximum nothing is written");
+    assert_eq!(edited(full, 3000, Some(1234)), (1234, false), "the edit set it");
+    assert_eq!(edited(full, 3000, Some(9999)), (3000 + nodes, true));
+}
+
+/// Yuna's base HP and MP count for the aeons too.
+#[test]
+fn the_aeons_follow_yuna() {
+    let mut s = later();
+    (edit::FIRST_AEON..edit::CHARACTER_COUNT).for_each(|ch| fill(&mut s, ch).unwrap());
+    let before = Vitals::read(&s);
+    edit::write_stat(&mut s, &BASE_HP, edit::YUNA, 9000).unwrap();
+    edit::write_stat(&mut s, &BASE_MP, edit::YUNA, 900).unwrap();
+    let now = Vitals::read(&s);
+    assert_ne!(before, now);
+    assert!(follow_maximum(&mut s, &before, &before, &now).unwrap());
+    for ch in edit::FIRST_AEON..edit::CHARACTER_COUNT {
+        let current = [CURRENT_HP, CURRENT_MP].map(|st| edit::read_stat(&s, &st, ch).unwrap());
+        assert_eq!((current[0], current[1]), maximum(&s, ch).unwrap(), "aeon {ch}");
+    }
+}

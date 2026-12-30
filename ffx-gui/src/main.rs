@@ -42,6 +42,7 @@ use ffx_core::copying::Source;
 use ffx_core::platform::Platform;
 use ffx_core::session::Session;
 use ffx_core::sphere::Grid;
+use ffx_core::stat_caps::{self, Vitals};
 use ffx_core::translate::{msg, tr};
 use ffx_core::{aeon, edit};
 use files::ExportResult;
@@ -203,6 +204,7 @@ impl App {
     fn record(&mut self, input: history::Input) {
         let named = self.edit_name.take();
         self.follow_yuna();
+        self.follow_maximum(input.gesture);
         let Some(s) = self.session.as_ref() else { return };
         if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
             self.history.follow(input.gesture);
@@ -226,6 +228,24 @@ impl App {
                 self.status = tr!("Could not bring the aeons' stats in line: {why}", why);
             }
             s.dirty = true;
+        }
+    }
+
+    /// Bring current HP and MP in line with a maximum that was just edited, by whatever edit: a base stat, armor, the sphere
+    /// grid, or Yuna's stats for the aeons. It becomes part of the same step.
+    fn follow_maximum(&mut self, gesture: Option<egui::Id>) {
+        let Some(s) = self.session.as_mut() else { return };
+        let (save, pending) = (&mut s.opened.save, &self.sphere.pending);
+        // After Revert, the save is to be as it was in the file, whatever it holds.
+        let untouched = pending.is_empty() && save.bytes() == s.saved.bytes();
+        if untouched || self.history.unchanged(save, pending, s.language, &self.chars.mode_counts) {
+            return;
+        }
+        let Some((began, last)) = self.history.before(gesture) else { return };
+        let [began, last, now] = [began.applied(), last.applied(), pending.shown(save)].map(|s| Vitals::read(&s));
+        match stat_caps::follow_maximum(save, &began, &last, &now) {
+            Ok(changed) => s.dirty |= changed,
+            Err(why) => self.status = tr!("Could not bring current HP and MP in line: {why}", why),
         }
     }
 

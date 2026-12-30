@@ -5,6 +5,9 @@
 //! ("Nemesis Disabled", "Penance Disabled"). The editor writes every bit of a flag together, exactly
 //! like `BitFieldAccessor.a(boolean)`, after the flag's `SideEffect` (if any).
 
+use crate::actions;
+use crate::celestial;
+use crate::layout::at;
 use crate::misc_flags::KEY_ITEMS;
 use crate::save::Save;
 use crate::translate::tr;
@@ -50,10 +53,17 @@ pub enum SideEffect {
     RustySword,
     /// A second flag about the same fight.
     Fight,
-    /// A second flag about the same race.
-    Race,
+    /// A second flag about the same chocobo training.
+    Training,
     CloudyMirror,
     CelestialMirror,
+    // The ones below aren't from Java. Every save checked has these values in step.
+    /// One of a celestial weapon's three steps, see `celestial::follow_step`.
+    WeaponStep,
+    /// An optional aeon was obtained, see `actions::follow_obtained`.
+    Obtained,
+    /// A prize for dodging lightning was earned or taken.
+    Prize,
 }
 
 /// State of a multi-bit flag. `Mixed` means the bits disagree (some ticked, some not).
@@ -107,6 +117,9 @@ impl MultiFlag {
 
 /// Two story flags about the Rusty Sword, before and after it is found.
 pub(crate) const RUSTY_SWORD_FLAGS: [Bit; 2] = [Bit::new(694, 3, true), Bit::new(698, 3, true)];
+/// One bit for each prize, in the same order.
+const PRIZES_EARNED: usize = at!(lightning_prizes_earned).offset;
+const PRIZES_TAKEN: usize = at!(lightning_prizes_taken).offset;
 /// Set while the Cloudy or the Celestial Mirror is held.
 const EITHER_MIRROR: Bit = Bit::new(3271, 1, true);
 
@@ -118,10 +131,18 @@ impl SideEffect {
             SideEffect::ClearWhenTicked => tr("Ticking also clears the flags stored next to this one."),
             SideEffect::RustySword => tr("Also updates two story flags about the sword."),
             SideEffect::Fight => tr("Also sets or clears a second flag about this fight."),
-            SideEffect::Race => tr("Also sets or clears a second flag about this race."),
+            SideEffect::Training => tr("Also sets or clears a second flag about this training."),
             SideEffect::CloudyMirror => tr("Ticking also sets the flag both mirrors share; unticking clears it unless the Celestial Mirror is held."),
             SideEffect::CelestialMirror => tr("Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."),
+            SideEffect::WeaponStep => tr("Ticking also ticks the steps before it and adds the crest or sigil to the key items. Unticking also unticks the steps after it."),
+            SideEffect::Obtained => tr("Also changes their Activation on the Characters tab."),
+            SideEffect::Prize => tr("A prize is earned before it is taken, so ticking the second box ticks the first, and unticking the first unticks the second."),
         }
+    }
+
+    /// Whether all it changes is on the same card, so that nobody has to be told to look elsewhere.
+    pub fn is_beside(self) -> bool {
+        matches!(self, SideEffect::WeaponStep | SideEffect::Prize)
     }
 
     /// `first` is the flag's first bit (Java `this.a[0]`).
@@ -137,7 +158,7 @@ impl SideEffect {
                 after.write(save, on || found)
             }
             SideEffect::Fight => save.set_bit(961, 0, on),
-            SideEffect::Race => save.set_bit(741, 0, on),
+            SideEffect::Training => save.set_bit(741, 0, on),
             SideEffect::CloudyMirror => either_mirror(save, on, 1),
             SideEffect::CelestialMirror => {
                 either_mirror(save, on, 0)?;
@@ -146,6 +167,13 @@ impl SideEffect {
                 }
                 Ok(())
             }
+            SideEffect::WeaponStep => celestial::follow_step(save, first, on),
+            SideEffect::Obtained => actions::follow_obtained(save, first, on),
+            SideEffect::Prize => match first.offset {
+                PRIZES_TAKEN if on => save.set_bit(PRIZES_EARNED, first.bit as usize, true),
+                PRIZES_EARNED if !on => save.set_bit(PRIZES_TAKEN, first.bit as usize, false),
+                _ => Ok(()),
+            },
         }
     }
 }

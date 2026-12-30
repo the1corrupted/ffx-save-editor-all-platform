@@ -252,6 +252,49 @@ pub fn fill(save: &mut Save, ch: usize) -> Result<(), String> {
     Ok(())
 }
 
+/// Everyone's current HP and MP, each as (current, maximum). `None` for someone the save has no numbers for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Vitals([Option<[(u32, u32); 2]>; edit::CHARACTER_COUNT]);
+
+impl Vitals {
+    pub fn read(save: &Save) -> Vitals {
+        let own = OwnStats::read(save);
+        Vitals(std::array::from_fn(|ch| {
+            let (hp, mp) = if ch >= edit::FIRST_AEON { own.hp_and_mp(save, ch) } else { maximum(save, ch) }.ok()?;
+            Some([(edit::read_stat(save, &CURRENT_HP, ch).ok()?, hp), (edit::read_stat(save, &CURRENT_MP, ch).ok()?, mp)])
+        }))
+    }
+}
+
+/// Let current HP and MP go along with a maximum that an edit changed: full stays full, and anything else only comes
+/// down to the maximum. Returns whether it wrote anything.
+///
+/// `began` is from before the edit, `last` from the last time this ran, and `now` from after it. The first two differ while a
+/// number is being typed: on the way to 3800, a base HP of 3 mustn't cost the HP that was there before. What
+/// the edit wrote itself, as Max Stats does, stays if it fits.
+pub fn follow_maximum(save: &mut Save, began: &Vitals, last: &Vitals, now: &Vitals) -> Result<bool, String> {
+    let mut changed = false;
+    for (ch, ((began, last), now)) in began.0.iter().zip(&last.0).zip(&now.0).enumerate() {
+        let (Some(began), Some(last), Some(now)) = (began, last, now) else { continue };
+        for (i, stat) in [CURRENT_HP, CURRENT_MP].iter().enumerate() {
+            let ((current, most), (last_current, last_most)) = (now[i], last[i]);
+            if most == last_most {
+                continue;
+            }
+            let new = match began[i] {
+                _ if current != last_current => current.min(most),
+                (was, full) if was == full => most,
+                (was, _) => was.min(most),
+            };
+            if new != current {
+                edit::write_stat(save, stat, ch, new)?;
+                changed = true;
+            }
+        }
+    }
+    Ok(changed)
+}
+
 /// A character whose current HP or MP isn't at the maximum, over or under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mismatch {

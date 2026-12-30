@@ -64,7 +64,7 @@ msgid "Also sets or clears a second flag about this fight."
 msgstr ""
 
 #: ffx-core/src/bits.rs
-msgid "Also sets or clears a second flag about this race."
+msgid "Also sets or clears a second flag about this training."
 msgstr ""
 
 #: ffx-core/src/bits.rs
@@ -73,6 +73,18 @@ msgstr ""
 
 #: ffx-core/src/bits.rs
 msgid "Ticking also sets the flag both mirrors share and three story flags; unticking clears the shared flag unless the Cloudy Mirror is held."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Ticking also ticks the steps before it and adds the crest or sigil to the key items. Unticking also unticks the steps after it."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "Also changes their Activation on the Characters tab."
+msgstr ""
+
+#: ffx-core/src/bits.rs
+msgid "A prize is earned before it is taken, so ticking the second box ticks the first, and unticking the first unticks the second."
 msgstr ""
 
 #: ffx-core/src/blitzball.rs
@@ -1039,6 +1051,18 @@ msgstr ""
 
 #: ffx-core/src/layout.rs
 msgid "Omega Ruins switch"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "At 10, 30 and 80 uses, Tidus learns Slice & Dice, Energy Rain and Blitz Ace."
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Can't be lower than the consecutive dodges."
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Also raises the total dodges if they are lower."
 msgstr ""
 
 #: ffx-core/src/new_save.rs
@@ -2284,6 +2308,10 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "The base plus the bonus, up to the game's limit."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The maximum the game works out: base, sphere grid and armor, or an aeon's base and bonus. The current value can't be higher. It comes down with the maximum, and when it is full it goes up with it too."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3630,6 +3658,11 @@ msgstr ""
 
 #: ffx-gui/src/main.rs
 #, python-brace-format
+msgid "Could not bring current HP and MP in line: {why}"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
 msgid "Undone: {what}"
 msgstr ""
 
@@ -3674,6 +3707,15 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Hours:minutes:seconds"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Counted from the boxes below. It is stored when you save."
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+#, python-brace-format
+msgid "{n} of {all} found"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -3762,7 +3804,11 @@ msgid "Complete"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Best time (min : sec . 1/100)"
+msgid "Best time (min : sec . 1/10)"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "Time to beat"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -3775,6 +3821,10 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Hyper Dodger"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
+msgid "The trainer's"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -4861,6 +4911,16 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{who}: {n} base stats are higher than recommended"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {stats} stop at the lower limit without Break Limit armor"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{who}: the sphere grid alone goes over the maximum for {stats}"
 msgstr ""
 
@@ -5119,7 +5179,7 @@ msgid "Sets the damage formula to Normal on every item listed."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
-msgid "Turns on the flags each weapon should have: found, crest used, or crest and sigil used. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon."
+msgid "Turns on the flags each weapon should have: found, crest used, or crest and sigil used. Adds the crests and sigils used to the key items. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon."
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -5199,6 +5259,11 @@ msgstr ""
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{who}'s {stat} now adds up to {total}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Lowered {who}'s base {stats}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs
@@ -5289,6 +5354,11 @@ msgstr ""
 #: ffx-gui/src/widgets.rs
 #, python-brace-format
 msgid "{offset} bit {bit}"
+msgstr ""
+
+#: ffx-gui/src/widgets.rs
+#, python-brace-format
+msgid "Learned after {n} uses. Tidus's Overdrive Count under Misc / Flags, Records & Settings changes with this."
 msgstr ""
 
 #: ffx-gui/src/widgets.rs
@@ -5724,7 +5794,7 @@ msgid "Wobbly: sec"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Wobbly: 1/100 s"
+msgid "Wobbly: 1/10 s"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -5736,7 +5806,7 @@ msgid "Dodger: sec"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Dodger: 1/100 s"
+msgid "Dodger: 1/10 s"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -5748,7 +5818,7 @@ msgid "Hyper Dodger: sec"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Hyper Dodger: 1/100 s"
+msgid "Hyper Dodger: 1/10 s"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -5760,7 +5830,7 @@ msgid "Catcher: sec"
 msgstr ""
 
 #: ffx-core/src/misc.rs
-msgid "Catcher: 1/100 s"
+msgid "Catcher: 1/10 s"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -6037,10 +6107,6 @@ msgstr ""
 
 #: ffx-core/src/misc.rs
 msgid "Jecht's Spheres"
-msgstr ""
-
-#: ffx-core/src/misc.rs
-msgid "Number Found"
 msgstr ""
 
 #: ffx-core/src/misc.rs
@@ -6640,19 +6706,11 @@ msgid "What bit 3 does isn't known. It is set along with Yojimbo's."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Jecht's Spheres found, part 1"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Probably bit 0 is Besaid, 2 Moonflow, 3 Mi'ihen, 5 S.S. Liki."
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
 msgid "Jecht's Spheres found, part 2"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs
-msgid "Probably bit 0 is Mushroom Rock Road."
+msgid "Only bit 0 is known."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

@@ -9,7 +9,7 @@
 //! * `saveData.a(off, bit, v)` / `b(off, bit, v)` set a bit (the first normalises bits above 7).
 
 use crate::aeon;
-use crate::bits::{MultiFlag, RUSTY_SWORD_FLAGS};
+use crate::bits::{Bit, MultiFlag, RUSTY_SWORD_FLAGS};
 use crate::edit::{self, Stat, CHARACTER_COUNT, FIRST_AEON, INVENTORY_SLOTS, ITEM_CODES_OFFSET, ITEM_QUANTITIES_OFFSET, MAX_QUANTITY, PARTY_ORDER_OFFSET, SEYMOUR, TIDUS};
 use crate::flags::OVERDRIVES;
 use crate::layout::{at, OMEGA_RUINS_CHESTS};
@@ -247,15 +247,37 @@ pub fn empty_repeated_party_members(s: &mut Save) -> R {
 }
 
 /// Set a character's activation. For a main character or Seymour the party order follows, as the two agree in every real
-/// save: enabling adds them after the last member, anything else takes them out and moves everyone behind them up.
+/// save: enabling adds them after the last member, anything else takes them out and moves everyone behind them up. For an
+/// optional aeon "obtained" follows, and the Magus Sisters go together.
 pub fn set_activation(s: &mut Save, ch: usize, v: u8) -> R {
     if ch <= SEYMOUR {
         let mut order = party_order(s)?;
         if v == edit::ENABLED { join(&mut order, ch as u8)? } else { leave(&mut order, ch as u8) }
         set_party(s, order)?;
     }
+    if let Some((bit, group)) = OPTIONAL_AEONS.iter().find(|(_, group)| group.contains(&ch)) {
+        s.set_bit(OBTAINED, *bit, v != edit::INACTIVATED)?;
+        return group.clone().try_for_each(|ch| edit::set_activation(s, ch, v));
+    }
     // Disabled or inactivated, and those who were in the party already.
     edit::set_activation(s, ch, v)
+}
+
+/// One switch for each of `OPTIONAL_AEONS`, by its bit.
+const OBTAINED: usize = at!(optional_aeons).offset;
+/// Anima, Yojimbo and the three Magus Sisters. In every save checked, those obtained are the ones with an activation, and the sisters
+/// have the same one.
+const OPTIONAL_AEONS: [(usize, std::ops::Range<usize>); 3] = [(0, 13..14), (1, 14..15), (2, 15..18)];
+
+/// "Obtained" is about to be switched for an optional aeon. Those without an activation are enabled, or all of them are inactivated.
+pub(crate) fn follow_obtained(s: &mut Save, bit: Bit, on: bool) -> R {
+    let Some((_, group)) = OPTIONAL_AEONS.iter().find(|(b, _)| (bit.offset, bit.bit as usize) == (OBTAINED, *b)) else { return Ok(()) };
+    for ch in group.clone() {
+        if !on || edit::activation(s, ch)? == edit::INACTIVATED {
+            edit::set_activation(s, ch, if on { edit::ENABLED } else { edit::INACTIVATED })?;
+        }
+    }
+    Ok(())
 }
 
 /// What picking someone, or nobody, in the list of a party-order slot does: those who are in another slot change places
@@ -455,12 +477,13 @@ fn in_wetsuit(s: &Save) -> Result<bool, String> {
 }
 
 /// Bring the values that the save holds twice in line: the play time and the gil on the load screen, and how many Al Bhed
-/// Primers there are. The Java editor did this in some of its dialogs only. Here every file that is written goes through
+/// Primers and Jecht's Spheres there are. The Java editor did this in some of its dialogs only. Here every file that is written goes through
 /// it, so it doesn't matter what changed the original: a field, a chapter skip, or a value cloned from another save.
 /// `sync_party_header` isn't part of it, as many saves of the game don't follow that rule.
 pub fn sync_copies(s: &mut Save) -> R {
     s.header_time = s.game_time;
     s.header_gil = s.gil;
+    s.jecht_spheres_found = misc::spheres_found(s)?;
     sync_primer_count(s)
 }
 

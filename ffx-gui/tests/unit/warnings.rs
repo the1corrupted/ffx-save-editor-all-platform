@@ -223,3 +223,47 @@ fn no_warnings_for_the_games_own_saves() {
     }
     assert!(!Test::new().has("⚠ ⏷"));
 }
+
+/// Gray stat warnings take one line for each character, and its Fix is one step to undo.
+#[test]
+fn gray_stat_warnings_take_one_line_per_character() {
+    let mut t = Test::new();
+    let everyone = |t: &mut Test, f: fn(&mut Save, usize) -> Result<(), String>| {
+        let s = t.app.session.as_mut().unwrap();
+        t.app.sphere.pending.edit_with_stats(&mut s.opened.save, |s| (0..sphere::PARTY).try_for_each(|ch| f(s, ch))).unwrap();
+        s.dirty = true;
+        t.frame(vec![]);
+    };
+    let shown = |t: &Test| t.app.now().applied();
+    let of = |s: &Save, ch: usize| -> Vec<Warning> { list(s).into_iter().filter(|w| w.place == Place::Character(ch)).collect() };
+    everyone(&mut t, actions::max_base_stats);
+    let maxed = shown(&t);
+    for (ch, who) in CHARACTERS.iter().enumerate().take(sphere::PARTY) {
+        let lines = of(&maxed, ch);
+        let high: Vec<_> = lines.iter().filter(|w| w.fix == Some(Fix::Stats(ch))).collect();
+        assert_eq!(high.len(), 1, "{lines:#?}");
+        assert!(high[0].soft && high[0].text == format!("{who}: {} base stats are higher than recommended", high_stats(&maxed, ch).len()), "{}", high[0].text);
+        assert_eq!(high[0].tip.lines().count(), high_stats(&maxed, ch).len());
+        assert!(!lines.iter().any(|w| matches!(w.fix, Some(Fix::Stat { .. }))), "{lines:#?}");
+        assert_eq!(Fix::Stats(ch).tip(&maxed).lines().count(), high_stats(&maxed, ch).len());
+    }
+    let before = t.app.now();
+    t.app.fix(Fix::Stats(0));
+    t.frame(vec![]);
+    let fixed = shown(&t);
+    assert!(high_stats(&fixed, 0).is_empty() && !high_stats(&fixed, 1).is_empty(), "only his");
+    assert!(stat_caps::mismatched(&fixed).iter().all(|m| m.ch != 0));
+    t.undo();
+    crate::tests::history_stress::assert_same(&t.app.now(), &before, "undone at once");
+}
+
+/// HP and MP that only lack Break Limit armor share a line without a Fix, as after Max Stats.
+#[test]
+fn hp_and_mp_without_break_armor_share_a_line() {
+    let mut s = later();
+    actions::max_stats(&mut s, 0).unwrap();
+    let lines: Vec<_> = list(&s).into_iter().filter(|w| w.place == Place::Character(0)).collect();
+    let texts: Vec<_> = lines.iter().map(|w| (w.text.as_str(), w.fix)).collect();
+    assert_eq!(texts, [("Tidus: HP and MP stop at the lower limit without Break Limit armor", None)]);
+    assert_eq!(lines[0].tip.lines().count(), 2);
+}

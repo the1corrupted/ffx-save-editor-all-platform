@@ -39,6 +39,7 @@ const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this ae
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
+const CURRENT_TIP: &str = msg!("The maximum the game works out: base, sphere grid and armor, or an aeon's base and bonus. The current value can't be higher. It comes down with the maximum, and when it is full it goes up with it too.");
 const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again.");
 const SISTERS_TIP: &str = msg!("Cindy, Sandy and Mindy are summoned together, so they share this one.");
 const UNUSUAL_MODE: &str = msg!("The game never gives this mode to a character. What it does for one is untested, so use it at your own risk.");
@@ -465,7 +466,13 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
         });
     }
     ui.horizontal(|ui| {
-        let limit = if bonus { own.limit(ch, s) } else { edit::stat_limit(save, s, ch).unwrap_or(s.max) };
+        // The highest current HP or MP, by the nodes with the pending ones, as after a save.
+        let most = match *s {
+            edit::CURRENT_HP => stat_caps::maximum(shown, ch).ok().map(|m| m.0),
+            edit::CURRENT_MP => stat_caps::maximum(shown, ch).ok().map(|m| m.1),
+            _ => None,
+        };
+        let limit = if bonus { own.limit(ch, s) } else { most.or(edit::stat_limit(save, s, ch).ok()).unwrap_or(s.max) };
         let now = match number(ui, v, limit, off, s.size) {
             Some(n) => {
                 aeon::set_stat(save, own, ch, s, n).or_tell(ui.ctx());
@@ -485,10 +492,8 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
             if bonus && aeon::is_wasted(s, now, own.limit(ch, s)) {
                 widgets::review(ui, &tr!("Over the game's limit of {max}. The game stops there, so the extra does nothing. The highest bonus that counts is {limit}. The ⚠ list has a Fix.", max = thousands(s.max), limit = thousands(own.limit(ch, s))));
             }
-        } else if let Some((_, base)) = [(edit::CURRENT_HP, &edit::BASE_HP), (edit::CURRENT_MP, &edit::BASE_MP)].iter().find(|(now, _)| now == s && ch >= edit::FIRST_AEON) {
-            if let Some(most) = edit::read_stat(save, base, ch).ok().and_then(|b| own.total(ch, base, b)) {
-                ui.label(RichText::new(format!("/ {}", thousands(most))).color(MUTED)).on_hover_text(tr(TOTAL_TIP));
-            }
+        } else if let Some(most) = most {
+            ui.label(RichText::new(format!("/ {}", thousands(most))).color(MUTED)).on_hover_text(tr(CURRENT_TIP));
         }
         if *s == edit::OVERDRIVE_GAUGE {
             gauge_max(ui, save, ch, unlocked);
