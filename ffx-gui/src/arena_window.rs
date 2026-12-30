@@ -264,7 +264,7 @@ fn needs(ui: &mut Ui, save: &Save, i: usize) {
     const SHOWN: usize = 12;
     for &n in missing.iter().take(SHOWN) {
         if let Some(f) = arena::fiend(n) {
-            ui.label(RichText::new(tr!("{fiend}: {n} of {all}", fiend = tr(f.label), n = arena::caught(save, n), all = each)).color(ACCENT));
+            ui.label(tr!("{fiend}: {n} of {all}", fiend = tr(f.label), n = arena::caught(save, n), all = each));
         }
     }
     if missing.len() > SHOWN {

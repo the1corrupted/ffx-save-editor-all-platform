@@ -1,7 +1,7 @@
 //! Items tab: the 112 inventory slots listed by position (like the Java editor, whether used or
 //! not) and the key-item flags. Only the lists to pick an item from are sorted by type.
 
-use crate::widgets::{self, card, number, offset_tip, Combo, MUTED};
+use crate::widgets::{self, card, number, offset_tip, Combo, HelpText, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::bundles::{self, Bundle, BUNDLES, MISC};
 use ffx_core::chapter::{self, Chapter};
@@ -290,7 +290,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         if !doubles.is_empty() {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(tr!("⚠ On more than one line: {items}", items = doubles.iter().map(Double::text).collect::<Vec<_>>().join("; "))).color(widgets::WARN)).on_hover_text(tr(ONE_LINE));
+                ui.label(RichText::new(tr!("⚠ On more than one line: {items}", items = doubles.iter().map(Double::text).collect::<Vec<_>>().join("; "))).color(widgets::WARN)).on_hover_help(tr(ONE_LINE));
                 if ui.button(tr("Combine duplicates")).on_hover_text(tr(COMBINE_TIP)).clicked() {
                     edit::combine_duplicates(save).ok();
                 }

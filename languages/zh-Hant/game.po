@@ -3230,6 +3230,74 @@ msgstr "「戰鬥」與「技巧」的攻擊附加「技能之記憶」效果。
 msgid "Almost completely protects against all status ailments."
 msgstr "幾乎必定能防禦所有狀態異常。"
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "對敵人造成損傷時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "夥伴遭受損傷便時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "承受敵人攻擊造成的損傷時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "夥伴獲得回復時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "使敵人陷入狀態異常時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "遭到敵人攻擊而陷入狀態異常時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "閃避敵人攻擊時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "夥伴陷入「無法戰鬥」時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "擊倒敵人時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "擊倒擁有大量HP敵人時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "防禦敵人攻擊時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "戰鬥獲勝時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "自戰鬥中逃離時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "參加戰鬥時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "持續陷入狀態異常時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "以所剩不多的HP戰鬥時增加。"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "獨自戰鬥時增加。"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

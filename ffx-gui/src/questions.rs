@@ -3,9 +3,9 @@
 
 use crate::first_screen::NEW_GAME_PLUS;
 use crate::save_check::Write;
-use crate::widgets::{self, MUTED, WARN};
+use crate::widgets::{self, help_text, MUTED, WARN};
 use crate::{items, App, NewSave, ToOpen};
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Color32, RichText};
 use ffx_core::edit;
 use ffx_core::new_save;
 use ffx_core::translate::{msg, tr};
@@ -168,7 +168,7 @@ impl App {
                     ui.label(RichText::new(format!("⚠ {}", d.text())).color(WARN));
                 }
             });
-            ui.label(tr(items::ONE_LINE));
+            ui.label(help_text(ui, tr(items::ONE_LINE), egui::TextStyle::Body, Color32::PLACEHOLDER));
             ui.label(RichText::new(tr(items::COMBINE_TIP)).color(MUTED));
         });
         let Some(combine) = answer else { return };

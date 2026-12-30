@@ -3230,6 +3230,74 @@ msgstr "「戦う」と「技」に「アビリティの記憶」の追加効果
 msgid "Almost completely protects against all status ailments."
 msgstr "すべてのステータス異常を ほぼ確実に防ぎます"
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "敵にダメージをあたえるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "仲間がダメージを受けるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "敵からダメージを受けるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "仲間を回復するとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "敵をステータス異常にするとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "敵にステータス異常にされるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "敵の攻撃をかわすとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "仲間が「戦闘不能」になるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "敵を倒すとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "HPが大きい敵を倒すとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "敵の攻撃を防ぐとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "バトルで勝つとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "バトルから逃げるとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "バトルに参加しているとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "ステータス異常になっているとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "HPが少ないまま戦っているとアップ"
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "ひとりで戦うとアップ"
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

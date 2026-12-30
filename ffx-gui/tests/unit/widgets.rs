@@ -56,3 +56,24 @@ fn list_rows_are_clickable_across_their_cell() {
     }
     assert!(clicked);
 }
+
+/// The pieces of a help text that are in the color for the sphere grid.
+fn highlighted(text: &str) -> Vec<String> {
+    let mut found = vec![];
+    drop(draw(&egui::Context::default(), vec2(400.0, 100.0), vec![], |ui| {
+        let job = help_text(ui, text, egui::TextStyle::Body, Color32::PLACEHOLDER);
+        assert_eq!(job.text, text);
+        found = job.sections.iter().filter(|s| s.format.color == ACCENT).map(|s| job.text[s.byte_range.clone()].to_string()).collect();
+    }));
+    found
+}
+
+#[test]
+fn help_text_highlights_only_the_sphere_grid() {
+    assert_eq!(highlighted("Activates all stat-based sphere grids for characters with sphere grids"), ["sphere grids", "sphere grids"]);
+    assert_eq!(highlighted("Sphere grid: 3 “é” nodes. On the sphere grid."), ["Sphere grid", "sphere grid"]);
+    assert_eq!(highlighted("sphere grid"), ["sphere grid"]);
+    for text in ["", "The spheres of a grid", "sphere gri", "Maxes the base stats"] {
+        assert!(highlighted(text).is_empty(), "{text}");
+    }
+}

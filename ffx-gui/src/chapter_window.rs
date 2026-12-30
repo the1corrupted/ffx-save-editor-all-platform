@@ -1,6 +1,6 @@
 //! Chapter skip window: pick a point of the story to move the open save to.
 
-use crate::widgets::{ACCENT, MUTED, OK, WARN};
+use crate::widgets::{help_text, HelpText, ACCENT, MUTED, OK, WARN};
 use eframe::egui::{self, RichText, Ui};
 use egui::scroll_area::ScrollBarVisibility;
 use ffx_core::auto_build::Build;
@@ -123,7 +123,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     egui::TopBottomPanel::bottom("chapter_actions").show_inside(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Set to match that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests.")).small());
-        ui.label(RichText::new(tr("Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add.")).small());
+        ui.label(help_text(ui, tr("Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."), egui::TextStyle::Small, egui::Color32::PLACEHOLDER));
         if let Some(i) = st.selected {
             ui.add_space(4.0);
             if st.chapters[i].bonus {
@@ -356,7 +356,7 @@ fn ask(ui: &mut Ui, c: &Chapter, save: &Save, behind: &Behind) -> Option<Answer>
                 Answer::Add => (!catch_up.is_empty(), tr("Your party already has the levels for this chapter.")),
                 _ => (true, ""),
             };
-            let r = ui.add_enabled(on, egui::Button::new(label)).on_hover_text(what);
+            let r = ui.add_enabled(on, egui::Button::new(label)).on_hover_help(what);
             if r.on_disabled_hover_text(why_not).clicked() {
                 answer = Some(a);
             }

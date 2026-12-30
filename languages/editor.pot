@@ -848,6 +848,7 @@ msgid "The save's checksum doesn't match (stored {stored}, computed {computed}).
 msgstr ""
 
 #: ffx-core/src/detect.rs
+#: ffx-gui/src/widgets.rs
 msgid "sphere grid"
 msgstr ""
 
@@ -2195,6 +2196,10 @@ msgid "Activates all stat-based sphere grids for characters with sphere grids"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Gives every stat the highest Aeon's Soul bonus that counts"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Maxes the base stats without touching the sphere grid"
 msgstr ""
 
@@ -2507,7 +2512,7 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode"
+msgid "Shows the fields that normally don't matter, such as Poison Damage % and an aeon's sphere levels. Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

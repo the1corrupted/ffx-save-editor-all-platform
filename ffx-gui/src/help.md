@@ -115,6 +115,10 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 - **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
 - **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
 
+## Hidden fields
+
+Some fields never matter, so they are hidden: **Poison Damage %** for everyone, and the sphere levels, AP and battles fought of an **aeon**, who has no use for them. Tick **Advanced Override** under **More** to see and edit them.
+
 ## Aeon's Soul bonus
 
 A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total is over the limit. The last use that counts can go slightly over, which is fine. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
@@ -144,6 +148,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
 - Picking an **Overdrive Mode** at the top also learns it, if it wasn't learned yet. Picking another one undoes that and brings the old number back. A mode that was already learned, or that you ticked yourself, stays learned.
 - With **Advanced Override** ticked under **More**, a character's **Overdrive Mode** also offers the modes that the game never gives them, such as **Aeons Only**. They get a yellow ⚠, because what they do for a character is untested.
+- Point at a mode to see how it fills the gauge.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
 - A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. Tick **Advanced Override** under **More** to edit the maximum. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.

@@ -4,7 +4,7 @@
 use crate::first_screen::GENERATE_TIP;
 use crate::history::{self, Move};
 use crate::save_check::Write;
-use crate::widgets::{self, ACCENT, MUTED, OK, WARN};
+use crate::widgets::{self, HelpText, ACCENT, MUTED, OK, WARN};
 use crate::{characters, help, misc_tab, warnings, App, Tab};
 use eframe::egui::{self, Color32, RichText};
 use ffx_core::language::{self, Language};
@@ -80,7 +80,7 @@ impl App {
         }
         let can_save = has && !self.save_locked();
         let dirty = self.unsaved();
-        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_text(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
+        if ui.add_enabled(can_save && dirty, egui::Button::new(tr("Save"))).on_hover_help(tr("Ctrl+S. Includes pending sphere grid changes. A .bak of the original is kept the first time.")).clicked() {
             self.request_write(ui.ctx(), Write::Save);
         }
         if ui.add_enabled(can_save, egui::Button::new(tr("Save As…"))).clicked() {
@@ -212,7 +212,7 @@ impl App {
         if let Some((txt, color, tip)) = state {
             let r = pill(ui, txt, color);
             if let Some(tip) = tip {
-                r.on_hover_text(tip);
+                r.on_hover_help(tip);
             }
         }
         if ui.button(tr("Details")).on_hover_text(tr("About this file, its unsaved changes, and what differs from another save")).clicked() {

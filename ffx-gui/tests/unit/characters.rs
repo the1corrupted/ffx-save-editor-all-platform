@@ -325,7 +325,7 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     t.click("Advanced Override");
     assert!(t.app.chars.advanced_override && !t.app.unsaved());
     t.press(Modifiers::NONE, Key::Escape);
-    assert_eq!(t.shown().len(), locked + 1, "the maximum is a field now");
+    assert_eq!(t.shown().len(), locked + 3, "the maximum is a field now, and the poison damage has a name and a field");
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 200));
     t.app.save();
@@ -647,4 +647,42 @@ fn pointing_at_a_total_names_the_worn_gear() {
     assert!(!t.texts().iter().any(|text| text.contains("more physical damage dealt")));
     let hover = t.pointing_at(at);
     assert!(hover.contains("Strength +5%") && hover.contains("more physical damage dealt"), "{hover}");
+}
+
+/// An aeon's page leaves out what never changes for one, and nobody's page has the poison damage. Advanced Override shows it all.
+#[test]
+fn fields_that_never_change_need_the_override() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let names = [edit::SPHERE_LEVEL, edit::SPHERE_LEVELS_USED, edit::ABILITY_POINTS, edit::TOTAL_AP, schema::BATTLES_JOINED, edit::POISON_DAMAGE].map(|s| s.short());
+    let mut shown = |ch: usize, unlocked: bool| {
+        (t.app.chars.ch, t.app.chars.advanced_override) = (ch, unlocked);
+        let texts = t.texts();
+        assert!(texts.iter().any(|text| text == edit::ENEMIES_DEFEATED.short()));
+        names.map(|name| texts.iter().any(|text| text == name))
+    };
+    for ch in 0..CHARACTER_COUNT {
+        let aeon = ch >= edit::FIRST_AEON;
+        assert_eq!(shown(ch, false), [!aeon, !aeon, !aeon, !aeon, !aeon, false], "{ch}");
+        assert_eq!(shown(ch, true), [true; 6], "{ch}");
+    }
+    assert!(t.app.opened().bytes() == start.bytes());
+}
+
+/// The check box of a mode, the box with the one in use and its open list all say how a mode fills the gauge.
+#[test]
+fn overdrive_modes_explain_themselves_on_hover() {
+    let mut t = Test::new();
+    let healer = "Charges when character heals allies.";
+    let check = t.at_start("Healer").center();
+    let hover = t.pointing_at(check);
+    assert!(hover.contains(healer) && hover.contains("22164"), "{hover}");
+
+    let at = mode_box(&mut t);
+    let used = overdrive_modes::about(edit::overdrive_mode(t.app.opened(), 0).unwrap()).unwrap();
+    assert!(t.pointing_at(at).contains(used));
+    let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
+    t.tap(at);
+    let row = t.shown().into_iter().find(|t| t.label == "Healer" && !before.contains(&t.id)).unwrap().rect.center();
+    assert!(t.pointing_at(row).contains(healer));
 }

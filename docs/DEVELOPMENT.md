@@ -131,6 +131,9 @@ Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the
 One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
 `.strong()` is only brighter. `text.rs` checks the sizes and that no colored text is italic.
 
+Help has the normal text color, or gray for a note. Only "sphere grid" stands out in it, in the blue of the Sphere Grid button: use `on_hover_help`
+and `widgets::help_text` for text that can name it. `no_text_stays_english` fails if it finds one without.
+
 ### Languages
 
 The editor is in English, and ready to be in other languages. All its text is looked up by the English text
@@ -677,10 +680,13 @@ and ffx-rust for the settings, counters, airship places and Jecht's Spheres, ffx
 * **Name:** up to 16 characters, one byte each, in a fixed 20-byte slot from 25484. A rename also clears the slot's "default name" mark
   (see [Save language](#save-language)).
 * **Stats card:** current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison % and affection, grouped as in `edit::STAT_GROUPS`.
+  Without Advanced Override it leaves out what never matters (`edit::is_useful_stat`). In 164 saves the poison damage is 25 for everyone but one aeon of a downloaded PS2 save, and an
+  aeon's AP, total AP and battles fought are always 0. So are an aeon's sphere levels, unless an editor's Max Stats set them.
 * **Abilities:** the 85 of the sphere grid, see [Abilities and nodes](#abilities-and-nodes).
 * **Overdrive modes:** those the character can learn, with their counters (`edit::listed_overdrive_modes`). A counter falls to 0, and a mode is
   learned exactly when it is 0. Picking the mode in use learns it, and picking another one takes that back (`Counts::pick`). Advanced Override
   also offers the ids from 17 on. 17 to 19 have a learned bit, whose counter stays 65535, and 20 to 22 have neither.
+  The hover text says how a mode fills the gauge, in the game's own words from its `menu_txt.bin` (`overdrive_modes::about`).
 
 ### Party order
 
