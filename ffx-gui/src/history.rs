@@ -39,6 +39,7 @@ impl Snapshot {
 }
 
 /// The differences between two states. See `patch`.
+#[derive(Clone)]
 struct Patch {
     save: Bytes,
     pending: pending::Patch,
@@ -140,6 +141,17 @@ impl History {
     /// Whether the open save is byte for byte as last recorded.
     pub fn unchanged(&self, save: &Save, pending: &Pending, language: Option<Language>, counts: &Counts) -> bool {
         self.now.as_ref().is_some_and(|n| n.save.bytes() == save.bytes() && n.pending == *pending && n.language == language && n.counts == *counts)
+    }
+
+    /// The state before the edit that `gesture` is making, and the last one recorded. They are the same unless the edit made
+    /// a step already.
+    pub fn before(&self, gesture: Option<Id>) -> Option<(Snapshot, &Snapshot)> {
+        let now = self.now.as_ref()?;
+        let mut began = now.clone();
+        if let Some(step) = self.undo.last().filter(|_| self.open.is_some() && self.open == gesture) {
+            step.patch.clone().swap(&mut began);
+        }
+        Some((began, now))
     }
 
     /// Note which drag or typing is going on, if any. It makes one step however often it changes the value.

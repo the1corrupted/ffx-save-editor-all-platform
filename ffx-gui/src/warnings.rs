@@ -38,6 +38,8 @@ pub enum Fix {
     /// Furies of spells Lulu doesn't know.
     Furies,
     Stat { ch: usize, stat: &'static Stat },
+    /// Every base stat of this character with a gray warning that has a fix.
+    Stats(usize),
     Combine,
     BlitzSlots,
     /// The Jecht Shot without its story flag.
@@ -258,17 +260,26 @@ fn furies(save: &Save, out: &mut Vec<Warning>) {
 fn stats(save: &Save, out: &mut Vec<Warning>) {
     for (ch, who) in CHARACTERS.iter().enumerate().take(sphere::PARTY) {
         let who = tr(who);
-        let mut nodes_alone = vec![];
+        let (mut nodes_alone, mut high, mut capped) = (vec![], vec![], vec![]);
         for stat in edit::BASE_STATS {
             let Some(why) = stat_caps::too_high(save, ch, stat) else { continue };
             if matches!(why, TooHigh::NodesAlone(_)) {
                 nodes_alone.push(stat.short());
                 continue;
             }
-            let (text, tip) = stat_text(save, ch, stat, &why);
-            let fix = !matches!(why, TooHigh::Now(o) if o.needs_armor());
-            out.push(Warning { text, tip, soft: !matches!(why, TooHigh::Sum(_)), place: Place::Character(ch), fix: fix.then_some(Fix::Stat { ch, stat }) });
+            match why {
+                TooHigh::Sum(_) | TooHigh::NodesAlone(_) => {
+                    let (text, tip) = stat_text(save, ch, stat, &why);
+                    out.push(Warning { text, tip, soft: false, place: Place::Character(ch), fix: Some(Fix::Stat { ch, stat }) });
+                }
+                TooHigh::Now(o) if o.needs_armor() => capped.push((stat, why)),
+                TooHigh::Now(_) | TooHigh::Recommended(_) => high.push((stat, why)),
+            }
         }
+        let capped_names: Vec<_> = capped.iter().map(|(stat, _)| stat.short()).collect();
+        let several = (tr!("{who}: {n} base stats are higher than recommended", who, n = high.len()), Some(Fix::Stats(ch)));
+        out.extend(gray_line(save, ch, &high, several));
+        out.extend(gray_line(save, ch, &capped, (tr!("{who}: {stats} stop at the lower limit without Break Limit armor", who, stats = name_list(&capped_names)), None)));
         if !nodes_alone.is_empty() {
             out.push(Warning {
                 text: tr!("{who}: the sphere grid alone goes over the maximum for {stats}", who, stats = translate::list(&nodes_alone)),
@@ -279,6 +290,33 @@ fn stats(save: &Save, out: &mut Vec<Warning>) {
             });
         }
     }
+}
+
+/// One gray line for these stats of a character. A single one says what is wrong with it. For more there is `several`, the
+/// text and the fix, and the hover text has a line for each.
+fn gray_line(save: &Save, ch: usize, stats: &[(&'static Stat, TooHigh)], several: (String, Option<Fix>)) -> Option<Warning> {
+    let (text, tip, fix) = match stats {
+        [] => return None,
+        [(stat, why)] => {
+            let (text, tip) = stat_text(save, ch, stat, why);
+            (text, tip, several.1.map(|_| Fix::Stat { ch, stat }))
+        }
+        _ => {
+            let lines: Vec<_> = stats.iter().map(|(stat, why)| stat_text(save, ch, stat, why).0).collect();
+            (several.0, lines.join("\n"), several.1)
+        }
+    };
+    Some(Warning { text, tip, soft: true, place: Place::Character(ch), fix })
+}
+
+/// The base stats that `Fix::Stats` is about.
+fn high_stats(save: &Save, ch: usize) -> Vec<&'static Stat> {
+    let high = |stat: &&Stat| match stat_caps::too_high(save, ch, stat) {
+        Some(TooHigh::Now(o)) => !o.needs_armor(),
+        Some(TooHigh::Recommended(_)) => true,
+        _ => false,
+    };
+    edit::BASE_STATS.iter().filter(high).collect()
 }
 
 /// What to say about a base stat that is too high: the line in the list, and its hover text.
@@ -551,6 +589,11 @@ impl Fix {
             Fix::Combine => tr(items::COMBINE_TIP).into(),
             Fix::BlitzSlots => tr("Opens the technique slots each level gives, and closes the others. Techniques stay in their slots.").into(),
             Fix::JechtShot => tr("Turns on Jecht Shot Challenge Success. To leave the story as it is, remove the technique instead.").into(),
+            Fix::Stats(ch) => {
+                // The first line of each says what it does.
+                let line = |stat| Fix::Stat { ch, stat }.tip(save).lines().next().unwrap_or_default().to_string();
+                high_stats(save, ch).into_iter().map(line).collect::<Vec<_>>().join("\n")
+            },
             Fix::Stat { ch, stat } => {
                 let name = stat.short();
                 let (who, limit) = (tr(CHARACTERS[ch]), stat.max);
@@ -660,13 +703,19 @@ impl App {
             Fix::Furies => (tr("Lulu's Furies now match her spells").to_string(), overdrives::remove_unearned(save)),
             Fix::Stat { ch, stat } => {
                 let (who, stat_name) = (tr(CHARACTERS[ch]), stat.short());
-                let result = self.sphere.pending.fix_stat(save, ch, stat);
+                let result = self.sphere.pending.fix_stats(save, ch, &[stat]);
                 let done = if [edit::BASE_HP, edit::BASE_MP].contains(stat) {
                     tr!("{who}'s base {stat} is now {value}", who, stat = stat_name, value = edit::read_stat(save, stat, ch).unwrap_or(0))
                 } else {
                     tr!("{who}'s {stat} now adds up to {total}", who, stat = stat_name, total = stat.max)
                 };
                 (done, result)
+            }
+            Fix::Stats(ch) => {
+                let stats = high_stats(&self.sphere.pending.shown(save), ch);
+                let names: Vec<_> = stats.iter().map(|s| s.short()).collect();
+                let done = tr!("Lowered {who}'s base {stats}", who = tr(CHARACTERS[ch]), stats = name_list(&names));
+                (done, self.sphere.pending.fix_stats(save, ch, &stats))
             }
             Fix::BlitzSlots => (tr("The technique slots now match the levels").to_string(), blitzball::fix_slots(save)),
             Fix::JechtShot => (tr("The Jecht Shot's story flag is on now").to_string(), blitzball::win_jecht_shot_challenge(save)),

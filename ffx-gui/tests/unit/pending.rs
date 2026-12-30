@@ -522,7 +522,7 @@ fn a_reset_base_and_low_hp_use_the_same_maximum() {
     let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());
     assert_eq!(now(&save), (9999, 999));
     for stat in [hp, mp] {
-        p.fix_stat(&mut save, 0, stat).unwrap();
+        p.fix_stats(&mut save, 0, &[stat]).unwrap();
         assert!(p.mismatched(&save).is_empty(), "{} doesn't leave the other warning behind", stat.label);
     }
     let new = p.applied(&save).unwrap();

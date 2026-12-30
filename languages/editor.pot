@@ -2265,6 +2265,10 @@ msgid "The base plus the bonus, up to the game's limit."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "The maximum the game works out: base, sphere grid and armor, or an aeon's base and bonus. The current value can't be higher. It comes down with the maximum, and when it is full it goes up with it too."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Without the check mark, the game plays the long summoning animation the next time. Summoning the aeon turns it on again."
 msgstr ""
 
@@ -3554,6 +3558,11 @@ msgstr ""
 
 #: ffx-gui/src/main.rs
 #, python-brace-format
+msgid "Could not bring current HP and MP in line: {why}"
+msgstr ""
+
+#: ffx-gui/src/main.rs
+#, python-brace-format
 msgid "Undone: {what}"
 msgstr ""
 
@@ -4776,6 +4785,16 @@ msgstr ""
 
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
+msgid "{who}: {n} base stats are higher than recommended"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "{who}: {stats} stop at the lower limit without Break Limit armor"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
 msgid "{who}: the sphere grid alone goes over the maximum for {stats}"
 msgstr ""
 
@@ -5114,6 +5133,11 @@ msgstr ""
 #: ffx-gui/src/warnings.rs
 #, python-brace-format
 msgid "{who}'s {stat} now adds up to {total}"
+msgstr ""
+
+#: ffx-gui/src/warnings.rs
+#, python-brace-format
+msgid "Lowered {who}'s base {stats}"
 msgstr ""
 
 #: ffx-gui/src/warnings.rs

@@ -247,7 +247,7 @@ The editor only ever writes what the user changed:
    3212, and copies the game time to bytes 16-19 and the gil, which Java forgot, to 20-23. All three match both real saves.
 4. `Save::finalize` writes the [editor stamp](#editor-stamp) and the checksum.
 
-Saving corrects nothing else. HP, MP, overdrive gauges and missing overdrives only change through their Fix in the warnings.
+Saving corrects nothing else. HP, MP, overdrive gauges and missing overdrives that are wrong in the file only change through their Fix in the warnings.
 
 The Sphere Grid and Blitzball windows have one save button, "Save all" (`widgets::SaveAll`), which runs the main window's Save.
 
@@ -732,6 +732,9 @@ Seen in the Steam version:
 * **Base stats don't change by playing.** Those of all 18 characters (22032 to 22047) are the same in all 110 developer saves. Only Aeon's
   Soul changes them, for an aeon.
 * **Current HP and MP** stay as they are when the game loads a save. So whatever adds nodes (Max Stats, Auto-build) fills them up with `stat_caps::fill`.
+* **They follow the maximum** in the editor: `App::follow_maximum` runs before each step of the history is recorded, so no edit has to think of it. If an edit changed someone's
+  maximum, `stat_caps::follow_maximum` keeps full HP or MP full and brings anything else down to the maximum at most. While a number is being typed it goes by the values from before
+  the typing (`History::before`), so a base HP of 3 on the way to 3800 costs nothing. A save is never changed by opening it, and Revert gives back what it had.
 
 The card shows sphere grid + base = total for Tidus to Seymour (`stat_caps::total`), and the field is the base. HP and MP include the
 armor they wear. The hover text of a total has the whole sum, and what worn gear does for the stat (`stat_caps::gear_bonus`).
@@ -750,6 +753,8 @@ Java had no such check. The limits are 255 for Strength to Accuracy, and 9999 HP
 | Current HP or MP over the maximum | yellow | `Pending::fix_hp_mp` |
 | Current HP or MP below the maximum | gray, because that is normal after a battle | `Pending::fix_hp_mp` |
 
+* Gray lines for the stats of one character are put together (`warnings::gray_line`): one for those with a fix, whose `Fix::Stats` corrects them in one step, and one for HP and MP
+  that only lack Break armor. The yellow ones stay apart.
 * No stat is marked while the base is at most its starting value (`stat_caps::start_base`): the nodes can pass the limit on their own. A real PS2 save
   with every node active has sums from 257 to 292, stored as 255.
 * `over_now` is the calculation of `stat_caps::maximum` without the cut-off, and `highest` the largest base that stays within the limit.

@@ -113,7 +113,9 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 - **Base HP or MP goes over the limit.** Equip Break Limit armor, or lower the base to the number shown. **Fix** goes further: it sets the base to what the character starts the game with, such as 520 HP for Tidus.
 - **HP or MP stops at the lower limit** without Break Limit armor. There is no **Fix**, because the nodes alone already reach it. This is normal after **Max Stats**.
 - **The highest base that counts**, with every node unlocked and Break Limit armor on, is the limit minus those nodes. The HP nodes on the Standard grid add up to 19,400, so there it is 99,999 - 19,400 = **80,599**. **Max Stats** sets that.
-- **Current HP or MP** is too low or too high, often after a change of armor. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
+- **Current HP or MP** can't be set above the maximum shown beside it. When a base stat, armor or the sphere grid changes that maximum, a full character stays full, and anyone else only comes down to a lower one. The aeons follow Yuna in the same way.
+- **A save that was opened** can still have current HP or MP that is too low or too high. **Fix** sets it to the maximum. Too high is yellow. Too low is gray, because it is normal after a battle.
+- **Several gray stats** of one character share a line. Point at it to see each of them. **Fix** corrects them all at once.
 
 ## Aeon's Soul bonus
 

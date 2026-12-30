@@ -297,6 +297,8 @@ fn discarding_abilities_leaves_other_changes() {
         assert_eq!(t.app.sphere.pending.len(), 2);
         // And Kimahri's defeated enemies.
         t.app.change(|s| s.set_uint(edit::char_offset(22112, 3), 4, 777));
+        // Current HP goes along if the node is HP.
+        t.frame(vec![]);
         let want = t.app.opened().clone();
 
         ["×", "Learn all", "×", "Discard"].into_iter().for_each(|label| t.click(label));
@@ -647,4 +649,106 @@ fn pointing_at_a_total_names_the_worn_gear() {
     assert!(!t.texts().iter().any(|text| text.contains("more physical damage dealt")));
     let hover = t.pointing_at(at);
     assert!(hover.contains("Strength +5%") && hover.contains("more physical damage dealt"), "{hover}");
+}
+
+/// Tidus's current HP, and the most he has with what is pending.
+fn tidus_hp(t: &Test) -> (u32, u32) {
+    let shown = t.app.now().applied();
+    (edit::read_stat(&shown, &edit::CURRENT_HP, 0).unwrap(), stat_caps::maximum(&shown, 0).unwrap().0)
+}
+
+/// Type into the field for one of the first five stats, one digit in each frame.
+fn type_stat(t: &mut Test, stat: &edit::Stat, digits: &str) {
+    let rank = edit::CHARACTER_STATS.iter().position(|s| s == stat).unwrap();
+    let label = if rank < 3 { stat.label } else { stat.short() };
+    let name = t.places(label)[0];
+    // What the sphere grid adds stands between the name and the field.
+    let field = |t: &Target| t.rect.y_range().contains(name.center().y) && t.rect.left() > name.left() + NAME_WIDTH;
+    let at = t.shown().into_iter().filter(field).min_by(|a, b| a.rect.left().total_cmp(&b.rect.left())).unwrap().rect.center();
+    t.tap(at);
+    for d in digits.chars() {
+        t.frame(vec![Event::Text(d.into())]);
+    }
+    t.frame(key(Modifiers::NONE, Key::Enter).into());
+    t.frame(vec![]);
+}
+
+/// No digit on the way to the new base costs a hurt character HP, and typing is one step to undo.
+#[test]
+fn current_hp_follows_a_base_hp_being_typed() {
+    let mut t = Test::new();
+    for (current, base, want) in [(None, "3000", None), (None, "100", None), (Some(300), "3000", Some(300)), (Some(900), "100", None)] {
+        if let Some(v) = current {
+            t.app.change(|s| edit::write_stat(s, &edit::CURRENT_HP, 0, v));
+            t.frame(vec![]);
+        }
+        let before = t.app.opened().clone();
+        type_stat(&mut t, &edit::BASE_HP, base);
+        assert_eq!(edit::read_stat(t.app.opened(), &edit::BASE_HP, 0), Ok(base.parse().unwrap()));
+        let (now, most) = tidus_hp(&t);
+        assert_eq!(now, want.unwrap_or(most), "{current:?} {base}");
+        t.undo();
+        assert!(t.app.opened().bytes() == before.bytes(), "one step takes back both");
+        // The next case starts from the file again.
+        t.app.revert();
+        t.frame(vec![]);
+        assert!(!t.app.unsaved());
+    }
+}
+
+/// The field for current HP stops at the maximum, which stands beside it. MP does the same.
+#[test]
+fn current_hp_and_mp_stop_at_the_maximum() {
+    let mut t = Test::new();
+    let (hp, mp) = stat_caps::maximum(t.app.opened(), 0).unwrap();
+    assert!(t.texts().contains(&format!("/ {}", thousands(hp))));
+    for (stat, most) in [(edit::CURRENT_HP, hp), (edit::CURRENT_MP, mp)] {
+        type_stat(&mut t, &stat, "7");
+        assert_eq!(edit::read_stat(t.app.opened(), &stat, 0), Ok(7));
+        type_stat(&mut t, &stat, "9999");
+        assert_eq!(edit::read_stat(t.app.opened(), &stat, 0), Ok(most));
+    }
+}
+
+/// Armor and pending nodes change the maximum as well. Revert brings back what the file has.
+#[test]
+fn current_hp_follows_armor_and_nodes() {
+    let mut t = Test::new();
+    let start = tidus_hp(&t);
+    assert_eq!(start.0, start.1);
+    let save = t.app.opened().clone();
+    let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(34) && sphere::activated(&save, n, 0) == Ok(false)).unwrap();
+    t.app.sphere.pending.toggle(&save, node, 0);
+    t.frame(vec![]);
+    let with_node = tidus_hp(&t);
+    assert!(with_node.1 > start.1 && with_node.0 == with_node.1, "{with_node:?}");
+    let armor = u8::try_from(eq::list().iter().find(|e| eq::Record::read(&save, e.record).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap().record).unwrap();
+    let ability = ffx_core::tables::find_name(tables::AUTO_ABILITIES, "HP +20%").unwrap();
+    t.app.change(|s| eq::set_auto_ability(s, armor.into(), 0, ability));
+    t.frame(vec![]);
+    let with_armor = tidus_hp(&t);
+    assert!(with_armor.1 > with_node.1 && with_armor.0 == with_armor.1, "{with_armor:?}");
+    t.app.change(|s| eq::set_equipped_on(s, armor.into(), edit::NOBODY));
+    t.frame(vec![]);
+    let bare = tidus_hp(&t);
+    assert!(bare.1 < with_armor.1 && bare.0 == bare.1, "{bare:?}");
+    t.app.revert();
+    t.frame(vec![]);
+    assert!(t.app.opened().bytes() == save.bytes() && !t.app.unsaved());
+}
+
+/// A save that has less than the maximum comes back from Revert as it was, even if the maximum was brought down to it.
+#[test]
+fn revert_does_not_fill_up_hp() {
+    let mut file = later();
+    edit::write_stat(&mut file, &edit::CURRENT_HP, 0, 620).unwrap();
+    file.finalize(true);
+    let mut t = Test::with(file.bytes());
+    let nodes = tidus_hp(&t).1 - 520;
+    t.app.change(|s| edit::write_stat(s, &edit::BASE_HP, 0, 620 - nodes));
+    t.frame(vec![]);
+    assert_eq!(tidus_hp(&t), (620, 620));
+    t.app.revert();
+    t.frame(vec![]);
+    assert_eq!((tidus_hp(&t), t.app.unsaved()), ((620, 520 + nodes), false));
 }
