@@ -243,3 +243,71 @@ fn save_as_never_writes_a_quantity_on_an_empty_slot() {
     assert_eq!(inventory_slot(&back.opened.save, empty).unwrap().quantity, 0);
     assert!(is_valid(back.opened.save.bytes()));
 }
+
+/// The files in a folder, by name.
+fn files(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+/// The new file can't be made, as on a full disk. The old one is still whole, and the edit can be saved later.
+#[test]
+fn a_save_that_fails_leaves_the_file_alone() {
+    let (dir, mut s) = opened(EARLY);
+    let in_the_way = unfinished(&std::fs::canonicalize(&s.path).unwrap());
+    std::fs::create_dir(&in_the_way).unwrap();
+    GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+    s.dirty = true;
+    let why = s.save().unwrap_err();
+    assert!(why.contains("ffx_000"), "{why}");
+    assert!(std::fs::read(&s.path).unwrap() == EARLY && s.dirty && !s.changed_on_disk());
+
+    std::fs::remove_dir(&in_the_way).unwrap();
+    s.save().unwrap();
+    assert_eq!(GIL_FIELD.read(&reopen(&s).opened.save), Ok(12345));
+    assert_eq!(files(&dir), ["ffx_000", "ffx_000.bak"], "nothing left over");
+}
+
+#[test]
+fn writing_makes_or_replaces_a_file_and_nothing_else() {
+    let dir = Folder::new();
+    let p = dir.join("a");
+    for bytes in [&b"first"[..], b"2nd"] {
+        write_file(&p, bytes).unwrap();
+        assert_eq!((std::fs::read(&p).unwrap(), files(&dir)), (bytes.to_vec(), vec!["a".to_string()]));
+    }
+    std::fs::create_dir(dir.join("folder")).unwrap();
+    assert!(write_file(&dir.join("folder"), b"x").is_err());
+    assert!(write_file(&dir.join("missing").join("a"), b"x").is_err());
+    assert_eq!(files(&dir), ["a", "folder"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_replaced_file_keeps_its_link_and_permissions() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let dir = Folder::new();
+    let (file, link) = (dir.join("file"), dir.join("link"));
+    std::fs::write(&file, b"old").unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    symlink(&file, &link).unwrap();
+    write_file(&link, b"new").unwrap();
+    assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert_eq!(std::fs::read(&file).unwrap(), b"new");
+    assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+}
+
+/// Without a backup, the file isn't overwritten either. The backup's name is too long here.
+#[cfg(unix)]
+#[test]
+fn a_backup_that_fails_stops_the_save() {
+    let (dir, mut s) = opened(EARLY);
+    let long = dir.join("x".repeat(253));
+    std::fs::write(&long, EARLY).unwrap();
+    GIL_FIELD.write(&mut s.opened.save, 12345).unwrap();
+    let why = s.save_as(&long).unwrap_err();
+    assert!(why.starts_with("backup failed"), "{why}");
+    assert!(std::fs::read(&long).unwrap() == EARLY);
+    assert!(back_up(&long, None).is_err());
+}

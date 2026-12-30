@@ -40,7 +40,8 @@ fn the_starting_grid_is_that_of_the_game() {
 /// Only type bytes change, whatever was done to the grid, on each of them. What characters know follows their nodes.
 #[test]
 fn a_reset_changes_only_types() {
-    let ops: [fn(&mut Save) -> Result<(), String>; 5] = [
+    type Op = fn(&mut Save) -> Result<(), String>;
+    let ops: [Op; 5] = [
         max_sphere_grid,
         delete_all_nodes,
         |s| delete_lock_nodes(s).and_then(|_| activate_all(s, Some(3))),

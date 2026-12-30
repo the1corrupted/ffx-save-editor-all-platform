@@ -9,6 +9,9 @@ use ffx_core::translate::tr;
 impl App {
     /// Draw the bar. A click on the changes opens the full list.
     pub fn status_bar(&mut self, ui: &mut egui::Ui, changes: &Changes) {
+        if let Some(why) = ui.data_mut(|d| d.remove_temp::<String>(failed_edit())) {
+            self.status = tr!("Could not make that change: {why}", why);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(RichText::new(tr("Saving applies the Editor stamp")).small().color(MUTED));
             if !changes.is_empty() && !self.status.is_empty() {
@@ -41,6 +44,29 @@ impl App {
             self.status.clear();
             self.status_seen = Default::default();
         }
+    }
+}
+
+/// Where an edit that failed waits for the bar.
+fn failed_edit() -> egui::Id {
+    egui::Id::new("failed edit")
+}
+
+/// For the edits behind fields and buttons. What can't work is mostly not offered, so an error here is rare, but a click
+/// that does nothing should say why.
+pub trait OrTell<T> {
+    /// The value, or `None` after passing the error on to the bar at the bottom.
+    fn or_tell(self, ctx: &egui::Context) -> Option<T>;
+}
+
+impl<T> OrTell<T> for Result<T, String> {
+    fn or_tell(self, ctx: &egui::Context) -> Option<T> {
+        self.map_err(|why| {
+            ctx.data_mut(|d| d.insert_temp(failed_edit(), why));
+            // The bar may be drawn already, and in another window.
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
+        })
+        .ok()
     }
 }
 

@@ -1,6 +1,7 @@
 //! Tests of `ffx-core/src/save.rs`.
 
 use super::*;
+use crate::tests::fixtures::later;
 
 #[test]
 fn a_crc_that_is_really_zero_counts_as_valid() {
@@ -56,4 +57,14 @@ fn finalize_makes_crc_self_consistent() {
     let (a, b) = s.stored_crc();
     assert_eq!(a, b);
     assert_eq!(a, s.computed_crc());
+}
+
+/// A bit so far out that its byte's number doesn't fit in a `usize` isn't the first byte's.
+#[test]
+fn a_bit_outside_the_save_is_an_error() {
+    let mut s = later();
+    for (off, bit) in [(SAVE_LEN, 0), (SAVE_LEN - 1, 8), (usize::MAX, 8), (usize::MAX, usize::MAX)] {
+        assert!(s.bit(off, bit).is_err() && s.set_bit(off, bit, true).is_err(), "{off} {bit}");
+    }
+    assert!(s.bytes() == later().bytes());
 }

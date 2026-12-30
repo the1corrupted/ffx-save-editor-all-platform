@@ -1,5 +1,8 @@
 //! What stays in memory after Revert and after opening another save. Counts every byte the test's own thread holds.
 
+// The one place with `unsafe`, as an allocator can't do without. No part of the app.
+#![allow(unsafe_code)]
+
 use crate::history::{History, Move};
 use crate::tests::history_endurance::{attempt, large_edit, look_around, LARGEST};
 use crate::tests::history_stress::one_of_each;

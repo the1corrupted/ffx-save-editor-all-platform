@@ -9,6 +9,9 @@ description = "Desktop front end (egui) for the FFX save editor"
 name = "ffx-gui"
 path = "src/main.rs"
 
+[lints]
+workspace = true
+
 [dependencies]
 ffx-core = { path = "../ffx-core" }
 eframe = { version = "0.38", features = ["glow"] }

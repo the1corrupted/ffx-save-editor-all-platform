@@ -8,26 +8,61 @@ use crate::detect::{self, Opened};
 use crate::edit::CHARACTERS;
 use crate::format::Export;
 use crate::language::{self, Language};
+use crate::new_save;
 use crate::platform::Platform;
 use crate::save::Save;
 use crate::translate::{self, tr};
 use std::path::{Path, PathBuf};
 
 /// Keep what is in a file as `<name>.bak` before it is first overwritten: `known`, or else a copy of the file as it
-/// is now. Returns the copy's path, or `None` if there already is one or no file to overwrite.
+/// is now. Returns the copy's path, or `None` if there already is one or no file to overwrite. A copy that fails halfway
+/// is removed, because the next save would take it for a good one.
 pub fn back_up(path: &Path, known: Option<&[u8]>) -> Result<Option<PathBuf>, String> {
     let mut bak = path.as_os_str().to_owned();
     bak.push(".bak");
     let bak = PathBuf::from(bak);
-    if bak.exists() || !path.exists() {
+    let failed = |e: String| tr!("backup failed: {why}", why = e);
+    let exists = |p: &Path| p.try_exists().map_err(|e| failed(format!("{}: {e}", p.display())));
+    if exists(&bak)? || !exists(path)? {
         return Ok(None);
     }
     let copied = match known {
-        Some(bytes) => std::fs::write(&bak, bytes),
-        None => std::fs::copy(path, &bak).map(drop),
+        Some(bytes) => new_save::create(&bak, bytes),
+        None => std::fs::read(path).map_err(|e| format!("{}: {e}", path.display())).and_then(|now| new_save::create(&bak, &now)),
     };
-    copied.map_err(|e| tr!("backup failed: {why}", why = e))?;
+    copied.map_err(failed)?;
     Ok(Some(bak))
+}
+
+/// The name `write_file` uses until the file is complete.
+fn unfinished(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".{}.tmp", std::process::id()));
+    PathBuf::from(name)
+}
+
+/// Write a whole file. One that is already there is only replaced once the new one is complete on the disk, so a full
+/// disk or a crash can't leave half a save.
+pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let failed = |e: std::io::Error| format!("{}: {e}", path.display());
+    // A link stays, and the file it leads to is replaced.
+    let target = match std::fs::canonicalize(path) {
+        Ok(target) => target,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return new_save::create(path, bytes),
+        Err(e) => return Err(failed(e)),
+    };
+    // Replacing a file doesn't need the right to write to it, so this is what refuses a read-only one.
+    let old = std::fs::OpenOptions::new().write(true).open(&target).and_then(|f| f.metadata()).map_err(failed)?;
+    if !old.is_file() {
+        // Such as /dev/stdout.
+        return std::fs::write(&target, bytes).map_err(failed);
+    }
+    let new = unfinished(&target);
+    new_save::create(&new, bytes)?;
+    std::fs::set_permissions(&new, old.permissions()).and_then(|_| std::fs::rename(&new, &target)).map_err(|e| {
+        let _ = std::fs::remove_file(&new);
+        failed(e)
+    })
 }
 
 /// The highest number the editor gives a save. The game's load screen lists `ffx_199` but not `ffx_200`.
@@ -127,14 +162,14 @@ impl Session {
     /// Clear any quantity on an empty inventory slot, update what the save holds twice (`actions::sync_copies`), apply the Java stamp (+ CRC, see
     /// `Container::writes_crc`) and render the file bytes. Every write (Save, Save As, export) goes
     /// through here, so a slot with no item ID is never written with a quantity.
-    pub fn render(&mut self) -> Vec<u8> {
-        self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
-        let _ = actions::sync_copies(&mut self.opened.save);
+    pub fn render(&mut self) -> Result<Vec<u8>, String> {
+        self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save)?;
+        actions::sync_copies(&mut self.opened.save)?;
         let platform = self.opened.platform;
         if language::apply(&mut self.opened.save, platform, platform, self.language).is_some() {
             self.dirty = true;
         }
-        self.opened.render()
+        Ok(self.opened.render())
     }
 
     /// Overwrite the opened file, keeping a `.bak` copy of the original the first time.
@@ -145,12 +180,12 @@ impl Session {
     /// Write to `path` and carry on editing that file. One that is already there gets a `.bak` copy the
     /// first time: of the open file as it was last opened or saved, and of any other as it is on disk.
     pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
-        let bytes = self.render();
+        let bytes = self.render()?;
         let mut msgs = vec![];
         if let Some(bak) = back_up(path, (path == self.path).then_some(&self.file[..]))? {
             msgs.push(tr!("Backup written to {path}", path = bak.display()));
         }
-        std::fs::write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        write_file(path, &bytes)?;
         self.path = path.to_path_buf();
         self.file = bytes;
         self.saved = self.opened.save.clone();
@@ -184,8 +219,8 @@ impl Session {
     /// Empty inventory slots have their quantity cleared in the exported copy, as on Save.
     pub fn export(&self, target: Platform) -> Result<Export, String> {
         let mut save = self.opened.save.clone();
-        let _ = crate::edit::clear_empty_slot_quantities(&mut save);
-        let _ = actions::sync_copies(&mut save);
+        crate::edit::clear_empty_slot_quantities(&mut save)?;
+        actions::sync_copies(&mut save)?;
         let custom = language::apply(&mut save, self.opened.platform, target, self.language);
         let mut ex = self.opened.container.export(&save, target, None)?;
         ex.notes.extend(custom.and(self.language).map(language::note));

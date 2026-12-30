@@ -183,7 +183,10 @@ impl App {
         }
         let Some(s) = self.session.as_mut() else { return };
         // Apply the Java stamp first so the export carries the current edits (same as Save).
-        let _ = s.render();
+        if let Err(e) = s.render() {
+            self.status = tr!("Export failed, nothing written: {why}", why = e);
+            return;
+        }
         self.chars.reload_name();
         self.edit_name = Some(tr("Corrections made by Export").into());
         let ex = match s.export(target) {
@@ -193,7 +196,7 @@ impl App {
                 return;
             }
         };
-        match std::fs::write(&out, &ex.bytes) {
+        match session::write_file(&out, &ex.bytes) {
             Ok(()) => {
                 self.status = tr!("Exported for {platform} to {path}", platform = target.name(), path = out.display());
                 let mut notes = ex.notes.clone();

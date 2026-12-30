@@ -19,6 +19,9 @@ path = "src/main.rs"
 name = "chapter_table"
 test = true
 
+[lints]
+workspace = true
+
 [dependencies]
 # Reads the bytes of a save as the struct in src/layout.rs and back, without copying or unsafe code.
 bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }

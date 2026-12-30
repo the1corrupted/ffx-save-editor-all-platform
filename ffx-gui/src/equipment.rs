@@ -1,5 +1,6 @@
 //! Equipment tab: the Java equipment list (200 fixed records) and a record editor.
 
+use crate::status_bar::OrTell;
 use crate::widgets::{self, card, number, offset_tip, Combo, ACCENT, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::ability_types;
@@ -317,7 +318,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, status: &mut String) {
                     .clicked()
                 {
                     if let Some((_, c)) = &st.clipboard {
-                        eq::paste(save, rec, c).ok();
+                        eq::paste(save, rec, c).or_tell(ui.ctx());
                     }
                 }
                 delete_button(ui, save, rec, &r, status);
@@ -389,7 +390,7 @@ fn record_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
                 tr(OCCUPIED_LOCKED).to_string()
             };
             if ui.add_enabled(can, egui::Checkbox::without_text(&mut occ)).on_hover_text(tip).on_disabled_hover_text(tr(OCCUPIED_LOCKED)).changed() {
-                eq::set_occupied(save, rec, occ).ok();
+                eq::set_occupied(save, rec, occ).or_tell(ui.ctx());
             }
             ui.end_row();
 
@@ -531,17 +532,17 @@ fn combat_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Rec
         egui::Grid::new("combat").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             field(ui, tr("Damage Formula"), r.odd_formula().then_some(UNEXPECTED_FORMULA), &mut |ui| {
                 if let Some(e) = Combo::new(tables::DAMAGE_FORMULAS, &[r.raw[eq::DAMAGE_FORMULA]], 180.0, offset_tip(base + eq::DAMAGE_FORMULA, 1)).show(ui, "dmg") {
-                    eq::set_damage_formula(save, rec, e.id()).ok();
+                    eq::set_damage_formula(save, rec, e.id()).or_tell(ui.ctx());
                 }
             });
             field(ui, tr("Attack Power"), if r.risky_attack() { Some(RISKY_ATTACK) } else { r.odd_attack().then_some(UNUSUAL_COMBAT) }, &mut |ui| {
                 if let Some(v) = number(ui, r.raw[eq::ATTACK_POWER] as u32, 255, base + eq::ATTACK_POWER, 1) {
-                    eq::set_attack_power(save, rec, v as u8).ok();
+                    eq::set_attack_power(save, rec, v as u8).or_tell(ui.ctx());
                 }
             });
             field(ui, tr("Critical Hit +%"), r.odd_critical().then_some(UNUSUAL_COMBAT), &mut |ui| {
                 if let Some(v) = number(ui, r.raw[eq::CRITICAL] as u32, 255, base + eq::CRITICAL, 1) {
-                    eq::set_critical(save, rec, v as u8).ok();
+                    eq::set_critical(save, rec, v as u8).or_tell(ui.ctx());
                 }
             });
         });
@@ -584,7 +585,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
             ui.label(tr("Capacity"));
             ui.horizontal(|ui| {
                 if let Some(e) = Combo::new(tables::AUTO_ABILITY_SLOTS, &[r.raw[eq::CAPACITY]], 80.0, offset_tip(base + eq::CAPACITY, 1)).show(ui, "cap") {
-                    eq::set_capacity(save, rec, e.id()).ok();
+                    eq::set_capacity(save, rec, e.id()).or_tell(ui.ctx());
                 }
                 ui.label(RichText::new(tr!("{used} used, {empty} empty", used = filled, empty = cap.saturating_sub(filled))).color(MUTED))
                     .on_hover_text(tr("Empty slots are the ones the game lets you fill later with Customize."));
@@ -614,7 +615,7 @@ fn auto_card(ui: &mut Ui, st: &mut State, save: &mut Save, rec: usize, r: &Recor
                         e.memory_bytes() != [0, 0] && fits && (e.matches_memory(&own) || !e.memory_bytes().try_into().is_ok_and(|code| r.ability_elsewhere(i, code)))
                     };
                     if let Some(e) = Combo::new(tables::AUTO_ABILITIES, &own, 200.0, offset_tip(off, 2)).keep(&keep).show(ui, ("aa", i)) {
-                        eq::set_auto_ability(save, rec, i, e).ok();
+                        eq::set_auto_ability(save, rec, i, e).or_tell(ui.ctx());
                     }
                     if let Some(about) = ability_types::about(own) {
                         widgets::explain(ui, tr(about));
