@@ -785,6 +785,8 @@ game, which adds each one.
 * **The part before the bonus** is worked out by `aeon::OwnStats` as the game does it, from Yuna's stats and the number of battles. The tables are
   from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
   game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's.
+  The (?) beside each stat shows it with the save's numbers (`aeon::Origin`). Advanced Override makes it a field. The game keeps no edited base, so
+  `aeon::set_base` puts the difference in the bonus.
 * **Not confirmed**, from the FAQ alone: the 17 battle rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP over 999 add nothing.
 * **HP +% on Yuna's armor doesn't count:** a PS2 save after 1,245 battles, where she wears HP +45%, stores all 90 stats (without Luck) for
   her 8,875 HP without it. The other saves come out the same either way. MP +% is left out too, but no save shows it.

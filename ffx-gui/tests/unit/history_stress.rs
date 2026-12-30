@@ -133,6 +133,11 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
         in_save(&["misc::set_yojimbo_answered"], |s| misc::set_yojimbo_answered(s, !misc::yojimbo_answered(s))),
+        in_save(&["aeon::set_base"], |s| {
+            let own = aeon::OwnStats::read(s);
+            let base = own.base(edit::FIRST_AEON, &edit::STRENGTH).ok_or("no aeon")?;
+            aeon::set_base(s, &own, edit::FIRST_AEON, &edit::STRENGTH, if edit::read_stat(s, &edit::STRENGTH, edit::FIRST_AEON)? < 5 { base + 5 } else { base - 5 })
+        }),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
             aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)

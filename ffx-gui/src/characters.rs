@@ -5,7 +5,7 @@ use crate::pending::{Pending, Unlock};
 use crate::widgets::{self, card, card_fill, number, offset_tip, Combo, Group, ListEdit, HelpText, Unsaved, MUTED, OK, WARN};
 use eframe::egui::{self, Align, Layout, RichText, Ui};
 use ffx_core::edit::{self, CHARACTER_COUNT};
-use ffx_core::aeon::{self, OwnStats};
+use ffx_core::aeon::{self, Origin, OwnStats, Share};
 use ffx_core::stat_caps;
 use ffx_core::overdrive_modes::{self, Counts};
 use ffx_core::flags::{CHARACTER_STRIDE, OVERDRIVE_MODE_COUNTERS, OVERDRIVE_MODE_FLAGS};
@@ -34,7 +34,8 @@ const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party sw
 const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
-const BONUS_TIP: &str = msg!("The base comes from Yuna's stats and the number of battles, so it can't be edited here. It follows changes to Yuna.\nThe field is what Aeon's Soul has added to this aeon.");
+const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at a (?) to see how. Advanced Override lets you edit it.");
+const BASE_FIELD_TIP: &str = msg!("The game works this number out again whenever it loads the save. So that your change stays, the difference goes into the Aeon's Soul bonus. It can't go lower than the bonus allows.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
@@ -43,11 +44,15 @@ const SUMMONED_TIP: &str = msg!("Without the check mark, the game plays the long
 const SISTERS_TIP: &str = msg!("Cindy, Sandy and Mindy are summoned together, so they share this one.");
 const UNUSUAL_MODE: &str = msg!("The game never gives this mode to a character. What it does for one is untested, so use it at your own risk.");
 /// The Stats card is as wide for an aeon as for anyone else, so that nothing moves when another character is picked.
-const STATS_WIDTH: f32 = 246.0;
+const STATS_WIDTH: f32 = 254.0;
 /// Its columns: the name with what is added to the field at the end, the field (up to "99999"), and the total.
 const NAME_WIDTH: f32 = 121.0;
 const FIELD_WIDTH: f32 = 51.0;
 const TOTAL_WIDTH: f32 = 41.0;
+/// The base of an aeon is a field with Advanced Override: up to "255", or as wide as the others for HP and MP.
+const SMALL_FIELD_WIDTH: f32 = 34.0;
+/// How much wider the first column is for an aeon, with the (?) and room for that field.
+const BASE_EXTRA: f32 = 22.0;
 
 #[derive(Default)]
 pub struct State {
@@ -349,9 +354,9 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
             ui.add_space(10.0);
 
             // ---------------------------------------------------------------- stats + party
-            // Stats take about 274 px; the other cards fit beside them when at least two
+            // Stats take about 282 px; the other cards fit beside them when at least two
             // ability columns do. Overdrives and their modes come first: abilities can be a long list.
-            let beside_w = ui.available_width() - 274.0;
+            let beside_w = ui.available_width() - 282.0;
             let beside = beside_w >= 2.0 * ABILITY_CELL + 40.0;
             ui.horizontal_top(|ui| {
                 let shown = grid.shown(save);
@@ -436,17 +441,33 @@ const OD_GAP: f32 = 8.0;
 /// have without their bonus. `unlocked` is Advanced Override.
 fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat, unlocked: bool) {
     let off = edit::char_offset(s.offset, ch);
-    let Ok(v) = edit::read_stat(save, s, ch) else { return };
+    let Ok(mut v) = edit::read_stat(save, s, ch) else { return };
     let base_stat = edit::BASE_STATS.contains(s);
     let bonus = ch >= edit::FIRST_AEON && base_stat;
-    let name = ui.allocate_exact_size(egui::vec2(NAME_WIDTH, ui.spacing().interact_size.y), egui::Sense::hover()).0;
+    let width = if bonus { NAME_WIDTH + BASE_EXTRA } else { NAME_WIDTH };
+    let name = ui.allocate_exact_size(egui::vec2(width, ui.spacing().interact_size.y), egui::Sense::hover()).0;
     in_rect(ui, name, Layout::left_to_right(Align::Center), |ui| ui.label(s.short()));
     // What is added to the field: an aeon's own part, or the sphere grid.
     let added = if bonus { own.base(ch, s) } else { stat_caps::total(shown, ch, s, v).map(|t| t.nodes) };
     if let Some(added) = added {
-        let text = RichText::new(thousands(added)).color(MUTED);
-        let tip = if bonus { tr(BASE_TIP) } else { tr(GRID_TIP) };
-        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| ui.label(text)).on_hover_help(tip);
+        in_rect(ui, name, Layout::right_to_left(Align::Center), |ui| {
+            let number = RichText::new(thousands(added)).color(MUTED);
+            if !bonus {
+                ui.label(number).on_hover_help(tr(GRID_TIP));
+                return;
+            }
+            ui.spacing_mut().item_spacing.x = 3.0;
+            ui.label(RichText::new("(?)").color(MUTED)).on_hover_help_from(|| base_tip(shown, ch, s));
+            if unlocked {
+                base_field(ui, save, shown, own, ch, s);
+            } else {
+                ui.label(number).on_hover_help_from(|| base_tip(shown, ch, s));
+            }
+        });
+    }
+    // The base field changes it.
+    if bonus {
+        v = edit::read_stat(save, s, ch).unwrap_or(v);
     }
     ui.horizontal(|ui| {
         let limit = if bonus { own.limit(ch, s) } else { edit::stat_limit(save, s, ch).unwrap_or(s.max) };
@@ -490,6 +511,52 @@ fn in_rect<R>(ui: &mut Ui, rect: egui::Rect, layout: Layout, add: impl FnOnce(&m
     add(&mut ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout)))
 }
 
+/// An aeon's stat without the bonus, as a field. What is typed changes the bonus (`aeon::set_base`).
+fn base_field(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usize, s: &edit::Stat) {
+    let Some((base, range)) = own.base(ch, s).zip(aeon::base_range(save, own, ch, s)) else { return };
+    ui.spacing_mut().interact_size.x = if s.max > 999 { FIELD_WIDTH } else { SMALL_FIELD_WIDTH };
+    let mut wanted = base;
+    // Only once the number is complete, because each change moves the bonus.
+    let field = egui::DragValue::new(&mut wanted).range(range).speed(1.0).update_while_editing(false);
+    let r = ui.add(field).on_hover_help_from(|| format!("{}\n\n{}", tr(BASE_FIELD_TIP), base_tip(shown, ch, s)));
+    if r.changed() && wanted != base {
+        aeon::set_base(save, own, ch, s, wanted).ok();
+    }
+}
+
+/// How the game works out an aeon's stat without the bonus, with the numbers of this save. `shown` has the pending grid changes in it.
+fn base_tip(shown: &Save, ch: usize, s: &edit::Stat) -> String {
+    let mut lines = vec![];
+    match Origin::read(shown, ch, s) {
+        None => {}
+        Some(Origin::Luck(luck)) => lines.push(tr!("The same as Yuna's Luck: {luck}", luck)),
+        Some(Origin::Formula { yuna, percent, sum, share, least, battles }) => {
+            let (own, part) = (yuna * percent / 100, share.amount(sum));
+            lines.push(tr!("{percent}% of Yuna's {stat} {yuna} = {own}", percent, stat = s.short(), yuna = thousands(yuna), own = thousands(own)));
+            let (sum, part_text) = (thousands(sum), thousands(part));
+            lines.push(match share {
+                Share::Times(n) => tr!("Sum of her stats {sum} × {n} = {part}", sum, n, part = part_text),
+                Share::Tenths(n) => tr!("Sum of her stats {sum} × {n} ÷ 10 = {part}", sum, n, part = part_text),
+                Share::DividedBy(n) => tr!("Sum of her stats {sum} ÷ {n} = {part}", sum, n, part = part_text),
+            });
+            let total = own + part;
+            lines.push(tr!("Together: {total}", total = thousands(total)));
+            if least > total {
+                lines.push(match battles {
+                    0 => tr!("That is less than every aeon gets at the start, so it is {least}.", least = thousands(least)),
+                    _ => tr!("That is less than {battles} battles give, so it is {least}.", battles, least = thousands(least)),
+                });
+            }
+            if total.max(least) > s.max {
+                lines.push(tr!("The game stops at {limit}.", limit = thousands(s.max)));
+            }
+            lines.push(tr("The sum is HP ÷ 100 + MP ÷ 10 + her other stats without Luck. Her sphere grid counts, her armor doesn't.").to_string());
+        }
+    }
+    lines.push(tr(BASE_TIP).to_string());
+    lines.join("\n")
+}
+
 /// How the total of a party member's stat comes about, for the hover text, with what their gear does for the stat.
 fn total_tip(s: &edit::Stat, t: &stat_caps::Total, gear: Option<&stat_caps::GearBonus>) -> String {
     let (stat, sum) = (s.short(), thousands(t.without_gear()));
@@ -531,7 +598,7 @@ fn stats_heading(ui: &mut Ui, aeon: bool) {
     ui.end_row();
 }
 
-const OVERRIDE_TIP: &str = msg!("Shows the fields that normally don't matter, such as Poison Damage % and an aeon's sphere levels. Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode.");
+const OVERRIDE_TIP: &str = msg!("Lets you edit an aeon's base stats, and shows the fields that normally don't matter, such as Poison Damage %. It also lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode.");
 /// Why the overdrive gauge's maximum can't be changed without the override.
 const GAUGE_LOCKED: &str = msg!("Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it.");
 

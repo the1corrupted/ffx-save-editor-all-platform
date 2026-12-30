@@ -686,3 +686,65 @@ fn overdrive_modes_explain_themselves_on_hover() {
     let row = t.shown().into_iter().find(|t| t.label == "Healer" && !before.contains(&t.id)).unwrap().rect.center();
     assert!(t.pointing_at(row).contains(healer));
 }
+
+/// The (?) beside each base stat of an aeon shows the formula with the numbers of the save, for each kind of stat.
+#[test]
+fn an_aeons_base_explains_itself() {
+    let mut t = Test::new();
+    let bahamut = edit::FIRST_AEON + 4;
+    t.app.chars.ch = bahamut;
+    let base = OwnStats::read(t.app.opened()).base(bahamut, &edit::STRENGTH).unwrap();
+    // Advanced Override turns the base into a field.
+    let on_line = |t: &mut Test| {
+        let line = t.places("Strength")[0];
+        let mut found: Vec<_> = t.shown().iter().map(|t| t.rect).filter(|r| r.y_range().contains(line.center().y) && r.left() > line.right()).collect();
+        found.sort_by(|a, b| a.left().total_cmp(&b.left()));
+        found
+    };
+    let marks = t.places("(?)");
+    assert_eq!(marks.len(), edit::BASE_STATS.len());
+    let strength = t.places("Strength")[0].center().y;
+    let mark = marks.iter().find(|m| m.y_range().contains(strength)).unwrap().center();
+    let hover = t.pointing_at(mark);
+    assert!(hover.contains("160% of Yuna's Strength") && hover.contains("÷ 7 ="), "{hover}");
+    let number = t.places(&thousands(base)).into_iter().find(|r| r.y_range().contains(strength) && r.right() < mark.x).unwrap();
+    assert!(t.pointing_at(number.center()).contains("160% of Yuna's Strength"));
+    let edit_to = |t: &mut Test, at: Pos2, n: u32| {
+        t.tap(at);
+        t.frame([vec![Event::Text(n.to_string())], key(Modifiers::NONE, Key::Enter).into()].concat());
+    };
+    let bonus = |t: &Test| edit::read_stat(t.app.opened(), &edit::STRENGTH, bahamut).unwrap();
+    let field = on_line(&mut t).iter().find(|r| r.left() > mark.x + 8.0).unwrap().center();
+    edit_to(&mut t, field, 9);
+    assert_eq!(bonus(&t), 9, "the bonus is a field without the override");
+
+    t.app.chars.advanced_override = true;
+    assert_eq!(t.places("(?)").len(), marks.len());
+    let right = t.places("Strength")[0].right();
+    let field = on_line(&mut t).iter().find(|r| r.left() > right + 8.0).unwrap().center();
+    let hover = t.pointing_at(field);
+    assert!(hover.contains("the difference goes into the Aeon's Soul bonus") && hover.contains("160% of Yuna's Strength"), "{hover}");
+    edit_to(&mut t, field, base + 20);
+    assert_eq!(bonus(&t), 29);
+    t.undo();
+    assert_eq!(bonus(&t), 9, "one step");
+    t.undo();
+    t.app.chars.advanced_override = false;
+
+    let s = t.app.opened();
+    let tip = |stat| base_tip(s, bahamut, stat);
+    assert!(tip(&edit::BASE_HP).contains("× 7 =") && tip(&edit::BASE_MP).contains("× 3 ÷ 10 ="));
+    assert!(tip(&edit::LUCK).starts_with("The same as Yuna's Luck: 17"), "{}", tip(&edit::LUCK));
+
+    let with = |battles: u32, hp: u32| {
+        let mut s = s.clone();
+        s.set_uint(misc::BATTLES_FOUGHT, 4, battles).unwrap();
+        for stat in edit::BASE_STATS {
+            edit::write_stat(&mut s, stat, 1, 1).unwrap();
+        }
+        edit::write_stat(&mut s, &edit::BASE_HP, 1, hp).unwrap();
+        s
+    };
+    assert!(base_tip(&with(700, 1), bahamut, &edit::MAGIC_DEFENSE).contains("less than 600 battles give"));
+    assert!(!base_tip(&with(700, 9999), bahamut, &edit::BASE_HP).contains("battles give"));
+}

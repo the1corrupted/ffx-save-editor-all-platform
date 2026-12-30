@@ -55,14 +55,20 @@ fn find_term(text: &str, term: &str) -> Option<Range<usize>> {
 /// Hover text that goes through `help_text`. Use it for every hover text that can name the sphere grid.
 pub trait HelpText {
     fn on_hover_help(self, text: impl AsRef<str>) -> Self;
+    /// With a text that is only put together once it shows.
+    fn on_hover_help_from(self, text: impl FnOnce() -> String) -> Self;
 }
 
 impl HelpText for egui::Response {
     fn on_hover_help(self, text: impl AsRef<str>) -> Self {
+        self.on_hover_help_from(|| text.as_ref().to_string())
+    }
+
+    fn on_hover_help_from(self, text: impl FnOnce() -> String) -> Self {
         self.on_hover_ui(|ui| {
             // As `on_hover_text` does it.
             ui.set_max_width(ui.spacing().tooltip_width);
-            ui.label(help_text(ui, text.as_ref(), egui::TextStyle::Body, Color32::PLACEHOLDER));
+            ui.label(help_text(ui, &text(), egui::TextStyle::Body, Color32::PLACEHOLDER));
         })
     }
 }

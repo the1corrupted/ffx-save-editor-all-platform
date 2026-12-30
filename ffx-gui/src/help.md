@@ -86,7 +86,7 @@ You edit the number in the box. The numbers around it show how the total adds up
 
 - **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
 - **Seymour:** the same, but his sphere grid part is always 0.
-- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them.
+- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them. Point at the **(?)** beside a stat to see how the game works it out, with your save's numbers: a percentage of Yuna's own stat, plus a share of all her stats added up. Luck is simply hers. **Advanced Override** under **More** lets you edit the base. The game works the base out again whenever it loads the save, so the difference goes into the bonus. The bonus itself can always be edited. The more battles you have fought, up to 600, the higher the minimum an aeon gets even if Yuna is weak.
 
 The game doesn't count anything above these totals:
 

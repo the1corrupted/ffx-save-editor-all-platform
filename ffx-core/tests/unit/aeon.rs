@@ -228,3 +228,46 @@ fn more_battles_never_hurt() {
         last = Some(own);
     }
 }
+
+/// The parts shown to the user add up to the stat.
+#[test]
+fn the_origin_adds_up_to_the_stat() {
+    let mut weak = later();
+    edit::write_stat(&mut weak, &edit::STRENGTH, YUNA, 1).unwrap();
+    let mut by_battles = 0;
+    for s in [early(), later(), weak] {
+        let own = OwnStats::read(&s);
+        for ch in FIRST_AEON..CHARACTER_COUNT {
+            for stat in BASE_STATS {
+                let value = match Origin::read(&s, ch, stat).unwrap() {
+                    Origin::Luck(luck) => luck,
+                    Origin::Formula { yuna, percent, sum, share, least, .. } => {
+                        let hers = yuna * percent / 100 + share.amount(sum);
+                        by_battles += u32::from(least > hers);
+                        hers.max(least).min(stat.max)
+                    }
+                };
+                assert_eq!(Some(value), own.base(ch, stat), "{} of {ch}", stat.label);
+            }
+        }
+    }
+    assert!(by_battles > 0);
+    assert_eq!(Origin::read(&later(), 0, &edit::STRENGTH), None, "Tidus has real base stats");
+}
+
+/// An edited base makes the total what it would be, by way of the bonus, and stops where the bonus or the game does.
+#[test]
+fn an_edited_base_goes_into_the_bonus() {
+    let start = later();
+    let (own, stat) = (OwnStats::read(&start), &edit::STRENGTH);
+    let base = own.base(VALEFOR, stat).unwrap();
+    for (bonus, wanted, want) in [(0, base + 10, 10), (5, base + 10, 15), (5, base, 5), (5, base - 3, 2), (5, 0, 0), (0, 0, 0), (5, 9999, 255 - base)] {
+        let mut s = start.clone();
+        write_bonus(&mut s, &own, VALEFOR, stat, bonus).unwrap();
+        set_base(&mut s, &own, VALEFOR, stat, wanted).unwrap();
+        assert_eq!(edit::read_stat(&s, stat, VALEFOR), Ok(want), "bonus {bonus}, base {wanted}");
+        assert_eq!(edit::read_stat(&s, &total_stat(stat), VALEFOR), Ok(base + want));
+        assert_eq!(OwnStats::read(&s), own);
+    }
+    assert!(set_base(&mut start.clone(), &own, 0, stat, 10).is_err(), "Tidus has real base stats");
+}
