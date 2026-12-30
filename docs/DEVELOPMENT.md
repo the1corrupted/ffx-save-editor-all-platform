@@ -785,9 +785,9 @@ game, which adds each one.
 * **The part before the bonus** is worked out by `aeon::OwnStats` as the game does it, from Yuna's stats and the number of battles. The tables are
   from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
   game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's.
-  The question mark beside each stat shows it with the save's numbers (`aeon::Origin`). Advanced Override makes it a field.
+  The question mark beside each stat has the save's numbers (`aeon::Origin`), and Help explains the steps. Advanced Override makes it a field.
 * **A base typed in** (`aeon::set_base`) goes into the stored total, the only place there is for it, and the bonus stays. The game works the total
-  out again when it loads the save, which the question mark says. A total that isn't what Yuna and the bonus give counts as typed in: with the
+  out again when it loads the save. A total that isn't what Yuna and the bonus give counts as typed in: with the
   override the tab shows it (`OwnStats::as_stored`), and nothing but Max Stats replaces it. All other totals follow edits of Yuna's stats and the
   battles (`aeon::follow_yuna`), so that they don't pass for typed ones.
 * **Not confirmed**, from the FAQ alone: the 17 battle rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP over 999 add nothing.

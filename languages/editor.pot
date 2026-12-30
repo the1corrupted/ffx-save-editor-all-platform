@@ -2255,11 +2255,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\n"
-"The base follows changes to Yuna. Point at the question mark beside a stat to see how. Advanced Override lets you edit it."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-msgid "Worked out from Yuna's stats and the number of battles, as the game does when it loads the save."
+"The base follows changes to Yuna. Point at the question mark beside a stat for the numbers, and see Characters in Help for how it works. Advanced Override lets you edit it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2456,27 +2452,27 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "The same as Yuna's Luck: {luck}"
+msgid "Yuna's Luck: {luck}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "{percent}% of Yuna's {stat} {yuna} = {own}"
+msgid "Yuna's {stat}: {yuna} × {percent}% = {own}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "Sum of her stats {sum} × {n} = {part}"
+msgid "Her stats added up: {sum} × {n} = {part}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "Sum of her stats {sum} × {n} ÷ 10 = {part}"
+msgid "Her stats added up: {sum} × {n} ÷ 10 = {part}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "Sum of her stats {sum} ÷ {n} = {part}"
+msgid "Her stats added up: {sum} ÷ {n} = {part}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2486,21 +2482,17 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "That is less than every aeon gets at the start, so it is {least}."
+msgid "Minimum: {least}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "That is less than {battles} battles give, so it is {least}."
+msgid "Minimum from {battles} battles on: {least}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 #, python-brace-format
-msgid "The game stops at {limit}."
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-msgid "The sum is HP ÷ 100 + MP ÷ 10 + her other stats without Luck. Her sphere grid counts, her armor doesn't."
+msgid "Limit: {limit}"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2550,6 +2542,11 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 #, python-brace-format
 msgid "The game stops at {limit} without Break {stat} Limit armor."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#, python-brace-format
+msgid "The game stops at {limit}."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

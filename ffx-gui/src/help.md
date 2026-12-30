@@ -86,7 +86,7 @@ You edit the number in the box. The numbers around it show how the total adds up
 
 - **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
 - **Seymour:** the same, but his sphere grid part is always 0.
-- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them. Point at the question mark beside a stat to see how the game works it out, with your save's numbers: a percentage of Yuna's own stat, plus a share of all her stats added up. Luck is simply hers. **Advanced Override** under **More** lets you edit the base. What you type goes into the save as it is and leaves the bonus alone. The bonus itself can always be edited. The more battles you have fought, up to 600, the higher the minimum an aeon gets even if Yuna is weak.
+- **Aeons:** base + Aeon's Soul bonus = total. See **Aeon base stats** below.
 
 The game doesn't count anything above these totals:
 
@@ -119,7 +119,21 @@ This is the highest base for Strength to Accuracy that stays within 255, even on
 
 Some fields never matter, so they are hidden: **Poison Damage %** for everyone, and the sphere levels, AP and battles fought of an **aeon**, who has no use for them. Tick **Advanced Override** under **More** to see and edit them.
 
+## Aeon base stats
+
+The game doesn't keep an aeon's base stats. It works them out from Yuna's stats and the number of battles fought when it loads the save, so they change when she does. Point at the question mark beside a stat to see the numbers of your save.
+
+- **A percentage of Yuna's own stat.** It is different for each aeon and stat. Bahamut's Strength gets 160% of hers.
+- **A share of all her stats added up:** her HP ÷ 100, her MP ÷ 10 and her other stats without Luck. Bahamut's Strength gets a seventh of that.
+- **The two together** are the base. With 5 Strength and 138 in all, Yuna gives Bahamut 8 + 19 = **27**.
+- **The minimum** counts instead if it is higher. It goes up with the battles you have fought, up to 600, so an aeon gets stronger even if Yuna is weak. For Bahamut's Strength it is **41** from 420 battles on.
+- **Luck** is simply Yuna's.
+- **Yuna's sphere grid** counts. HP +% and MP +% on her armor don't.
+- **Advanced Override**, under **More**, lets you edit the base. What you type goes into the save as it is and leaves the bonus alone.
+
 ## Aeon's Soul bonus
+
+This is what you gave the aeon with Aeon's Soul. You can always edit it.
 
 A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total is over the limit. The last use that counts can go slightly over, which is fine. If Bahamut has a base Strength of 129, the highest bonus that counts is 255 - 129 = **126**. **Fix** lowers the bonus to that.
 

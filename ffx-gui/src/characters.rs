@@ -34,8 +34,7 @@ const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party sw
 const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
-const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at the question mark beside a stat to see how. Advanced Override lets you edit it.");
-const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
+const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at the question mark beside a stat for the numbers, and see Characters in Help for how it works. Advanced Override lets you edit it.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
 const TOTAL_TIP: &str = msg!("The base plus the bonus, up to the game's limit.");
@@ -519,36 +518,34 @@ fn base_field(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: us
     }
 }
 
-/// How the game works out an aeon's stat without the bonus, with the numbers of this save. `shown` has the pending grid changes in it.
+/// The numbers of this save that make up an aeon's stat without the bonus. Help explains how the game gets there. `shown` has the pending grid changes in it.
 fn base_tip(shown: &Save, ch: usize, s: &edit::Stat) -> String {
     let mut lines = vec![];
     match Origin::read(shown, ch, s) {
         None => {}
-        Some(Origin::Luck(luck)) => lines.push(tr!("The same as Yuna's Luck: {luck}", luck)),
+        Some(Origin::Luck(luck)) => lines.push(tr!("Yuna's Luck: {luck}", luck)),
         Some(Origin::Formula { yuna, percent, sum, share, least, battles }) => {
             let (own, part) = (yuna * percent / 100, share.amount(sum));
-            lines.push(tr!("{percent}% of Yuna's {stat} {yuna} = {own}", percent, stat = s.short(), yuna = thousands(yuna), own = thousands(own)));
+            lines.push(tr!("Yuna's {stat}: {yuna} × {percent}% = {own}", stat = s.short(), yuna = thousands(yuna), percent, own = thousands(own)));
             let (sum, part_text) = (thousands(sum), thousands(part));
             lines.push(match share {
-                Share::Times(n) => tr!("Sum of her stats {sum} × {n} = {part}", sum, n, part = part_text),
-                Share::Tenths(n) => tr!("Sum of her stats {sum} × {n} ÷ 10 = {part}", sum, n, part = part_text),
-                Share::DividedBy(n) => tr!("Sum of her stats {sum} ÷ {n} = {part}", sum, n, part = part_text),
+                Share::Times(n) => tr!("Her stats added up: {sum} × {n} = {part}", sum, n, part = part_text),
+                Share::Tenths(n) => tr!("Her stats added up: {sum} × {n} ÷ 10 = {part}", sum, n, part = part_text),
+                Share::DividedBy(n) => tr!("Her stats added up: {sum} ÷ {n} = {part}", sum, n, part = part_text),
             });
             let total = own + part;
             lines.push(tr!("Together: {total}", total = thousands(total)));
             if least > total {
                 lines.push(match battles {
-                    0 => tr!("That is less than every aeon gets at the start, so it is {least}.", least = thousands(least)),
-                    _ => tr!("That is less than {battles} battles give, so it is {least}.", battles, least = thousands(least)),
+                    0 => tr!("Minimum: {least}", least = thousands(least)),
+                    _ => tr!("Minimum from {battles} battles on: {least}", battles, least = thousands(least)),
                 });
             }
             if total.max(least) > s.max {
-                lines.push(tr!("The game stops at {limit}.", limit = thousands(s.max)));
+                lines.push(tr!("Limit: {limit}", limit = thousands(s.max)));
             }
-            lines.push(tr("The sum is HP ÷ 100 + MP ÷ 10 + her other stats without Luck. Her sphere grid counts, her armor doesn't.").to_string());
         }
     }
-    lines.push(tr(BASE_TIP).to_string());
     lines.join("\n")
 }
 

@@ -707,9 +707,9 @@ fn an_aeons_base_explains_itself() {
     let strength = t.places("Strength")[0].center().y;
     let mark = marks.iter().find(|m| m.y_range().contains(strength)).unwrap().center();
     let hover = t.pointing_at(mark);
-    assert!(hover.contains("160% of Yuna's Strength") && hover.contains("÷ 7 ="), "{hover}");
+    assert!(hover.contains("Yuna's Strength: 5 × 160% = 8") && hover.contains("÷ 7 =") && !hover.contains("her armor"), "{hover}");
     let number = t.places(&thousands(base)).into_iter().find(|r| r.y_range().contains(strength) && r.right() < mark.x).unwrap();
-    assert!(t.pointing_at(number.center()).contains("160% of Yuna's Strength"));
+    assert!(t.pointing_at(number.center()).contains("Yuna's Strength: 5 × 160% = 8"));
     let edit_to = |t: &mut Test, at: Pos2, n: u32| {
         t.tap(at);
         t.frame([vec![Event::Text(n.to_string())], key(Modifiers::NONE, Key::Enter).into()].concat());
@@ -724,7 +724,7 @@ fn an_aeons_base_explains_itself() {
     let right = t.places("Strength")[0].right();
     let field = on_line(&mut t).iter().find(|r| r.left() > right + 8.0).unwrap().center();
     let hover = t.pointing_at(field);
-    assert!(hover.contains("160% of Yuna's Strength"), "{hover}");
+    assert!(hover.contains("Yuna's Strength: 5 × 160% = 8"), "{hover}");
     let total = |t: &Test| edit::read_stat(t.app.opened(), &aeon::total_stat(&edit::STRENGTH), bahamut).unwrap();
     for typed in [base + 20, 3] {
         edit_to(&mut t, field, typed);
@@ -752,7 +752,7 @@ fn an_aeons_base_explains_itself() {
     let s = t.app.opened();
     let tip = |stat| base_tip(s, bahamut, stat);
     assert!(tip(&edit::BASE_HP).contains("× 7 =") && tip(&edit::BASE_MP).contains("× 3 ÷ 10 ="));
-    assert!(tip(&edit::LUCK).starts_with("The same as Yuna's Luck: 17"), "{}", tip(&edit::LUCK));
+    assert!(tip(&edit::LUCK).eq("Yuna's Luck: 17"), "{}", tip(&edit::LUCK));
 
     let with = |battles: u32, hp: u32| {
         let mut s = s.clone();
@@ -763,8 +763,8 @@ fn an_aeons_base_explains_itself() {
         edit::write_stat(&mut s, &edit::BASE_HP, 1, hp).unwrap();
         s
     };
-    assert!(base_tip(&with(700, 1), bahamut, &edit::MAGIC_DEFENSE).contains("less than 600 battles give"));
-    assert!(!base_tip(&with(700, 9999), bahamut, &edit::BASE_HP).contains("battles give"));
+    assert!(base_tip(&with(700, 1), bahamut, &edit::MAGIC_DEFENSE).contains("Minimum from 600 battles on: "));
+    assert!(!base_tip(&with(700, 9999), bahamut, &edit::BASE_HP).contains("Minimum"));
 }
 
 /// A typed base is in the file as it was typed, also with nodes of Yuna's that were still pending, and the override shows it again.

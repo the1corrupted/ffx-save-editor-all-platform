@@ -613,8 +613,9 @@ pub fn question_mark(ui: &mut Ui) -> egui::Response {
 
 /// How wide `question_mark` is.
 const QUESTION_MARK: f32 = 15.0;
-/// Catppuccin Mocha's Blue (#89b4fa) at 40% over its Base, so that a column of them stays in the background.
-const QUESTION_FILL: Color32 = Color32::from_rgb(0x49, 0x5a, 0x80);
+/// The background of the cards (#20232b), a little shifted to blue. The one color that is in no palette on purpose: a column of these is to stay in
+/// the background.
+const QUESTION_FILL: Color32 = Color32::from_rgb(0x26, 0x30, 0x4b);
 
 /// A `question_mark` that shows what the thing beside it does, only while the pointer is on it.
 pub fn explain(ui: &mut Ui, about: &str) {
