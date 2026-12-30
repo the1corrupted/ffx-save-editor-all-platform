@@ -606,13 +606,15 @@ pub fn review(ui: &mut Ui, why: &str) {
 pub fn question_mark(ui: &mut Ui) -> egui::Response {
     let (rect, r) = ui.allocate_exact_size(egui::Vec2::splat(QUESTION_MARK), egui::Sense::hover());
     r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, "?"));
-    ui.painter().circle_stroke(rect.center(), QUESTION_MARK / 2.0 - 0.5, egui::Stroke::new(1.0_f32, MUTED));
-    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "?", egui::TextStyle::Small.resolve(ui.style()), MUTED);
+    ui.painter().circle_filled(rect.center(), QUESTION_MARK / 2.0, QUESTION_FILL);
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "?", egui::TextStyle::Small.resolve(ui.style()), crate::sphere_window::cat::TEXT);
     r
 }
 
 /// How wide `question_mark` is.
 const QUESTION_MARK: f32 = 15.0;
+/// Catppuccin Mocha's Blue (#89b4fa) at 40% over its Base, so that a column of them stays in the background.
+const QUESTION_FILL: Color32 = Color32::from_rgb(0x49, 0x5a, 0x80);
 
 /// A `question_mark` that shows what the thing beside it does, only while the pointer is on it.
 pub fn explain(ui: &mut Ui, about: &str) {
