@@ -3230,6 +3230,74 @@ msgstr "Addiert [Ability-Zettel] zu [Angriff] und [Techs]."
 msgid "Almost completely protects against all status ailments."
 msgstr "Verhindert fast immer Zustandsveränderungen."
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "Füllt sich, wenn man dem Gegner Schaden zufügt."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "Füllt sich, wenn Mitstreiter Schaden erleiden."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "Füllt sich, wenn man vom Gegner Schaden erleidet."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "Füllt sich bei Heilung eines Mitstreiters."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "Füllt sich bei Zustandsveränderungen des Gegners."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "Füllt sich, wenn man Zustandsveränderungen erleidet."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "Füllt sich, wenn man gegnerischen Angriffen ausweicht."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "Füllt sich, wenn ein Mitstreiter [kampfunfähig] wird."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "Füllt sich, wenn der Gegner besiegt ist."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "Füllt sich, wenn ein Gegner mit vielen HP besiegt ist."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "Füllt sich, wenn man gegnerische Angriffe abwehrt."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "Füllt sich bei erfolgreich abgeschlossenem Kampf."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "Füllt sich bei Flucht."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "Füllt sich bei Kampfteilnahme."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "Füllt sich bei Zustandsveränderungen."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "Füllt sich bei anhaltend wenigen HP."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "Füllt sich, wenn man alleine kämpft."
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

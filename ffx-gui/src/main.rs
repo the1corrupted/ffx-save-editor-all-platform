@@ -44,6 +44,7 @@ use ffx_core::session::Session;
 use ffx_core::sphere::Grid;
 use ffx_core::stat_caps::{self, Vitals};
 use ffx_core::translate::{msg, tr};
+use ffx_core::{aeon, edit};
 use files::ExportResult;
 use history::{History, Move, Snapshot};
 use save_check::Write;
@@ -198,12 +199,31 @@ impl App {
     /// Give the history whatever was edited since the last time.
     fn record(&mut self, input: history::Input) {
         let named = self.edit_name.take();
+        self.follow_yuna();
         self.follow_maximum(input.gesture);
         let Some(s) = self.session.as_ref() else { return };
         if self.history.unchanged(&s.opened.save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
             self.history.follow(input.gesture);
         } else if let Some(now) = self.snapshot() {
             self.history.record(now, input.gesture, named, input.button);
+        }
+    }
+
+    /// Bring the aeons' stored stats in line after an edit of Yuna's stats or the number of battles. It becomes part of the same step.
+    fn follow_yuna(&mut self) {
+        let Some(s) = self.session.as_mut() else { return };
+        let save = &mut s.opened.save;
+        // After Revert, the save is to be as it was in the file, whatever it holds.
+        let untouched = self.sphere.pending.is_empty() && save.bytes() == s.saved.bytes();
+        if untouched || self.history.unchanged(save, &self.sphere.pending, s.language, &self.chars.mode_counts) {
+            return;
+        }
+        let Some(last) = self.history.last() else { return };
+        for (ch, stat, total) in aeon::outdated(&last.applied(), &self.sphere.pending.shown(save)) {
+            if let Err(why) = edit::write_stat(save, &stat, ch, total) {
+                self.status = tr!("Could not bring the aeons' stats in line: {why}", why);
+            }
+            s.dirty = true;
         }
     }
 

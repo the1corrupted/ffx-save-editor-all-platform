@@ -1,7 +1,7 @@
 //! Tests of `ffx-core/src/overdrive_modes.rs`.
 
 use super::*;
-use crate::actions;
+use crate::{actions, tables};
 use crate::edit::FIRST_AEON;
 use crate::tests::fixtures::{early, later, save, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 
@@ -121,4 +121,23 @@ fn the_unusual_modes_leave_the_counters_alone() {
     }
     counts.pick(&mut s, 0, old).unwrap();
     assert!(s.bytes() == start.bytes());
+}
+
+/// The texts are only a list in the order of the ids, so check some against what the modes are known to do.
+#[test]
+fn the_help_text_is_that_of_the_mode() {
+    let id = |name| tables::find_name(tables::OVERDRIVE_MODES, name).unwrap().id();
+    for (name, text) in [
+        ("Warrior", "Charges when character damages enemy."),
+        ("Comrade", "Charges when allies take damage."),
+        ("Stoic", "Charges when character takes damage."),
+        ("Slayer", "Charges when character defeats an enemy."),
+        ("Coward", "Charges when character flees from battle."),
+        ("Loner", "Charges when character fights alone."),
+    ] {
+        assert_eq!(about(id(name)), Some(text), "{name}");
+    }
+    for e in tables::OVERDRIVE_MODES {
+        assert_eq!(about(e.id()).is_some(), edit::can_use_overdrive_mode(0, e.id()), "{}", e.name);
+    }
 }

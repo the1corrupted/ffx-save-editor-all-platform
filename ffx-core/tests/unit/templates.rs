@@ -5,7 +5,7 @@
 //! The editor's own text comes from the source, wherever it is marked for translation. The game's words come from the
 //! tables. A text in both is only in `game.pot`, because one text has one translation.
 
-use crate::{ability_types, actions, blitzball, chapter, edit, flags, misc, misc_flags, monsters, schema, sphere, supplies, tables, translate, unmapped};
+use crate::{ability_types, actions, blitzball, chapter, edit, flags, misc, misc_flags, monsters, overdrive_modes, schema, sphere, supplies, tables, translate, unmapped};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -168,6 +168,7 @@ fn game() -> Texts {
     out.words("Overdrive mode", names(tables::OVERDRIVE_MODES).chain(labels(flags::OVERDRIVE_MODE_FLAGS)));
     out.words("Ability of a weapon or armor", names(tables::AUTO_ABILITIES));
     out.words("What an ability of a weapon or armor does", ability_types::game_texts());
+    out.words("How an overdrive mode fills the gauge", overdrive_modes::game_texts());
     out.words("Weapon or armor", tables::EQUIPMENT_BY_CHARACTER.into_iter().flat_map(names));
     out.words("Look of a weapon or armor", names(tables::EQUIPMENT_APPEARANCE));
     out.words("Sphere grid node", names(tables::SPHERE_GRID_NODES));

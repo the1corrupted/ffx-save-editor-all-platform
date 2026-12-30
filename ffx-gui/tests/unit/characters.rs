@@ -3,6 +3,7 @@
 use super::*;
 use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
+use crate::history::Move;
 use crate::warnings::{self, Fix};
 use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, Rect, TouchPhase};
 use ffx_core::{equipment as eq, sphere};
@@ -37,7 +38,7 @@ fn max_stats_waits_on_the_grid() {
         edit::write_stat(&mut start, &edit::OVERDRIVE_GAUGE_MAX, chars[0], 255).unwrap();
         let nodes = |s: &Save| s.bytes()[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
         let (mut save, mut grid) = (start.clone(), Pending::default());
-        assert!(max_stats(&mut save, &mut grid, chars));
+        assert!(max_stats(&mut save, &mut grid, chars).unwrap());
         assert_eq!(nodes(&save), nodes(&start), "nothing on the grid is written yet");
         assert_eq!(grid.is_empty(), chars == [9], "only aeons have nothing to queue");
 
@@ -48,8 +49,8 @@ fn max_stats_waits_on_the_grid() {
         assert!(saved.bytes() == want.bytes(), "the trails too");
 
         // A second click, and an ability queued after it, don't lose the old stats.
-        max_stats(&mut save, &mut grid, chars);
-        set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true);
+        max_stats(&mut save, &mut grid, chars).unwrap();
+        set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true).unwrap();
         // A stat typed in by hand afterwards stays.
         let strength = &edit::STRENGTH;
         edit::write_stat(&mut save, strength, chars[0], 50).unwrap();
@@ -88,11 +89,11 @@ fn max_stats_keeps_its_route_among_pending_changes() {
     for ch in [0, 1] {
         actions::max_stats(&mut want, ch).unwrap();
     }
-    max_stats(&mut save, &mut grid, &[0, 1]);
+    max_stats(&mut save, &mut grid, &[0, 1]).unwrap();
     let links = |s: &Save| s.bytes()[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
     grid.prune(&save);
-    max_stats(&mut save, &mut grid, &[0, 1]);
+    max_stats(&mut save, &mut grid, &[0, 1]).unwrap();
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
 
     let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::pending::Unlock::TurningOn);
@@ -119,17 +120,17 @@ fn max_base_stats_leaves_the_grid_alone() {
 #[test]
 fn saved_max_stats_survive_a_later_discard() {
     let (mut save, mut grid) = (later(), Pending::default());
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     grid.apply(&mut save).unwrap();
     let saved = save.bytes().to_vec();
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap())).unwrap();
     grid.toggle(&save, node, 0);
     grid.discard(&mut save);
     assert!(save.bytes() == saved);
     // The same when the nodes got into the save through the grid window's Actions menu.
     let mut save = later();
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     sphere::activate_all(&mut save, Some(0)).unwrap();
     let before = save.bytes().to_vec();
     grid.prune(&save);
@@ -145,7 +146,7 @@ fn a_fury_waits_with_its_spell() {
     let mut grid = Pending::default();
     let fury = |s: &Save, name: &str| overdrives::of(edit::LULU).any(|i| ffx_core::flags::OVERDRIVES[i].label == name && overdrives::is_on(s, i));
     let ultima: Vec<_> = abilities::all().iter().filter(|a| a.flag.label == "Ultima").copied().collect();
-    set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true).unwrap();
     assert!(save.bytes() == start && fury(&grid.shown(&save), "Ultima Fury"));
     grid.discard(&mut save);
     assert!(!fury(&grid.shown(&save), "Ultima Fury"));
@@ -158,11 +159,11 @@ fn a_fury_waits_with_its_spell() {
     grid.toggle(&save, node, edit::LULU);
     assert!(!fury(&grid.shown(&save), "Ultima Fury"));
 
-    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), false);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), false).unwrap();
     grid.apply(&mut save).unwrap();
     let on: Vec<_> = overdrives::of(edit::LULU).filter(|&i| overdrives::is_on(&save, i)).collect();
     assert_eq!(on, [overdrives::of(edit::LULU).start]);
-    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), true);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), true).unwrap();
     grid.apply(&mut save).unwrap();
     assert!(overdrives::of(edit::LULU).all(|i| overdrives::is_on(&save, i)));
 }
@@ -173,14 +174,14 @@ fn a_fury_waits_with_its_spell() {
 fn an_ability_and_its_node_change_alike() {
     let start = later();
     let mut maxed = (start.clone(), Pending::default());
-    max_stats(&mut maxed.0, &mut maxed.1, &(0..sphere::PARTY).collect::<Vec<_>>());
+    max_stats(&mut maxed.0, &mut maxed.1, &(0..sphere::PARTY).collect::<Vec<_>>()).unwrap();
     let compare = |(save, pending): &(Save, Pending), ch: usize, a: &abilities::GridAbility| {
         let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(save, n) == Ok(a.node)).unwrap();
         let had = sphere::activated(save, node, ch).unwrap();
         let (mut save, mut here, mut map) = (save.clone(), pending.clone(), pending.clone());
         for on in [!had, had] {
             let what = format!("{} of {ch}: {on}", a.flag.label);
-            assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on), "{what} waits for a save");
+            assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on).unwrap(), "{what} waits for a save");
             map.toggle(&save, node, ch);
             let (here, map) = (here.applied(&save).unwrap(), map.applied(&save).unwrap());
             assert!(here.bytes() == map.bytes(), "{what}");
@@ -204,16 +205,16 @@ fn abilities_wait_on_the_grid() {
     let one = std::slice::from_ref(a);
     let (lulu, yojimbo) = (5, 14);
 
-    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true));
+    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true).unwrap());
     assert!(save.bytes() == start && grid.len() == 1);
     let new = grid.applied(&save).unwrap();
     assert!(edit::character_flag(&new, a.flag, lulu).unwrap());
     let node = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i) == Ok(a.node)).unwrap();
     assert_eq!(grid.state(&save, node, lulu), crate::pending::Unlock::TurningOn);
-    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, false));
+    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, false).unwrap());
     assert!(grid.is_empty(), "unticking it again leaves nothing pending");
 
-    assert!(set_abilities(&mut save, &mut grid, &[yojimbo], one, true));
+    assert!(set_abilities(&mut save, &mut grid, &[yojimbo], one, true).unwrap());
     assert!(grid.is_empty() && edit::character_flag(&save, a.flag, yojimbo).unwrap());
 
     // Attack, Item, Defend and the like are never touched.
@@ -224,11 +225,11 @@ fn abilities_wait_on_the_grid() {
     };
     let before = fixed(&save);
     let all: Vec<usize> = (0..CHARACTER_COUNT).collect();
-    assert!(set_abilities(&mut save, &mut grid, &all, abilities::all(), true));
+    assert!(set_abilities(&mut save, &mut grid, &all, abilities::all(), true).unwrap());
     grid.apply(&mut save).unwrap();
     assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| edit::character_flag(&save, a.flag, ch).unwrap())));
     assert!(abilities::sync(&mut save).unwrap().is_empty());
-    set_abilities(&mut save, &mut grid, &all, abilities::all(), false);
+    set_abilities(&mut save, &mut grid, &all, abilities::all(), false).unwrap();
     grid.apply(&mut save).unwrap();
     assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| !edit::character_flag(&save, a.flag, ch).unwrap())));
     assert!(fixed(&save) == before);
@@ -327,7 +328,7 @@ fn saving_keeps_a_gauge_maximum_with_the_override() {
     t.click("Advanced Override");
     assert!(t.app.chars.advanced_override && !t.app.unsaved());
     t.press(Modifiers::NONE, Key::Escape);
-    assert_eq!(t.shown().len(), locked + 1, "the maximum is a field now");
+    assert_eq!(t.shown().len(), locked + 3, "the maximum is a field now, and the poison damage has a name and a field");
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 200));
     t.app.save();
@@ -754,4 +755,148 @@ fn revert_does_not_fill_up_hp() {
     t.app.revert();
     t.frame(vec![]);
     assert_eq!((tidus_hp(&t), t.app.unsaved()), ((620, 520 + nodes), false));
+}
+
+/// An aeon's page leaves out what never changes for one, and nobody's page has the poison damage. Advanced Override shows it all.
+#[test]
+fn fields_that_never_change_need_the_override() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let names = [edit::SPHERE_LEVEL, edit::SPHERE_LEVELS_USED, edit::ABILITY_POINTS, edit::TOTAL_AP, schema::BATTLES_JOINED, edit::POISON_DAMAGE].map(|s| s.short());
+    let mut shown = |ch: usize, unlocked: bool| {
+        (t.app.chars.ch, t.app.chars.advanced_override) = (ch, unlocked);
+        let texts = t.texts();
+        assert!(texts.iter().any(|text| text == edit::ENEMIES_DEFEATED.short()));
+        names.map(|name| texts.iter().any(|text| text == name))
+    };
+    for ch in 0..CHARACTER_COUNT {
+        let aeon = ch >= edit::FIRST_AEON;
+        assert_eq!(shown(ch, false), [!aeon, !aeon, !aeon, !aeon, !aeon, false], "{ch}");
+        assert_eq!(shown(ch, true), [true; 6], "{ch}");
+    }
+    assert!(t.app.opened().bytes() == start.bytes());
+}
+
+/// The check box of a mode, the box with the one in use and its open list all say how a mode fills the gauge.
+#[test]
+fn overdrive_modes_explain_themselves_on_hover() {
+    let mut t = Test::new();
+    let healer = "Charges when character heals allies.";
+    let check = t.at_start("Healer").center();
+    let hover = t.pointing_at(check);
+    assert!(hover.contains(healer) && hover.contains("22164"), "{hover}");
+
+    let at = mode_box(&mut t);
+    let used = overdrive_modes::about(edit::overdrive_mode(t.app.opened(), 0).unwrap()).unwrap();
+    assert!(t.pointing_at(at).contains(used));
+    let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
+    t.tap(at);
+    let row = t.shown().into_iter().find(|t| t.label == "Healer" && !before.contains(&t.id)).unwrap().rect.center();
+    assert!(t.pointing_at(row).contains(healer));
+}
+
+/// The question mark beside each base stat of an aeon shows the formula with the numbers of the save, for each kind of stat.
+#[test]
+fn an_aeons_base_explains_itself() {
+    let mut t = Test::new();
+    let bahamut = edit::FIRST_AEON + 4;
+    t.app.chars.ch = bahamut;
+    let base = OwnStats::read(t.app.opened()).base(bahamut, &edit::STRENGTH).unwrap();
+    // Advanced Override turns the base into a field.
+    let on_line = |t: &mut Test| {
+        let line = t.places("Strength")[0];
+        let mut found: Vec<_> = t.shown().iter().map(|t| t.rect).filter(|r| r.y_range().contains(line.center().y) && r.left() > line.right()).collect();
+        found.sort_by(|a, b| a.left().total_cmp(&b.left()));
+        found
+    };
+    let marks = t.places("?");
+    assert_eq!(marks.len(), edit::BASE_STATS.len());
+    let strength = t.places("Strength")[0].center().y;
+    let mark = marks.iter().find(|m| m.y_range().contains(strength)).unwrap().center();
+    let hover = t.pointing_at(mark);
+    assert!(hover.contains("Yuna's Strength: 5 × 160% = 8") && hover.contains("÷ 7 =") && !hover.contains("her armor"), "{hover}");
+    let number = t.places(&thousands(base)).into_iter().find(|r| r.y_range().contains(strength) && r.right() < mark.x).unwrap();
+    assert!(t.pointing_at(number.center()).contains("Yuna's Strength: 5 × 160% = 8"));
+    let edit_to = |t: &mut Test, at: Pos2, n: u32| {
+        t.tap(at);
+        t.frame([vec![Event::Text(n.to_string())], key(Modifiers::NONE, Key::Enter).into()].concat());
+    };
+    let bonus = |t: &Test| edit::read_stat(t.app.opened(), &edit::STRENGTH, bahamut).unwrap();
+    let field = on_line(&mut t).iter().find(|r| r.left() > mark.x + 8.0).unwrap().center();
+    edit_to(&mut t, field, 9);
+    assert_eq!(bonus(&t), 9, "the bonus is a field without the override");
+
+    t.app.chars.advanced_override = true;
+    assert_eq!(t.places("?").len(), marks.len());
+    let right = t.places("Strength")[0].right();
+    let field = on_line(&mut t).iter().find(|r| r.left() > right + 8.0).unwrap().center();
+    let hover = t.pointing_at(field);
+    assert!(hover.contains("Yuna's Strength: 5 × 160% = 8"), "{hover}");
+    let total = |t: &Test| edit::read_stat(t.app.opened(), &aeon::total_stat(&edit::STRENGTH), bahamut).unwrap();
+    for typed in [base + 20, 3] {
+        edit_to(&mut t, field, typed);
+        t.frame(vec![]);
+        assert_eq!((bonus(&t), total(&t)), (9, typed + 9), "written as typed, and the bonus stays");
+        for shown in [typed, typed + 9] {
+            assert!(t.places(&shown.to_string()).iter().any(|r| r.y_range().contains(strength)), "{shown}");
+        }
+        assert!(t.app.history.next(Move::Undo).unwrap().title.contains(&format!("Strength without the bonus {base} ➡ {typed}")));
+        assert!(!t.app.changes().is_empty());
+        // An edit of Yuna's changes every other total, and not this one.
+        let hp = |t: &Test| edit::read_stat(t.app.opened(), &aeon::total_stat(&edit::BASE_HP), bahamut).unwrap();
+        let before = hp(&t);
+        t.app.change(|s| edit::write_stat(s, &edit::BASE_HP, 1, 5000));
+        t.frame(vec![]);
+        assert!(hp(&t) > before && total(&t) == typed + 9);
+        t.undo();
+        assert_eq!(hp(&t), before, "the same step");
+        t.undo();
+        assert_eq!((bonus(&t), total(&t)), (9, base + 9), "one step");
+    }
+    t.undo();
+    t.app.chars.advanced_override = false;
+
+    let s = t.app.opened();
+    let tip = |stat| base_tip(s, bahamut, stat);
+    assert!(tip(&edit::BASE_HP).contains("× 7 =") && tip(&edit::BASE_MP).contains("× 3 ÷ 10 ="));
+    assert!(tip(&edit::LUCK).eq("Yuna's Luck: 17"), "{}", tip(&edit::LUCK));
+
+    let with = |battles: u32, hp: u32| {
+        let mut s = s.clone();
+        s.set_uint(misc::BATTLES_FOUGHT, 4, battles).unwrap();
+        for stat in edit::BASE_STATS {
+            edit::write_stat(&mut s, stat, 1, 1).unwrap();
+        }
+        edit::write_stat(&mut s, &edit::BASE_HP, 1, hp).unwrap();
+        s
+    };
+    assert!(base_tip(&with(700, 1), bahamut, &edit::MAGIC_DEFENSE).contains("Minimum from 600 battles on: "));
+    assert!(!base_tip(&with(700, 9999), bahamut, &edit::BASE_HP).contains("Minimum"));
+}
+
+/// A typed base is in the file as it was typed, also with nodes of Yuna's that were still pending, and the override shows it again.
+#[test]
+fn a_typed_base_is_saved_as_it_is() {
+    let mut t = Test::new();
+    let (ch, strength) = (edit::FIRST_AEON, &edit::STRENGTH);
+    let bonus = edit::read_stat(t.app.opened(), strength, ch);
+    t.app.change(|s| aeon::set_base(s, ch, strength, 200));
+    t.frame(vec![]);
+    // Enough that the minimum for the battles doesn't hide the node.
+    t.app.change(|s| edit::write_stat(s, &edit::BASE_HP, 1, 5000));
+    t.frame(vec![]);
+    let save = t.app.opened().clone();
+    let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(&save, n) == Ok(34) && sphere::activated(&save, n, 1) == Ok(false)).unwrap();
+    t.app.sphere.pending.toggle(&save, node, 1);
+    t.frame(vec![]);
+    let shown = t.app.now().applied();
+    t.app.save();
+    let saved = t.app.opened();
+    assert!(!t.app.unsaved(), "{}", t.app.status);
+    assert_eq!(edit::read_stat(saved, strength, ch), bonus);
+    assert_eq!(OwnStats::as_stored(saved).base(ch, strength), Some(200));
+    // The other totals went along with the node.
+    let hp = OwnStats::read(saved).base(ch, &edit::BASE_HP);
+    assert!(hp > OwnStats::read(&save).base(ch, &edit::BASE_HP));
+    assert_eq!((OwnStats::as_stored(saved).base(ch, &edit::BASE_HP), OwnStats::as_stored(&shown)), (hp, OwnStats::as_stored(saved)));
 }

@@ -339,9 +339,11 @@ impl Pending {
     /// staged.
     /// Anything else it writes is dropped, but is in the copy this returns. `edit` writes it to the save.
     pub fn stage(&mut self, save: &Save, change: impl FnOnce(&mut Save) -> Result<(), String>) -> Result<Save, String> {
-        let mut new = self.applied(save)?;
+        let before = self.applied(save)?;
+        let mut new = before.clone();
         let stood: Vec<_> = (0..PARTY).map(|c| sphere::position(&new, c)).collect();
         change(&mut new)?;
+        aeon::follow_yuna(&before, &mut new)?;
         for c in (0..PARTY).filter(|&c| sphere::position(&new, c) != stood[c]) {
             self.end_walks(save, c);
         }
@@ -572,6 +574,7 @@ impl Pending {
     /// Write everything to the save. Returns true if anything changed.
     pub fn apply(&mut self, save: &mut Save) -> Result<bool, String> {
         let any = !self.is_empty();
+        let before = save.clone();
         if any {
             (if self.reset { sphere::change_types } else { sphere::change_nodes })(save, &self.types, &self.act)?;
             // Cleared trails go first, because someone may have walked there again since.
@@ -584,6 +587,9 @@ impl Pending {
         self.walks.iter().try_for_each(|&(c, from, to)| trails::walk(save, c, from, to))?;
         for (&c, &(spent, unspent)) in &self.levels {
             strength::change_levels(save, c, spent, unspent);
+        }
+        if any {
+            aeon::follow_yuna(&before, save)?;
         }
         *self = Pending::default();
         Ok(any)

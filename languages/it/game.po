@@ -3230,6 +3230,74 @@ msgstr "Attacca e Tecniche acquisiscono effetto Protoabilità."
 msgid "Almost completely protects against all status ailments."
 msgstr "Difende quasi sempre da tutti gli status alterati."
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr "Aumenta causando danni ai nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr "Aumenta quando gli alleati subiscono dei danni."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr "Aumenta subendo danni dai nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr "Aumenta curando gli alleati."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr "Aumenta infliggendo status alterati ai nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr "Aumenta subendo status alterati dai nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr "Aumenta schivando gli attacchi nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr "Aumenta quando gli alleati subiscono K.O."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr "Aumenta sconfiggendo i nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr "Aumenta sconfiggendo i nemici con molti HP."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr "Aumenta difendendosi dagli attacchi nemici."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr "Aumenta vincendo le battaglie."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr "Aumenta fuggendo dalle battaglie."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr "Aumenta partecipando alle battaglie."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr "Aumenta in condizione di status alterati."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr "Aumenta combattendo con pochi HP."
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr "Aumenta combattendo da soli."
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

@@ -131,6 +131,9 @@ Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the
 One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
 `.strong()` is only brighter. Headings in a menu are the exception: `widgets::menu_heading` draws gray text twice to make it bold. `text.rs` checks the sizes and that no colored text is italic.
 
+Help has the normal text color, or gray for a note. Only "sphere grid" stands out in it, in the blue of the Sphere Grid button: use `on_hover_help`
+and `widgets::help_text` for text that can name it. `no_text_stays_english` fails if it finds one without.
+
 ### Languages
 
 The editor is in English, and ready to be in other languages. All its text is looked up by the English text
@@ -677,10 +680,13 @@ and ffx-rust for the settings, counters, airship places and Jecht's Spheres, ffx
 * **Name:** up to 16 characters, one byte each, in a fixed 20-byte slot from 25484. A rename also clears the slot's "default name" mark
   (see [Save language](#save-language)).
 * **Stats card:** current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison % and affection, grouped as in `edit::STAT_GROUPS`.
+  Without Advanced Override it leaves out what never matters (`edit::is_useful_stat`). In 164 saves the poison damage is 25 for everyone but one aeon of a downloaded PS2 save, and an
+  aeon's AP, total AP and battles fought are always 0. So are an aeon's sphere levels, unless an editor's Max Stats set them.
 * **Abilities:** the 85 of the sphere grid, see [Abilities and nodes](#abilities-and-nodes).
 * **Overdrive modes:** those the character can learn, with their counters (`edit::listed_overdrive_modes`). A counter falls to 0, and a mode is
   learned exactly when it is 0. Picking the mode in use learns it, and picking another one takes that back (`Counts::pick`). Advanced Override
   also offers the ids from 17 on. 17 to 19 have a learned bit, whose counter stays 65535, and 20 to 22 have neither.
+  The hover text says how a mode fills the gauge, in the game's own words from its `menu_txt.bin` (`overdrive_modes::about`).
 
 ### Party order
 
@@ -784,6 +790,11 @@ game, which adds each one.
 * **The part before the bonus** is worked out by `aeon::OwnStats` as the game does it, from Yuna's stats and the number of battles. The tables are
   from JungleJim's Aeon Stats FAQ. They match all ten aeons in every real save checked (21, 29, 420 and 678 battles) and the
   game's status screens for Valefor and Bahamut with a much stronger Yuna. Luck is simply Yuna's.
+  The question mark beside each stat has the save's numbers (`aeon::Origin`), and Help explains the steps. Advanced Override makes it a field.
+* **A base typed in** (`aeon::set_base`) goes into the stored total, the only place there is for it, and the bonus stays. The game works the total
+  out again when it loads the save. A total that isn't what Yuna and the bonus give counts as typed in: with the
+  override the tab shows it (`OwnStats::as_stored`), and nothing but Max Stats replaces it. All other totals follow edits of Yuna's stats and the
+  battles (`aeon::follow_yuna`), so that they don't pass for typed ones.
 * **Not confirmed**, from the FAQ alone: the 17 battle rows other than 0, 420 and 600, and that Yuna's HP over 9999 and MP over 999 add nothing.
 * **HP +% on Yuna's armor doesn't count:** a PS2 save after 1,245 battles, where she wears HP +45%, stores all 90 stats (without Luck) for
   her 8,875 HP without it. The other saves come out the same either way. MP +% is left out too, but no save shows it.
@@ -885,7 +896,7 @@ They are 1, 16 and 3 on nearly all party gear, armor too, so they are locked unt
   equipment naming rules, and the lists show only the item's type unless "Show all abilities" is ticked. A stored one that doesn't fit gets a gray
   warning and is never changed. No Encounters fits both types, and so does Magic Counter, because one shop sells a shield with it. No AP and
   Aeon Immunities, and all gear of Seymour, the aeons and the Magus Sisters, are never flagged.
-* **What they do:** the (?) beside an ability shows `ability_types::about`, which is the game's own English text from
+* **What they do:** the question mark beside an ability shows `ability_types::about`, which is the game's own English text from
   `a_ability.bin` (`ability_types/about.rs`). Capture and Aeon Immunities have none there, so theirs are the editor's.
 * **Twice on one item:** the lists leave out what the item's other slots hold. A save that has one twice gets
   a gray warning with a Fix that empties the later slot. Two strengths of one bonus (Strength +5% and +10%)

@@ -3,7 +3,7 @@
 use crate::status_bar::OrTell;
 use crate::pending::{Pending, Unlock};
 use crate::sphere_map::{self, ring, Map, Menu, Press};
-use crate::widgets::{self, card, offset_tip, Combo, ACCENT, MUTED, WARN};
+use crate::widgets::{self, card, offset_tip, Combo, HelpText, ACCENT, MUTED, WARN};
 use eframe::egui::{self, Color32, RichText, Ui, Vec2};
 use ffx_core::abilities;
 use ffx_core::edit::{self, CHARACTERS};
@@ -291,7 +291,7 @@ fn actions_menu(ui: &mut Ui, st: &mut State, save: &mut Save) {
     ui.separator();
     ui.label(RichText::new(tr("Grid contents")).small().color(MUTED));
     let reset = ui.add_enabled(changed, egui::Button::new(tr("Reset All Nodes")));
-    let reset = reset.on_hover_text(tr("Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."));
+    let reset = reset.on_hover_help(tr("Puts every node type back to the starting sphere grid, including the level sphere locks. Who has unlocked which node stays the same."));
     let reset = reset.on_disabled_hover_text(tr("Every node already has what it starts the game with.")).clicked();
     run(ui, tr("Max Sphere Grid"), tr("Fills every node that isn't an ability with +4 stats"), &mut |s| sphere::max_sphere_grid(s));
     run(ui, tr("Maximize All Stat Nodes"), "", &mut |s| sphere::maximize_stat_nodes(s));

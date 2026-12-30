@@ -345,7 +345,7 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
     let everyone: Vec<usize> = (0..edit::CHARACTER_COUNT).collect();
     let chapters = chapter::all();
     match which {
-        0 => grid(app, |p, s| _ = characters::max_stats(s, p, &everyone)),
+        0 => grid(app, |p, s| _ = characters::max_stats(s, p, &everyone).unwrap()),
         1 => app.change(actions::get_99_of_every_item),
         3 => grid(app, |p, s| {
             let b = chapters[round % chapters.len()].auto_build(s).unwrap();
@@ -355,7 +355,7 @@ pub fn large_edit(app: &mut App, which: usize, round: usize) {
             chapters[(37 * round) % chapters.len()].apply(s);
             Ok(())
         }),
-        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2))),
+        5 => grid(app, |p, s| _ = characters::set_abilities(s, p, &everyone, abilities::all(), round.is_multiple_of(2)).unwrap()),
         6 => app.change(|s| actions::get_all_overdrive_modes_everyone(s, &mut Default::default())),
         7 => app.change(|s| misc::GIL_FIELD.write(s, round as u32)),
         8 => grid(app, |p, s| drop(p.stage(s, |s| sphere::deactivate_all(s, None)).unwrap())),

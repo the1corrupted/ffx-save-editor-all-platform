@@ -1,6 +1,6 @@
 //! The bar at the bottom: the last message, and what a save would change.
 
-use crate::widgets::{ACCENT, MUTED, WARN};
+use crate::widgets::{MUTED, WARN};
 use crate::{characters, App};
 use eframe::egui::{self, RichText};
 use ffx_core::changes::Changes;
@@ -87,7 +87,7 @@ fn changes_line(ui: &mut egui::Ui, changes: &Changes) -> bool {
                     ui.label(RichText::new(names).color(MUTED));
                 });
             }
-            ui.label(RichText::new(tr("Click for the full list.")).small().color(ACCENT));
+            ui.label(RichText::new(tr("Click for the full list.")).small());
         })
         .clicked()
     })

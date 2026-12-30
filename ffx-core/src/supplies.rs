@@ -6,6 +6,7 @@
 //!
 //! The battles count because the aeons grow with them (`aeon::OwnStats`).
 
+use crate::aeon;
 use crate::bundles::no_slots;
 use crate::edit::{self, CHARACTER_COUNT, FIRST_AEON};
 use crate::misc::{BATTLES_FIELD, BATTLES_FOUGHT, GIL, GIL_FIELD};
@@ -99,6 +100,7 @@ impl Shortfall {
         }
         add_items(&mut s, &self.items)?;
         if self.battles > 0 {
+            aeon::follow_yuna(save, &mut s)?;
             for ch in FIRST_AEON..CHARACTER_COUNT {
                 if edit::activation(&s, ch)? != edit::INACTIVATED {
                     stat_caps::fill(&mut s, ch)?;

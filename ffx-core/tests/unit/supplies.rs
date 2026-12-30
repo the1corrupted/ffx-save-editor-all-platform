@@ -39,14 +39,14 @@ fn brings_the_party_up_and_takes_nothing_away() {
                 assert_eq!(now.items[i], had.items[i].max(goal.items[i]), "{} {name}", c.number);
             }
             assert!(c.shortfall(&s).is_empty(), "a second time adds nothing");
-            // Other items, and everything outside the inventory, gil, battles and the aeons' HP and MP, stay.
+            // Other items, and everything outside the inventory, gil, battles and the aeons' stats that go by those, stay.
             for (a, b) in edit::inventory(&before).unwrap().iter().zip(edit::inventory(&s).unwrap()) {
                 assert!(a.is_empty() || (a.index, a.kind) == (b.index, b.kind) && a.quantity <= b.quantity);
             }
             let inventory = edit::ITEM_CODES_OFFSET..edit::ITEM_QUANTITIES_OFFSET + edit::INVENTORY_SLOTS;
             for i in changed(&before, &s) {
-                let hp_mp = i >= edit::char_offset(22032, FIRST_AEON) && (24..40).contains(&((i - 22032) % 148));
-                assert!(inventory.contains(&i) || (GIL..GIL + 4).contains(&i) || (BATTLES_FOUGHT..BATTLES_FOUGHT + 4).contains(&i) || hp_mp, "{i}");
+                let of_aeon = i >= edit::char_offset(22032, FIRST_AEON) && matches!((i - 22032) % 148, 24..40 | 43..51);
+                assert!(inventory.contains(&i) || (GIL..GIL + 4).contains(&i) || (BATTLES_FOUGHT..BATTLES_FOUGHT + 4).contains(&i) || of_aeon, "{i}");
             }
         }
     }

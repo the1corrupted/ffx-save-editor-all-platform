@@ -3231,6 +3231,74 @@ msgstr ""
 msgid "Almost completely protects against all status ailments."
 msgstr ""
 
+#. How an overdrive mode fills the gauge
+msgid "Charges when character damages enemy."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies take damage."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character takes damage."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character heals allies."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when status attack succeeds."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character hit with status attack."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character evades attack."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when allies are KO'd."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats an enemy."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character defeats powerful enemy."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character magically blocks attack."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when party wins a battle."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character flees from battle."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges on character's turn."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character suffers status ailments."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges while character fights with low HP."
+msgstr ""
+
+#. How an overdrive mode fills the gauge
+msgid "Charges when character fights alone."
+msgstr ""
+
 #. Weapon or armor
 #. Look of a weapon or armor
 msgid "Caladbolg"

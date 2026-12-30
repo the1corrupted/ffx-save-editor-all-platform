@@ -134,6 +134,10 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
         in_save(&["misc::set_yojimbo_answered"], |s| misc::set_yojimbo_answered(s, !misc::yojimbo_answered(s))),
+        in_save(&["aeon::set_base"], |s| {
+            let base = aeon::OwnStats::as_stored(s).base(edit::FIRST_AEON, &edit::STRENGTH).ok_or("no aeon")?;
+            aeon::set_base(s, edit::FIRST_AEON, &edit::STRENGTH, if base == 100 { 101 } else { 100 })
+        }),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
             aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)
@@ -330,10 +334,10 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Learn an ability", &["pending::edit", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();
-            characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS);
+            characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS).unwrap();
         }),
         edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_route"], |a| {
-            characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
+            characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]).unwrap();
         }),
         on_grid(&["actions::max_base_stats"], |p, s| _ = p.edit_with_stats(s, |s| actions::max_base_stats(s, TIDUS)).unwrap()),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
@@ -415,11 +419,12 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
     let s = &mut a.session.as_mut().unwrap().opened.save;
     let ability = &abilities::all()[i..i + 1];
     let on = edit::character_flag(s, ability[0].flag, ch).unwrap();
-    characters::set_abilities(s, &mut a.sphere.pending, &[ch], ability, !on);
+    characters::set_abilities(s, &mut a.sphere.pending, &[ch], ability, !on).unwrap();
 }
 
 /// Everything the editor writes that is no edit of its own.
-const NO_EDIT: [(&str, &str); 15] = [
+const NO_EDIT: [(&str, &str); 16] = [
+    ("aeon::follow_yuna", "goes along with an edit of Yuna or the battles"),
     ("session::edit", "hands the save to whatever edits it"),
     ("abilities::sync", "runs when a file is opened and after Discard"),
     ("edit::clear_empty_slot_quantities", "runs when the file is written"),
@@ -525,7 +530,7 @@ fn every_kind_of_edit_comes_back_after_revert() {
     for e in one_of_each() {
         let (before, steps) = (t.app.now(), t.app.history.len(Move::Undo));
         (e.run)(&mut t.app);
-        // Current HP and MP go along with the maximum in the same step.
+        // The aeons' totals go along with Yuna, and current HP and MP with the maximum, in the same step.
         t.app.record(Default::default());
         let edited = t.app.now();
         t.frame(vec![]);
@@ -662,7 +667,7 @@ fn every_field_comes_back_after_revert() {
                 Ok(())
             });
             t.app.record(Default::default());
-            // With current HP and MP that went along with the maximum.
+            // With the aeons' totals and the current HP and MP that went along.
             states.push(t.app.opened().clone());
         }
     });
