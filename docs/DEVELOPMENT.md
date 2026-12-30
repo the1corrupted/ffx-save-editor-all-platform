@@ -67,10 +67,11 @@ To follow what happens to a save, start with `ffx-core/src/session.rs`, which op
 
 ### Windows, X11 and renderers
 
-* **Wayland:** `startup.rs` opens the window through X11 if `DISPLAY` is set, and starts over on Wayland if that fails.
-  `FFX_WINDOW_SYSTEM=wayland` skips X11. The reason is drag and drop: winit 0.30 has no file drops on Wayland. Listening for them
-  beside winit doesn't work either: KWin 5.27 to at least 6.4 tells only an app's first `wl_data_device` about a drag, and
-  that one belongs to egui's clipboard. Try Wayland again once eframe uses a winit that reports drops there.
+* **Wayland:** the window opens on Wayland where the desktop runs it. If that fails and `DISPLAY` is set, `startup.rs` starts over
+  through X11. An empty `WAYLAND_DISPLAY` does that from the start. There is no drag and drop on Wayland, and the first screen doesn't
+  offer it: winit 0.30 has no file drops there. Listening for them beside winit doesn't work either: KWin 5.27 to at least 6.4 tells
+  only an app's first `wl_data_device` about a drag, and that one belongs to egui's clipboard. `takes_drops` can go once eframe uses
+  a winit that reports drops there.
 * **Renderer:** on Windows the app draws with Direct3D 12 (through wgpu), and starts over once with OpenGL if that fails.
   Elsewhere OpenGL comes first, then wgpu. `FFX_RENDERER=glow` or `FFX_RENDERER=wgpu` picks one. If neither works, an error box
   says why, and the error goes to `ffx-save-editor-error.log` in the temp folder.

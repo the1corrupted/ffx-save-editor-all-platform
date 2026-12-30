@@ -3299,6 +3299,14 @@ msgid "Exported for {platform} to {path}"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
+msgid "Drop a Final Fantasy X save here, or use Open…"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
+msgid "Use Open… to pick a Final Fantasy X save"
+msgstr ""
+
+#: ffx-gui/src/first_screen.rs
 msgid "Open detected saves folder"
 msgstr ""
 
@@ -3320,10 +3328,6 @@ msgstr ""
 
 #: ffx-gui/src/first_screen.rs
 msgid "A new Steam save at the first point of Chapter Skip, Baaj Temple, or a New Game+ from a save you have. No file is replaced."
-msgstr ""
-
-#: ffx-gui/src/first_screen.rs
-msgid "Drop a Final Fantasy X save here, or use Open…"
 msgstr ""
 
 #: ffx-gui/src/first_screen.rs
