@@ -1,7 +1,7 @@
 //! Tests of `ffx-gui/src/files.rs`, with the questions the app asks before it goes on and the first screen.
 
 use super::*;
-use crate::first_screen::{GENERATE, OPEN_SAVES_FOLDER};
+use crate::first_screen::{DROP_OR_OPEN, GENERATE, ONLY_OPEN, OPEN_SAVES_FOLDER};
 use crate::history::Move;
 use crate::questions::CloseChoice;
 use crate::tests::app::{key, Test};
@@ -443,4 +443,16 @@ fn a_tick_box_leaves_its_menu_open() {
     assert!(t.app.chars.advanced_override && t.has("Remove All Abilities"));
     t.click("Remove All Abilities");
     assert!(!t.has("Advanced Override"));
+}
+
+/// The first screen offers drag and drop only where the window can take it.
+#[test]
+fn the_first_screen_says_how_to_open_a_save() {
+    let mut t = Test::nothing_open(&[]);
+    for (takes_drops, says) in [(true, DROP_OR_OPEN), (false, ONLY_OPEN)] {
+        t.app.takes_drops = takes_drops;
+        let texts = t.texts();
+        let shown = [DROP_OR_OPEN, ONLY_OPEN].map(|text| texts.iter().any(|shown| *shown == tr(text)));
+        assert_eq!(shown, [says == DROP_OR_OPEN, says == ONLY_OPEN], "{texts:?}");
+    }
 }

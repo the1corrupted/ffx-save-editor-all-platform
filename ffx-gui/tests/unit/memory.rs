@@ -1,45 +1,14 @@
 //! What stays in memory after Revert and after opening another save. Counts every byte the test's own thread holds.
 
-// The one place with `unsafe`, as an allocator can't do without. No part of the app.
-#![allow(unsafe_code)]
-
 use crate::history::{History, Move};
 use crate::tests::history_endurance::{attempt, large_edit, look_around, LARGEST};
 use crate::tests::history_stress::one_of_each;
 use crate::tests::app::Test;
 use crate::{characters, details_window, App, Changes};
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
 
-struct Counting;
-
-thread_local! {
-    static HELD: Cell<isize> = const { Cell::new(0) };
-}
-
-fn count(bytes: isize) {
-    // Fails only while the thread ends.
-    let _ = HELD.try_with(|h| h.set(h.get() + bytes));
-}
-
-// SAFETY: everything is passed on to the system's allocator as it came.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        count(l.size() as isize);
-        unsafe { System.alloc(l) }
-    }
-
-    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-        count(-(l.size() as isize));
-        unsafe { System.dealloc(p, l) }
-    }
-}
-
-#[global_allocator]
-static COUNTING: Counting = Counting;
-
-fn held() -> isize {
-    HELD.get()
+/// How many more bytes this thread holds after `what` than before it.
+fn growth(what: impl FnOnce()) -> isize {
+    allocation_counter::measure(what).bytes_current as isize
 }
 
 /// Less than a copy of the save (26 KB), so that not even one can be left over.
@@ -92,9 +61,7 @@ fn at_the_start() -> Test {
 
 /// How many bytes something frees when it is dropped.
 fn freed(what: impl Sized) -> isize {
-    let before = held();
-    drop(what);
-    before - held()
+    -growth(|| drop(what))
 }
 
 /// The bytes the app holds, without what egui keeps for drawing.
@@ -169,11 +136,11 @@ fn editing_and_reverting_again_takes_no_more_memory() {
         revert_and_look(&mut t);
         t.open("ffx_012");
         settle(&mut t);
-        held()
     };
     // egui's buffers are as large as they get after the first.
-    let first = round();
-    let more = round().max(round()) - first;
+    round();
+    let second = growth(&mut round);
+    let more = second.max(second + growth(&mut round));
     assert!(more < NOTHING, "{more} bytes more");
 }
 

@@ -106,6 +106,8 @@ struct App {
     session: Option<Session>,
     /// The game's saves folder, if it was found when the app started. The first screen has a shortcut to it.
     saves_folder: Option<PathBuf>,
+    /// Files can be dropped on the window. Not on Wayland.
+    takes_drops: bool,
     tab: Tab,
     status: String,
     /// The status last seen, and what was unsaved then.
@@ -151,6 +153,7 @@ impl App {
         startup::style(&cc.egui_ctx);
         let mut a = App::empty();
         a.saves_folder = ffx_core::saves_folder::find();
+        a.takes_drops = startup::takes_drops(cc);
         if let Some(p) = arg {
             a.open(Path::new(&p));
         }
@@ -161,6 +164,7 @@ impl App {
         App {
             session: None,
             saves_folder: None,
+            takes_drops: true,
             tab: Tab::Characters,
             status: String::new(),
             status_seen: Default::default(),
@@ -315,7 +319,7 @@ impl App {
     }
 
     fn draw(&mut self, ui: &mut egui::Ui) {
-        // Drag and drop a save onto the window.
+        // Drag and drop a save onto the window. On Wayland none ever arrives.
         if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
             self.request_open(p);
         }

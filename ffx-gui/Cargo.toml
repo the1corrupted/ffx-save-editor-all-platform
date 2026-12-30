@@ -20,5 +20,9 @@ egui_commonmark = { version = "0.27", default-features = false }
 sys-locale = "0.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# Lets the app choose X11 over Wayland (`startup.rs`), and a test open the app's window.
+# Tells the app whether its window is on Wayland (`startup.rs`), and lets a test open the app's window.
 winit = "0.30"
+
+[dev-dependencies]
+# Counts the bytes a test holds in memory (tests/unit/memory.rs).
+allocation-counter = "0.8"
