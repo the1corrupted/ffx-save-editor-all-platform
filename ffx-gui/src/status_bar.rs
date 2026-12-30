@@ -49,7 +49,7 @@ impl App {
 
 /// Where an edit that failed waits for the bar.
 fn failed_edit() -> egui::Id {
-    egui::Id::new("failed edit")
+    egui::Id::unique("failed edit")
 }
 
 /// For the edits behind fields and buttons. What can't work is mostly not offered, so an error here is rare, but a click
