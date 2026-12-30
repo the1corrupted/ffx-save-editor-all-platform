@@ -122,7 +122,7 @@ fn what_is_shown_follows_every_change() {
     let before = (save.clone(), p.clone());
     edit::write_stat(&mut save, &edit::STRENGTH, 0, 77).unwrap();
     check(&p, &save);
-    crate::characters::max_stats(&mut save, &mut p, &[0, 1]);
+    crate::characters::max_stats(&mut save, &mut p, &[0, 1]).unwrap();
     check(&p, &save);
     check(&before.1, &before.0);
     p.discard(&mut save);
@@ -560,7 +560,7 @@ fn aeons_follow_yunas_pending_nodes() {
     p.fix_hp_mp(&mut save).unwrap();
     assert!(p.mismatched(&save).is_empty());
     assert_eq!(save.uint(edit::char_offset(22056, VALEFOR), 4), Ok(most(&save, &p)));
-    assert!(crate::characters::max_stats(&mut save, &mut p, &[VALEFOR]));
+    assert!(crate::characters::max_stats(&mut save, &mut p, &[VALEFOR]).unwrap());
     let own = aeon::OwnStats::read(&p.applied(&save).unwrap());
     assert_eq!(edit::read_stat(&save, hp, VALEFOR), Ok(99999 - own.base(VALEFOR, hp).unwrap()));
 
@@ -584,7 +584,7 @@ fn current_hp_and_mp_follow_the_break_limit_armor() {
     use ffx_core::equipment::{self as eq, Record};
     let mut save = later();
     let mut p = Pending::default();
-    assert!(crate::characters::max_stats(&mut save, &mut p, &[0]));
+    assert!(crate::characters::max_stats(&mut save, &mut p, &[0]).unwrap());
     let worn = (0..eq::RECORDS).find(|&r| Record::read(&save, r).is_ok_and(|r| r.occupied() && r.is_armor() && r.equipped_on() == 0)).unwrap();
     let ability = |name: &str| ffx_core::tables::find_name(ffx_core::tables::AUTO_ABILITIES, name).unwrap();
     let now = |s: &Save| (s.uint(22056, 4).unwrap(), s.uint(22060, 4).unwrap());

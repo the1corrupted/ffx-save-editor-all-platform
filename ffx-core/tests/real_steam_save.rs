@@ -1,5 +1,7 @@
 //! Checks against two genuine Steam HD saves: an early-game one and a later one.
 
+#![allow(clippy::unwrap_used)]
+
 use ffx_core::detect;
 use ffx_core::format::Format;
 use ffx_core::platform::Platform;

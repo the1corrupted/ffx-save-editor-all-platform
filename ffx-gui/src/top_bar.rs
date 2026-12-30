@@ -43,7 +43,7 @@ impl App {
                     // Selected: filled accent. Others: outlined chips that light up on hover, so
                     // they read as clickable tabs rather than labels.
                     let b = if selected {
-                        egui::Button::new(text.color(Color32::WHITE)).fill(ACCENT.linear_multiply(0.55)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
+                        egui::Button::new(text.color(Color32::WHITE)).fill(ACCENT.gamma_multiply(0.81)).stroke(egui::Stroke::new(1.5_f32, ACCENT))
                     } else {
                         egui::Button::new(text.color(Color32::from_gray(200))).fill(Color32::from_rgb(38, 42, 52)).stroke(egui::Stroke::new(1.0_f32, Color32::from_gray(90)))
                     }
@@ -72,9 +72,6 @@ impl App {
         if has {
             let r = ui.menu_button(format!("{} ⏷", tr("New")), |ui| {
                 self.generate_menu(ui);
-                if ui.ui_contains_pointer() && ui.input(|i| i.pointer.primary_clicked()) {
-                    ui.close_menu();
-                }
             });
             r.response.on_hover_text(tr(GENERATE_TIP));
         }
@@ -92,7 +89,7 @@ impl App {
                 for p in EXPORT_TARGETS {
                     let label = if p.verified() { p.name().to_string() } else { tr!("{platform}  (unverified)", platform = p.name()) };
                     if ui.add_enabled(Some(p) != from, egui::Button::new(label)).clicked() {
-                        ui.close_menu();
+                        ui.close();
                         self.request_write(ui.ctx(), Write::Export(p));
                     }
                 }
@@ -251,7 +248,7 @@ impl App {
 
 fn pill(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
     egui::Frame::new()
-        .fill(c.linear_multiply(0.18))
+        .fill(c.gamma_multiply(0.45))
         .stroke(egui::Stroke::new(1.0_f32, c))
         .corner_radius(10.0)
         .inner_margin(egui::Margin::symmetric(8, 2))

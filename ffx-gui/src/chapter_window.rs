@@ -120,7 +120,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
     }
 
     let mut go = false;
-    egui::TopBottomPanel::bottom("chapter_actions").show_inside(ui, |ui| {
+    egui::Panel::bottom("chapter_actions").show(ui, |ui| {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Set to match that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests.")).small());
         ui.label(help_text(ui, tr("Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."), egui::TextStyle::Small, egui::Color32::PLACEHOLDER));
@@ -144,7 +144,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
             }
         });
     });
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         ui.add(egui::TextEdit::singleline(&mut st.filter).hint_text(tr("Filter by place or character…")).desired_width(220.0));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
@@ -187,7 +187,7 @@ pub fn show<'a>(ui: &mut Ui, st: &'a mut State, save: &Save) -> Option<Skip<'a>>
                             }
                         });
                     });
-                let r = ui.interact(row.response.rect, ui.id().with(("chapter", i)), egui::Sense::click()).on_hover_text(joined);
+                let r = ui.interact(row.response.rect, ui.scope_id().with(("chapter", i)), egui::Sense::click()).on_hover_text(joined);
                 if is_here && !st.scrolled {
                     st.scrolled = true;
                     r.scroll_to_me(Some(egui::Align::Center));

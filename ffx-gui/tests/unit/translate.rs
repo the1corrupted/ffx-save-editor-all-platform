@@ -1,6 +1,7 @@
 //! Every text the app shows has to go through a language pack. These tests run the whole app in a made-up language,
 //! click and point at everything, and look for text that is still English.
 
+use eframe::egui::epaint::text::ByteRangeExt;
 use crate::tests::app::{click, key, Target, Test, SCREEN};
 use crate::tests::write::{NOT_CLICKED, VIEWS};
 use crate::warnings::tests::odd_save;
@@ -75,7 +76,7 @@ fn check_highlights(shape: &Shape) {
         Shape::Text(t) => {
             let job = &t.galley.job;
             for s in job.sections.iter().filter(|s| s.format.color == egui::Color32::PLACEHOLDER) {
-                let text = back(&job.text[s.byte_range.clone()]);
+                let text = back(s.byte_range.slice(&job.text));
                 // Lists aren't help: "485 sphere grid" in the changes, and what Details found in the file.
                 if text.starts_with("sphere grid: ") {
                     continue;
@@ -97,9 +98,9 @@ struct Crawl {
 impl Crawl {
     /// Nothing open yet, in a folder with two of the game's saves and an odd one.
     fn new() -> Crawl {
-        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", &odd_save().bytes())]);
+        let t = Test::nothing_open(&[("ffx_012", fixtures::LATER), ("ffx_000", fixtures::EARLY), ("ffx_013", odd_save().bytes())]);
         // Hover texts come up at once.
-        t.ctx.style_mut(|s| s.interaction.tooltip_delay = 0.0);
+        t.ctx.global_style_mut(|s| s.interaction.tooltip_delay = 0.0);
         Crawl { t, seen: Default::default() }
     }
 
@@ -133,7 +134,7 @@ impl Crawl {
     fn click(&mut self, pos: egui::Pos2) -> Vec<Target> {
         self.point(pos);
         self.frame(click(pos).into());
-        if self.t.ctx.wants_keyboard_input() {
+        if self.t.ctx.egui_wants_keyboard_input() {
             let [down, up] = key(Modifiers::NONE, Key::Enter);
             self.frame(vec![Event::Text("7".into()), down, up]);
         }
@@ -290,10 +291,10 @@ impl App {
     }
 }
 
-/// What stays as it is in every language: names of files, numbers in hex, and names that come from the save.
+/// What stays as it is in every language: names of files and keys, numbers in hex, and names that come from the save.
 fn stays(word: &str) -> bool {
     let word = word.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-    word.starts_with("0x") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || ["Pc", "Ps2Raw"].contains(&word) || edit::CHARACTERS.contains(&word)
+    word.starts_with("0x") || word.starts_with("Ctrl+") || word.starts_with("ffx_0") || word == "ffx_199" || word.contains("ffx-writes") || ["Pc", "Ps2Raw"].contains(&word) || edit::CHARACTERS.contains(&word)
 }
 
 /// If this fails, the text it lists doesn't go through `tr`, or the templates don't have it. The names of characters

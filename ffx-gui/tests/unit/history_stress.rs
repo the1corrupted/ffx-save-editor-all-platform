@@ -275,9 +275,15 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["arena::catch_for"], |s| none_caught(s).and_then(|()| arena::catch_for(s, 13))),
         in_save(&["arena::catch_all"], |s| none_caught(s).and_then(|()| arena::catch_all(s, 4))),
         in_save(&["arena::set_beaten"], |s| arena::set_beaten(s, 3, !arena::beaten(s, 3))),
+        in_save(&["arena::set_met"], |s| arena::set_met(s, !arena::is_met(s))),
+        in_save(&["arena::set_open"], |s| arena::set_open(s, !arena::is_open(s))),
         in_save(&["arena::repair"], |s| {
-            // On the list to fight, but its owner hasn't made it.
-            arena::CREATIONS[0].unlocked.bits[0].write(s, true)?;
+            // The owner thinks he made it, but it isn't on the list to fight.
+            arena::CREATIONS[0].unlocked.write(s, false)?;
+            arena::CREATIONS[0].unlocked.bits[1].write(s, true)?;
+            // Repairing takes that back, so something else has to change too.
+            let list = &arena::CREATIONS[1].unlocked.bits[0];
+            list.write(s, !list.is_on(s)?)?;
             arena::repair(s)
         }),
         // Blitzball.
@@ -327,10 +333,10 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Learn an ability", &["pending::edit", "abilities::set"], |a| abilities_of(a, TIDUS, 40)),
         edit("Discard a character's abilities", &["abilities::restore"], |a| {
             let s = a.session.as_mut().unwrap();
-            characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS);
+            characters::discard_abilities(&mut s.opened.save, &s.saved, &mut a.sphere.pending, TIDUS).unwrap();
         }),
         edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_route"], |a| {
-            characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
+            characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]).unwrap();
         }),
         on_grid(&["actions::max_base_stats"], |p, s| _ = p.edit_with_stats(s, |s| actions::max_base_stats(s, TIDUS)).unwrap()),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
@@ -412,7 +418,7 @@ fn abilities_of(a: &mut App, ch: usize, i: usize) {
     let s = &mut a.session.as_mut().unwrap().opened.save;
     let ability = &abilities::all()[i..i + 1];
     let on = edit::character_flag(s, ability[0].flag, ch).unwrap();
-    characters::set_abilities(s, &mut a.sphere.pending, &[ch], ability, !on);
+    characters::set_abilities(s, &mut a.sphere.pending, &[ch], ability, !on).unwrap();
 }
 
 /// Everything the editor writes that is no edit of its own.

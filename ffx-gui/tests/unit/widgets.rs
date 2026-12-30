@@ -1,5 +1,6 @@
 //! Tests of `ffx-gui/src/widgets.rs`.
 
+use eframe::egui::epaint::text::ByteRangeExt;
 use super::*;
 use crate::tests::app::{button, draw, key};
 use eframe::egui::{pos2, vec2, Event, Key, Modifiers, Pos2};
@@ -7,6 +8,21 @@ use eframe::egui::{pos2, vec2, Event, Key, Modifiers, Pos2};
 #[test]
 fn markdown_headings_keep_to_the_font_sizes() {
     assert_eq!(two_headings("# A\n\n## B\ntext # c\n\n### C\n- d"), "# A\n\n# B\ntext # c\n\n**C**\n- d");
+}
+
+/// The second copy of a menu heading is what makes it bold, so it has to be whole pixels away from the first.
+#[test]
+fn menu_headings_are_drawn_twice_a_pixel_apart() {
+    for scale in [1.0, 1.25, 1.5, 2.0] {
+        let ctx = egui::Context::default();
+        ctx.set_pixels_per_point(scale);
+        let heading = || draw(&ctx, vec2(200.0, 100.0), vec![], |ui| menu_heading(ui, "New game"));
+        heading();
+        let at: Vec<f32> = heading().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
+        assert_eq!(at.len(), 2, "at {scale}");
+        let apart = at[1] - at[0];
+        assert!(apart > 0.99 && (apart - apart.round()).abs() < 0.01, "{apart} pixels at {scale}");
+    }
 }
 
 /// Gil above what can be entered, but not above what the game allows, looks like any other number and stays until it is edited.
@@ -63,7 +79,7 @@ fn highlighted(text: &str) -> Vec<String> {
     drop(draw(&egui::Context::default(), vec2(400.0, 100.0), vec![], |ui| {
         let job = help_text(ui, text, egui::TextStyle::Body, Color32::PLACEHOLDER);
         assert_eq!(job.text, text);
-        found = job.sections.iter().filter(|s| s.format.color == ACCENT).map(|s| job.text[s.byte_range.clone()].to_string()).collect();
+        found = job.sections.iter().filter(|s| s.format.color == ACCENT).map(|s| s.byte_range.slice(&job.text).to_string()).collect();
     }));
     found
 }

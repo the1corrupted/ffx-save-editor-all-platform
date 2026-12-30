@@ -1374,6 +1374,14 @@ msgid "The game counts two entries that can't be caught, and fills them in when 
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
+msgid "Your first conversation with the owner, where you agree to catch fiends for him. Unticking it also closes the arena."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "The game does this once you catch one of each fiend in the Calm Lands and talk to the owner. Ticking it here skips that."
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
 #, python-brace-format
 msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again."
 msgstr ""
@@ -1425,7 +1433,15 @@ msgid "Nemesis needs all the others beaten."
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
-msgid "The arena hasn't reopened yet. In the game, catch one of each fiend in the Calm Lands and talk to the owner."
+msgid "Talked to the owner"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "Arena reopened"
+msgstr ""
+
+#: ffx-gui/src/arena_window.rs
+msgid "The arena hasn't reopened yet. In the game, catch one of each fiend in the Calm Lands and talk to the owner. Or tick Arena reopened here."
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
@@ -3673,6 +3689,10 @@ msgid "Magus Sisters"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
+msgid "What the game checks before you can get them"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
 msgid "Zanarkand"
 msgstr ""
 
@@ -4397,6 +4417,11 @@ msgstr ""
 
 #: ffx-gui/src/sphere_window.rs
 msgid "Like the game's spheres: the node changes for the whole party, and each character still has to unlock it."
+msgstr ""
+
+#: ffx-gui/src/status_bar.rs
+#, python-brace-format
+msgid "Could not make that change: {why}"
 msgstr ""
 
 #: ffx-gui/src/status_bar.rs
@@ -5995,6 +6020,18 @@ msgid "Magus Sisters obtained"
 msgstr ""
 
 #: ffx-core/src/misc.rs
+msgid "Yojimbo hired"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Blossom Crown seal broken"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+msgid "Flower Scepter seal broken"
+msgstr ""
+
+#: ffx-core/src/misc.rs
 msgid "Jecht's Spheres"
 msgstr ""
 
@@ -6444,6 +6481,10 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "Unlocking the Monster Arena"
+msgstr ""
+
+#: ffx-core/src/unmapped.rs
+msgid "Bits 0, 1 and 3 are in the Monster Arena window. No script uses the others."
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

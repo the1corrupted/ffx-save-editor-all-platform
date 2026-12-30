@@ -4,7 +4,7 @@
 
 use crate::extra_windows::{BLITZBALL, MONSTER_ARENA, SPHERE_GRID};
 use crate::warnings::{self, Warning};
-use crate::widgets::{self, WARN};
+use crate::widgets::WARN;
 use crate::{App, ToOpen};
 use eframe::egui::{self, Frame, RichText, Ui, ViewportBuilder, ViewportClass, ViewportId};
 use ffx_core::platform::Platform;
@@ -77,25 +77,23 @@ fn question(ctx: &egui::Context, alert: &mut Alert, about: ViewportId, export: b
         builder = builder.with_position(at);
     }
     let mut answer = None;
-    ctx.show_viewport_immediate(ViewportId::from_hash_of("save_check"), builder, |ctx, class| {
-        // Without windows of its own, as in the tests, egui wants it drawn into the main one.
-        if class == ViewportClass::Embedded {
-            widgets::dialog(ctx, title, |ui| {
-                message(ui, changed);
-                ui.horizontal(|ui| answer = buttons(ui, export, false));
-            });
+    ctx.show_viewport_immediate(ViewportId::from_hash_of("save_check"), builder, |ui, class| {
+        // Without windows of its own, as in the tests, egui draws it in one inside the main one.
+        if class == ViewportClass::EmbeddedWindow {
+            message(ui, changed);
+            ui.horizontal(|ui| answer = buttons(ui, export, false));
             return;
         }
-        let below = egui::TopBottomPanel::bottom("answers").show_separator_line(false).frame(Frame::new().fill(ctx.style().visuals.extreme_bg_color).inner_margin(12)).show(ctx, |ui| {
+        let below = egui::Panel::bottom("answers").show_separator_line(false).frame(Frame::new().fill(ui.visuals().extreme_bg_color).inner_margin(12)).show(ui, |ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| answer = buttons(ui, export, alert.height.is_none()));
         });
-        let above = egui::CentralPanel::default().frame(Frame::new().fill(ctx.style().visuals.window_fill).inner_margin(16)).show(ctx, |ui| message(ui, changed).rect.height() + 32.0);
+        let above = egui::CentralPanel::default().frame(Frame::new().fill(ui.visuals().window_fill).inner_margin(16)).show(ui, |ui| message(ui, changed).rect.height() + 32.0);
         let height = (below.response.rect.height() + above.inner).ceil();
         if alert.height != Some(height) {
             alert.height = Some(height);
-            ctx.request_repaint_of(ViewportId::ROOT);
+            ui.request_repaint_of(ViewportId::ROOT);
         }
-        if ctx.input(|i| i.viewport().close_requested() || i.key_pressed(egui::Key::Escape)) {
+        if ui.input(|i| i.viewport().close_requested() || i.key_pressed(egui::Key::Escape)) {
             answer = Some(false);
         }
     });

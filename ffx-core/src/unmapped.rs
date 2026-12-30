@@ -204,7 +204,7 @@ pub(crate) static NAMED: &[Named] = &[
     partly(QUESTS, at!(rusty_sword_2), "Rusty Sword, part 2, and Catcher Chocobo", EXTRA_BIT),
     partly(QUESTS, at!(celestial_mirror_story), "Celestial Mirror", "Ticking the Celestial Mirror sets bits 2 to 4."),
     partly(QUESTS, at!(belgemine_fights), "Fights with Belgemine", SWITCHES),
-    partly(QUESTS, at!(monster_arena_unlocked), "Unlocking the Monster Arena", SWITCHES),
+    partly(QUESTS, at!(monster_arena_unlocked), "Unlocking the Monster Arena", "Bits 0, 1 and 3 are in the Monster Arena window. No script uses the others."),
     partly(QUESTS, at!(arena_last_conquests), "Monster Arena, last Species Conquests", "Bits 1 to 3 are creations. The arena's script never uses the others."),
     guess(QUESTS, at!(after_arena_originals), "After the Monster Arena's Original Creations, part #", "The arena's script doesn't use it."),
     guess(QUESTS, at!(catcher_2), "Second Catcher Chocobo switch", EXTRA_BIT),

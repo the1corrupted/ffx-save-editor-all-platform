@@ -345,7 +345,7 @@ pub fn steam_file(grid: Grid) -> Result<Vec<u8>, String> {
 /// The save that `from` read from its file, moved to the start of the story, as a file for the same platform.
 pub fn plus_file(mut from: Session) -> Result<Vec<u8>, String> {
     chapter::new_game_plus(&mut from.opened.save)?;
-    Ok(from.render())
+    from.render()
 }
 
 /// The lowest number no save in `dir` has, as a file name. Starts at 1, because `ffx_000` is the game's autosave.

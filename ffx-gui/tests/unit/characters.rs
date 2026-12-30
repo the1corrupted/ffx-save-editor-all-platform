@@ -5,7 +5,7 @@ use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
 use crate::history::Move;
 use crate::warnings::{self, Fix};
-use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, Rect, TouchPhase};
 use ffx_core::{equipment as eq, sphere};
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
@@ -38,7 +38,7 @@ fn max_stats_waits_on_the_grid() {
         edit::write_stat(&mut start, &edit::OVERDRIVE_GAUGE_MAX, chars[0], 255).unwrap();
         let nodes = |s: &Save| s.bytes()[sphere::NODES..sphere::NODES + 2 * sphere::NODE_SLOTS].to_vec();
         let (mut save, mut grid) = (start.clone(), Pending::default());
-        assert!(max_stats(&mut save, &mut grid, chars));
+        assert!(max_stats(&mut save, &mut grid, chars).unwrap());
         assert_eq!(nodes(&save), nodes(&start), "nothing on the grid is written yet");
         assert_eq!(grid.is_empty(), chars == [9], "only aeons have nothing to queue");
 
@@ -49,8 +49,8 @@ fn max_stats_waits_on_the_grid() {
         assert!(saved.bytes() == want.bytes(), "the trails too");
 
         // A second click, and an ability queued after it, don't lose the old stats.
-        max_stats(&mut save, &mut grid, chars);
-        set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true);
+        max_stats(&mut save, &mut grid, chars).unwrap();
+        set_abilities(&mut save, &mut grid, &[3], &abilities::all()[..1], true).unwrap();
         // A stat typed in by hand afterwards stays.
         let strength = &edit::STRENGTH;
         edit::write_stat(&mut save, strength, chars[0], 50).unwrap();
@@ -89,11 +89,11 @@ fn max_stats_keeps_its_route_among_pending_changes() {
     for ch in [0, 1] {
         actions::max_stats(&mut want, ch).unwrap();
     }
-    max_stats(&mut save, &mut grid, &[0, 1]);
+    max_stats(&mut save, &mut grid, &[0, 1]).unwrap();
     let links = |s: &Save| s.bytes()[sphere::LINKS..][..sphere::LINK_COUNT].to_vec();
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
     grid.prune(&save);
-    max_stats(&mut save, &mut grid, &[0, 1]);
+    max_stats(&mut save, &mut grid, &[0, 1]).unwrap();
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
 
     let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::pending::Unlock::TurningOn);
@@ -120,17 +120,17 @@ fn max_base_stats_leaves_the_grid_alone() {
 #[test]
 fn saved_max_stats_survive_a_later_discard() {
     let (mut save, mut grid) = (later(), Pending::default());
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     grid.apply(&mut save).unwrap();
     let saved = save.bytes().to_vec();
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::is_stat(sphere::node_type(&save, n).unwrap())).unwrap();
     grid.toggle(&save, node, 0);
     grid.discard(&mut save);
     assert!(save.bytes() == saved);
     // The same when the nodes got into the save through the grid window's Actions menu.
     let mut save = later();
-    max_stats(&mut save, &mut grid, &[0]);
+    max_stats(&mut save, &mut grid, &[0]).unwrap();
     sphere::activate_all(&mut save, Some(0)).unwrap();
     let before = save.bytes().to_vec();
     grid.prune(&save);
@@ -146,7 +146,7 @@ fn a_fury_waits_with_its_spell() {
     let mut grid = Pending::default();
     let fury = |s: &Save, name: &str| overdrives::of(edit::LULU).any(|i| ffx_core::flags::OVERDRIVES[i].label == name && overdrives::is_on(s, i));
     let ultima: Vec<_> = abilities::all().iter().filter(|a| a.flag.label == "Ultima").copied().collect();
-    set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], &ultima, true).unwrap();
     assert!(save.bytes() == start && fury(&grid.shown(&save), "Ultima Fury"));
     grid.discard(&mut save);
     assert!(!fury(&grid.shown(&save), "Ultima Fury"));
@@ -159,11 +159,11 @@ fn a_fury_waits_with_its_spell() {
     grid.toggle(&save, node, edit::LULU);
     assert!(!fury(&grid.shown(&save), "Ultima Fury"));
 
-    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), false);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), false).unwrap();
     grid.apply(&mut save).unwrap();
     let on: Vec<_> = overdrives::of(edit::LULU).filter(|&i| overdrives::is_on(&save, i)).collect();
     assert_eq!(on, [overdrives::of(edit::LULU).start]);
-    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), true);
+    set_abilities(&mut save, &mut grid, &[edit::LULU], abilities::all(), true).unwrap();
     grid.apply(&mut save).unwrap();
     assert!(overdrives::of(edit::LULU).all(|i| overdrives::is_on(&save, i)));
 }
@@ -174,14 +174,14 @@ fn a_fury_waits_with_its_spell() {
 fn an_ability_and_its_node_change_alike() {
     let start = later();
     let mut maxed = (start.clone(), Pending::default());
-    max_stats(&mut maxed.0, &mut maxed.1, &(0..sphere::PARTY).collect::<Vec<_>>());
+    max_stats(&mut maxed.0, &mut maxed.1, &(0..sphere::PARTY).collect::<Vec<_>>()).unwrap();
     let compare = |(save, pending): &(Save, Pending), ch: usize, a: &abilities::GridAbility| {
         let node = (0..sphere::NODE_SLOTS).find(|&n| sphere::node_type(save, n) == Ok(a.node)).unwrap();
         let had = sphere::activated(save, node, ch).unwrap();
         let (mut save, mut here, mut map) = (save.clone(), pending.clone(), pending.clone());
         for on in [!had, had] {
             let what = format!("{} of {ch}: {on}", a.flag.label);
-            assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on), "{what} waits for a save");
+            assert!(!set_abilities(&mut save, &mut here, &[ch], std::slice::from_ref(a), on).unwrap(), "{what} waits for a save");
             map.toggle(&save, node, ch);
             let (here, map) = (here.applied(&save).unwrap(), map.applied(&save).unwrap());
             assert!(here.bytes() == map.bytes(), "{what}");
@@ -205,16 +205,16 @@ fn abilities_wait_on_the_grid() {
     let one = std::slice::from_ref(a);
     let (lulu, yojimbo) = (5, 14);
 
-    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true));
+    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, true).unwrap());
     assert!(save.bytes() == start && grid.len() == 1);
     let new = grid.applied(&save).unwrap();
     assert!(edit::character_flag(&new, a.flag, lulu).unwrap());
     let node = (0..sphere::NODE_SLOTS).find(|&i| sphere::node_type(&save, i) == Ok(a.node)).unwrap();
     assert_eq!(grid.state(&save, node, lulu), crate::pending::Unlock::TurningOn);
-    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, false));
+    assert!(!set_abilities(&mut save, &mut grid, &[lulu], one, false).unwrap());
     assert!(grid.is_empty(), "unticking it again leaves nothing pending");
 
-    assert!(set_abilities(&mut save, &mut grid, &[yojimbo], one, true));
+    assert!(set_abilities(&mut save, &mut grid, &[yojimbo], one, true).unwrap());
     assert!(grid.is_empty() && edit::character_flag(&save, a.flag, yojimbo).unwrap());
 
     // Attack, Item, Defend and the like are never touched.
@@ -225,11 +225,11 @@ fn abilities_wait_on_the_grid() {
     };
     let before = fixed(&save);
     let all: Vec<usize> = (0..CHARACTER_COUNT).collect();
-    assert!(set_abilities(&mut save, &mut grid, &all, abilities::all(), true));
+    assert!(set_abilities(&mut save, &mut grid, &all, abilities::all(), true).unwrap());
     grid.apply(&mut save).unwrap();
     assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| edit::character_flag(&save, a.flag, ch).unwrap())));
     assert!(abilities::sync(&mut save).unwrap().is_empty());
-    set_abilities(&mut save, &mut grid, &all, abilities::all(), false);
+    set_abilities(&mut save, &mut grid, &all, abilities::all(), false).unwrap();
     grid.apply(&mut save).unwrap();
     assert!(all.iter().all(|&ch| abilities::all().iter().all(|a| !edit::character_flag(&save, a.flag, ch).unwrap())));
     assert!(fixed(&save) == before);
@@ -446,7 +446,10 @@ fn swaps(t: &mut Test) -> Vec<Rect> {
 fn offered(t: &mut Test, picker: Pos2) -> Vec<String> {
     let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
     t.tap(picker);
-    let mut new: Vec<_> = t.shown().into_iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
+    let mut new = t.shown();
+    // Long lists scroll.
+    new.append(&mut t.hidden);
+    let mut new: Vec<_> = new.into_iter().filter(|t| !before.contains(&t.id) && !t.label.is_empty()).collect();
     new.sort_by(|a, b| a.rect.top().total_cmp(&b.rect.top()));
     t.tap(picker);
     new.into_iter().map(|t| t.label).collect()
@@ -538,7 +541,7 @@ fn the_mouse_wheel_scrolls_the_party_order() {
     t.app.chars.party_override = true;
     let before = swaps(&mut t)[0].center();
     // The slots that hold someone are the first three, so their ↔ leave on the left.
-    let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -100.0), modifiers: Default::default() };
+    let wheel = Event::MouseWheel { unit: MouseWheelUnit::Point, delta: vec2(0.0, -100.0), phase: TouchPhase::Move, modifiers: Default::default(), source: MouseWheelSource::Wheel };
     t.frame(vec![Event::PointerMoved(before + vec2(60.0, 0.0)), wheel]);
     (0..30).for_each(|_| drop(t.frame(vec![])));
     let after = swaps(&mut t)[0].center();
@@ -554,7 +557,7 @@ fn a_name_still_being_typed_can_be_undone() {
     // The name's box is in the row above.
     let found = (0..60).map(|i| pos2(heading.left() - 200.0 + 10.0 * i as f32, heading.top() - 24.0)).find(|&at| {
         t.tap(at);
-        t.ctx.wants_keyboard_input()
+        t.ctx.egui_wants_keyboard_input()
     });
     assert!(found.is_some(), "the box");
     t.frame(vec![Event::Text("X".into())]);

@@ -3,6 +3,7 @@
 
 use crate::widgets::{self, HelpText, REVIEW, WARN};
 use crate::{characters, equipment, items, App, Tab};
+use eframe::egui::containers::menu::{MenuButton, MenuConfig};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Ui};
 use ffx_core::abilities;
 use ffx_core::actions::{self, StatFix};
@@ -597,10 +598,10 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
     }
     let level = |soft: bool| if soft { REVIEW } else { WARN };
     let button = egui::Button::new(RichText::new("⚠ ⏷").color(Color32::BLACK)).fill(level(list.iter().all(|w| w.soft)));
-    // egui hands on what the closure returns only when the menu closes, so the click comes out this way.
-    let (mut action, mut open) = (None, false);
-    let r = egui::menu::menu_custom_button(ui, button, |ui| {
-        open = true;
+    let mut action = None;
+    // Clicks in the list don't close it by themselves: after a fix it stays open for the next one.
+    let keep_open = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    let (r, open) = MenuButton::from_button(button).config(keep_open).ui(ui, |ui| {
         ui.set_width(TEXT_W + FIX_W + 2.0 * ui.spacing().item_spacing.x);
         // Menus take the padding away.
         ui.spacing_mut().button_padding = egui::vec2(8.0, 5.0);
@@ -626,13 +627,12 @@ pub fn menu(ui: &mut Ui, save: &Save, list: &[Warning]) -> Option<Action> {
                 });
             }
         });
-        // After a fix the list stays open for the next one.
         if matches!(action, Some(Action::Go(_))) || (action.is_some() && list.len() == 1) {
-            ui.close_menu();
+            ui.close();
         }
     });
-    if !open {
-        r.response.on_hover_help(button_tip(list));
+    if open.is_none() {
+        r.on_hover_help(button_tip(list));
     }
     action
 }

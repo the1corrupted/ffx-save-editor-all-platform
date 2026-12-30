@@ -5,7 +5,7 @@ use crate::tests::fixtures::{EARLY, LATER};
 use crate::format::SWITCH_HEADER_FFXED;
 
 fn finalized() -> Save {
-    let mut s = Save::from_bytes(&LATER[..SAVE_LEN].to_vec()).unwrap();
+    let mut s = Save::from_bytes(&LATER[..SAVE_LEN]).unwrap();
     s.finalize(true);
     s
 }
@@ -69,14 +69,15 @@ fn random_data_is_refused() {
 fn a_damaged_save_still_opens() {
     let mut noticed = 0;
     for real in [EARLY, LATER] {
-        let s = Save::from_bytes(&real[..SAVE_LEN].to_vec()).unwrap();
+        let s = Save::from_bytes(&real[..SAVE_LEN]).unwrap();
         assert_eq!(sense(s.bytes()), [100, 100]);
+        assert_eq!(sense(&s.bytes()[1..]), [0, 0]);
         let blocks = (64..SAVE_LEN - 1000).step_by(500).map(|at| at..at + 1000);
         let one_byte = 16000..16001;
         for damage in blocks.chain(std::iter::once(one_byte)) {
             let mut s = Save::from_bytes(s.bytes()).unwrap();
             s.bytes_mut()[damage.clone()].copy_from_slice(&noise(4, damage.len()));
-            let ps = [&s.bytes()[..], &[0; 1024]].concat();
+            let ps = [s.bytes(), &[0; 1024]].concat();
             for (raw, name, platform) in [(steam_file(&s), "ffx_001", Platform::Steam), (switch_file(&s), "ffx_001", Platform::Switch), (s.bytes().to_vec(), "ffx_001", Platform::Ps2), (ps, "SAVES", Platform::Ps3)] {
                 let op = open(raw, name, None).unwrap();
                 assert_eq!(op.platform, platform, "{damage:?}");

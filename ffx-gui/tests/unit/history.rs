@@ -179,7 +179,7 @@ fn a_step_that_ends_where_it_began_leaves_the_one_before() {
     let mut now = Test::new().app.now();
     let start = now.clone();
     let mut h = History::new(now.clone());
-    let drag = Some(Id::new("drag"));
+    let drag = Some(Id::unique("drag"));
     let mut record = |h: &mut History, gil, gesture| {
         misc::GIL_FIELD.write(&mut now.save, gil).unwrap();
         now.counts.set_count(&mut now.save.clone(), 0, gil as usize, 0).unwrap();
