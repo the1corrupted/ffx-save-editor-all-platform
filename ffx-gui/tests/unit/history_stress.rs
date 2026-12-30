@@ -271,9 +271,15 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["arena::catch_for"], |s| none_caught(s).and_then(|()| arena::catch_for(s, 13))),
         in_save(&["arena::catch_all"], |s| none_caught(s).and_then(|()| arena::catch_all(s, 4))),
         in_save(&["arena::set_beaten"], |s| arena::set_beaten(s, 3, !arena::beaten(s, 3))),
+        in_save(&["arena::set_met"], |s| arena::set_met(s, !arena::is_met(s))),
+        in_save(&["arena::set_open"], |s| arena::set_open(s, !arena::is_open(s))),
         in_save(&["arena::repair"], |s| {
-            // On the list to fight, but its owner hasn't made it.
-            arena::CREATIONS[0].unlocked.bits[0].write(s, true)?;
+            // The owner thinks he made it, but it isn't on the list to fight.
+            arena::CREATIONS[0].unlocked.write(s, false)?;
+            arena::CREATIONS[0].unlocked.bits[1].write(s, true)?;
+            // Repairing takes that back, so something else has to change too.
+            let list = &arena::CREATIONS[1].unlocked.bits[0];
+            list.write(s, !list.is_on(s)?)?;
             arena::repair(s)
         }),
         // Blitzball.
