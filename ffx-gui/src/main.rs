@@ -272,47 +272,47 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
-        self.frame(ctx);
+    fn ui(&mut self, ui: &mut egui::Ui, _f: &mut eframe::Frame) {
+        self.frame(ui);
     }
 }
 
 impl App {
-    /// One frame of the whole app. Apart from `update` so that the tests can run it without a window.
-    fn frame(&mut self, ctx: &egui::Context) {
-        history::shortcuts(ctx);
-        self.draw(ctx);
-        history::watch(ctx);
-        let mut input = history::take_input(ctx);
+    /// One frame of the whole app. Apart from `ui` so that the tests can run it without a window.
+    fn frame(&mut self, ui: &mut egui::Ui) {
+        history::shortcuts(ui);
+        self.draw(ui);
+        history::watch(ui);
+        let mut input = history::take_input(ui);
         let moves = std::mem::replace(&mut self.moves, std::mem::take(&mut input.moves));
         self.record(input);
         for &m in &moves {
             self.go(m);
         }
         if !moves.is_empty() || !self.moves.is_empty() {
-            ctx.request_repaint();
+            ui.request_repaint();
         }
     }
 
-    fn draw(&mut self, ctx: &egui::Context) {
+    fn draw(&mut self, ui: &mut egui::Ui) {
         // Drag and drop a save onto the window.
-        if let Some(p) = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone())) {
+        if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
             self.request_open(p);
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
-            self.request_write(ctx, Write::Save);
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
+            self.request_write(ui, Write::Save);
         }
-        self.hold_close(ctx);
+        self.hold_close(ui);
 
-        egui::TopBottomPanel::top("top").show(ctx, |ui| self.top_bar(ui));
+        egui::Panel::top("top").show(ui, |ui| self.top_bar(ui));
         let changes = self.changes();
         self.drop_old_status(&changes);
-        egui::TopBottomPanel::bottom("status").exact_height(26.0).show(ctx, |ui| self.status_bar(ui, &changes));
+        egui::Panel::bottom("status").exact_size(26.0).show(ui, |ui| self.status_bar(ui, &changes));
 
-        egui::CentralPanel::default().show(ctx, |ui| self.tab_contents(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.tab_contents(ui));
 
-        self.extra_windows(ctx, &changes);
-        self.questions(ctx);
+        self.extra_windows(ui, &changes);
+        self.questions(ui);
     }
 
     /// What is under the top bar: the open tab, or the first screen while no save is open.

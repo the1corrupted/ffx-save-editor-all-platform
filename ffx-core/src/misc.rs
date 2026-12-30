@@ -30,9 +30,7 @@ impl Field {
 
     /// Returns the stored value.
     pub fn write(&self, save: &mut Save, v: u32) -> Result<u32, String> {
-        // The dodges in a row are among all of them.
-        let v = if self.0 == schema::LIGHTNING_DODGED { v.max(schema::LIGHTNING_IN_A_ROW.read(save, 0)) } else { v };
-        let v = self.0.write(save, 0, v)?;
+        let v = self.0.write(save, 0, v.max(self.lowest(save)))?;
         if self.0 == schema::GAMES_WON {
             // The blitzball rank goes with it.
             crate::blitzball::set_games_won(save, v)?;
@@ -53,6 +51,11 @@ impl Field {
             follow_training_time(save, i)?;
         }
         Ok(v)
+    }
+
+    /// The lowest number it takes next to the save's other values: the dodges in a row are among all of them.
+    pub fn lowest(&self, save: &Save) -> u32 {
+        if self.0 == schema::LIGHTNING_DODGED { schema::LIGHTNING_IN_A_ROW.read(save, 0) } else { 0 }
     }
 
     /// One line about other values that go with this one, for a hover text.

@@ -69,7 +69,7 @@ fn blocks(text: &str) -> Vec<Block> {
 }
 
 pub fn show(ui: &mut Ui, st: &mut State) {
-    egui::SidePanel::left("help_topics").resizable(false).exact_width(150.0).show_inside(ui, |ui| {
+    egui::Panel::left("help_topics").resizable(false).exact_size(150.0).show(ui, |ui| {
         ui.add_space(4.0);
         ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
             for (i, (title, _)) in topics().enumerate() {
@@ -77,7 +77,7 @@ pub fn show(ui: &mut Ui, st: &mut State) {
             }
         });
     });
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         let Some((title, text)) = topics().nth(st.topic) else { return };
         ui.label(RichText::new(title).heading().color(ACCENT));
         ui.add_space(6.0);

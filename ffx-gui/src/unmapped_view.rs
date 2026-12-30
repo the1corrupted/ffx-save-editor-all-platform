@@ -1,6 +1,7 @@
 //! Misc / Flags › Advanced › Unmapped values: the values no other part of the editor covers. It is a few clicks
 //! away on purpose, behind a note that nobody fully knows what they do.
 
+use crate::status_bar::OrTell;
 use crate::widgets::{self, list_row, ACCENT, MUTED, OK, REVIEW, WARN};
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Ui};
 use ffx_core::layout;
@@ -76,10 +77,10 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save) {
         ui.label(RichText::new(tr("We only kind of know what these do.")).color(WARN));
     });
     ui.add_space(6.0);
-    egui::SidePanel::left("unmapped_groups").resizable(false).exact_width(232.0).show_inside(ui, |ui| {
+    egui::Panel::left("unmapped_groups").resizable(false).exact_size(232.0).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| groups(ui, st));
     });
-    egui::CentralPanel::default().show_inside(ui, |ui| match st.group {
+    egui::CentralPanel::default().show(ui, |ui| match st.group {
         Some(g) => table(ui, st, g, save),
         None => {
             ui.label(RichText::new(tr("Pick a group on the left.")).color(MUTED));
@@ -143,7 +144,7 @@ fn table(ui: &mut Ui, st: &mut State, group: usize, save: &mut Save) {
     // As wide as the longest one, so that the most is left for what is known.
     let mono = egui::TextStyle::Monospace.resolve(ui.style());
     let longest = rows.iter().map(|v| v.field.len()).max().unwrap_or(0) as f32;
-    let field = (longest * ui.fonts(|f| f.glyph_width(&mono, '0')) + 4.0).max(FIELD);
+    let field = (longest * ui.fonts_mut(|f| f.glyph_width(&mono, '0')) + 4.0).max(FIELD);
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         for (width, title) in [(field, tr("Field")), (NUMBER, tr("Decimal")), (NUMBER, tr("Hex")), (8.0 * BIT, tr("Bits 7 to 0")), (SURE, tr("How sure")), (0.0, tr("What we think it is"))] {
@@ -231,7 +232,7 @@ fn row(ui: &mut Ui, v: &Value, save: &mut Save, field: f32) {
         ui.add(egui::Label::new(about).truncate());
     });
     if new != old {
-        v.write(save, new).ok();
+        v.write(save, new).or_tell(ui.ctx());
     }
 }
 

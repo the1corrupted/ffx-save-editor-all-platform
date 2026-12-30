@@ -129,7 +129,7 @@ Text has three sizes, set in `startup.rs` from the constants in `widgets.rs`: sm
 Use `.small()`, `.heading()` or nothing, never `.size(…)`. Only the map of the sphere grid has other sizes, as its text follows the zoom.
 
 One text is bold or italic, not both. Text in a color other than white or gray is neither. egui has no bold font:
-`.strong()` is only brighter. `text.rs` checks the sizes and that no colored text is italic.
+`.strong()` is only brighter. Headings in a menu are the exception: `widgets::menu_heading` draws gray text twice to make it bold. `text.rs` checks the sizes and that no colored text is italic.
 
 ### Languages
 

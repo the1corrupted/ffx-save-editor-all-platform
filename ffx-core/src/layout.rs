@@ -138,7 +138,7 @@ bytes! {
 /// A value we have an idea about that isn't confirmed.
 #[derive(Clone, Copy, PartialEq, Eq, Pod, Zeroable)]
 #[repr(transparent)]
-pub struct Likely<T: Pod>(pub T);
+pub struct Likely<T>(pub T);
 
 impl<T: Stored> Stored for Likely<T> {
     const STATE: State = State::Likely;

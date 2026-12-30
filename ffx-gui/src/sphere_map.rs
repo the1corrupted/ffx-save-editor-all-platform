@@ -238,7 +238,7 @@ fn zoom_bar(ui: &mut Ui, st: &mut State) -> bool {
         if ui.small_button("+").on_hover_text(tr("Zoom in (+ key)")).clicked() {
             st.zoom_by(ZOOM_STEP);
         }
-        if !ui.ctx().wants_keyboard_input() {
+        if !ui.ctx().egui_wants_keyboard_input() {
             let pressed = |keys: &[egui::Key]| ui.input(|i| keys.iter().any(|&k| i.key_pressed(k)));
             if pressed(&[egui::Key::Plus, egui::Key::Equals]) {
                 st.zoom_by(ZOOM_STEP);
@@ -290,10 +290,7 @@ fn wheel(ui: &Ui, st: &mut State) {
     let at = mouse - st.view.min;
     st.pan = at - (at - st.pan) * (st.zoom / old);
     // Keep the map view from also scrolling anything else, and draw the result now.
-    ui.input_mut(|i| {
-        i.smooth_scroll_delta = Vec2::ZERO;
-        i.raw_scroll_delta = Vec2::ZERO;
-    });
+    ui.input_mut(|i| i.smooth_scroll_delta = Vec2::ZERO);
     ui.ctx().request_repaint();
 }
 
@@ -448,7 +445,7 @@ impl Drawing<'_> {
         }
         // The light around a node they have.
         if u != Unlock::TurningOff && !unlocking {
-            p.circle_stroke(c, r + 5.0 * z, Stroke::new((4.0 * z).max(2.0), self.color().linear_multiply(0.45)));
+            p.circle_stroke(c, r + 5.0 * z, Stroke::new((4.0 * z).max(2.0), self.color().gamma_multiply(0.7)));
         }
         if u == Unlock::On {
             return ring(p, c, r + 2.4 * z, w, u.color(), false);
@@ -500,7 +497,7 @@ impl Drawing<'_> {
         if self.stopped_at == Some(n) {
             sub = format!("{sub}\n{}", tr!("The path to {who} stops here. Click to open the lock.", who = tr(NAMES[self.st.ch])));
         }
-        let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("sg_hover")));
+        let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("sg_hover")));
         let title = p.layout_no_wrap(tr!("Node {n}", n), FontId::proportional(widgets::NORMAL), cat::TEXT);
         let sub = p.layout_no_wrap(sub, FontId::proportional(widgets::SMALL), cat::OVERLAY0.gamma_multiply(1.6));
         let title_h = title.size().y;
@@ -603,7 +600,7 @@ fn node_menu(ui: &Ui, st: &mut State, save: &Save) {
     let mut close = ui.input(|i| i.key_pressed(egui::Key::Escape));
     let t = st.pending.node_type(save, node).unwrap_or(sphere::EMPTY_NODE);
     let mut preview = None;
-    let area = egui::Area::new(ui.id().with("sg_menu")).order(egui::Order::Foreground).fixed_pos(at + Vec2::new(18.0, 0.0)).constrain_to(ui.ctx().screen_rect());
+    let area = egui::Area::new(ui.scope_id().with("sg_menu")).order(egui::Order::Foreground).fixed_pos(at + Vec2::new(18.0, 0.0)).constrain_to(ui.ctx().content_rect());
     let r = area.show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(MENU_W);

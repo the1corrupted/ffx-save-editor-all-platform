@@ -4,7 +4,7 @@ use super::*;
 use crate::history::Move;
 use crate::tests::app::{click, draw, texts, Test};
 use crate::tests::fixtures::later;
-use eframe::egui::{vec2, Event, Pos2};
+use eframe::egui::{vec2, Event};
 use ffx_core::misc;
 
 #[test]
@@ -65,8 +65,12 @@ fn a_skip_with_auto_build_is_one_step() {
     t.frame(vec![]);
     let before = t.app.opened().clone();
     t.click("Chapter Skip");
-    // The rows have no label. Rows ahead of the save's own are at the bottom.
-    let rows: Vec<Pos2> = t.shown().iter().filter(|t| t.label.is_empty() && t.rect.width() > 400.0).map(|t| t.rect.center()).collect();
+    // Neither the filter nor the rows have a label. Rows ahead of the save's own are at the bottom.
+    let find = |t: &mut Test, wide: std::ops::Range<f32>| t.shown().iter().filter(|t| t.label.is_empty() && wide.contains(&t.rect.width())).map(|t| t.rect.center()).collect::<Vec<_>>();
+    let filter = find(&mut t, 219.0..221.0)[0];
+    t.tap(filter);
+    t.frame(vec![Event::Text("Highroad".into())]);
+    let rows = find(&mut t, 800.0..830.0);
     let go = rows.iter().rev().find_map(|&at| t.tap(at).into_iter().find(|t| t.label.starts_with("Chapter skip to") && t.label.ends_with("Mi'ihen Highroad")));
     t.tap(go.expect("a row for the highroad").rect.center());
     assert!(t.app.opened().bytes() == before.bytes(), "it asks first");
@@ -92,13 +96,12 @@ fn a_skip_renames_the_character_who_is_open() {
     t.frame(vec![]);
     assert_eq!(name(&t, 11), "????");
     t.click("Chapter Skip");
-    // Neither the filter nor the rows have a label.
-    let find = |t: &mut Test, wide: std::ops::Range<f32>| t.shown().iter().filter(|t| t.label.is_empty() && wide.contains(&t.rect.width())).map(|t| t.rect.center()).min_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
-    let filter = find(&mut t, 225.0..230.0);
+    // The filter has no label. With it, the row doesn't need scrolling to.
+    let filter = t.shown().iter().find(|t| t.label.is_empty() && (219.0..221.0).contains(&t.rect.width())).unwrap().rect.center();
     t.tap(filter);
-    t.frame(vec![Event::Text("Shiva".into())]);
-    let first_with_shiva = find(&mut t, 1000.0..f32::MAX);
-    t.tap(first_with_shiva);
+    t.frame(vec![Event::Text("Macalania Temple".into())]);
+    let row = t.places("58")[0].center();
+    t.tap(row);
     t.click("Chapter skip to 58: Macalania Temple");
     t.click("Do it yourself");
     assert_eq!(name(&t, 11), "Shiva");

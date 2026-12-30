@@ -9,11 +9,14 @@ description = "Desktop front end (egui) for the FFX save editor"
 name = "ffx-gui"
 path = "src/main.rs"
 
+[lints]
+workspace = true
+
 [dependencies]
 ffx-core = { path = "../ffx-core" }
-eframe = { version = "0.31", features = ["wgpu"] }
-rfd = "0.15"
-egui_commonmark = { version = "0.20", default-features = false }
+eframe = { version = "0.38", features = ["glow"] }
+rfd = "0.18"
+egui_commonmark = { version = "0.27", default-features = false }
 sys-locale = "0.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]

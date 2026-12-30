@@ -33,3 +33,20 @@ fn a_status_message_lasts_until_the_next_edit() {
     app.drop_old_status(&changes);
     assert_eq!(app.status, "Save failed");
 }
+
+/// An edit that fails shows up in the bar, also from a window that is drawn after it, and only once.
+#[test]
+fn a_failed_edit_says_why() {
+    let mut t = crate::tests::app::Test::new();
+    assert_eq!(Ok::<_, String>(5).or_tell(&t.ctx), Some(5));
+    t.shown();
+    assert_eq!(t.app.status, "");
+    let before = t.app.opened().clone();
+    assert_eq!(ffx_core::edit::inventory_slot(&before, 9999).map(drop).or_tell(&t.ctx), None);
+    let want = "Could not make that change: inventory slot 9999 is out of range";
+    assert!(t.texts().iter().any(|l| l == want));
+    t.app.status.clear();
+    t.shown();
+    assert_eq!(t.app.status, "");
+    assert!(t.app.opened().bytes() == before.bytes());
+}

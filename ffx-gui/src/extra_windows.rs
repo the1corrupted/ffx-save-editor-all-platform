@@ -24,11 +24,11 @@ fn window(ctx: &egui::Context, id: &str, title: &str, size: [f32; 2], min: Optio
     if let Some(min) = min {
         builder = builder.with_min_inner_size(min);
     }
-    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), builder, |ctx, _class| {
-        history::shortcuts(ctx);
-        egui::CentralPanel::default().show(ctx, &mut add);
-        history::watch(ctx);
-        ctx.input(|i| i.viewport().close_requested())
+    ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), builder, |ui, _class| {
+        history::shortcuts(ui);
+        egui::CentralPanel::default().show(ui, &mut add);
+        history::watch(ui);
+        ui.input(|i| i.viewport().close_requested())
     })
 }
 

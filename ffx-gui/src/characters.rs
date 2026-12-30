@@ -132,7 +132,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
     // The party order is one list for the whole save (18 bytes from PARTY_ORDER_OFFSET), not
     // per character, so it sits in its own strip above the character list. It scrolls sideways
     // when the window is too narrow for all 18 slots.
-    egui::TopBottomPanel::top("party_strip").show_inside(ui, |ui| {
+    egui::Panel::top("party_strip").show(ui, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("PARTY ORDER")).small().color(MUTED));
@@ -206,7 +206,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
     });
 
     // A fixed-width striped list, like the Equipment list.
-    egui::SidePanel::left("char_list").resizable(false).exact_width(crate::equipment::LIST_W).show_inside(ui, |ui| {
+    egui::Panel::left("char_list").resizable(false).exact_size(crate::equipment::LIST_W).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             // One column as wide as the panel, so every stripe and highlight runs full width.
             let row_w = ui.available_width();
@@ -274,7 +274,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
         st.name_for = Some(ch);
     }
 
-    egui::CentralPanel::default().show_inside(ui, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         // Full width, so the scrollbar sits on the window's right edge.
         egui::ScrollArea::vertical().auto_shrink([false, true]).show(ui, |ui| {
             // Keep the full-width cards clear of the scrollbar, which floats over the content.
@@ -338,7 +338,7 @@ pub fn show(ui: &mut Ui, st: &mut State, save: &mut Save, saved: &Save, grid: &m
                     }
                     if !aeon && ui.button(tr("Get All Overdrive Modes")).on_hover_text(tr("Stoic to Loner")).clicked() {
                         actions::get_all_overdrive_modes(save, &mut st.mode_counts, ch).ok();
-                        ui.close_menu();
+                        ui.close();
                     }
                     ui.separator();
                     ui.checkbox(&mut st.advanced_override, tr("Advanced Override")).on_hover_text(tr(OVERRIDE_TIP));
@@ -624,7 +624,7 @@ fn overdrive_modes_card(ui: &mut Ui, counts: &mut Counts, save: &mut Save, ch: u
         ui.add_space(2.0);
         // The longest name is as wide as the name column, so that the counters line up.
         let font = egui::TextStyle::Button.resolve(ui.style());
-        let width = |i: &usize| ui.fonts(|f| f.layout_no_wrap(tr(OVERDRIVE_MODE_FLAGS[*i].label).into(), font.clone(), MUTED).size().x);
+        let width = |i: &usize| ui.fonts_mut(|f| f.layout_no_wrap(tr(OVERDRIVE_MODE_FLAGS[*i].label).into(), font.clone(), MUTED).size().x);
         let name_w = rows.iter().map(width).fold(0.0, f32::max);
         widgets::columns_grid_fill(ui, "odmodes", &rows, OD_CELL, |ui, &i| {
             let f = &OVERDRIVE_MODE_FLAGS[i];

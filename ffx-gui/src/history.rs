@@ -289,7 +289,7 @@ pub struct Input {
 }
 
 fn input_id() -> Id {
-    Id::new("history_input")
+    Id::unique("history_input")
 }
 
 /// Undo or redo was clicked.
@@ -310,7 +310,7 @@ fn typed(ctx: &egui::Context) -> Option<(Id, bool)> {
 
 /// Where `typed` is kept. Not to be called while `ctx` is locked, as in `data_mut`.
 fn typed_id(ctx: &egui::Context) -> Id {
-    Id::new(("history_typed", ctx.viewport_id()))
+    Id::unique(("history_typed", ctx.viewport_id()))
 }
 
 /// Take the shortcuts pressed in this window. Every window calls this before it is drawn, so that a text field
@@ -350,13 +350,13 @@ pub fn watch(ctx: &egui::Context) {
     let typed = last.is_some_and(|(_, typed)| typed) || ctx.input(|i| i.events.iter().any(types));
     let typed_id = typed_id(ctx);
     ctx.data_mut(|d| match field {
-        Some(id) => d.insert_temp(typed_id, (id, typed)),
+        Some(id) => drop(d.insert_temp(typed_id, (id, typed))),
         None => d.remove::<(Id, bool)>(typed_id),
     });
 
     let button = ctx.output(|o| {
         o.events.iter().rev().find_map(|e| match e {
-            egui::output::OutputEvent::Clicked(w) if w.typ == egui::WidgetType::Button => w.label.clone(),
+            egui::output::OutputEvent::Clicked(w) if w.role == egui::Role::Button => w.label.clone(),
             _ => None,
         })
     });

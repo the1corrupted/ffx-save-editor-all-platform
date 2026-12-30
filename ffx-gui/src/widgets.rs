@@ -1,7 +1,9 @@
 //! Small reusable widgets. Every editable widget shows the save offset it writes on hover,
 //! so it is always clear which bytes a control touches.
 
+use crate::status_bar::OrTell;
 use crate::pending::Unlock;
+use eframe::egui::containers::menu::{MenuButton, MenuConfig};
 use eframe::egui::{self, Color32, RichText, Ui};
 use ffx_core::bits::{FlagState, MultiFlag, SideEffect};
 use ffx_core::flags::{Flag, OVERDRIVES};
@@ -9,6 +11,7 @@ use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
 use ffx_core::translate::{self, thousands, tr, trn};
+use std::ops::RangeInclusive;
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -95,7 +98,7 @@ pub fn arrow_button(ui: &mut Ui, enabled: bool, name: &str, right: bool) -> egui
     ui.add_enabled_ui(enabled, |ui| {
         let size = egui::vec2(36.0, ui.spacing().interact_size.y);
         let r = ui.add(egui::Button::new("").min_size(size));
-        r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
         let color = ui.style().interact(&r).fg_stroke.color;
         let at = |x: f32, y: f32| r.rect.center() + egui::vec2(if right { -x } else { x }, y);
         let stroke = egui::Stroke::new(1.75_f32, color);
@@ -106,6 +109,17 @@ pub fn arrow_button(ui: &mut Ui, enabled: bool, name: &str, right: bool) -> egui
         r
     })
     .inner
+}
+
+/// The name of a group of choices in a menu: gray and bold, so that it doesn't look like a choice itself.
+/// egui has no bold font, so the text is drawn a second time, slightly to the right.
+pub fn menu_heading(ui: &mut Ui, text: &str) {
+    let r = ui.add(egui::Label::new(RichText::new(text).color(MUTED)).selectable(false));
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    // Whole pixels, because egui rounds the place of text to them: less could end up exactly on the first copy.
+    let scale = ui.ctx().pixels_per_point();
+    let right = (0.7 * scale).round().max(1.0) / scale;
+    ui.painter().text(r.rect.min + egui::vec2(right, 0.0), egui::Align2::LEFT_TOP, text, font, MUTED);
 }
 
 /// A titled card.
@@ -213,25 +227,32 @@ pub fn file_dialog(title: impl Into<String>, folder: Option<&Path>) -> rfd::File
 /// A stored value above the editor's limit is shown as it is (never clamped just by being drawn);
 /// the limit applies only to values the user types or drags.
 pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Option<u32> {
-    number_field(ui, value, max, max, off, len, |field| field)
+    number_from(ui, value, 0, max, off, len)
+}
+
+/// `number` with a lowest value. Someone typing a lower one keeps their text, but gets `min`: the field drops the text when
+/// the value it gets back isn't the one it gave.
+pub fn number_from(ui: &mut Ui, value: u32, min: u32, max: u32, off: usize, len: usize) -> Option<u32> {
+    number_field(ui, value, min..=max, max, off, len, |field| field)
 }
 
 /// `number` for 4 bytes, with separators, for amounts that get long, such as gil. A stored value from `max` to `highest`
 /// can't be entered, but nothing is wrong with it.
 pub fn amount(ui: &mut Ui, value: u32, max: u32, highest: u32, off: usize) -> Option<u32> {
     let digits = |text: &str| text.chars().filter(char::is_ascii_digit).collect::<String>().parse().ok();
-    number_field(ui, value, max, highest, off, 4, |field| field.custom_formatter(|n, _| thousands(n as u32)).custom_parser(digits))
+    number_field(ui, value, 0..=max, highest, off, 4, |field| field.custom_formatter(|n, _| thousands(n as u32)).custom_parser(digits))
 }
 
 fn number_field(
     ui: &mut Ui,
     value: u32,
-    max: u32,
+    limits: RangeInclusive<u32>,
     highest: u32,
     off: usize,
     len: usize,
     style: impl FnOnce(egui::DragValue) -> egui::DragValue,
 ) -> Option<u32> {
+    let (min, max) = limits.into_inner();
     let mut v = value;
     let over = value > highest;
     let mut tip = format!("{}\n{}", offset_tip(off, len), tr!("max {max}", max));
@@ -239,7 +260,7 @@ fn number_field(
         tip.push('\n');
         tip.push_str(tr("The stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it."));
     }
-    let dv = style(egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0));
+    let dv = style(egui::DragValue::new(&mut v).range(min.min(value)..=max.max(value)).speed(1.0));
     let r = if over {
         ui.scope(|ui| {
             ui.visuals_mut().override_text_color = Some(WARN);
@@ -317,7 +338,7 @@ impl<'a> Combo<'a> {
     }
 
     /// Draws the box, and the list if it is open. Returns the entry that was picked.
-    pub fn show(self, ui: &mut Ui, id: impl std::hash::Hash) -> Option<&'static Entry> {
+    pub fn show(self, ui: &mut Ui, id: impl egui::AsIdSalt) -> Option<&'static Entry> {
         let id = ui.make_persistent_id(id);
         // What was typed in the search box, kept while the list is open.
         let search_id = id.with("search");
@@ -345,7 +366,7 @@ impl<'a> Combo<'a> {
         r.response.on_hover_text(self.tip);
         let picked = r.inner.flatten();
         ui.data_mut(|d| match search {
-            Some(text) if r.inner.is_some() && picked.is_none() => d.insert_temp(search_id, text),
+            Some(text) if r.inner.is_some() && picked.is_none() => drop(d.insert_temp(search_id, text)),
             _ => d.remove::<String>(search_id),
         });
         picked
@@ -490,8 +511,10 @@ pub fn cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
 }
 
 /// A button that opens a menu, marked with a down arrow. (Submenus get egui's own right arrow.)
+/// An entry closes the menu itself, as some, such as checkboxes, leave it open. Submenus do the same.
 pub fn drop_menu(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui)) {
-    ui.menu_button(format!("{label} ⏷"), contents);
+    let config = MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    MenuButton::new(format!("{label} ⏷")).config(config).ui(ui, contents);
 }
 
 /// An entry of a menu, with a hover text unless `tip` is empty. Returns true if it was clicked, and closes the menu.
@@ -500,7 +523,7 @@ pub fn menu_item(ui: &mut Ui, label: &str, tip: impl Into<egui::WidgetText>) -> 
     let r = ui.button(label);
     let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
     if r.clicked() {
-        ui.close_menu();
+        ui.close();
     }
     r.clicked()
 }
@@ -526,7 +549,7 @@ pub fn menu_action(ui: &mut Ui, label: impl Into<egui::WidgetText>, about: &str,
     };
     let clicked = ui.add_enabled(blocked.is_none(), egui::Button::new(label)).on_hover_ui(tip).on_disabled_hover_ui(tip).clicked();
     if clicked {
-        ui.close_menu();
+        ui.close();
     }
     clicked
 }
@@ -578,7 +601,7 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Sa
     }
     let uses = overdrives::uses_needed(i).map_or(String::new(), |n| format!("{}\n", tr!("Learned after {n} uses. Tidus's Overdrive Count under Misc / Flags, Records & Settings changes with this.", n)));
     if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{uses}{}", bit_tip(f.offset, f.bit))) {
-        overdrives::set_on(save, f, v).ok();
+        overdrives::set_on(save, f, v).or_tell(ui.ctx());
     }
 }
 
@@ -662,7 +685,7 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
             also_changes(ui, effect.note());
         }
         if r.changed() {
-            f.write(save, on).ok();
+            f.write(save, on).or_tell(ui.ctx());
         }
     });
 }
