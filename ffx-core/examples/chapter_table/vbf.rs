@@ -34,7 +34,7 @@ impl Vbf {
         if &start[..4] != b"SRYK" {
             return Err(format!("{} is not a VBF archive", path.display()));
         }
-        let len = u32::from_le_bytes(start[4..8].try_into().unwrap()) as u64;
+        let len = int(&start, 4, 4)?;
         if len < 16 || len > file.metadata().map_err(err)?.len() {
             return Err(DAMAGED.into());
         }

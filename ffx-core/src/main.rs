@@ -109,6 +109,7 @@ fn parse_args(args: Vec<String>) -> Result<Opts, String> {
             "--auto-build" => o.auto_build = true,
             "--force" => o.force = true,
             "--switch-header" => o.switch_header = Some(parse_header(&it.next().ok_or("missing value after --switch-header")?)?),
+            _ if a.starts_with("--") => return Err(format!("unknown option '{a}'")),
             _ => o.pos.push(a),
         }
     }
@@ -307,13 +308,19 @@ fn run() -> Result<(), String> {
         }
         "set" => {
             let off = num(arg(1)?)?;
-            let data = hex_bytes(&o.pos[2.min(o.pos.len())..])?;
+            arg(2)?;
+            let data = hex_bytes(&o.pos[2..])?;
             op.save.set(off, &data)?;
             commit(&mut op, &file, &o)?;
         }
         "bit" => {
             let (off, bit) = (num(arg(1)?)?, num(arg(2)?)?);
-            op.save.set_bit(off, bit, arg(3)? == "1")?;
+            let on = match arg(3)?.as_str() {
+                "0" => false,
+                "1" => true,
+                other => return Err(format!("a bit is 0 or 1, not '{other}'")),
+            };
+            op.save.set_bit(off, bit, on)?;
             commit(&mut op, &file, &o)?;
         }
         "name" => println!("{}", op.save.text(num(arg(1)?)?)?),

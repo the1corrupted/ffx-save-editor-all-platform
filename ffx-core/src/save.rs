@@ -139,11 +139,11 @@ impl Save {
 
     /// Bit access; `bit` may exceed 7 and spills into following bytes (as in the original).
     pub fn bit(&self, off: usize, bit: usize) -> Result<bool, String> {
-        Ok(self.u8(off + bit / 8)? >> (bit % 8) & 1 == 1)
+        Ok(self.u8(off.saturating_add(bit / 8))? >> (bit % 8) & 1 == 1)
     }
 
     pub fn set_bit(&mut self, off: usize, bit: usize, on: bool) -> Result<(), String> {
-        let o = off + bit / 8;
+        let o = off.saturating_add(bit / 8);
         let m = 1u8 << (bit % 8);
         let v = self.u8(o)?;
         self.set(o, &[if on { v | m } else { v & !m }])

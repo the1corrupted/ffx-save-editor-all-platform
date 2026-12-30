@@ -41,13 +41,13 @@ fn it_agrees_with_what_is_known() {
     let covered = schema::covered();
     let gear_zero: Vec<usize> = schema::GEAR_ALWAYS_ZERO.offsets().collect();
     for p in parts() {
-        for i in p.offset..p.offset + p.size {
+        for (i, &by) in covered.iter().enumerate().skip(p.offset).take(p.size) {
             let named = unmapped::at(i).is_some_and(|v| v.sure != Sure::Unknown);
             let fits = match p.state {
                 // Two of the captured fiends aren't in the arena, so they are only named.
-                State::Known => covered[i] != 0 || p.name == "captured" && named,
+                State::Known => by != 0 || p.name == "captured" && named,
                 State::Likely => named,
-                _ => !named && (covered[i] == 0 || gear_zero.contains(&i)),
+                _ => !named && (by == 0 || gear_zero.contains(&i)),
             };
             assert!(fits, "{} at {i} is {:?}", p.name, p.state);
         }

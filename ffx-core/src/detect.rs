@@ -218,9 +218,9 @@ const NO_SAVE: &str = msg!("it isn't a Final Fantasy X save. It has the right si
 const SENSE: usize = 50;
 
 /// How many of the item codes, and of the equipment's ability codes, in some save data are ones the game has, in
-/// percent. Zeros count as neither, so a blank file has none.
+/// percent. Zeros count as neither, so a blank file has none, and nor does data that isn't as long as a save.
 fn sense(data: &[u8]) -> [usize; 2] {
-    let s = Save::from_bytes(data).expect("a whole save");
+    let Ok(s) = Save::from_bytes(data) else { return [0, 0] };
     let percent = |table: &'static [tables::Entry], codes: Vec<[u8; 2]>| {
         let known = codes.iter().filter(|&code| *code != [0, 0] && tables::find_memory(table, code).is_some()).count();
         (100 * known).checked_div(codes.iter().filter(|&code| *code != [0, 0]).count()).unwrap_or(0)

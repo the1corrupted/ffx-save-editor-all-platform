@@ -162,14 +162,14 @@ impl Session {
     /// Clear any quantity on an empty inventory slot, update what the save holds twice (`actions::sync_copies`), apply the Java stamp (+ CRC, see
     /// `Container::writes_crc`) and render the file bytes. Every write (Save, Save As, export) goes
     /// through here, so a slot with no item ID is never written with a quantity.
-    pub fn render(&mut self) -> Vec<u8> {
-        self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save).unwrap_or_default();
-        let _ = actions::sync_copies(&mut self.opened.save);
+    pub fn render(&mut self) -> Result<Vec<u8>, String> {
+        self.cleared = crate::edit::clear_empty_slot_quantities(&mut self.opened.save)?;
+        actions::sync_copies(&mut self.opened.save)?;
         let platform = self.opened.platform;
         if language::apply(&mut self.opened.save, platform, platform, self.language).is_some() {
             self.dirty = true;
         }
-        self.opened.render()
+        Ok(self.opened.render())
     }
 
     /// Overwrite the opened file, keeping a `.bak` copy of the original the first time.
@@ -180,7 +180,7 @@ impl Session {
     /// Write to `path` and carry on editing that file. One that is already there gets a `.bak` copy the
     /// first time: of the open file as it was last opened or saved, and of any other as it is on disk.
     pub fn save_as(&mut self, path: &Path) -> Result<Vec<String>, String> {
-        let bytes = self.render();
+        let bytes = self.render()?;
         let mut msgs = vec![];
         if let Some(bak) = back_up(path, (path == self.path).then_some(&self.file[..]))? {
             msgs.push(tr!("Backup written to {path}", path = bak.display()));
@@ -219,8 +219,8 @@ impl Session {
     /// Empty inventory slots have their quantity cleared in the exported copy, as on Save.
     pub fn export(&self, target: Platform) -> Result<Export, String> {
         let mut save = self.opened.save.clone();
-        let _ = crate::edit::clear_empty_slot_quantities(&mut save);
-        let _ = actions::sync_copies(&mut save);
+        crate::edit::clear_empty_slot_quantities(&mut save)?;
+        actions::sync_copies(&mut save)?;
         let custom = language::apply(&mut save, self.opened.platform, target, self.language);
         let mut ex = self.opened.container.export(&save, target, None)?;
         ex.notes.extend(custom.and(self.language).map(language::note));
