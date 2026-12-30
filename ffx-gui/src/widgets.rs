@@ -11,7 +11,7 @@ use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::tables::{self, Entry};
 use ffx_core::translate::{self, thousands, tr, trn};
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::path::Path;
 
 pub const ACCENT: Color32 = Color32::from_rgb(86, 156, 214);
@@ -274,25 +274,32 @@ pub fn file_dialog(title: impl Into<String>, folder: Option<&Path>) -> rfd::File
 /// A stored value above the editor's limit is shown as it is (never clamped just by being drawn);
 /// the limit applies only to values the user types or drags.
 pub fn number(ui: &mut Ui, value: u32, max: u32, off: usize, len: usize) -> Option<u32> {
-    number_field(ui, value, max, max, off, len, |field| field)
+    number_from(ui, value, 0, max, off, len)
+}
+
+/// `number` with a lowest value. Someone typing a lower one keeps their text, but gets `min`: the field drops the text when
+/// the value it gets back isn't the one it gave.
+pub fn number_from(ui: &mut Ui, value: u32, min: u32, max: u32, off: usize, len: usize) -> Option<u32> {
+    number_field(ui, value, min..=max, max, off, len, |field| field)
 }
 
 /// `number` for 4 bytes, with separators, for amounts that get long, such as gil. A stored value from `max` to `highest`
 /// can't be entered, but nothing is wrong with it.
 pub fn amount(ui: &mut Ui, value: u32, max: u32, highest: u32, off: usize) -> Option<u32> {
     let digits = |text: &str| text.chars().filter(char::is_ascii_digit).collect::<String>().parse().ok();
-    number_field(ui, value, max, highest, off, 4, |field| field.custom_formatter(|n, _| thousands(n as u32)).custom_parser(digits))
+    number_field(ui, value, 0..=max, highest, off, 4, |field| field.custom_formatter(|n, _| thousands(n as u32)).custom_parser(digits))
 }
 
 fn number_field(
     ui: &mut Ui,
     value: u32,
-    max: u32,
+    limits: RangeInclusive<u32>,
     highest: u32,
     off: usize,
     len: usize,
     style: impl FnOnce(egui::DragValue) -> egui::DragValue,
 ) -> Option<u32> {
+    let (min, max) = limits.into_inner();
     let mut v = value;
     let over = value > highest;
     let mut tip = format!("{}\n{}", offset_tip(off, len), tr!("max {max}", max));
@@ -300,7 +307,7 @@ fn number_field(
         tip.push('\n');
         tip.push_str(tr("The stored value is above the editor's limit. Unless a ⚠ beside it says otherwise, it is left as it is until you change it."));
     }
-    let dv = style(egui::DragValue::new(&mut v).range(0..=max.max(value)).speed(1.0));
+    let dv = style(egui::DragValue::new(&mut v).range(min.min(value)..=max.max(value)).speed(1.0));
     let r = if over {
         ui.scope(|ui| {
             ui.visuals_mut().override_text_color = Some(WARN);
@@ -665,7 +672,8 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Sa
     if overdrives::must_stay(save, i) {
         return always_on(ui, f, &owner);
     }
-    if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))) {
+    let uses = overdrives::uses_needed(i).map_or(String::new(), |n| format!("{}\n", tr!("Learned after {n} uses. Tidus's Overdrive Count under Misc / Flags, Records & Settings changes with this.", n)));
+    if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{uses}{}", bit_tip(f.offset, f.bit))) {
         overdrives::set_on(save, f, v).or_tell(ui.ctx());
     }
 }
@@ -717,6 +725,11 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) {
     multi_flag_as(ui, save, f, tr(f.label));
 }
 
+/// The mark beside something that changes other values too.
+pub fn also_changes(ui: &mut Ui, note: &str) {
+    ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
+}
+
 /// `multi_flag` with another label, for where a heading says the rest. The full one is in the hover text.
 pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
     let Ok(state) = f.state(save) else { return };
@@ -741,8 +754,8 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
     ui.horizontal(|ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
-        if let Some(note) = f.side_effect.map(SideEffect::note) {
-            ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
+        if let Some(effect) = f.side_effect.filter(|e| !e.is_beside()) {
+            also_changes(ui, effect.note());
         }
         if r.changed() {
             f.write(save, on).or_tell(ui.ctx());

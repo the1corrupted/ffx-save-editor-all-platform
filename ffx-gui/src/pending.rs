@@ -402,14 +402,14 @@ impl Pending {
         self.walked.links.extend(party().flat_map(|c| (0..sphere::LINK_COUNT).filter(move |&l| on(new, l, c) && (!on(save, l, c) || cleared(l, c))).map(move |l| (l, c))));
     }
 
-    /// Fix a stat that is over its limit (`actions::fix_stat`). The nodes it unlocks are staged, and the base
-    /// stat goes into the save, for Discard to take back. The aeons follow Yuna's stats, so HP and MP that end up
+    /// Fix stats of one character that are too high (`actions::fix_stat`), all of them or none. The nodes it unlocks are staged, and the base
+    /// stats go into the save, for Discard to take back. The aeons follow Yuna's stats, so HP and MP that end up
     /// over a lower maximum come down with it.
-    pub fn fix_stat(&mut self, save: &mut Save, ch: usize, stat: &Stat) -> Result<(), String> {
+    pub fn fix_stats(&mut self, save: &mut Save, ch: usize, stats: &[&Stat]) -> Result<(), String> {
         let over = |s: &Save| stat_caps::mismatched(s).into_iter().filter(|m| m.over).map(|m| m.ch).collect::<Vec<_>>();
         let change = |s: &mut Save| {
             let before = over(s);
-            actions::fix_stat(s, ch, stat)?;
+            stats.iter().try_for_each(|stat| actions::fix_stat(s, ch, stat))?;
             over(s).into_iter().filter(|c| !before.contains(c)).try_for_each(|c| stat_caps::fill(s, c))
         };
         self.edit_with_stats(save, change).map(drop)
@@ -597,6 +597,7 @@ impl Pending {
 }
 
 /// The differences between two states of `Pending`, for the undo history. See `patch`.
+#[derive(Clone)]
 pub struct Patch {
     act: Entries<(usize, usize), bool>,
     pos: Entries<usize, u32>,

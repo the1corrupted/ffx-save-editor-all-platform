@@ -203,19 +203,19 @@ fields! {
     STORY = number("Story Progress", at!(story));
     OVERWORLD_CHARACTER = code("Overworld Character (Luca)", at!(overworld_character), tables::PARTY_MEMBERS.split_at(PARTY).0);
 
-    // Side quests. The best times take three fields each: minutes, seconds and hundredths.
+    // Side quests. The best times take three fields each: minutes, seconds and tenths, as the script adds them up and shows them.
     WOBBLY_MIN = number("Wobbly: best time min", at!(wobbly_min));
-    WOBBLY_SEC = number("Wobbly: sec", at!(wobbly_sec));
-    WOBBLY_HUNDREDTHS = number("Wobbly: 1/100 s", at!(wobbly_hundredths));
+    WOBBLY_SEC = up_to(59, "Wobbly: sec", at!(wobbly_sec));
+    WOBBLY_TENTHS = up_to(9, "Wobbly: 1/10 s", at!(wobbly_tenths));
     DODGER_MIN = number("Dodger: best time min", at!(dodger_min));
-    DODGER_SEC = number("Dodger: sec", at!(dodger_sec));
-    DODGER_HUNDREDTHS = number("Dodger: 1/100 s", at!(dodger_hundredths));
+    DODGER_SEC = up_to(59, "Dodger: sec", at!(dodger_sec));
+    DODGER_TENTHS = up_to(9, "Dodger: 1/10 s", at!(dodger_tenths));
     HYPER_DODGER_MIN = number("Hyper Dodger: best time min", at!(hyper_dodger_min));
-    HYPER_DODGER_SEC = number("Hyper Dodger: sec", at!(hyper_dodger_sec));
-    HYPER_DODGER_HUNDREDTHS = number("Hyper Dodger: 1/100 s", at!(hyper_dodger_hundredths));
+    HYPER_DODGER_SEC = up_to(59, "Hyper Dodger: sec", at!(hyper_dodger_sec));
+    HYPER_DODGER_TENTHS = up_to(9, "Hyper Dodger: 1/10 s", at!(hyper_dodger_tenths));
     CATCHER_MIN = number("Catcher: best time min", at!(catcher_min));
-    CATCHER_SEC = number("Catcher: sec", at!(catcher_sec));
-    CATCHER_HUNDREDTHS = number("Catcher: 1/100 s", at!(catcher_hundredths));
+    CATCHER_SEC = up_to(59, "Catcher: sec", at!(catcher_sec));
+    CATCHER_TENTHS = up_to(9, "Catcher: 1/10 s", at!(catcher_tenths));
     MUSIC_SPHERES = up_to(71, "Music Spheres", at!(music_spheres));
     MOVIE_SPHERES = up_to(50, "Movie Spheres", at!(movie_spheres));
     MUSIC_SPHERES_COPY = number("", at!(music_spheres_copy)).role(Role::Derived);
@@ -226,7 +226,8 @@ fields! {
     OAKA_GIL = field("Gil Donated to O'aka", at!(oaka_gil), Kind::Float, LARGEST_FLOAT);
     /// How many Al Bhed Primers the party holds.
     PRIMER_COUNT = number("", at!(primer_count)).role(Role::Derived);
-    JECHT_SPHERES = number("Number Found", at!(jecht_spheres_found));
+    /// How many of Jecht's Spheres were found, see `misc::spheres_found`.
+    JECHT_SPHERE_COUNT = number("", at!(jecht_spheres_found)).role(Role::Derived);
     CACTUAR_STATUS = code("Status", at!(cactuar_status), tables::CACTUAR_QUEST_STATUS);
     CACTUAR_MISSIONS = number("Successful Missions", at!(cactuar_missions));
     YOJIMBO_COMPATIBILITY = number("Yojimbo Compatibility", at!(yojimbo_compatibility));

@@ -41,7 +41,9 @@ fn a_weapon_proves_its_own_flags_and_no_others() {
             let before = s.clone();
             mark(&mut s).unwrap();
             assert!(unmarked(&s).is_empty());
-            assert_eq!(changed(&before, &s), FLAGS[..taken]);
+            // The crest and the sigil are key items from there on.
+            assert_eq!(changed(&before, &s).into_iter().filter(|i| !(17612..17619).contains(i)).collect::<Vec<_>>(), FLAGS[..taken]);
+            assert!(CRESTS_AND_SIGILS[i / 2 * 2..][..taken - 1].iter().all(|f| f.is_on(&s) == Ok(true)));
         }
     }
 }
@@ -56,4 +58,28 @@ fn a_flag_without_the_weapon_is_left_alone() {
     assert!(unmarked(&s).is_empty());
     mark(&mut s).unwrap();
     assert_eq!(s.bytes(), before);
+}
+
+#[test]
+fn steps_go_in_order_and_bring_the_crest_and_sigil() {
+    let mut s = later();
+    CELESTIAL_WEAPONS.flags.iter().chain(CRESTS_AND_SIGILS).for_each(|f| f.write(&mut s, false).map(drop).unwrap());
+    let none = s.clone();
+    for owner in 0..PARTY {
+        let on = |s: &Save, list: &[MultiFlag]| list.iter().map(|f| f.is_on(s).unwrap()).collect::<Vec<_>>();
+        let items = &CRESTS_AND_SIGILS[2 * owner..][..2];
+        for step in 0..3 {
+            let mut s = none.clone();
+            steps(owner)[step].write(&mut s, true).unwrap();
+            assert_eq!(on(&s, steps(owner)), [true, step > 0, step > 1]);
+            assert_eq!(on(&s, items), [step > 0, step > 1]);
+            let switched = |list: &[MultiFlag]| on(&s, list).iter().filter(|&&on| on).count();
+            assert_eq!((switched(CELESTIAL_WEAPONS.flags), switched(CRESTS_AND_SIGILS)), (step + 1, step), "nobody else's");
+
+            steps(owner)[2].write(&mut s, true).unwrap();
+            steps(owner)[step].write(&mut s, false).unwrap();
+            assert_eq!(on(&s, steps(owner)), [step > 0, step > 1, false]);
+            assert_eq!(on(&s, items), [true, true], "the key items stay");
+        }
+    }
 }

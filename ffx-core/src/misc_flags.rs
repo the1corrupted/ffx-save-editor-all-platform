@@ -95,7 +95,7 @@ pub static CHOCOBO_TRAINING: &[MultiFlag] = &[
     MultiFlag::new("Wobbly Chocobo Complete", &[Bit::new(699, 1, true)], None),
     MultiFlag::new("Dodger Chocobo Complete", &[Bit::new(699, 3, true)], None),
     MultiFlag::new("Hyper Dodger Chocobo Complete", &[Bit::new(699, 4, true)], None),
-    MultiFlag::new("Catcher Chocobo Complete", &[Bit::new(699, 5, true), Bit::new(698, 4, true)], Some(SideEffect::Race)),
+    MultiFlag::new("Catcher Chocobo Complete", &[Bit::new(699, 5, true), Bit::new(698, 4, true)], Some(SideEffect::Training)),
 ];
 
 /// Blitzball story flags (Java Blitzball dialog, Other). (3 entries, Java line 2279)

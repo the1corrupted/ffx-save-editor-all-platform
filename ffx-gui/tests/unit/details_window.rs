@@ -5,7 +5,7 @@ use crate::history::Move;
 use crate::tests::app::{key, Test};
 use crate::tests::fixtures::{early, KEYSPHERE_AFTER, KEYSPHERE_BEFORE};
 use eframe::egui::{Key, Modifiers};
-use ffx_core::aeon;
+use ffx_core::{aeon, stat_caps};
 
 impl State {
     /// Compare with a save that isn't in a file.
@@ -144,6 +144,9 @@ fn cloning_a_value_is_an_unsaved_edit() {
         if can.is_ok() {
             aeon::follow_yuna(&before, &mut wanted).unwrap();
         }
+        // More battles make the aeons stronger, and their current HP and MP go along.
+        let [old, new] = [&before, &wanted].map(stat_caps::Vitals::read);
+        stat_caps::follow_maximum(&mut wanted, &old, &old, &new).unwrap();
         t.app.details.wanted = Some(what);
         t.frame(vec![]);
         if let Err(why) = can {

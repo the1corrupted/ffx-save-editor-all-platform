@@ -152,3 +152,36 @@ fn unearned_furies_are_found_and_removed() {
     remove_unearned(&mut s).unwrap();
     assert!(s.bytes() == later().bytes());
 }
+
+#[test]
+fn tidus_learns_by_using_his_overdrives() {
+    let field = crate::misc::RECORDS.fields.iter().find(|f| ***f == schema::TIDUS_OVERDRIVES).unwrap();
+    let count = |s: &Save| field.read(s).unwrap();
+    let learned = |s: &Save| [2, 3, 4].map(|i| is_on(s, i));
+    let mut none = early();
+    [2, 3, 4].into_iter().for_each(|i| set_on(&mut none, &OVERDRIVES[i], false).unwrap());
+    field.write(&mut none, 0).unwrap();
+    assert_eq!([2, 3, 4].map(|i| OVERDRIVES[i].label), ["Slice & Dice", "Energy Rain", "Blitz Ace"]);
+    for (uses, want) in [(9, [false; 3]), (10, [true, false, false]), (29, [true, false, false]), (30, [true, true, false]), (79, [true, true, false]), (80, [true; 3]), (500, [true; 3])] {
+        let mut s = none.clone();
+        field.write(&mut s, uses).unwrap();
+        assert_eq!((count(&s), learned(&s)), (uses, want));
+        field.write(&mut s, 0).unwrap();
+        assert_eq!(learned(&s), want, "nothing is forgotten");
+    }
+
+    for (i, uses, want) in [(2, 10, [true, false, false]), (3, 30, [true, true, false]), (4, 80, [true; 3])] {
+        let mut s = none.clone();
+        set_on(&mut s, &OVERDRIVES[i], true).unwrap();
+        assert_eq!((count(&s), learned(&s)), (uses, want));
+        set_on(&mut s, &OVERDRIVES[i], false).unwrap();
+        assert_eq!(count(&s), uses - 1, "or the next use would teach it again");
+        field.write(&mut s, 500).unwrap();
+        set_on(&mut s, &OVERDRIVES[i], true).unwrap();
+        assert_eq!(count(&s), 500, "a higher count stays");
+    }
+    // Nobody else's overdrives go with it.
+    let mut s = none.clone();
+    set_on(&mut s, &OVERDRIVES[7], true).unwrap();
+    assert_eq!(count(&s), 0);
+}

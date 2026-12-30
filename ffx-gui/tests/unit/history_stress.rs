@@ -105,7 +105,8 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Fix the gauges", &["edit::fix_gauges"], |a| a.fix(Fix::Gauges)),
         edit("Fix the overdrives", &["overdrives::fix"], |a| a.fix(Fix::Overdrives)),
         edit("Fix the Furies", &["overdrives::remove_unearned"], |a| a.fix(Fix::Furies)),
-        edit("Fix a stat", &["pending::fix_stat", "pending::edit_with_stats", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
+        edit("Fix a stat", &["pending::fix_stats", "pending::edit_with_stats", "actions::fix_stat"], move |a| a.fix(Fix::Stat { ch: TIDUS, stat: strength })),
+        edit("A higher base HP", &["stat_caps::follow_maximum"], |a| a.change(|s| edit::write_stat(s, &edit::BASE_HP, AURON, 2000))),
         edit("Fix the aeons", &["pending::fix_aeons", "aeon::fix"], |a| a.fix(Fix::AeonBonus)),
         edit("Fix the aeons' abilities", &["abilities::remove_unexpected"], |a| a.fix(Fix::AeonAbilities)),
         edit("Fix the misplaced abilities", &["pending::stage", "abilities::put_back"], |a| a.fix(Fix::MisplacedAbilities)),
@@ -529,7 +530,7 @@ fn every_kind_of_edit_comes_back_after_revert() {
     for e in one_of_each() {
         let (before, steps) = (t.app.now(), t.app.history.len(Move::Undo));
         (e.run)(&mut t.app);
-        // The aeons' totals go along with Yuna in the same step.
+        // The aeons' totals go along with Yuna, and current HP and MP with the maximum, in the same step.
         t.app.record(Default::default());
         let edited = t.app.now();
         t.frame(vec![]);
@@ -666,7 +667,7 @@ fn every_field_comes_back_after_revert() {
                 Ok(())
             });
             t.app.record(Default::default());
-            // With the aeons' totals, which go along with Yuna.
+            // With the aeons' totals and the current HP and MP that went along.
             states.push(t.app.opened().clone());
         }
     });

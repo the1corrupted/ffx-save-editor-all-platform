@@ -12,6 +12,7 @@ const GAP: usize = size_of::<(u16, u16)>();
 const _: () = assert!(SAVE_LEN <= u16::MAX as usize);
 
 /// The bytes of a save that differ.
+#[derive(Clone)]
 pub struct Bytes {
     /// (offset, length) of each run of changed bytes, in order.
     runs: Box<[(u16, u16)]>,
@@ -51,6 +52,7 @@ impl Bytes {
 }
 
 /// The entries of a map that differ, with what to put there, or `None` to remove one.
+#[derive(Clone)]
 pub struct Entries<K, V>(Box<[(K, Option<V>)]>);
 
 impl<K: Ord + Clone, V: PartialEq + Clone> Entries<K, V> {
@@ -80,6 +82,7 @@ impl<K: Ord + Clone, V: PartialEq + Clone> Entries<K, V> {
 }
 
 /// What is in one of two sets, but not in both.
+#[derive(Clone)]
 pub struct Members<T>(Box<[T]>);
 
 impl<T: Ord + Clone> Members<T> {
@@ -102,6 +105,7 @@ impl<T: Ord + Clone> Members<T> {
 }
 
 /// The end of a list, from the first item that differs.
+#[derive(Clone)]
 pub struct Tail<T> {
     start: usize,
     items: Box<[T]>,

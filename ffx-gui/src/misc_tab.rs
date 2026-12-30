@@ -4,7 +4,7 @@
 use crate::status_bar::OrTell;
 use crate::equipment::LIST_W;
 use crate::unmapped_view;
-use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number, offset_tip, Combo, MUTED};
+use crate::widgets::{self, amount, card_fill, card_fill_with_button, card_fill_with_note, columns_grid_fill, number_from, offset_tip, Combo, MUTED};
 use eframe::egui::{self, RichText, Ui};
 use ffx_core::actions::{self, MiscAction};
 use ffx_core::bits::MultiFlag;
@@ -14,7 +14,7 @@ use ffx_core::flags::{OVERDRIVES, SPECIAL_ABILITIES};
 use ffx_core::misc::{self, Field, Group, GAME_TIME};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
-use ffx_core::schema::Kind;
+use ffx_core::schema::{self, Kind};
 use ffx_core::sphere::PARTY;
 use ffx_core::tables;
 use ffx_core::translate::{self, msg, tr};
@@ -82,10 +82,13 @@ fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
         Kind::Code(t) => Combo::new(t, &[v as u8], if t == tables::YOJIMBO_MODES { 270.0 } else { 140.0 }, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
         // A float is shown and edited as whole gil.
         _ if f.size == 4 => amount(ui, v, f.max, f.highest, f.offset),
-        _ => number(ui, v, f.max, f.offset, f.size),
+        _ => number_from(ui, v, f.lowest(save), f.max, f.offset, f.size),
     };
     if f.offset == GAME_TIME {
         ui.label(RichText::new(clock(v)).color(MUTED)).on_hover_text(tr("Hours:minutes:seconds"));
+    }
+    if let Some(note) = f.note() {
+        widgets::also_changes(ui, note);
     }
     if let Some(n) = new {
         f.write(save, n).or_tell(ui.ctx());
@@ -181,6 +184,17 @@ fn group_rows(ui: &mut Ui, save: &mut Save, g: &Group, min_cell: f32) {
 /// Wide enough for two columns of short names in a card.
 const SHORT: f32 = 130.0;
 
+/// The number found is only shown, as the game's saves always have it equal to the boxes.
+fn jecht_spheres(ui: &mut Ui, save: &mut Save) {
+    let g = &misc::JECHT_SPHERES;
+    let Ok(found) = misc::spheres_found(save) else { return };
+    card_fill(ui, tr(g.title), |ui| {
+        let tip = format!("{}\n{}", tr("Counted from the boxes below. It is stored when you save."), offset_tip(schema::JECHT_SPHERE_COUNT.offset, 1));
+        ui.label(tr!("{n} of {all} found", n = found, all = g.flags.len())).on_hover_text(tip);
+        flags(ui, save, g.title, g.flags, SHORT);
+    });
+}
+
 fn side_quests(ui: &mut Ui, save: &mut Save) {
     let left: [Card; 3] = [
         |ui, save| {
@@ -209,7 +223,7 @@ fn side_quests(ui: &mut Ui, save: &mut Save) {
         },
     ];
     let right: [Card; 4] = [
-        |ui, save| card_fill(ui, tr(misc::JECHT_SPHERES.title), |ui| group_rows(ui, save, &misc::JECHT_SPHERES, SHORT)),
+        jecht_spheres,
         |ui, save| {
             let g = &misc::SPHERE_THEATER;
             action_card(ui, save, tr(g.title), "", &actions::ALL_THEATER_SPHERES, |ui, save| {
@@ -272,14 +286,14 @@ fn minigames(ui: &mut Ui, save: &mut Save) {
     let chocobo: Card = |ui, save| {
         let g = &misc::CHOCOBO_TRAINING;
         card_fill(ui, tr(g.title), |ui| {
-            egui::Grid::new(g.title).num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
+            egui::Grid::new(g.title).num_columns(4).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label("");
-                for head in [tr("Complete"), tr("Best time (min : sec . 1/100)")] {
+                for head in [tr("Complete"), tr("Best time (min : sec . 1/10)"), tr("Time to beat")] {
                     ui.label(RichText::new(head).small().color(MUTED));
                 }
                 ui.end_row();
                 let names = [tr("Wobbly"), tr("Dodger"), tr("Hyper Dodger"), tr("Catcher")];
-                for ((name, f), time) in names.into_iter().zip(g.flags).zip(g.fields.chunks(3)) {
+                for (((name, f), time), most) in names.into_iter().zip(g.flags).zip(g.fields.chunks(3)).zip(misc::TIMES_TO_BEAT) {
                     ui.label(name);
                     widgets::multi_flag_as(ui, save, f, "");
                     ui.horizontal(|ui| {
@@ -289,6 +303,8 @@ fn minigames(ui: &mut Ui, save: &mut Save) {
                             ui.label(after);
                         }
                     });
+                    let to_beat = most.map_or(tr("The trainer's").to_string(), |t| format!("{}:{:02}.{}", t / 600, t / 10 % 60, t % 10));
+                    ui.label(RichText::new(to_beat).color(MUTED));
                     ui.end_row();
                 }
             });

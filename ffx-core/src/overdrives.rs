@@ -11,6 +11,7 @@
 use crate::edit::{self, CHARACTER_COUNT, LULU};
 use crate::flags::{Flag, CHARACTER_ABILITIES, OVERDRIVES};
 use crate::save::Save;
+use crate::schema;
 use std::ops::Range;
 use std::sync::OnceLock;
 
@@ -56,9 +57,27 @@ pub fn is_on(save: &Save, i: usize) -> bool {
     save.bit(OVERDRIVES[i].offset, OVERDRIVES[i].bit) == Ok(true)
 }
 
-/// Switch one of `OVERDRIVES`. Everything that does goes through here.
+/// Tidus's later overdrives, as places in `OVERDRIVES`, and how many times he has to use one to learn each.
+const LEARNED_BY_USE: [(usize, u32); 3] = [(2, 10), (3, 30), (4, 80)];
+
+/// How many uses this one takes, if it is learned that way.
+pub fn uses_needed(i: usize) -> Option<u32> {
+    LEARNED_BY_USE.iter().find(|l| l.0 == i).map(|l| l.1)
+}
+
+/// Turn on what Tidus has learned after this many uses. Nothing is turned off if there are fewer than before.
+pub(crate) fn learn_by_count(save: &mut Save, uses: u32) -> Result<(), String> {
+    LEARNED_BY_USE.iter().filter(|l| uses >= l.1).map(|l| &OVERDRIVES[l.0]).try_for_each(|f| save.set_bit(f.offset, f.bit, true))
+}
+
+/// Switch one of `OVERDRIVES`. Everything that does goes through here, except `learn_by_count`. Tidus's count of uses goes
+/// along: up to what the overdrive takes, which also teaches those that take fewer, or down to one less.
 pub fn set_on(save: &mut Save, f: &Flag, on: bool) -> Result<(), String> {
-    save.set_bit(f.offset, f.bit, on)
+    save.set_bit(f.offset, f.bit, on)?;
+    let Some(needed) = OVERDRIVES.iter().position(|o| o == f).and_then(uses_needed) else { return Ok(()) };
+    let count = schema::TIDUS_OVERDRIVES.read(save, 0);
+    let count = schema::TIDUS_OVERDRIVES.write(save, 0, if on { count.max(needed) } else { count.min(needed - 1) })?;
+    if on { learn_by_count(save, count) } else { Ok(()) }
 }
 
 fn switch(save: &mut Save, i: usize, on: bool) -> Result<(), String> {
