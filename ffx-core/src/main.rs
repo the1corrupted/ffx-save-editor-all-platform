@@ -6,7 +6,7 @@ use ffx_core::edit::{self, CHARACTERS};
 use ffx_core::format::{SWITCH_HEADER_CONVERTER, SWITCH_HEADER_FFXED};
 use ffx_core::language::{self, Language};
 use ffx_core::platform::Platform;
-use ffx_core::session::back_up;
+use ffx_core::session::{back_up, write_file};
 use ffx_core::strength;
 use ffx_core::tables;
 use std::path::{Path, PathBuf};
@@ -121,7 +121,7 @@ fn write_out(path: &Path, bytes: &[u8], backup: bool) -> Result<(), String> {
             println!("backup written to {}", bak.display());
         }
     }
-    std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+    write_file(path, bytes)
 }
 
 fn print_detection(d: &Detection) {

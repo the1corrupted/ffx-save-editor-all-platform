@@ -193,7 +193,7 @@ impl App {
                 return;
             }
         };
-        match std::fs::write(&out, &ex.bytes) {
+        match session::write_file(&out, &ex.bytes) {
             Ok(()) => {
                 self.status = tr!("Exported for {platform} to {path}", platform = target.name(), path = out.display());
                 let mut notes = ex.notes.clone();
