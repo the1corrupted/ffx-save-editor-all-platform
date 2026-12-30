@@ -48,12 +48,12 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 ### Edit your save
 
 * **Characters:** names, stats, sphere levels, abilities, overdrives and the party order. Max out the stats with one click, and point at a total to see what gear adds.
-* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, delete what you don't need, and sort it all. Point at the (?) beside an ability to see what it does.
+* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, delete what you don't need, and sort it all. Point at the question mark beside an ability to see what it does.
 * **Items:** the inventory and key items. Add healing items, spheres and more in bundles, or just what you lack. Get all primers, crests and sigils.
 * **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill or clear nodes, and walk or teleport characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
 * **Monster Arena:** captured fiends, and which of the arena's 35 creations are unlocked and beaten.
-* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations.
+* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations. Values that belong together change together, as in the game.
 
 ### Change where you are
 
@@ -66,6 +66,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 
 * **Undo and redo:** they work in every window.
 * **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game, or if the file changed since you opened it.
+* **Saving:** if a write fails, for example on a full disk, your save stays whole.
 * **Details:** see your unsaved changes, and compare the save with another one.
 
 ## Known limits
