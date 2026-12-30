@@ -11,6 +11,11 @@ A save editor for Final Fantasy X from the Final Fantasy X/X-2 HD Remaster, for 
 > [!IMPORTANT]
 > Copy your save somewhere safe before you edit it. See also the [known limits](#known-limits).
 
+## Credits
+
+This editor began as a Rust port of [**FFXED**](https://github.com/gabacode/FFXED), the Java save editor by **fuzzymillipede**.
+**gabacode** recovered and reorganized its source code, which made this project possible.
+
 ## Download
 
 Get the latest version from the
@@ -47,7 +52,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 * **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill or clear nodes, and walk or teleport characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
 * **Monster Arena:** captured fiends, and which of the arena's 35 creations are unlocked and beaten.
-* **Misc / Flags:** gil, play time, side quests, bosses, Monster Arena captures, minigames and airship destinations.
+* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations.
 
 ### Change where you are
 
@@ -127,5 +132,4 @@ Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions 
 FFXED, game data and other third-party material are not covered by that license and
 remain the property of their respective owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The editor began as a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), the Java save editor by
-fuzzymillipede, and has mostly been rewritten and extended since. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
+This is an unofficial tool, not affiliated with or endorsed by Square Enix.

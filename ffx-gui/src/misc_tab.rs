@@ -11,11 +11,11 @@ use ffx_core::celestial;
 use ffx_core::edit::CHARACTERS;
 use ffx_core::flags::{OVERDRIVES, SPECIAL_ABILITIES};
 use ffx_core::misc::{self, Field, Group, GAME_TIME};
-use ffx_core::monsters::{ARENA, MOST};
 use ffx_core::overdrives;
 use ffx_core::save::Save;
 use ffx_core::schema::Kind;
 use ffx_core::sphere::PARTY;
+use ffx_core::tables;
 use ffx_core::translate::{self, msg, tr};
 
 /// Space between cards.
@@ -34,7 +34,6 @@ pub enum Page {
     #[default]
     SideQuests,
     Bosses,
-    MonsterArena,
     Minigames,
     Story,
     Commands,
@@ -43,14 +42,12 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 8] =
-        [Page::SideQuests, Page::Bosses, Page::MonsterArena, Page::Minigames, Page::Story, Page::Commands, Page::Records, Page::Advanced];
+    pub const ALL: [Page; 7] = [Page::SideQuests, Page::Bosses, Page::Minigames, Page::Story, Page::Commands, Page::Records, Page::Advanced];
 
     fn name(self) -> &'static str {
         tr(match self {
             Page::SideQuests => msg!("Side Quests"),
             Page::Bosses => msg!("Bosses"),
-            Page::MonsterArena => msg!("Monster Arena"),
             Page::Minigames => msg!("Minigames"),
             Page::Story => msg!("Story & Airship"),
             Page::Commands => msg!("Battle Commands"),
@@ -81,7 +78,7 @@ pub fn fields(ui: &mut Ui, save: &mut Save, id: &str, fs: &[Field]) {
 fn value(ui: &mut Ui, save: &mut Save, f: &Field) {
     let Ok(v) = f.read(save) else { return };
     let new = match f.kind {
-        Kind::Code(t) => Combo::new(t, &[v as u8], 140.0, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
+        Kind::Code(t) => Combo::new(t, &[v as u8], if t == tables::YOJIMBO_MODES { 270.0 } else { 140.0 }, offset_tip(f.offset, 1)).show(ui, f.offset).map(|e| e.id().into()),
         // A float is shown and edited as whole gil.
         _ if f.size == 4 => amount(ui, v, f.max, f.highest, f.offset),
         _ => number(ui, v, f.max, f.offset, f.size),
@@ -247,24 +244,6 @@ fn bosses(ui: &mut Ui, save: &mut Save) {
     columns(ui, save, &[left], &[right])
 }
 
-/// How many of each fiend were captured, one section for each area.
-fn arena(ui: &mut Ui, save: &mut Save) {
-    let note = tr!("(up to {n} of each)", n = MOST);
-    action_card(ui, save, tr("Captures"), &note, &actions::CAPTURE_ALL_MONSTERS, |ui, save| {
-        ui.columns(2, |sides| {
-            for (ui, areas) in sides.iter_mut().zip(ARENA.chunks(ARENA.len().div_ceil(2))) {
-                for area in areas {
-                    let done = area.fields.iter().filter(|f| f.read(save).is_ok_and(|n| n > 0)).count();
-                    let title = tr!("{place} ({done} of {n})", place = tr(area.title), done, n = area.fields.len());
-                    egui::CollapsingHeader::new(title).id_salt(area.title).show(ui, |ui| {
-                        fields(ui, save, area.title, area.fields);
-                    });
-                }
-            }
-        });
-    })
-}
-
 fn minigames(ui: &mut Ui, save: &mut Save) {
     let left: Card = |ui, save| {
         let g = &misc::LIGHTNING_DODGING;
@@ -400,7 +379,6 @@ fn page(ui: &mut Ui, st: &mut State, save: &mut Save, shown: &Save, saved: &Save
         match st.page {
             Page::SideQuests => side_quests(ui, save),
             Page::Bosses => bosses(ui, save),
-            Page::MonsterArena => arena(ui, save),
             Page::Minigames => minigames(ui, save),
             Page::Story => story(ui, save),
             Page::Commands => commands(ui, save, shown, saved),

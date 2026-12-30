@@ -132,6 +132,7 @@ pub fn one_of_each() -> Vec<Edit> {
         in_save(&["actions::swap_party_members"], |s| actions::swap_party_members(s, 0, 1)),
         edit("Fix who is in the party twice", &["actions::empty_repeated_party_members"], |a| a.fix(Fix::RepeatedMembers)),
         in_save(&["misc::set_character_name"], |s| misc::set_character_name(s, YUNA, "Lenne")),
+        in_save(&["misc::set_yojimbo_answered"], |s| misc::set_yojimbo_answered(s, !misc::yojimbo_answered(s))),
         in_save(&["aeon::write_bonus", "aeon::set_stat"], |s| {
             let own = aeon::OwnStats::read(s);
             aeon::set_stat(s, &own, VALEFOR + 1, &edit::DEFENSE, 9)
@@ -139,6 +140,9 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Learn an overdrive mode", &["overdrive_modes::set_learned"], |a| {
             let s = &mut a.session.as_mut().unwrap().opened.save;
             a.chars.mode_counts.set_learned(s, AURON, 5, edit::character_flag(s, &flags::OVERDRIVE_MODE_FLAGS[5], AURON) == Ok(false)).unwrap();
+        }),
+        edit("Pick an overdrive mode", &["overdrive_modes::pick"], |a| {
+            a.chars.mode_counts.pick(&mut a.session.as_mut().unwrap().opened.save, AURON, 13).unwrap();
         }),
         edit("An overdrive mode's count", &["overdrive_modes::set_count"], |a| {
             a.chars.mode_counts.set_count(&mut a.session.as_mut().unwrap().opened.save, AURON, 6, 123).unwrap();
@@ -324,6 +328,7 @@ pub fn one_of_each() -> Vec<Edit> {
         edit("Max Stats", &["actions::max_stats", "aeon::max_bonuses", "pending::keep_route"], |a| {
             characters::max_stats(&mut a.session.as_mut().unwrap().opened.save, &mut a.sphere.pending, &[YUNA, VALEFOR]);
         }),
+        on_grid(&["actions::max_base_stats"], |p, s| _ = p.edit_with_stats(s, |s| actions::max_base_stats(s, TIDUS)).unwrap()),
         on_grid(&["pending::discard"], |p, s| assert!(p.discard(s))),
         on_grid(&["pending::build", "auto_build::apply"], |p, s| {
             let c = chapter::all().pop().unwrap();

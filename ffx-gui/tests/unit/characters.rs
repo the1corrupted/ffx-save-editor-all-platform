@@ -1,11 +1,11 @@
 //! Tests of `ffx-gui/src/characters.rs`.
 
 use super::*;
-use crate::tests::app::{texts, Target, Test};
+use crate::tests::app::{key, texts, Target, Test};
 use crate::tests::fixtures::{changed, early, later};
 use crate::warnings::{self, Fix};
-use eframe::egui::{pos2, vec2, Event, MouseWheelUnit, Pos2, Rect};
-use ffx_core::sphere;
+use eframe::egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, Pos2, Rect};
+use ffx_core::{equipment as eq, sphere};
 
 /// The box is there for every aeon and no one else, and the Magus Sisters share Cindy's.
 #[test]
@@ -98,6 +98,21 @@ fn max_stats_keeps_its_route_among_pending_changes() {
     let node = find(&save, &|n, t| sphere::is_stat(t) && grid.state(&save, n, 0) == crate::pending::Unlock::TurningOn);
     grid.toggle(&save, node, 0);
     assert!(links(&grid.applied(&save).unwrap()) == links(&want));
+}
+
+/// Max Base Stats leaves the grid alone, also what is pending, and is one step to undo.
+#[test]
+fn max_base_stats_leaves_the_grid_alone() {
+    let mut t = Test::new();
+    let before = t.app.opened().clone();
+    t.click_start("More");
+    t.click("Max Base Stats");
+    assert!(t.app.sphere.pending.is_empty() && t.app.unsaved());
+    let mut want = before.clone();
+    actions::max_base_stats(&mut want, 0).unwrap();
+    assert!(t.app.opened().bytes() == want.bytes());
+    t.undo();
+    assert!(t.app.opened().bytes() == before.bytes());
 }
 
 /// Once the nodes are saved, a later Discard leaves the stats alone.
@@ -297,26 +312,27 @@ fn discarding_abilities_leaves_other_changes() {
     }
 }
 
-/// The overdrive gauge's maximum is folded away and locked. With Advanced Override it can be changed, and saving keeps it,
+/// The overdrive gauge's maximum is locked. With Advanced Override it can be changed, and saving keeps it,
 /// also after the save is opened again. Fix puts it back.
 #[test]
 fn saving_keeps_a_gauge_maximum_with_the_override() {
     let mut t = Test::new();
     let max = |t: &Test| edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE_MAX, 0).unwrap();
-    assert!(!t.has("Advanced Override"), "folded away");
-    t.click("Advanced");
-    // It unfolds over a few frames.
-    (0..3).for_each(|_| drop(t.shown()));
-    assert!(!t.app.chars.gauge_override);
+    assert!(!t.has("Advanced Override"), "in the menu");
+    let locked = t.shown().len();
+    t.click_start("More");
+    assert!(!t.app.chars.advanced_override);
     t.click("Advanced Override");
-    assert!(t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(t.app.chars.advanced_override && !t.app.unsaved());
+    t.press(Modifiers::NONE, Key::Escape);
+    assert_eq!(t.shown().len(), locked + 1, "the maximum is a field now");
 
     t.app.change(|s| edit::write_gauge_max(s, 0, 200));
     t.app.save();
     assert!(!t.app.unsaved(), "{}", t.app.status);
     assert_eq!(max(&t), 200);
     t.open("ffx_012");
-    assert!(!t.app.chars.gauge_override && !t.app.unsaved());
+    assert!(!t.app.chars.advanced_override && !t.app.unsaved());
     let found = warnings::list(t.app.opened());
     assert!(found.iter().any(|w| w.soft && w.text == "Tidus has an edited overdrive gauge maximum"), "{found:#?}");
     t.app.save();
@@ -357,6 +373,65 @@ fn an_overdrive_mode_gets_its_count_back() {
     assert_eq!(healer(&t), (0, true));
     t.click_start("Healer");
     assert_eq!(healer(&t), (80, false));
+}
+
+/// Picking a mode learns it, and going back to the one before restores the save. So does undo.
+#[test]
+fn picking_an_overdrive_mode_learns_it() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let old = tables::OVERDRIVE_MODES.iter().find(|e| e.id() == edit::overdrive_mode(&start, 0).unwrap()).unwrap().name;
+    let state = |t: &Test| (edit::overdrive_mode(t.app.opened(), 0).unwrap(), t.app.opened().uint(22130, 2).unwrap(), t.app.opened().bit(22164, 3).unwrap());
+    pick_mode(&mut t, "Healer");
+    assert_eq!(state(&t), (3, 0, true));
+    let picked = t.app.opened().clone();
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    // Undo and redo take what is remembered along.
+    t.undo();
+    assert!(t.app.opened().bytes() == picked.bytes());
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    t.undo();
+    t.undo();
+    assert!(t.app.opened().bytes() == start.bytes());
+}
+
+/// Advanced Override offers the party the modes nobody learns, and an aeon nothing.
+#[test]
+fn advanced_override_offers_every_overdrive_mode() {
+    let mut t = Test::new();
+    let start = t.app.opened().clone();
+    let at = mode_box(&mut t);
+    assert!(!offered(&mut t, at).iter().any(|l| l.contains("Aeons Only")));
+    t.app.chars.advanced_override = true;
+    let all = offered(&mut t, at);
+    assert!(all.iter().any(|l| l == "⚠ Aeons Only") && all.iter().any(|l| l == "⚠ Boss") && all.iter().any(|l| l == "Healer"), "{all:?}");
+    pick_mode(&mut t, "⚠ Aeons Only");
+    let s = t.app.opened();
+    assert_eq!((edit::overdrive_mode(s, 0), s.bit(22166, 3), s.uint(22162, 2)), (Ok(19), Ok(true), Ok(65535)));
+    let old = tables::OVERDRIVE_MODES.iter().find(|e| e.id() == edit::overdrive_mode(&start, 0).unwrap()).unwrap().name;
+    pick_mode(&mut t, old);
+    assert!(t.app.opened().bytes() == start.bytes());
+    t.app.chars.ch = edit::FIRST_AEON;
+    assert!(!t.texts().iter().any(|text| text == "Overdrive Mode"));
+}
+
+/// Inside the box beside "Overdrive Mode".
+fn mode_box(t: &mut Test) -> Pos2 {
+    let shapes = t.frame_with_shapes(vec![]).1;
+    texts(&shapes).into_iter().find(|(text, _)| text == "Overdrive Mode").unwrap().1.right_center() + vec2(40.0, 0.0)
+}
+
+fn pick_mode(t: &mut Test, name: &str) {
+    let at = mode_box(t);
+    let before: Vec<_> = t.shown().iter().map(|t| t.id).collect();
+    t.tap(at);
+    // The list is on top of the check boxes with the same names. It may be longer than its window, so search.
+    t.frame(vec![Event::Text(name.trim_start_matches("⚠ ").into())]);
+    t.frame(vec![]);
+    let row = t.shown().into_iter().find(|t| !before.contains(&t.id) && t.label == name).unwrap_or_else(|| panic!("no {name}"));
+    t.tap(row.rect.center());
 }
 
 /// The ↔ between the party slots that can be clicked, from the left.
@@ -505,4 +580,71 @@ fn a_name_changed_elsewhere_stays() {
     t.app.change(|s| misc::set_character_name(s, 0, "Jecht"));
     t.app.save();
     assert_eq!(name(&t), "Jecht");
+}
+
+/// A gauge with an edited maximum can be filled without Advanced Override, and goes no higher.
+#[test]
+fn an_edited_gauge_can_be_filled() {
+    let mut t = Test::new();
+    t.app.change(|s| edit::write_gauge_max(s, 0, 200));
+    assert!(!t.app.chars.advanced_override);
+    for (typed, want) in [("150", 150), ("200", 200), ("7", 7), ("255", 200)] {
+        // The field is right before its maximum.
+        let maximum = t.places("/ 200")[0];
+        let before = |t: &&Target| t.rect.y_range().contains(maximum.center().y) && t.rect.right() <= maximum.left();
+        let field = t.shown().iter().filter(before).max_by(|a, b| a.rect.right().total_cmp(&b.rect.right())).unwrap().rect.center();
+        t.tap(field);
+        t.frame([vec![Event::Text(typed.into())], key(Modifiers::NONE, Key::Enter).into()].concat());
+        assert_eq!(edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE, 0), Ok(want), "typed {typed}");
+    }
+    assert_eq!(edit::read_stat(t.app.opened(), &edit::OVERDRIVE_GAUGE_MAX, 0), Ok(200));
+    assert!(!t.app.chars.advanced_override);
+}
+
+/// Every kind of line the hover text of a total can have.
+#[test]
+fn the_total_explains_the_gear_bonus() {
+    let total = |base, nodes, percent, limit| stat_caps::Total { base, nodes, percent, limit };
+    let gear = |abilities: &[&'static str], percent| stat_caps::GearBonus { abilities: abilities.to_vec(), percent };
+    let tip = |s: &edit::Stat, t: stat_caps::Total, g: Option<stat_caps::GearBonus>| total_tip(s, &t, g.as_ref());
+
+    assert_eq!(tip(&edit::BASE_HP, total(1000, 200, 15, 9999), Some(gear(&["HP +5%", "HP +10%"], 15))), "\
+        Base 1,000 + 200 from the sphere grid = 1,200\n\
+        Gear: HP +5%, HP +10% = 15% of 1,200 = 180\n\
+        Total: 1,200 + 180 = 1,380");
+    assert_eq!(tip(&edit::BASE_HP, total(9000, 600, 10, 9999), Some(gear(&["HP +10%"], 10))).lines().last(), Some("The game stops at 9,999 without Break HP Limit armor."));
+    assert_eq!(tip(&edit::BASE_HP, total(90_000, 9000, 10, 99_999), Some(gear(&["HP +10%"], 10))).lines().last(), Some("The game stops at 99,999."));
+
+    let battle = "The game counts this in battle and leaves the stat as it is, so it isn't in the total.";
+    for (stat, ability, what) in [
+        (edit::STRENGTH, "Strength +5%", "more physical damage dealt"),
+        (edit::MAGIC, "Magic +5%", "more magic damage dealt"),
+        (edit::DEFENSE, "Defense +5%", "less physical damage taken"),
+        (edit::MAGIC_DEFENSE, "Magic Def +5%", "less magic damage taken"),
+    ] {
+        let sum = "Base 20 + 6 from the sphere grid = 26";
+        let with = tip(&stat, total(20, 6, 0, 255), Some(gear(&[ability], 5)));
+        assert_eq!(with, format!("{sum}\nGear: {ability} = 5% {what}\n{battle}"));
+        let without = tip(&stat, total(20, 6, 0, 255), Some(gear(&[], 0)));
+        assert_eq!(without, format!("{sum}\nGear: no {} +% on what they wear", stat.short()));
+        assert_eq!(tip(&stat, total(20, 6, 0, 255), None), sum);
+    }
+}
+
+/// The hover text goes by what the character wears in the open save.
+#[test]
+fn pointing_at_a_total_names_the_worn_gear() {
+    let mut t = Test::new();
+    t.app.change(|s| {
+        let weapon = s.u8(eq::worn_offset(0, false))? as usize;
+        (0..eq::AUTO_ABILITY_SLOTS).try_for_each(|i| eq::set_auto_ability(s, weapon, i, tables::find_name(tables::AUTO_ABILITIES, ["Strength +5%", "Empty"][i.min(1)]).unwrap()))
+    });
+    // The total is at the right of the Strength field.
+    let field = t.beside("Strength");
+    let line = t.places("Strength")[0].center().y;
+    let total = stat_caps::total(t.app.opened(), 0, &edit::STRENGTH, edit::read_stat(t.app.opened(), &edit::STRENGTH, 0).unwrap()).unwrap();
+    let at = t.places(&thousands(total.value())).into_iter().find(|r| r.y_range().contains(line) && r.left() > field.x).unwrap().center();
+    assert!(!t.texts().iter().any(|text| text.contains("more physical damage dealt")));
+    let hover = t.pointing_at(at);
+    assert!(hover.contains("Strength +5%") && hover.contains("more physical damage dealt"), "{hover}");
 }

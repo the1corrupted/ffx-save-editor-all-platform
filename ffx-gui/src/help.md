@@ -124,6 +124,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Mainline characters** get every stat node on the grid, and a base that fills up the rest. On the Standard grid that is 83 Strength, 80,599 HP and 8,659 MP.
 - **Seymour** gets the highest base, and **aeons** get the highest bonus they can use.
 - If you change the grid afterwards, press it again.
+- **Max Base Stats**, under **More**, does it without touching the grid: the base makes up for the nodes the character has now. It leaves sphere levels, AP, the overdrive gauge and enemies defeated alone.
 
 ## Abilities
 
@@ -139,10 +140,12 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **Lulu's Furies** follow her Black Magic, so you can't tick them. Teach her a spell and she gets its Fury. Remove the spell and the Fury goes too. If she has no Black Magic at all, she keeps Fire Fury.
 - If Lulu knows a spell but not its Fury, the editor adds the Fury when you open the save, as the game does. A gray ⚠ shows when she has a Fury without its spell, and **Fix** removes it.
 - **Energy Blast** is Valefor's optional second overdrive.
-- **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle.
+- **Yojimbo** shows his **Compatibility** instead, which helps decide what he does in battle. The **mode** is the answer you gave when he asked what you want of him. **Answered his question** is on once you have answered, even if you didn't hire him. If you turn it off before hiring him, he asks again.
 - The number beside an **overdrive mode** is how many more times its condition must happen in battle before it is learned. **0** means learned. Ticking a mode sets it to 0, and unticking it brings the old number back.
+- Picking an **Overdrive Mode** at the top also learns it, if it wasn't learned yet. Picking another one undoes that and brings the old number back. A mode that was already learned, or that you ticked yourself, stays learned.
+- With **Advanced Override** ticked under **More**, a character's **Overdrive Mode** also offers the modes that the game never gives them, such as **Aeons Only**. They get a yellow ⚠, because what they do for a character is untested.
 - Only modes the character can learn are listed. Aeons always use the same one, so they have no list.
-- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. **Advanced**, below the stats, has the maximum, and **Advanced Override** unlocks it. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
+- A full **overdrive gauge** is 100, or 20 for an aeon. Every save has those maximums, so they are locked. Tick **Advanced Override** under **More** to edit the maximum. The gauge itself can be set up to the maximum shown beside it. An overdrive costs the same 100, or 20 for an aeon. With a **lower** maximum the bar can look full, but the overdrive doesn't happen and the turn is skipped, so it gets a yellow ⚠. In a test, Tidus's overdrives failed at 50 / 50. A **higher** maximum works and gets a gray ⚠: Yuna's overdrive was ready at 100 / 200. **Fix** puts the usual maximum back. After that, a gauge that was low has to fill up again.
 - **Overdrives Charged** counts how often the gauge has filled up in battle, not how often an overdrive was used.
 
 ## Summoning animation
@@ -205,7 +208,6 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
 - **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
-- **Monster Arena** shows how many of each fiend you have caught, up to 10. **Capture all** sets them all to 10. The **Monster Arena** button above the tabs opens a window with more.
 - **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
 - **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.
 - **Get all** under **Battle Commands** teaches every overdrive, except the Furies of spells Lulu doesn't know.
@@ -216,6 +218,7 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 
 For experiments, not for everyday editing. Open **Advanced**, the last page, then **Show them…**. These are the parts of the save that nobody has fully worked out. **Compare** in the Details window can help you find out more.
 
+- **Field** is the value's name in the editor's own code. Point at it to see its offset.
 - **How sure** tells you how much is known about a value: partly understood, a guess, or unknown.
 - **Grayed-out bits** already have a proper field elsewhere in the editor. Change them there.
 - A wrong value could break the save, so use **Save As** and try it on a copy.
@@ -305,7 +308,7 @@ Use the mouse wheel to zoom. Hold the left or middle button and drag to move the
 - **Ticking a creation** unlocks it right away, but you don't get the owner's reward for it.
 - **Beaten** counts towards **Nemesis**, which needs 10 of every fiend and all the other creations beaten.
 - The arena itself reopens in the game, once you bring the owner one of each fiend in the Calm Lands.
-- **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip. He can then make it again.
+- **Fix** shows up if the owner thinks he already made a creation that isn't there to fight, as after a Chapter Skip in older versions of the editor. He can then make it again.
 
 # Chapter Skip
 
@@ -315,8 +318,10 @@ Moves your save to another point in the story, forward or back. **You are here**
 
 ## What a skip does
 
-- **Changes:** where you are, the story, side quests, opened chests, and who is in the party.
-- **Keeps:** stats, sphere grid, equipment, items, gil, play time and names.
+- **Changes:** where you are, the story and who is in the party. Everything the game remembers about places is set as it was at that point too: conversations you have had, rooms and puzzles, opened chests and side quests.
+- **Keeps:** stats, sphere grid, equipment, items, gil, play time, names and everything in the Monster Arena. If the arena hasn't reopened in your save, it stays closed until you reopen it in the game.
+- **Anima, Yojimbo and the Magus Sisters** stay as they are too. If you have them, you keep them. If not, you can still get them in the game, once the story lets you.
+- **Temple treasures for Anima** and the seal at Baaj Temple also stay. To count them as found, tick them under **Side Quests** on the **Misc / Flags** tab.
 - **Adds:** key items and Al Bhed primers you would have by then. If you skip back, you keep the ones you have.
 - **Blitzball** is replaced too, unless your save and the point you pick are both after the Luca tournament.
 - **Rikku and Shiva** are called "????" until the story gives their names, so a skip shows or hides them to match. A name you chose yourself stays.

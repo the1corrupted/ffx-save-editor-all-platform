@@ -835,10 +835,22 @@ fn creations(d: &mut Diff) -> Vec<Change> {
     changes
 }
 
+/// Whether Yojimbo's question was answered. Which answer it was is his compatibility mode, listed by itself.
+fn yojimbo_answer(d: &mut Diff) -> Option<Change> {
+    let answer = &schema::YOJIMBO_ANSWER;
+    let (old, new) = d.number(answer.offset, answer.size)?;
+    if (old == 0) != (new == 0) {
+        return Some(Change::has(tr("Yojimbo's question answered"), new != 0));
+    }
+    let mode = &schema::YOJIMBO_MODE;
+    (mode.read(d.before, 0) == mode.read(d.after, 0)).then(|| Change::number(tr(answer.label), old, new))
+}
+
 /// The rest of the Misc / Flags tab. A Fury that changed along with its spell isn't listed.
 fn misc_values(d: &mut Diff) -> Vec<Change> {
     let mut changes: Vec<Change> = misc::GROUPS.iter().filter(|g| g.title != misc::BLITZBALL.title).chain(monsters::ARENA).flat_map(|g| group(d, g)).collect();
     changes.extend(creations(d));
+    changes.extend(yojimbo_answer(d));
     for (i, f) in OVERDRIVES.iter().chain(SPECIAL_ABILITIES).enumerate() {
         if d.bit(f.offset, f.bit) && !overdrives::changed_with_spell(d.before, d.after, i) {
             changes.push(Change::has(tr(f.label), d.after.bit(f.offset, f.bit) == Ok(true)));

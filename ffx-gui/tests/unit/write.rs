@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 pub const NOT_CLICKED: [&str; 10] = ["Save", "Save As…", "Save all", "Export", "Open…", "New ⏷", FROM_A_SAVE, FROM_ANOTHER, "Import players from another save…", details_window::CHOOSE];
 const SPHERE_GRID: &str = "Sphere Grid (";
 /// How the buttons that open the tabs and windows start. A new one belongs here.
-pub const VIEWS: [&str; 11] = ["Characters", "Equipment", "Items", MISC, SPHERE_GRID, "Blitzball", "Chapter Skip", "About", "Help", "Details", WARNINGS];
+pub const VIEWS: [&str; 12] = ["Characters", "Equipment", "Items", MISC, SPHERE_GRID, "Blitzball", "Monster Arena", "Chapter Skip", "About", "Help", "Details", WARNINGS];
 const MISC: &str = "Misc / Flags";
 /// Only there with a save that has any, and tested in `warnings`.
 const WARNINGS: &str = "⚠ ⏷";

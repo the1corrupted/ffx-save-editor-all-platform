@@ -278,8 +278,8 @@ have none, because they depend on the character's maximum.
 
 ### Undo and redo
 
-`ffx-gui/src/history.rs` keeps one copy of the open save, its pending sphere grid changes, the picked language and the remembered
-overdrive mode counts. A step only holds what differs from the state next to it (`patch.rs`): the changed bytes of the save, and the changed
+`ffx-gui/src/history.rs` keeps one copy of the open save, its pending sphere grid changes, the picked language and what
+`overdrive_modes::Counts` remembers. A step only holds what differs from the state next to it (`patch.rs`): the changed bytes of the save, and the changed
 entries of the pending changes. `swap` applies a patch and leaves the way back in it, so the same one undoes and redoes. When the open
 state changes without a step, as saving does, `replace_now` works out the patches on both sides of it again.
 
@@ -534,7 +534,7 @@ Every byte is in `layout`, and every single switch in `misc_flags` and `flags`.
 | 15700-15703, 15752-15755 | battles fought, gil |
 | 15768-15785 | party order, 18 slots, 0xFF = nobody |
 | 15788-15793, 15801-15805, 15811 | overdrives and their commands, one bit each for the whole save (`flags::OVERDRIVES`; whose is whose is in `overdrives`) |
-| 15844, 15848 | Yojimbo's compatibility and its mode |
+| 712, 15844, 15848 | Yojimbo: the answer given to him, his compatibility and its mode |
 | 15852 | Tidus's Overdrive Count |
 | 15856, 15860 | Rikku's successful steals, gil spent on bribes (4 bytes each) |
 | 16140-16363 | inventory item codes, 2 bytes each: index, then 0x20 |
@@ -650,7 +650,8 @@ one that looks made with a cheat device. None of these was edited and then loade
 ### Unmapped values
 
 `ffx_core::unmapped` lists the values no other part of the editor covers; Misc / Flags › Advanced › Unmapped values
-shows them (`ffx-gui/src/unmapped_view.rs`). It takes four clicks and accepting a note to reach one, on purpose.
+shows them (`ffx-gui/src/unmapped_view.rs`), each by its field in [the struct](#the-struct), such as `characters[0].worn_effects_1`, with
+the offset on hover. `layout::path` makes these names from the struct itself, so a renamed field shows its new name. It takes four clicks and accepting a note to reach one, on purpose.
 
 * The list is worked out, not written down: it is every bit that `schema::covered` leaves over. Checksums, editor stamp and language are
   in the schema too, and spare bits of a field belong to it unless it is `shared`. So a new field in `schema.rs` leaves the list by itself. If it
@@ -678,7 +679,8 @@ and ffx-rust for the settings, counters, airship places and Jecht's Spheres, ffx
 * **Stats card:** current HP and MP, overdrive gauge, base stats, sphere levels, AP, kills, poison % and affection, grouped as in `edit::STAT_GROUPS`.
 * **Abilities:** the 85 of the sphere grid, see [Abilities and nodes](#abilities-and-nodes).
 * **Overdrive modes:** those the character can learn, with their counters (`edit::listed_overdrive_modes`). A counter falls to 0, and a mode is
-  learned exactly when it is 0.
+  learned exactly when it is 0. Picking the mode in use learns it, and picking another one takes that back (`Counts::pick`). Advanced Override
+  also offers the ids from 17 on. 17 to 19 have a learned bit, whose counter stays 65535, and 20 to 22 have neither.
 
 ### Party order
 
@@ -766,6 +768,7 @@ Java had no such check. The limits are 255 for Strength to Accuracy, and 9999 HP
   maximum, where Java wrote 99999 and 9999.
 * In the app the nodes wait as pending grid changes while the stats go into the open save. `Pending` keeps the old base stats and current
   HP and MP, so Discard puts those back with the nodes.
+* **Max Base Stats** (`actions::max_base_stats`, under More) goes by the nodes as they are, pending ones too, and changes only the base stats and current HP and MP.
 
 ### Aeons
 
@@ -815,9 +818,12 @@ game, which adds each one.
   A Fury works in battle without its spell: in the Steam version Lulu used Ultima Fury from a save with its bit on (15793.2) and Ultima off,
   so the gray warning is about a mismatch, not about something broken.
 * **Yojimbo** has no overdrive in the list. His card has `misc::YOJIMBO` instead. The compatibility (15844) is 128 until he is hired, or 50 in the PS2 playthrough
-  that hasn't hired him. Its mode (15848) may be the answer given to him (712) minus one, but that isn't confirmed. Answer 3 goes with mode 2 in the developer saves and a PS2 save.
-  Answer 1 with 0, and 2 with 1, are in one PS2 save each, and the save with answer 2 is the one that looks cheated. Before he is hired the mode is 2 in the
-  developer and Steam saves and 0 on the PS2.
+  that hasn't hired him. Its mode (15848) is the answer to his question, counted from 0: "To train as a summoner", "To gain the power to destroy fiends",
+  "To defeat the most powerful of enemies". Picking one makes the script `nagi0600` write 1, 2 or 3 to 712 and pass 0, 1 or 2 to the game's function
+  `btlSetYoujinboType`, and every save with an answer has that number in 15848. One was made to test it, with the second answer: 2 and 1.
+  No answer writes the compatibility in the script. 712 also sets his price: 300,000, 270,000 or 250,000 gil. Before he is answered 712 is 0, and the mode is 2 in
+  the developer and Steam saves and 0 on the PS2. "Answered his question" is 712 not being 0. The script asks again unless 697.7 (no price agreed on) is set, so
+  the checkbox writes that too, but not once he is hired (697.6). An edited answer hasn't been loaded in the game yet.
 
 ## Equipment
 
@@ -956,12 +962,12 @@ Buttons:
 
 ## Misc / Flags
 
-`ffx-gui/src/misc_tab.rs`: gil, battles and play time in a row at the top, then one of eight pages (`Page`) of
-cards, picked on the left: side quests, bosses, Monster Arena, minigames, story and airship, battle commands, records and settings, advanced.
+`ffx-gui/src/misc_tab.rs`: gil, battles and play time in a row at the top, then one of seven pages (`Page`) of
+cards, picked on the left: side quests, bosses, minigames, story and airship, battle commands, records and settings, advanced.
 The cards show the groups in `misc.rs`, and an action's button is on the card it changes. Yojimbo's fields are only on his page of the Characters tab.
 
 * Gil and battles take up to 99,999,999 when typed. A save with more, up to 999,999,999, keeps it, also when it is cloned (`Field::highest`).
-* Buttons: capture all monsters, airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
+* Buttons: airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
   get all overdrives (without the Furies of spells Lulu doesn't know, unlike Java).
 * **Temple Treasures for Anima** (3228.0 to 3228.5) work in the game. In one playthrough the player ticked Djose and Zanarkand in the editor, got the
   other four in the game, and could then get Anima in Baaj Temple.
@@ -987,7 +993,7 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
 
 | Address | Meaning |
 |---|---|
-| 715.3 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
+| 715.3, 698.6 | the arena has reopened. The script then also sets captured numbers 43 and 59 to 10 |
 | 716.0-719.3 | area and species creations made, so the owner doesn't make them again. 719.0 isn't used |
 | 720.0-720.7 | the same for the original creations: Earth Eater, Greater Sphere, Catastrophe, Th'uban, Neslug, Ultima Buster, Shinryu, Nemesis |
 | 17076-17110 | the creations to fight, in the order of the monster files from 276 (Nemesis) on, without the Dark Aeons |
@@ -996,8 +1002,9 @@ The developer saves and the PS2 saves fit: every unlocked creation in them meets
 * **43 and 59 count.** The script wants 4 fiends for Besaid and 10 for Inside Sin, one more each than can be caught.
 * **The fiends of a species** aren't in the script, only how many kinds and how many of each. The lists are our own by the kind of fiend, and
   their lengths match.
-* **Chapter Skip** copies 715 to 720 but not 16972 to 17110, so the owner believes he made creations that can't be fought. `arena::repair` turns
-  their bits off again.
+* **Chapter Skip** leaves all of these as they are. Up to 0.2 it copied 715 to 720 but not 16972 to 17110, so the owner believed he had made
+  creations that can't be fought. `arena::repair` turns their bits off again in such a save.
+* **New Game+** clears 698.6 and 715 to 720 and keeps the rest.
 * **Nemesis** is the same two bits as "Nemesis Disabled" on the Bosses page.
 
 ## Sphere grid
@@ -1270,15 +1277,28 @@ Written by a skip:
 |-------|------|
 | 5-11, 24-25, 30 | load screen, including the place name |
 | 64-107, 220-251, 256-555 | location: room (250), entrance (248), the previous ones |
-| 556-4651 | story progress (3116), story, area, chest and side quest flags |
+| 556-4651 | story progress (3116), story, area, chest and side quest flags, except 715-720 (see [Monster Arena](#monster-arena)) and what `chapter::keep` puts back, see below |
 | 4652-7211 | blitzball; kept if both saves are at story 610 or later |
 | 15768-15787 | party order |
-| 22072 + 148 per character | who has joined |
+| 22072 + 148 per character | who has joined, except Anima, Yojimbo and the Magus Sisters |
 | 25604, 25704 | Rikku's and Shiva's names, see below |
 
 15696-15699 and 17612-17627 (primers, key items) are the bits of both saves combined. Everything else
 stays, including affection (108-219) and play time (252-255). Story rewards that change equipment or
 items, such as the upgrades to Tidus's Brotherhood, are not added.
+
+The event scripts of all 397 rooms keep what they remember (conversations, rooms, puzzles, chests) in 256-4651, or in the blitzball
+part, so a skip covers all of it. `chapter::keep` puts back the exceptions, which are the player's:
+
+* the Monster Arena
+* Anima, Yojimbo and the Magus Sisters: that they have joined, 3259.0 to 3259.2, and what the scripts test before they can be had. For
+  Yojimbo that is 697.6 (hired, so his chamber is empty), 697.7 (asked and turned down) and 712 (the answer given). For the sisters it
+  is 832.4 and 832.5, the seals the Blossom Crown and the Flower Scepter open.
+* the temple treasures for Anima.
+
+The bits of a treasure are what its room checks before it shows the chest, except in Bevelle, where the room doesn't check. Tested in the
+game: with the missing Zanarkand treasure ticked in the editor, Anima could be had at Baaj Temple. New Game+ clears all
+three.
 
 Names stay, with two exceptions. In the developer saves Rikku is "????" up to point 4 (story 74) and has her
 name from 5 (story 100). Shiva is "????" up to 57 (story 1504) and has hers from 58 (story 1545). The other 16
@@ -1474,7 +1494,7 @@ The Java editor's number for each action, for finding it in the Java source:
 | Max Stats: one character, everyone | 44, 7 |
 | Only Tidus In Party (Java: Remove From Party) | 6 |
 | Get All Key Items, Get 99 of Every Item | 0, 5 |
-| Monster Arena: Capture all | 21 |
+| Monster Arena: Catch 10 of every fiend | 21 |
 | Airship Destinations: Unlock extra | 18 |
 | Luca Sphere Theater: Get all | 25 |
 | Lightning Dodging: Get all prizes | 9 |

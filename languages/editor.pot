@@ -661,6 +661,10 @@ msgstr ""
 msgid "{creation} beaten"
 msgstr ""
 
+#: ffx-core/src/changes.rs
+msgid "Yojimbo's question answered"
+msgstr ""
+
 #: ffx-core/src/chapter.rs
 #, python-brace-format
 msgid "Still named \"????\": {names}. The default name isn't known for this save's language ({language})."
@@ -1365,7 +1369,7 @@ msgstr ""
 
 #: ffx-gui/src/arena_window.rs
 #, python-brace-format
-msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip can cause this. After Fix, he can create them again."
+msgid "The arena's owner counts these as done, but they aren't on the list to fight, so they would never come up: {names}. Chapter Skip did this in older versions of the editor. After Fix, he can create them again."
 msgstr ""
 
 #: ffx-gui/src/arena_window.rs
@@ -1990,11 +1994,11 @@ msgid "A guess from the save's story progress, room and flags: the last chapter 
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Changes: place, story progress, story and side quest flags, opened chests, party and who has joined. Al Bhed primers and key items are added."
+msgid "Set to match that point: place, story, conversations, rooms and puzzles, opened chests, side quests, party and who has joined. Al Bhed primers and key items are added. You don't get what was in the chests."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
-msgid "Keeps: stats, sphere grid, equipment, items, gil, play time and names. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
+msgid "Keeps: stats, sphere grid, equipment, items, gil, play time, names, the Monster Arena, the optional aeons (Anima, Yojimbo, Magus Sisters) and the temple treasures for Anima. Rikku and Shiva are \"????\" until the story names them, unless you renamed them. If you skip ahead, you can choose what to add."
 msgstr ""
 
 #: ffx-gui/src/chapter_window.rs
@@ -2187,12 +2191,11 @@ msgid "You already have enough."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid ""
-"Brings HP to 99999, MP to 9999 and the other stats to 255.\n"
-"Mainline characters: unlocks every stat node on their sphere grid, then sets each base stat to what is still missing, so a base stat below the maximum is normal.\n"
-"Seymour has no sphere grid, so his base stats get the maximum itself. Aeons get just enough Aeon's Soul bonus to reach it, counting Yuna's stats as they are now.\n"
-"Without Break HP Limit or Break MP Limit armor, the game stops at 9999 HP and 999 MP, and a gray ⚠ says so. Current HP and MP are filled to what the character can have with the armor they wear.\n"
-"Also sets sphere level 99 / 101, enemies defeated 10000 and AP 0, and fills the overdrive gauge (100, aeons 20)."
+msgid "Activates all stat-based sphere grids for characters with sphere grids"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Maxes the base stats without touching the sphere grid"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2267,6 +2270,10 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Cindy, Sandy and Mindy are summoned together, so they share this one."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "The game never gives this mode to a character. What it does for one is untested, so use it at your own risk."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2395,6 +2402,14 @@ msgid "Overdrive Mode"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Picking a mode also learns it. Picking another one undoes that."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Not for this character"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Max Stats"
 msgstr ""
 
@@ -2403,11 +2418,21 @@ msgid "More"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
+msgid "Max Base Stats"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
 msgid "Remove All Abilities"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Stoic to Loner"
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+#: ffx-gui/src/equipment.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced Override"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2482,19 +2507,11 @@ msgid "SPHERE GRID + BASE = TOTAL"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-msgid "Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override lets you change it."
+msgid "Lets you edit values that are normally locked, such as the overdrive gauge's maximum, and pick any overdrive mode"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
-#: ffx-gui/src/misc_tab.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced"
-msgstr ""
-
-#: ffx-gui/src/characters.rs
-#: ffx-gui/src/equipment.rs
-#: ffx-gui/src/sphere_window.rs
-msgid "Advanced Override"
+msgid "Every save has 100 here, or 20 for an aeon. An overdrive costs that much, so with a lower maximum it fails and the turn is skipped. A higher one works. Advanced Override, under More, lets you change it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -2513,6 +2530,14 @@ msgstr ""
 
 #: ffx-gui/src/characters.rs
 msgid "Helps decide what he does in battle. It starts at 128."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "On once he has asked what you want of him and you chose an answer, hired or not. The mode is that answer."
+msgstr ""
+
+#: ffx-gui/src/characters.rs
+msgid "Answered his question"
 msgstr ""
 
 #: ffx-gui/src/characters.rs
@@ -3567,6 +3592,11 @@ msgid "Records & Settings"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
+#: ffx-gui/src/sphere_window.rs
+msgid "Advanced"
+msgstr ""
+
+#: ffx-gui/src/misc_tab.rs
 msgid "Hours:minutes:seconds"
 msgstr ""
 
@@ -3605,20 +3635,6 @@ msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
 msgid "Other Bosses"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-#, python-brace-format
-msgid "(up to {n} of each)"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Captures"
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-#, python-brace-format
-msgid "{place} ({done} of {n})"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
@@ -4572,7 +4588,7 @@ msgid "Hide values that are 0"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
-msgid "Address"
+msgid "Field"
 msgstr ""
 
 #: ffx-gui/src/unmapped_view.rs
@@ -5412,6 +5428,21 @@ msgid "Yojimbo Compatibility Mode"
 msgstr ""
 
 #: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "1: To train as a summoner"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "2: To gain the power to destroy fiends"
+msgstr ""
+
+#: ffx-core/src/misc.rs
+#: ffx-core/src/blitzball.rs
+msgid "3: To defeat the most powerful of enemies"
+msgstr ""
+
+#: ffx-core/src/misc.rs
 msgid "Location"
 msgstr ""
 
@@ -5960,10 +5991,6 @@ msgid "Level 3: Board Airship"
 msgstr ""
 
 #: ffx-core/src/actions.rs
-msgid "Capture all"
-msgstr ""
-
-#: ffx-core/src/actions.rs
 msgid "Unlock extra"
 msgstr ""
 
@@ -6179,6 +6206,10 @@ msgstr ""
 msgid "New Tournament"
 msgstr ""
 
+#: ffx-core/src/schema.rs
+msgid "Answer given to Yojimbo"
+msgstr ""
+
 #: ffx-core/src/unmapped.rs
 msgid "Places and treasure"
 msgstr ""
@@ -6353,10 +6384,6 @@ msgstr ""
 
 #: ffx-core/src/unmapped.rs
 msgid "Fights with Belgemine"
-msgstr ""
-
-#: ffx-core/src/unmapped.rs
-msgid "Answer given when hiring Yojimbo"
 msgstr ""
 
 #: ffx-core/src/unmapped.rs

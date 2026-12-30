@@ -238,7 +238,7 @@ pub fn catch_for(save: &mut Save, i: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// Creations whose two switches disagree. A chapter skip leaves them like that: the owner thinks he made them already, but they
+/// Creations whose two switches disagree. A chapter skip up to version 0.2 left them like that: the owner thinks he made them already, but they
 /// aren't on the list to fight.
 pub fn half_unlocked(save: &Save) -> Vec<usize> {
     (0..CREATIONS.len()).filter(|&i| CREATIONS[i].unlocked.state(save) == Ok(FlagState::Mixed)).collect()
@@ -261,3 +261,7 @@ pub fn repair(save: &mut Save) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/arena.rs"]
+mod tests;

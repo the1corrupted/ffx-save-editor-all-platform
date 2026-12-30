@@ -175,3 +175,52 @@ fn seymour_can_have_any_hp_and_mp() {
         assert_eq!(too_high(&s, edit::SEYMOUR, stat), None);
     }
 }
+
+/// Give what Tidus wears these abilities, the rest of its slots being empty.
+fn wear(s: &mut Save, armor: bool, names: &[&str]) {
+    let record = s.u8(eq::worn_offset(edit::TIDUS, armor)).unwrap() as usize;
+    for slot in 0..eq::AUTO_ABILITY_SLOTS {
+        eq::set_auto_ability(s, record, slot, auto_ability(names.get(slot).copied().unwrap_or("Empty"))).unwrap();
+    }
+}
+
+#[test]
+fn the_gear_bonus_adds_up_what_is_worn() {
+    let mut s = later();
+    wear(&mut s, false, &["Strength +5%", "Magic +20%", "HP +30%"]);
+    wear(&mut s, true, &["Strength +3%", "Defense +10%", "HP +5%", "HP +10%"]);
+    let bonus = |s: &Save, stat: &Stat| gear_bonus(s, edit::TIDUS, stat);
+    let of = |abilities: &[&'static str], percent| Some(GearBonus { abilities: abilities.to_vec(), percent });
+    let mut strength = bonus(&s, &edit::STRENGTH).unwrap();
+    strength.abilities.sort();
+    assert_eq!(Some(strength), of(&["Strength +3%", "Strength +5%"], 8), "weapon and armor");
+    assert_eq!(bonus(&s, &edit::MAGIC), of(&["Magic +20%"], 20));
+    assert_eq!(bonus(&s, &edit::DEFENSE), of(&["Defense +10%"], 10));
+    assert_eq!(bonus(&s, &edit::MAGIC_DEFENSE), of(&[], 0));
+    assert_eq!(bonus(&s, &BASE_HP), of(&["HP +5%", "HP +10%"], 15), "only on armor");
+    // No ability raises these, and the aeons' gear has none of them.
+    assert_eq!(bonus(&s, stat("Agility")), None);
+    assert_eq!(bonus(&s, &CURRENT_HP), None);
+    assert_eq!(gear_bonus(&s, edit::FIRST_AEON, &edit::STRENGTH), None);
+    // What nobody wears doesn't count.
+    let armor = s.u8(eq::worn_offset(edit::TIDUS, true)).unwrap() as usize;
+    eq::set_equipped_on(&mut s, armor, edit::NOBODY).unwrap();
+    assert_eq!(bonus(&s, &edit::STRENGTH), of(&["Strength +5%"], 5));
+    assert_eq!(bonus(&s, &BASE_HP), of(&[], 0));
+}
+
+/// Only HP and MP change with the gear. The other bonuses count in battle.
+#[test]
+fn only_hp_and_mp_have_the_gear_in_the_total() {
+    let mut s = later();
+    wear(&mut s, false, &["Strength +20%"]);
+    wear(&mut s, true, &["HP +10%", "MP +20%", "Strength +20%"]);
+    let of = |st: &Stat, base| total(&s, edit::TIDUS, st, base).unwrap();
+    let hp = of(&BASE_HP, 1000);
+    assert_eq!((hp.without_gear(), hp.from_gear()), (1000 + hp.nodes, (1000 + hp.nodes) / 10));
+    assert_eq!(hp.value(), hp.without_gear() + hp.from_gear());
+    let mp = of(&BASE_MP, 100);
+    assert_eq!(mp.from_gear(), (100 + mp.nodes) / 5);
+    let strength = of(&edit::STRENGTH, 50);
+    assert_eq!((strength.from_gear(), strength.value()), (0, 56));
+}

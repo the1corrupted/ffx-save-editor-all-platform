@@ -70,3 +70,24 @@ fn oaka_donation_is_a_float() {
     assert_eq!(&s.bytes()[3168..3172], &1001f32.to_le_bytes());
     assert_eq!(f.read(&s).unwrap(), 1001);
 }
+
+#[test]
+fn yojimbos_answer_goes_with_his_mode() {
+    let mode = &YOJIMBO.fields[1];
+    let mut s = early();
+    let before = s.clone();
+    assert!(!yojimbo_answered(&s));
+    mode.write(&mut s, 1).unwrap();
+    assert_eq!(s.bytes()[712], 0, "the mode alone answers nothing");
+    set_yojimbo_answered(&mut s, true).unwrap();
+    assert_eq!((s.bytes()[712], YOJIMBO_TURNED_DOWN.is_on(&s)), (2, Ok(true)));
+    mode.write(&mut s, 2).unwrap();
+    assert_eq!(s.bytes()[712], 3);
+    set_yojimbo_answered(&mut s, false).unwrap();
+    assert!(s.bytes() == before.bytes());
+
+    // Once he is hired, the scene in his chamber is over.
+    YOJIMBO_HIRED.write(&mut s, true).unwrap();
+    set_yojimbo_answered(&mut s, true).unwrap();
+    assert_eq!(YOJIMBO_TURNED_DOWN.is_on(&s), Ok(false));
+}

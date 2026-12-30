@@ -45,7 +45,7 @@ fn text_has_three_sizes_and_no_colored_italics() {
         // Gives pending sphere grid nodes, unsaved changes and warnings, all of them in color.
         characters::max_stats(&mut t.app.session.as_mut().unwrap().opened.save, &mut t.app.sphere.pending, &[0]);
         t.click_start(view);
-        for page in ["", "Teams", "League & Prizes", "Tournament", "Bosses", "Monster Arena", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
+        for page in ["", "Creations", "Teams", "League & Prizes", "Tournament", "Bosses", "Minigames", "Story & Airship", "Battle Commands", "Records & Settings"] {
             if !page.is_empty() {
                 let Some(at) = t.shown().iter().find(|t| t.label.starts_with(page)).map(|t| t.rect.center()) else { continue };
                 t.tap(at);

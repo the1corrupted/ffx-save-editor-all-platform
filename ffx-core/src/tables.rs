@@ -448,7 +448,8 @@ pub static CACTUAR_QUEST_STATUS: &[Entry] = &[
 
 /// Yojimbo compatibility mode. (Java line 2429, 3 entries)
 pub static YOJIMBO_MODES: &[Entry] = &[
-    Entry::new("1", &[0]), Entry::new("2", &[1]), Entry::new("3", &[2]),
+    Entry::new("1: To train as a summoner", &[0]), Entry::new("2: To gain the power to destroy fiends", &[1]),
+    Entry::new("3: To defeat the most powerful of enemies", &[2]),
 ];
 
 /// All equipment Tidus can hold, weapons and armor (two byte codes) (Java line 1034, 171 entries)

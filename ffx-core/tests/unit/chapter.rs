@@ -117,7 +117,9 @@ fn the_built_in_table_is_complete() {
         let mut s = early();
         c.apply(&mut s);
         assert_eq!(closest(&all, &s), Some(i));
-        assert!(s.bytes()[FLAGS] == c.save.bytes()[FLAGS]);
+        let mut want = c.save.clone();
+        keep(&mut want, &early()); // the arena and the temple treasures stay the player's
+        assert!(s.bytes()[FLAGS] == want.bytes()[FLAGS]);
     }
 }
 
