@@ -15,9 +15,9 @@ fn menu_headings_are_drawn_twice_a_pixel_apart() {
     for scale in [1.0, 1.25, 1.5, 2.0] {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(scale);
-        let menu = || draw(&ctx, vec2(400.0, 100.0), vec![], |ui| menu_heading(ui, "New game"));
-        menu();
-        let at: Vec<f32> = menu().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
+        let heading = || draw(&ctx, vec2(200.0, 100.0), vec![], |ui| menu_heading(ui, "New game"));
+        heading();
+        let at: Vec<f32> = heading().shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.pos.x * scale) } else { None }).collect();
         assert_eq!(at.len(), 2, "at {scale}");
         let apart = at[1] - at[0];
         assert!(apart > 0.99 && (apart - apart.round()).abs() < 0.01, "{apart} pixels at {scale}");
