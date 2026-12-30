@@ -582,7 +582,7 @@ impl Fix {
             Fix::AttackAndCritical => tr("Sets an Attack Power that isn't normally in the game to 16, and such a Critical Hit +% to 3, on every item listed.").into(),
             Fix::RiskyAttack => tr("Sets Attack Power to 16 on every item listed.").into(),
             Fix::DamageFormula => tr("Sets the damage formula to Normal on every item listed.").into(),
-            Fix::Celestials => tr("Turns on the flags each weapon should have: found, crest used, or crest and sigil used. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon.").into(),
+            Fix::Celestials => tr("Turns on the flags each weapon should have: found, crest used, or crest and sigil used. Adds the crests and sigils used to the key items. The weapons stay as they are. The game then won't let you use those crests and sigils again, and using a crest there can also power up an aeon.").into(),
             Fix::ZeroAbilities => tr("Sets these slots to Empty on every item listed.").into(),
             Fix::RepeatedMembers => tr("Keeps each character's first slot and empties the later ones.").into(),
             Fix::MisplacedAbilities => tr("Puts each ability back on its node, for everyone who knows it. Nodes that had one by mistake get what the game has there.").into(),

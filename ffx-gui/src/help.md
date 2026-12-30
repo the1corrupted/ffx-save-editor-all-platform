@@ -209,6 +209,13 @@ Gil, battles fought and play time are at the top of every page. Pick a page in t
 
 - A **half-ticked box** stands for several settings, and only some of them are on. Click it to turn them all on.
 - A box with a **+** changes other things too. Point at the **+** to see which.
+- **Some values change together**, as they do in the game:
+  - **Celestial Weapons:** ticking a step also ticks the ones before it and adds the crest or sigil to your key items. Unticking a step also unticks the ones after it, and the key items stay.
+  - **Optional Aeons:** ticking one enables them, and unticking one sets their **Activation** to **Inactivated**. It works the other way around too, and the Magus Sisters always go together.
+  - **Lightning Dodging:** a prize you have taken is also earned. The total dodges can't be lower than the consecutive ones.
+  - **Chocobo Training:** entering a best time ticks **Complete** if it is good enough: at most 12.8 seconds for Wobbly, 16.8 for Dodger and 18.5 for Hyper Dodger. A slower one unticks it. For Catcher you only have to beat the trainer, so any time counts.
+  - **Jecht's Spheres:** the number found is counted from the boxes.
+  - **Tidus Overdrive Count**, under **Records & Settings**: reaching 10, 30 or 80 teaches Slice & Dice, Energy Rain or Blitz Ace. Ticking one of them raises the count to match, and unticking it lowers the count to just below.
 - **Buttons** beside a card's title, such as **Get all**, change that card right away. Use **Undo** to take it back.
 - **Collect Again**, under **Side Quests**, brings back the Sandragoras on Bikanel Island or the treasure in the Omega Ruins.
 - **Luca Sphere Theater** is the number of music and movie spheres you own. They unlock in a fixed order, so you can't pick single ones.

@@ -576,7 +576,8 @@ pub fn overdrive_checkbox(ui: &mut Ui, save: &mut Save, shown: &Save, saved: &Sa
     if overdrives::must_stay(save, i) {
         return always_on(ui, f, &owner);
     }
-    if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{}", bit_tip(f.offset, f.bit))) {
+    let uses = overdrives::uses_needed(i).map_or(String::new(), |n| format!("{}\n", tr!("Learned after {n} uses. Tidus's Overdrive Count under Misc / Flags, Records & Settings changes with this.", n)));
+    if let Some(v) = checkbox_with_tip(ui, tr(f.label), on, format!("{owner}{uses}{}", bit_tip(f.offset, f.bit))) {
         overdrives::set_on(save, f, v).ok();
     }
 }
@@ -628,6 +629,11 @@ pub fn multi_flag(ui: &mut Ui, save: &mut Save, f: &MultiFlag) {
     multi_flag_as(ui, save, f, tr(f.label));
 }
 
+/// The mark beside something that changes other values too.
+pub fn also_changes(ui: &mut Ui, note: &str) {
+    ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
+}
+
 /// `multi_flag` with another label, for where a heading says the rest. The full one is in the hover text.
 pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
     let Ok(state) = f.state(save) else { return };
@@ -652,8 +658,8 @@ pub fn multi_flag_as(ui: &mut Ui, save: &mut Save, f: &MultiFlag, label: &str) {
     ui.horizontal(|ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, label).indeterminate(state == FlagState::Mixed));
         let r = r.on_hover_text(tip.join("\n"));
-        if let Some(note) = f.side_effect.map(SideEffect::note) {
-            ui.label(RichText::new("+").color(ACCENT)).on_hover_text(note);
+        if let Some(effect) = f.side_effect.filter(|e| !e.is_beside()) {
+            also_changes(ui, effect.note());
         }
         if r.changed() {
             f.write(save, on).ok();

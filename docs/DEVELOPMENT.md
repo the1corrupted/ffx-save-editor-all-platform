@@ -621,6 +621,7 @@ one that looks made with a cheat device. None of these was edited and then loade
 |---|---|---|
 | 5798-5810 | blitzball league: wins, losses and round | PS2 saves, see [Editable values](#editable-values) |
 | 3260 | Jecht's Spheres: bit 7 Macalania, 6 Gagazet, 1 Thunder Plains, 4 Luca | 56, 91, 95, 105 |
+| 3263 | how many of Jecht's Spheres were found: the bits on in 3260 and 3261.0, in all 181 saves checked | 56, 91, 95, 105; 9 with all nine bits in PS2 saves |
 | 3264 | bit 0 Summoner's Soul, 1 Aeon's Soul, along with the key items | 48, 82 |
 | 3265 | airship's list: bit 3 Highbridge, 0 Baaj, 1 Sin | 103, 104, 105 (Sin goes off at 106) |
 | 16972 on | captured monsters go by the arena number in the monster data at +0x78 (FFX-RNG-tracker), not by file number | 85, 86: exactly the nine Calm Lands fiends |
@@ -662,8 +663,8 @@ the offset on hover. `layout::path` makes these names from the struct itself, so
   a chapter skip writes, the note says at which chapter they first change.
 * If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
 * A bit or value becomes a normal field only if several saves and another source agree on it. If there is one source, it stays
-  here and its note says "probably". So some lists are split: `misc::JECHT_SPHERES` has four places and the note on
-  3260 has the others.
+  here and its note says "probably". An exception is `misc::JECHT_SPHERES`: saves show that its nine bits are the nine spheres, but the
+  places of five (3260.0 Besaid, .2 Moonflow, .3 Mi'ihen, .5 S.S. Liki and 3261.0 Mushroom Rock Road) come from FFXDataParser alone. The card says so.
 * None of the values has been edited and then tested in the game.
 
 Most of what is known came from comparing the developer saves in story order, and later Steam saves. When a value first changes, the room and
@@ -988,6 +989,30 @@ These carry a `+`. They write what Java's `ConditionalCheckboxPanel` does:
 | Catcher Chocobo Complete | the same value to 741.0 |
 | Dark Ifrit Defeated | ticked: clears the rest of byte 3274 |
 | Dark Magus Sisters Defeated | unticked: clears all of byte 3280 |
+
+### Values that change together
+
+These links aren't from Java. Before adding them, the pairs were compared in 181 saves: the 110 developer saves and players' saves, some of
+them edited. The code is where the value is written, so buttons, Clone and the warnings' fixes follow the links too. No link was tried in the game.
+
+| Changed | Goes along | In the saves |
+|---|---|---|
+| a celestial weapon's step (3193, 3244, 3245) | ticked: the earlier steps and the key items of the crest and sigil used; unticked: the later steps | always in order, and a crest or sigil used is always held |
+| Anima, Yojimbo or Magus Sisters obtained (3259.0-2) | ticked: those with activation 0 are enabled; unticked: activation 0. `actions::set_activation` does the reverse, for all three sisters at once | obtained goes with an activation other than 0 in all, and the sisters are equal |
+| lightning prize taken (1090), or earned (1076) | taken on: earned on; earned off: taken off | no prize is taken but not earned |
+| dodges in a row (1088) | the total (1086) is raised to it, and can't be set lower | never lower |
+| a chocobo training's best time (724-735) | Complete is on if the time passes, off if it is slower, and stays as it is for 0 | a time always goes with Complete, and all of them pass. Catcher can be complete with 0 |
+| Tidus's overdrive count (15852) | from 10, 30 and 80 on: Slice & Dice, Energy Rain, Blitz Ace. A lower count takes none away | 169. The other 12 have fewer than 10 uses and every overdrive, which is an edit |
+| one of these three overdrives | ticked: the count is at least 10, 30 or 80; unticked: at most one less | |
+| Jecht's Spheres | their number (3263) is written when saving (`actions::sync_copies`) | always equal |
+
+**Chocobo training.** The event script of the Calm Lands (`nagi0000`, PS2 version) sets the times to beat: 0:12.8 for Wobbly, 0:16.8 for Dodger and
+0:18.5 for Hyper Dodger, and equal is enough. It works a time out as minutes, seconds times 10, plus the third byte, so that one is tenths of a
+second, not hundredths as the Java editor had it. Catcher Chocobo compares Tidus's time with the trainer's instead. The best in all saves are 12.1,
+13.9, 14.4 and 17.7, the slowest 12.7, 15.6 and 17.0.
+
+Left alone: a blitzball player's level and experience, as the experience most levels take isn't known, and Auron's overdrives by Jecht's
+Spheres, as guides and saves disagree.
 
 ## Monster Arena
 
