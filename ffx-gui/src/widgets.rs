@@ -602,9 +602,21 @@ pub fn review(ui: &mut Ui, why: &str) {
     ui.label(RichText::new("⚠").color(REVIEW)).on_hover_help(why);
 }
 
-/// A small (?) that shows what the thing beside it does, only while the pointer is on it.
+/// A small question mark in a circle, for a hover text about the thing beside it. Unicode has no such character, so it is drawn.
+pub fn question_mark(ui: &mut Ui) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(egui::Vec2::splat(QUESTION_MARK), egui::Sense::hover());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, "?"));
+    ui.painter().circle_stroke(rect.center(), QUESTION_MARK / 2.0 - 0.5, egui::Stroke::new(1.0_f32, MUTED));
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "?", egui::TextStyle::Small.resolve(ui.style()), MUTED);
+    r
+}
+
+/// How wide `question_mark` is.
+const QUESTION_MARK: f32 = 15.0;
+
+/// A `question_mark` that shows what the thing beside it does, only while the pointer is on it.
 pub fn explain(ui: &mut Ui, about: &str) {
-    ui.label(RichText::new("(?)").color(MUTED)).on_hover_help(about);
+    question_mark(ui).on_hover_help(about);
 }
 
 /// Where a single bit is.

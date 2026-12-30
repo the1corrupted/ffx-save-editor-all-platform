@@ -2255,7 +2255,7 @@ msgstr ""
 #: ffx-gui/src/characters.rs
 msgid ""
 "The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\n"
-"The base follows changes to Yuna. Point at a (?) to see how. Advanced Override lets you edit it."
+"The base follows changes to Yuna. Point at the question mark beside a stat to see how. Advanced Override lets you edit it."
 msgstr ""
 
 #: ffx-gui/src/characters.rs

@@ -86,7 +86,7 @@ You edit the number in the box. The numbers around it show how the total adds up
 
 - **Mainline characters:** sphere grid + base = total. The sphere grid part comes from the nodes they have unlocked.
 - **Seymour:** the same, but his sphere grid part is always 0.
-- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them. Point at the **(?)** beside a stat to see how the game works it out, with your save's numbers: a percentage of Yuna's own stat, plus a share of all her stats added up. Luck is simply hers. **Advanced Override** under **More** lets you edit the base. What you type goes into the save as it is and leaves the bonus alone. The bonus itself can always be edited. The more battles you have fought, up to 600, the higher the minimum an aeon gets even if Yuna is weak.
+- **Aeons:** base + Aeon's Soul bonus = total. The base comes from Yuna's stats and the number of battles fought, so it changes when Yuna does. HP +% and MP +% on her armor don't count for them. Point at the question mark beside a stat to see how the game works it out, with your save's numbers: a percentage of Yuna's own stat, plus a share of all her stats added up. Luck is simply hers. **Advanced Override** under **More** lets you edit the base. What you type goes into the save as it is and leaves the bonus alone. The bonus itself can always be edited. The more battles you have fought, up to 600, the higher the minimum an aeon gets even if Yuna is weak.
 
 The game doesn't count anything above these totals:
 
@@ -182,7 +182,7 @@ A gray ⚠ means at least one use of Aeon's Soul does nothing, because the total
 - **A weapon in use** can't be taken off or given away, because everyone always has one. Equip another weapon on that character first. Worn armor does come off when you give it to someone else.
 - **Some names appear twice** in the game's list, such as Buckler. They show their code so that you can tell them apart.
 - **Capacity** is the number of ability slots. It grows when you add an ability, and can't go below the number of abilities on the item.
-- **(?)** beside an ability shows what it does when you point at it.
+- **The question mark** beside an ability shows what it does when you point at it.
 - **Show all abilities** also offers weapon abilities for armor, and armor abilities for weapons.
 - **The same ability twice** on one item isn't possible, so the lists leave out what it already has. If a save has one like that, **Fix** in the ⚠ list keeps the first and empties the other slot.
 - **Delete** empties the selected slot. Worn armor comes off first, but a weapon in use can't be deleted. Neither can the gear of Seymour, the aeons and the Magus Sisters. **Undo** brings the item back.

@@ -688,7 +688,7 @@ fn overdrive_modes_explain_themselves_on_hover() {
     assert!(t.pointing_at(row).contains(healer));
 }
 
-/// The (?) beside each base stat of an aeon shows the formula with the numbers of the save, for each kind of stat.
+/// The question mark beside each base stat of an aeon shows the formula with the numbers of the save, for each kind of stat.
 #[test]
 fn an_aeons_base_explains_itself() {
     let mut t = Test::new();
@@ -702,7 +702,7 @@ fn an_aeons_base_explains_itself() {
         found.sort_by(|a, b| a.left().total_cmp(&b.left()));
         found
     };
-    let marks = t.places("(?)");
+    let marks = t.places("?");
     assert_eq!(marks.len(), edit::BASE_STATS.len());
     let strength = t.places("Strength")[0].center().y;
     let mark = marks.iter().find(|m| m.y_range().contains(strength)).unwrap().center();
@@ -720,7 +720,7 @@ fn an_aeons_base_explains_itself() {
     assert_eq!(bonus(&t), 9, "the bonus is a field without the override");
 
     t.app.chars.advanced_override = true;
-    assert_eq!(t.places("(?)").len(), marks.len());
+    assert_eq!(t.places("?").len(), marks.len());
     let right = t.places("Strength")[0].right();
     let field = on_line(&mut t).iter().find(|r| r.left() > right + 8.0).unwrap().center();
     let hover = t.pointing_at(field);

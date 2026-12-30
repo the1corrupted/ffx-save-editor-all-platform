@@ -34,7 +34,7 @@ const PARTY_SWAP_TIP: &str = msg!("Picking someone from the rest of the party sw
 const PARTY_ADD_TIP: &str = msg!("Lists the mainline characters and Seymour, if they aren't in the party. Picking one adds and enables them.");
 const PARTY_LEAVE_TIP: &str = msg!("A mainline character who leaves the party order is inactivated, and Seymour is disabled. When a slot becomes Nobody, those behind it move up.");
 
-const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at a (?) to see how. Advanced Override lets you edit it.");
+const BONUS_TIP: &str = msg!("The field is what Aeon's Soul has added to this aeon. The total is that plus a base from Yuna's stats and the number of battles.\nThe base follows changes to Yuna. Point at the question mark beside a stat to see how. Advanced Override lets you edit it.");
 const BASE_TIP: &str = msg!("Worked out from Yuna's stats and the number of battles, as the game does when it loads the save.");
 const PARTY_TIP: &str = msg!("The field is the base stat. The total is what the game uses: the base plus the activated sphere grid nodes, up to the game's limit. For HP and MP, the armor they wear counts too. Point at a total to see the sum and what their gear adds.");
 const GRID_TIP: &str = msg!("From this character's activated sphere grid nodes, pending ones included");
@@ -50,7 +50,7 @@ const FIELD_WIDTH: f32 = 51.0;
 const TOTAL_WIDTH: f32 = 41.0;
 /// The base of an aeon is a field with Advanced Override: up to "255", or as wide as the others for HP and MP.
 const SMALL_FIELD_WIDTH: f32 = 34.0;
-/// How much wider the first column is for an aeon, with the (?) and room for that field.
+/// How much wider the first column is for an aeon, with the question mark and room for that field.
 const BASE_EXTRA: f32 = 22.0;
 
 #[derive(Default)]
@@ -456,7 +456,7 @@ fn stat_row(ui: &mut Ui, save: &mut Save, shown: &Save, own: &OwnStats, ch: usiz
                 return;
             }
             ui.spacing_mut().item_spacing.x = 3.0;
-            ui.label(RichText::new("(?)").color(MUTED)).on_hover_help_from(|| base_tip(shown, ch, s));
+            widgets::question_mark(ui).on_hover_help_from(|| base_tip(shown, ch, s));
             if unlocked {
                 base_field(ui, save, shown, own, ch, s);
             } else {
