@@ -108,7 +108,7 @@ Worth knowing about:
 
 ### README screenshots
 
-`docs/screenshots/` holds the README pictures: the four tabs at 1280 x 800, the sphere grid window at 1300 x 900, and the first screen, Blitzball, Chapter Skip and Help windows. They are taken from a release build with the `ffx-core/tests/fixtures/ffx_012` test save open.
+`docs/screenshots/` holds the README pictures: the four tabs at 1280 x 800, the sphere grid window at 1300 x 900, and the first screen, Blitzball, Monster Arena, Chapter Skip and Help windows. They are taken from a release build with the `ffx-core/tests/fixtures/ffx_012` test save open.
 Retake them the same way when the UI changes.
 
 ## Working on the app
@@ -351,8 +351,8 @@ To prepare a release, bump `version` in both crates' `Cargo.toml` and run `cargo
 shows this version. Once that is on `main`, push a version tag:
 
 ```
-git tag v0.2.1
-git push origin v0.2.1
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 Creating the release (with a new tag) on GitHub's website works too. The workflow builds the
@@ -986,6 +986,8 @@ The cards show the groups in `misc.rs`, and an action's button is on the card it
 * Gil and battles take up to 99,999,999 when typed. A save with more, up to 999,999,999, keeps it, also when it is cloned (`Field::highest`).
 * Buttons: airship destinations, Luca theater spheres, lightning prizes, Bikanel and Omega resets, Dark Valefor fix, and
   get all overdrives (without the Furies of spells Lulu doesn't know, unlike Java).
+* **Temple Treasures for Anima** (3228.0 to 3228.5) work in the game. In one playthrough the player ticked Djose and Zanarkand in the editor, got the
+  other four in the game, and could then get Anima in Baaj Temple.
 
 ### Checkboxes with side effects
 

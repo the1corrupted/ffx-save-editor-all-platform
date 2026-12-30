@@ -2,7 +2,7 @@
 
 A save editor for Final Fantasy X from the Final Fantasy X/X-2 HD Remaster, for Windows and Linux.
 
-* Edit characters, aeons, equipment, items, story flags, the sphere grid and blitzball.
+* Edit characters, aeons, equipment, items, story flags, the sphere grid, blitzball and the Monster Arena.
 * Move a save to another point of the story, or start a New Game+.
 * Make a new save, compare two saves, or convert a save for another platform.
 
@@ -10,6 +10,11 @@ A save editor for Final Fantasy X from the Final Fantasy X/X-2 HD Remaster, for 
 
 > [!IMPORTANT]
 > Copy your save somewhere safe before you edit it. See also the [known limits](#known-limits).
+
+## Credits
+
+This editor began as a Rust port of [**FFXED**](https://github.com/gabacode/FFXED), the Java save editor by **fuzzymillipede**.
+**gabacode** recovered and reorganized its source code, which made this project possible.
 
 ## Download
 
@@ -34,32 +39,34 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 
 ## What it can do
 
-| | | | |
-| --- | --- | --- | --- |
-| [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) | [![Sphere grid](docs/screenshots/sphere_grid.png)](docs/screenshots/sphere_grid.png) |
-| [![Blitzball](docs/screenshots/blitzball.png)](docs/screenshots/blitzball.png) | [![Chapter Skip](docs/screenshots/chapter_skip.png)](docs/screenshots/chapter_skip.png) | [![Help window](docs/screenshots/help.png)](docs/screenshots/help.png) | [![First screen](docs/screenshots/first_screen.png)](docs/screenshots/first_screen.png) |
+| | | |
+| --- | --- | --- |
+| [![Equipment tab](docs/screenshots/equipment.png)](docs/screenshots/equipment.png) | [![Items tab](docs/screenshots/items.png)](docs/screenshots/items.png) | [![Misc / Flags tab](docs/screenshots/misc.png)](docs/screenshots/misc.png) |
+| [![Sphere grid](docs/screenshots/sphere_grid.png)](docs/screenshots/sphere_grid.png) | [![Blitzball](docs/screenshots/blitzball.png)](docs/screenshots/blitzball.png) | [![Monster Arena](docs/screenshots/monster_arena.png)](docs/screenshots/monster_arena.png) |
+| [![Chapter Skip](docs/screenshots/chapter_skip.png)](docs/screenshots/chapter_skip.png) | [![Help window](docs/screenshots/help.png)](docs/screenshots/help.png) | [![First screen](docs/screenshots/first_screen.png)](docs/screenshots/first_screen.png) |
 
 ### Edit your save
 
-* **Characters:** names, stats, sphere levels, abilities, overdrives and the party order. Max out the stats with one click.
-* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, and sort it all.
+* **Characters:** names, stats, sphere levels, abilities, overdrives and the party order. Max out the stats with one click, and point at a total to see what gear adds.
+* **Equipment:** every weapon and armor. Add ready-made gear or celestial weapons, delete what you don't need, and sort it all. Point at the question mark beside an ability to see what it does.
 * **Items:** the inventory and key items. Add healing items, spheres and more in bundles, or just what you lack. Get all primers, crests and sigils.
-* **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill empty nodes and move characters.
+* **Sphere grid:** the Original, Standard or Expert grid. Unlock nodes, open locks, fill or clear nodes, and walk or teleport characters.
 * **Blitzball:** players, techniques, teams, the league, prizes and the tournament.
 * **Monster Arena:** captured fiends, and which of the arena's 35 creations are unlocked and beaten.
-* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations.
+* **Misc / Flags:** gil, play time, side quests, bosses, minigames and airship destinations. Values that belong together change together, as in the game.
 
 ### Change where you are
 
-* **Chapter Skip:** go forward or back to one of 110 story points, or to the Omega Ruins. You keep your stats and gear. If
-  your party is behind, the editor can catch it up.
+* **Chapter Skip:** go forward or back to one of 110 story points, or to the Omega Ruins. You keep your stats and gear,
+  your Monster Arena progress and the optional aeons. If your party is behind, the editor can catch it up.
 * **New Game+:** start the story over in a copy of your save, with your stats, gear, items, gil and Al Bhed primers.
 * **Generate me a save:** a new Steam save at Baaj Temple.
 
 ### Stay safe
 
 * **Undo and redo:** they work in every window.
-* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game.
+* **Warnings:** the ⚠ button lists what looks odd in a save, often with a Fix button. Saving asks first if something could cause trouble in the game, or if the file changed since you opened it.
+* **Saving:** if a write fails, for example on a full disk, your save stays whole.
 * **Details:** see your unsaved changes, and compare the save with another one.
 
 ## Known limits
@@ -68,7 +75,7 @@ The Help button in the top bar explains every tab. You can also [read it here](f
 * PS4 saves can be read but not written. Xbox app / PC Game Pass saves can't be read.
 * New Game+ is tested through the opening, not the rest of the story.
 * Aeons in the party are at your own risk. They can miss turns.
-* Blitzball Tech Finds and some values under Misc / Flags haven't been tried in the game.
+* Monster Arena edits, trails on the sphere grid, Blitzball Tech Finds and some values under Misc / Flags haven't been tried in the game.
 * FFX-2 saves aren't supported.
 
 Do you have a real save from Switch, PS3, Vita or PS4? Sharing it would help get that platform verified.
@@ -127,5 +134,4 @@ Original code is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)). Portions 
 FFXED, game data and other third-party material are not covered by that license and
 remain the property of their respective owners. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The editor began as a Rust port of [gabacode/FFXED](https://github.com/gabacode/FFXED), the Java save editor by
-fuzzymillipede, and has mostly been rewritten and extended since. It is an unofficial tool, not affiliated with or endorsed by Square Enix.
+This is an unofficial tool, not affiliated with or endorsed by Square Enix.
