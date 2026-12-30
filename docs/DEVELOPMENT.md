@@ -614,13 +614,13 @@ one that looks made with a cheat device. None of these was edited and then loade
 | 3193 | celestial weapon found: bit 0 Tidus, 1 Yuna, 2 Wakka, 3 Auron, 4 Kimahri, 5 Lulu, 6 Rikku | the chest of each weapon |
 | 3244 | crest used, in party order: bit 0 Tidus, 1 Yuna, 2 Auron, 3 Kimahri, 4 Wakka, 5 Lulu, 6 Rikku | the spring in Macalania Woods, event `mcfr0100` |
 | 3245 | crest and sigil used, in the same order | the same spring |
+| 3260, 3261 | Jecht's Spheres picked up: 3260 bit 0 Besaid, 1 Thunder Plains, 2 Moonflow, 3 Mi'ihen Highroad, 4 Luca, 5 S.S. Liki, 6 Mt. Gagazet, 7 Macalania Woods; 3261 bit 0 Mushroom Rock Road | the room each lies in, in that order: `bsvr0000`, `kami0000`, `genk0600`, `mihn0400`, `lchb1300`, `slik0300`, `mtgz0100`, `mcfr0000`, `kino0500` |
 
 **Shown by comparing saves.** The value changes together with what it stands for. None of these was edited and then loaded.
 
 | Address | Meaning | Seen at developer save, or in a PS2 save where it says so |
 |---|---|---|
 | 5798-5810 | blitzball league: wins, losses and round | PS2 saves, see [Editable values](#editable-values) |
-| 3260 | Jecht's Spheres: bit 7 Macalania, 6 Gagazet, 1 Thunder Plains, 4 Luca | 56, 91, 95, 105 |
 | 3263 | how many of Jecht's Spheres were found: the bits on in 3260 and 3261.0, in all 181 saves checked | 56, 91, 95, 105; 9 with all nine bits in PS2 saves |
 | 3264 | bit 0 Summoner's Soul, 1 Aeon's Soul, along with the key items | 48, 82 |
 | 3265 | airship's list: bit 3 Highbridge, 0 Baaj, 1 Sin | 103, 104, 105 (Sin goes off at 106) |
@@ -663,8 +663,7 @@ the offset on hover. `layout::path` makes these names from the struct itself, so
   a chapter skip writes, the note says at which chapter they first change.
 * If the editor covers some bits of a value, only the other bits can be changed there, and `Value::write` keeps the rest.
 * A bit or value becomes a normal field only if several saves and another source agree on it. If there is one source, it stays
-  here and its note says "probably". An exception is `misc::JECHT_SPHERES`: saves show that its nine bits are the nine spheres, but the
-  places of five (3260.0 Besaid, .2 Moonflow, .3 Mi'ihen, .5 S.S. Liki and 3261.0 Mushroom Rock Road) come from FFXDataParser alone. The card says so.
+  here and its note says "probably".
 * None of the values has been edited and then tested in the game.
 
 Most of what is known came from comparing the developer saves in story order, and later Steam saves. When a value first changes, the room and

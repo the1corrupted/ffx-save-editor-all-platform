@@ -3643,14 +3643,6 @@ msgid "{n} of {all} found"
 msgstr ""
 
 #: ffx-gui/src/misc_tab.rs
-msgid "Some of these places may be swapped."
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
-msgid "Which box belongs to Besaid, S.S. Liki, Mi'ihen Highroad, Mushroom Rock Road and Moonflow comes from another project, and no save checked shows it. The number found is right either way."
-msgstr ""
-
-#: ffx-gui/src/misc_tab.rs
 msgid "Weapon found"
 msgstr ""
 

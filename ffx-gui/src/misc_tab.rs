@@ -191,8 +191,6 @@ fn jecht_spheres(ui: &mut Ui, save: &mut Save) {
         let tip = format!("{}\n{}", tr("Counted from the boxes below. It is stored when you save."), offset_tip(schema::JECHT_SPHERE_COUNT.offset, 1));
         ui.label(tr!("{n} of {all} found", n = found, all = g.flags.len())).on_hover_text(tip);
         flags(ui, save, g.title, g.flags, SHORT);
-        ui.label(RichText::new(tr("Some of these places may be swapped.")).small().color(MUTED))
-            .on_hover_text(tr("Which box belongs to Besaid, S.S. Liki, Mi'ihen Highroad, Mushroom Rock Road and Moonflow comes from another project, and no save checked shows it. The number found is right either way."));
     });
 }
 

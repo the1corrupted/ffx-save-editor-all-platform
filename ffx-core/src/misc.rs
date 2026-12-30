@@ -182,9 +182,7 @@ static AEONS_OBTAINED: &[MultiFlag] = one_bit![
     "Magus Sisters obtained": 3259, 2, Obtained;
 ];
 
-/// By the place, in the order of the story. Real saves show four of them: Luca, Thunder Plains, Macalania Woods and Mt. Gagazet.
-/// Which of the other five is which comes from FFXDataParser alone. That there are nine is certain, as saves with all of them have
-/// these nine bits.
+/// By the place, in the order of the story. The script of the room each one lies in sets its bit.
 static SPHERES_FOUND: &[MultiFlag] = one_bit![
     "Besaid": 3260, 0;
     "S.S. Liki": 3260, 5;
